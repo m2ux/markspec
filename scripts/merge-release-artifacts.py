@@ -9,15 +9,17 @@ import yaml
 
 def merge_artifacts(source: Path, destination: Path, version: str) -> None:
     manifests = {}
-    for name, count in [
-        ('latest.yml', 2),
-        ('latest-mac.yml', 2),
-        ('latest-linux.yml', 1),
-        ('latest-linux-arm64.yml', 1),
+    # The macOS arm64 build is optional, so its manifest may be missing; x64 is always required.
+    for name, counts in [
+        ('latest.yml', {2}),
+        ('latest-mac.yml', {1, 2}),
+        ('latest-linux.yml', {1}),
+        ('latest-linux-arm64.yml', {1}),
     ]:
         documents = [yaml.safe_load(path.read_text()) for path in sorted(source.glob(f'*/{name}'))]
-        if len(documents) != count:
-            raise ValueError(f'{name}: expected {count} architecture manifests')
+        if len(documents) not in counts:
+            expected = ' or '.join(str(count) for count in sorted(counts))
+            raise ValueError(f'{name}: expected {expected} architecture manifests')
         if any(document['version'] != version for document in documents):
             raise ValueError(f'{name}: version does not match release {version}')
         manifests[name] = documents
@@ -42,10 +44,12 @@ def merge_artifacts(source: Path, destination: Path, version: str) -> None:
         by_url = {file['url']: file for file in files}
         if len(by_url) != len(files):
             raise ValueError(f'{name}: duplicate assets')
-        if len(documents) == 2:
-            for arch in ['arm64', 'x64']:
-                if not any(f'-{arch}-' in url for url in by_url):
-                    raise ValueError(f'{name}: missing {arch}')
+        required_archs = ['arm64', 'x64'] if len(documents) == 2 else []
+        if name == 'latest-mac.yml':
+            required_archs = sorted({'x64', *required_archs})
+        for arch in required_archs:
+            if not any(f'-{arch}-' in url for url in by_url):
+                raise ValueError(f'{name}: missing {arch}')
         for file in files:
             path = destination / file['url']
             if (
