@@ -1,188 +1,111 @@
-<p align="center"><img src="static/logo-small.png" alt="MarkText" width="100" height="100"></p>
+<h1 align="center">MarkSpec</h1>
 
-<h1 align="center">MarkText</h1>
+<p align="center">
+  <strong>A Markdown editor for writing the specs, skills and instructions that AI agents work from.</strong><br>
+  <sub>Linux · macOS · Windows</sub>
+</p>
 
-<div align="center">
-  <a href="https://twitter.com/intent/tweet?via=marktextme&url=https://github.com/marktext/marktext/&text=What%20do%20you%20want%20to%20say%20to%20app?&hashtags=happyMarkText">
-    <img src="https://img.shields.io/twitter/url/https/github.com/marktext/marktext.svg?style=for-the-badge" alt="twitter">
-  </a>
-</div>
-<div align="center">
-  <strong>:high_brightness: Next generation markdown editor :crescent_moon:</strong><br>
-  A simple and elegant open-source markdown editor that focused on speed and usability.<br>
-  <sub>Available for Linux, macOS and Windows.</sub>
-</div>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="https://github.com/marktext/marktext"><img src="https://img.shields.io/badge/fork%20of-MarkText-555.svg" alt="Fork of MarkText"></a>
+</p>
 
-<br>
+> [!NOTE]
+> MarkSpec is an independent fork of [MarkText](https://github.com/marktext/marktext). It is not affiliated with or endorsed by the MarkText project.
 
-<div align="center">
-  <!-- License -->
-  <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/marktext/marktext.svg" alt="LICENSE">
-  </a>
-  <!-- Downloads total -->
-  <a href="https://github.com/marktext/marktext/releases">
-    <img src="https://img.shields.io/github/downloads/marktext/marktext/total.svg" alt="total download">
-  </a>
-  <!-- Downloads latest release -->
-  <a href="https://github.com/marktext/marktext/releases/latest">
-    <img src="https://img.shields.io/github/downloads/marktext/marktext/latest/total.svg" alt="latest download">
-  </a>
-  <!-- sponsors -->
-  <a href="https://opencollective.com/marktext">
-    <img src="https://opencollective.com/marktext/tiers/silver-sponsors/badge.svg?label=SilverSponsors&color=brightgreen" alt="sponsors">
-  </a>
-</div>
+![MarkSpec showing a folder rail, an agent skill in source and preview, and GitHub alerts](docs/assets/markspec.png)
 
-<div align="center">
-  <h3>
-    <a href="https://github.com/marktext/marktext">
-      Website
-    </a>
-    <span> | </span>
-    <a href="https://github.com/marktext/marktext#features">
-      Features
-    </a>
-    <span> | </span>
-    <a href="https://github.com/marktext/marktext#download-and-installation">
-      Downloads
-    </a>
-    <span> | </span>
-    <a href="https://github.com/marktext/marktext#development">
-      Development
-    </a>
-    <span> | </span>
-    <a href="https://github.com/marktext/marktext#contribution">
-      Contribution
-    </a>
-  </h3>
-</div>
+## Why MarkSpec
 
-<div align="center">
-  <sub>Translations:</sub>
-  <a href="docs/i18n/README-zh_cn.md#readme">
-    <span>:cn:</span>
-  </a>
-  <a href="docs/i18n/README-zh_tw.md#readme">
-    <span>:taiwan:</span>
-  </a>
-  <a href="docs/i18n/README-jp.md#readme">
-    <span>:jp:</span>
-  </a>
-  <a href="docs/i18n/README-fr.md#readme">
-    <span>:fr:</span>
-  </a>
-  <a href="docs/i18n/README-tr.md#readme">
-    <span>:tr:</span>
-  </a>
-  <a href="docs/i18n/README-es.md#readme">
-    <span>:es:</span>
-  </a>
-  <a href="docs/i18n/README-pt.md#readme">
-    <span>:portugal:</span>
-  </a>
-  <a href="docs/i18n/README-kr.md#readme">
-    <span>:kr:</span>
-  </a>
-</div>
+Agentic development runs on Markdown: agent guides, skills, rules, specs, prompts and procedures. These files are read by people and by models, live in folders beside the code, and have to fit in a model's context. MarkSpec keeps MarkText's fast, clean editor and adapts it to that work.
 
-<div align="center">
-  <sub>This Markdown editor that could. Built with ❤︎ by
-    <a href="https://github.com/Jocs">Jocs</a> and
-    <a href="https://github.com/marktext/marktext/graphs/contributors">
-      contributors
-    </a>
-    .
-  </sub>
-</div>
+## What's different from MarkText
 
-<br />
+**Working with agent files**
 
-<h2 align="center">Sponsors</h2>
+- **Token estimates.** The document statistics show approximate language-model tokens for the document and for each folder from the current selection up to the workspace folder.
+- **Source and preview side by side.** A live, read-only preview beside the source, rendered exactly as the editor renders it.
+- **Reading Mode by default.** Existing files open for reading, so a file you open to check is not changed by accident.
+- **GitHub alerts everywhere.** `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]` render with their usual icons and colours, including inside list items, where procedures usually put them.
 
-MarkText is an open-source Markdown editor powered by the support of its community. If MarkText improves your workflow, please consider [sponsoring the project](https://github.com/sponsors/marktext). Thank you to all the sponsors ❤️
+**Workspace**
 
-**Special Sponsor**
+- **Folder rail.** One icon per open folder, each with its own file list and tab set. Switch between repositories without mixing their tabs.
+- **Tab bar on by default**, with a title-bar toggle. The separate Opened Files list is gone.
+- **Collapsible file pane and contents pane**, each on the left or right.
+- **Title bar controls** for the sidebar, tab bar, back and forward, Reading Mode, source mode and split view, with the document statistics beside them.
 
-| [<img src="https://raw.githubusercontent.com/marktext/marktext/develop/docs/assets/sponsors/serpapi.png" width="150">](https://serpapi.com/?utm_source=marktext) | [Scrape Google and other search engines from our fast, easy, and complete API.](https://serpapi.com/?utm_source=marktext) |
-| ------------- |:-------------|
+**Reading and source editing**
 
-## Screenshot
+- Front matter shown as tables in Reading Mode, with collapsible keys.
+- Page width presets, and source mode that uses the full width with smaller margins.
+- Zoom in Reading Mode and source mode.
+- The Cadmium Prism theme, with colour-graded headings.
 
-![](docs/assets/marktext.png?raw=true)
+The full list, with the reasoning behind each change, is in the [issue tracker](https://github.com/m2ux/markspec/issues?q=is%3Aissue).
 
-## Features
+## Everything from MarkText
 
-- Realtime preview (WYSIWYG) and a clean and simple interface to get a distraction-free writing experience.
-- Support [CommonMark Spec](https://spec.commonmark.org), [GitHub Flavored Markdown Spec](https://github.github.com/gfm/) and selective support [Pandoc markdown](https://pandoc.org/MANUAL.html#pandocs-markdown).
-- Markdown extensions such as math expressions (KaTeX), front matter and emojis.
-- Support paragraphs and inline style shortcuts to improve your writing efficiency.
-- Output **HTML** and **PDF** files.
-- Various [themes](docs/end-user/THEMES.md): **Cadmium Light**, **Material Dark** etc.
-- Various editing modes: **Source Code mode**, **Typewriter mode**, **Focus mode**.
-- Paste images directly from clipboard.
+MarkSpec keeps MarkText's features, including:
 
-## Download and Installation
+- Realtime preview (WYSIWYG) editing in a distraction-free interface.
+- [CommonMark](https://spec.commonmark.org) and [GitHub Flavored Markdown](https://github.github.com/gfm/), with selective [Pandoc Markdown](https://pandoc.org/MANUAL.html#pandocs-markdown) support.
+- Math (KaTeX), Mermaid and PlantUML diagrams, front matter and emoji.
+- Export to HTML and PDF.
+- Many themes, plus source code, typewriter and focus modes.
+- Pasting images directly from the clipboard.
 
-![platform](https://img.shields.io/static/v1.svg?label=Platform&message=Linux-64%20|%20macOS-64%20|%20Win-64&style=for-the-badge)
+## Install
 
-| ![](https://raw.githubusercontent.com/wiki/ryanoasis/nerd-fonts/screenshots/v1.0.x/mac-pass-sm.png)                                                                                         | ![](https://raw.githubusercontent.com/wiki/ryanoasis/nerd-fonts/screenshots/v1.0.x/windows-pass-sm.png)                                                                                         | ![](https://raw.githubusercontent.com/wiki/ryanoasis/nerd-fonts/screenshots/v1.0.x/linux-pass-sm.png)                                                                                                       |
-|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
-| [![Download for macOS](https://img.shields.io/badge/macOS-Download-blue)](https://github.com/marktext/marktext/releases/latest) | [![Download for Windows](https://img.shields.io/badge/Windows-Download-blue)](https://github.com/marktext/marktext/releases/latest) | [![Download for Linux](https://img.shields.io/badge/Linux-Download-blue)](https://github.com/marktext/marktext/releases/latest) |
+Download the installer for your platform from the [latest release](https://github.com/m2ux/markspec/releases/latest):
 
-Want to see new features of the latest version? Please refer to [CHANGELOG](docs/CHANGELOG.md).
+| Platform | Files                                                                  |
+| -------- | ---------------------------------------------------------------------- |
+| Linux    | `markspec-linux-*.AppImage`, `.deb`, `.rpm`, `.snap` or `.tar.gz`      |
+| macOS    | `markspec-mac-arm64-*.dmg` (Apple silicon) or `markspec-mac-x64-*.dmg` |
+| Windows  | `markspec-win-x64-*-setup.exe` or `markspec-win-arm64-*-setup.exe`     |
 
-#### macOS
+Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. MarkSpec checks this repository's releases for updates.
 
-You can either download the latest `marktext-%version%.dmg` from the [release page](https://github.com/marktext/marktext/releases/latest) or install MarkText using [**homebrew cask**](https://github.com/caskroom/homebrew-cask). To use Homebrew-Cask you just need to have [Homebrew](https://brew.sh/) installed.
+On first start, MarkSpec copies an existing MarkText profile, so your preferences, sessions and keybindings carry over. MarkText itself is left untouched and can stay installed alongside.
+
+> [!WARNING]
+> macOS builds are not signed. After moving MarkSpec to Applications, clear the quarantine flag once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
+>
+> Packages from Homebrew, Chocolatey, Winget, Snap and other stores install MarkText, not MarkSpec.
+
+To build from source instead:
 
 ```bash
-brew install --cask mark-text
+git clone https://github.com/m2ux/markspec.git
+cd markspec
+pnpm install
+pnpm run dev          # run in development mode
+pnpm run build:linux  # or build:mac / build:win to package an installer
 ```
 
-#### Windows
+You need Node.js 22.12 or later and pnpm 10. Platform prerequisites are in the [build guide](packages/website/content/docs/dev/BUILD.md).
 
-Simply download and install MarkText via setup wizard (`marktext-setup-%version%.exe`) and choose whether to install per-user or machine wide. Alternatively, install MarkText using a package manager such as [Chocolatey](https://chocolatey.org/) or [Winget](https://docs.microsoft.com/en-us/windows/package-manager/winget/).
+## Documentation
 
-To use Chocolatey, you need to have [Chocolatey](https://chocolatey.org/install) installed:
+- [User documentation](packages/website/content/docs/end-user/)
+- [Developer documentation](packages/website/content/docs/dev/)
+- [Contributor guide for AI agents](AGENTS.md)
 
-```bash
-choco install marktext
-```
+## Contributing
 
-To use Winget, you need to have [Winget](https://docs.microsoft.com/en-us/windows/package-manager/winget/#install-winget) installed:
+Issues and pull requests are welcome in [this repository](https://github.com/m2ux/markspec). Please run `pnpm run lint`, `pnpm run typecheck` and `pnpm run test` before opening a pull request.
 
-```bash
-winget install marktext
-```
+## Acknowledgements
 
-#### Linux
+MarkSpec exists because of MarkText and the people who built it.
 
-Please follow the [Linux installation instructions](docs/end-user/LINUX.md).
+- MarkText was created by [Luo Ran (Jocs)](https://github.com/Jocs).
+- It is developed by the [MarkText contributors](https://github.com/marktext/marktext/graphs/contributors), whose work makes up most of this codebase.
+- The editor engine, [Muya](https://github.com/marktext/muya), comes from the same community.
 
-#### Other
-
-All binaries for Linux, macOS and Windows can be downloaded from the [release page](https://github.com/marktext/marktext/releases/latest). If a version is unavailable for your system, then please open an [issue](https://github.com/marktext/marktext/issues).
-
-## Development
-
-If you wish to build MarkText yourself, please check out our [build instructions](docs/dev/BUILD.md).
-
-- [User documentation](docs/README.md)
-- [Developer documentation](docs/dev/README.md)
-
-If you have any questions regarding MarkText, you are welcome to write an issue. When doing so please use the default format found when opening an issue. Of course, if you submit a PR directly, it will be greatly appreciated.
-
-## Contribution
-
-MarkText is in development, please make sure to read the [Contributing Guide](.github/CONTRIBUTING.md) before making a pull request. Want to add some features to MarkText? Refer to our [roadmap](https://github.com/marktext/marktext/projects) and open issues.
-
-## Contributors
-
-Thank you to all the people who have already contributed to MarkText[[contributors](https://github.com/marktext/marktext/graphs/contributors)].
-
-<a href="https://github.com/marktext/marktext/graphs/contributors"><img src="https://opencollective.com/marktext/contributors.svg?width=890" /></a>
+MarkSpec keeps MarkText's full commit history, so each contributor's work stays attributed to them. Please support the upstream project at [github.com/marktext/marktext](https://github.com/marktext/marktext).
 
 ## License
 
-[**MIT**](LICENSE).
+MarkSpec is released under the [MIT License](LICENSE). The original copyright notices for Luo Ran and the MarkText contributors are kept unchanged, as the license requires. Third-party components keep their own licenses.

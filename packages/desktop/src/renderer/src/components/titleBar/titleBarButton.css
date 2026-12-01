@@ -1,0 +1,40 @@
+/* Icon buttons shared by the title bar's navigation and mode groups. */
+.title-bar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--editorColor50);
+  cursor: pointer;
+}
+
+.title-bar-button:hover:not(:disabled),
+.title-bar-button:focus-visible {
+  background: var(--floatHoverColor);
+  color: var(--editorColor);
+}
+
+.title-bar-button[aria-pressed='true'] {
+  background: var(--editorColor10);
+  color: var(--themeColor);
+}
+
+.title-bar-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.title-bar-line-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

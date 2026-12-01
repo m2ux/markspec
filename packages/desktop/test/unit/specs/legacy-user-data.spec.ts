@@ -1,0 +1,57 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { importLegacyUserData } from '../../../src/main/app/legacyUserData'
+
+describe('importLegacyUserData', () => {
+  const roots: string[] = []
+  const tempDir = (): string => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-profile-'))
+    roots.push(dir)
+    return dir
+  }
+
+  afterEach(() => {
+    for (const dir of roots.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('copies a MarkText profile without Chromium caches and leaves it in place', () => {
+    const base = tempDir()
+    const legacy = path.join(base, 'marktext')
+    const target = path.join(base, 'MarkSpec')
+    fs.mkdirSync(path.join(legacy, 'state'), { recursive: true })
+    fs.mkdirSync(path.join(legacy, 'GPUCache'))
+    fs.writeFileSync(path.join(legacy, 'preferences.json'), '{"theme":"dark"}')
+    fs.writeFileSync(path.join(legacy, 'state', 'application-state.json'), '{}')
+    fs.writeFileSync(path.join(legacy, 'GPUCache', 'data_0'), 'cache')
+
+    importLegacyUserData(target, legacy)
+
+    expect(fs.readFileSync(path.join(target, 'preferences.json'), 'utf8')).toBe('{"theme":"dark"}')
+    expect(fs.existsSync(path.join(target, 'state', 'application-state.json'))).toBe(true)
+    expect(fs.existsSync(path.join(target, 'GPUCache'))).toBe(false)
+    expect(fs.existsSync(path.join(legacy, 'preferences.json'))).toBe(true)
+  })
+
+  it('never overwrites an existing MarkSpec profile', () => {
+    const base = tempDir()
+    const legacy = path.join(base, 'marktext')
+    const target = path.join(base, 'MarkSpec')
+    fs.mkdirSync(legacy)
+    fs.mkdirSync(target)
+    fs.writeFileSync(path.join(legacy, 'preferences.json'), 'old')
+    fs.writeFileSync(path.join(target, 'preferences.json'), 'new')
+
+    importLegacyUserData(target, legacy)
+
+    expect(fs.readFileSync(path.join(target, 'preferences.json'), 'utf8')).toBe('new')
+  })
+
+  it('does nothing without a MarkText profile', () => {
+    const base = tempDir()
+    const target = path.join(base, 'MarkSpec')
+    importLegacyUserData(target, path.join(base, 'marktext'))
+    expect(fs.existsSync(target)).toBe(false)
+  })
+})
