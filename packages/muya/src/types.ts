@@ -27,6 +27,8 @@ export interface IMuyaOptions {
     listIndentation: number | 'dfm' | 'tab';
     frontMatter: boolean;
     frontmatterType: string; // '-' | '+' | ';' | '{';
+    /** Front matter tables start with every nested key collapsed in reading mode. */
+    frontmatterCollapsed: boolean;
     mermaidTheme: string;
     vegaTheme: string;
     plantumlServer: string;

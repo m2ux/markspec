@@ -20,6 +20,16 @@
           <Search aria-hidden="true" />
         </button>
       </icon-tooltip>
+      <icon-tooltip :content="t('menu.view.toggleSidebar')">
+        <button
+          type="button"
+          class="plain-button collapse-button"
+          :aria-label="t('menu.view.toggleSidebar')"
+          @click="collapseSideBar"
+        >
+          <DArrowLeft aria-hidden="true" />
+        </button>
+      </icon-tooltip>
     </div>
     <div class="sidebar-content">
       <tree
@@ -66,14 +76,19 @@ import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { useEditorStore } from '@/store/editor'
 
-import { Search, Setting, Plus } from '@element-plus/icons-vue'
+import { Search, Setting, Plus, DArrowLeft } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import Tree from './tree.vue'
 import SideBarSearch from './search.vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import { storeToRefs } from 'pinia'
+import bus from '@/bus'
 
 const { t } = useI18n()
+// Same toggle as View > Toggle Sidebar, so the menu and window layout stay in sync.
+const collapseSideBar = (): void => {
+  bus.emit('view:toggle-layout-entry', 'showSideBar')
+}
 const searchButton = ref<HTMLButtonElement | null>(null)
 const layoutStore = useLayoutStore()
 const projectStore = useProjectStore()

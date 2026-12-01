@@ -289,7 +289,7 @@ export interface ManagedDocumentPayload {
   markdown: string
   contentRevision: number
   selected: boolean
-  options?: { preview?: boolean; requestId?: number; anchor?: string }
+  options?: { preview?: boolean; requestId?: number; anchor?: string; fromLink?: boolean }
   replacedDocumentIds?: DocumentId[]
 }
 

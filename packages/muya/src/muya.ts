@@ -11,6 +11,7 @@ import type { IBulletListState, IOrderListState, ITableState, ITaskListState, TS
 import type { IMuyaOptions, Nullable } from './types';
 import Format from './block/base/format';
 import { canTurnInto, insertBlockBelowByLabel, insertFrontMatterAtStart, replaceBlockByLabel } from './block/blockTransforms';
+import { setFrontmatterExpanded } from './block/extra/frontmatter/frontmatterPreview';
 import { getHeadingFoldState, revealBlock, setHeadingFoldState } from './block/folding';
 import { canConvertGithubAlert, convertGithubAlert } from './block/githubAlerts';
 import { ScrollPage } from './block/scrollPage';
@@ -435,6 +436,10 @@ export class Muya {
                 !options.hideQuickInsertHint,
             );
         }
+
+        // Applies to the open document too, so changing the default visibly takes effect.
+        if (typeof options.frontmatterCollapsed === 'boolean')
+            setFrontmatterExpanded(this.domNode, !options.frontmatterCollapsed);
 
         applyAppearance(this.domNode, options);
         if (!forceRender)

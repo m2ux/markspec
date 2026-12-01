@@ -1,5 +1,6 @@
+// The closing fence must fill its own line; the next block may follow it directly.
 const FRONT_REG
-    = /^(?:---\n([\s\S]+?)---|\+\+\+\n([\s\S]+?)\+\+\+|;;;\n([\s\S]+?);;;|\{\n([\s\S]+?)\})(?:\n{2,}|\n{1,2}$)/;
+    = /^(?:---\n([\s\S]+?\n)---|\+\+\+\n([\s\S]+?\n)\+\+\+|;;;\n([\s\S]+?\n);;;|\{\n([\s\S]+?\n)\})(?:\n+|$)/;
 
 const STYLE_LANG = {
     '-': 'yaml',

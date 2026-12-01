@@ -25,6 +25,7 @@ import DiagramBlock from './extra/diagram';
 import DiagramContainer from './extra/diagram/diagramContainer';
 import DiagramPreview from './extra/diagram/diagramPreview';
 import Footnote from './extra/footnote';
+import FrontmatterPreview from './extra/frontmatter/frontmatterPreview';
 import GithubAlert from './extra/githubAlert';
 import MathBlock from './extra/math';
 import MathContainer from './extra/math/mathContainer';
@@ -74,6 +75,7 @@ export function registerBlocks() {
     ScrollPage.register(MathPreview);
     ScrollPage.register(MathContainer);
     ScrollPage.register(Frontmatter);
+    ScrollPage.register(FrontmatterPreview);
     ScrollPage.register(DiagramBlock);
     ScrollPage.register(DiagramContainer);
     ScrollPage.register(DiagramPreview);

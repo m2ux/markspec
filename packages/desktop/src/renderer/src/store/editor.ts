@@ -19,6 +19,7 @@ import { useProjectStore } from './project'
 
 import { t } from '../i18n'
 import { scheduleWindowCheckpoint } from './checkpoint'
+import { recordNavigation } from '@/services/navigationHistory'
 import type { IFileState, FileNotification, FileWordCount, LineEnding, PageOptions, TabOptions } from '@shared/types/files'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 
@@ -424,7 +425,9 @@ export const useEditorStore = defineStore('editor', {
 
     FORMAT_LINK_CLICK({ data, dirname }: FormatLinkClickPayload): void {
       if (data.href && data.href[0] === '#') {
-        this.SCROLL_TO_ANCHOR(data.href.substring(1))
+        const anchor = data.href.substring(1)
+        if (this.findAnchorTarget(anchor)) recordNavigation()
+        this.SCROLL_TO_ANCHOR(anchor)
         return
       }
 
@@ -435,27 +438,29 @@ export const useEditorStore = defineStore('editor', {
       })
     },
 
-    SCROLL_TO_ANCHOR(anchor: string): void {
+    findAnchorTarget(anchor: string): { headingSlug: string | undefined } | { element: HTMLElement } | null {
       let anchorSlug = anchor
       try {
         anchorSlug = decodeURIComponent(anchor)
       } catch {
         // Not valid percent-encoding (e.g. `#100%`): match it as written.
       }
-      if (!anchorSlug) return
+      if (!anchorSlug) return null
 
       const heading = this.listToc.find((item) => item.githubSlug === anchorSlug)
-      if (heading) {
-        bus.emit('scroll-to-header', heading.slug)
-        return
-      }
+      if (heading) return { headingSlug: heading.slug }
 
       // Fall back to a non-heading target: a custom `<a id="...">` (or any
       // element with a matching id) rendered in the document.
-      const anchorElement = document.getElementById(anchorSlug)
-      if (anchorElement) {
-        bus.emit('scroll-to-anchor-element', anchorElement)
-      }
+      const element = document.getElementById(anchorSlug)
+      return element ? { element } : null
+    },
+
+    SCROLL_TO_ANCHOR(anchor: string): void {
+      const target = this.findAnchorTarget(anchor)
+      if (!target) return
+      if ('headingSlug' in target) bus.emit('scroll-to-header', target.headingSlug)
+      else bus.emit('scroll-to-anchor-element', target.element)
     },
 
     LISTEN_SCREEN_SHOT(): void {
@@ -1003,6 +1008,7 @@ export const useEditorStore = defineStore('editor', {
       }
       const next = tabs[nextTabIndex]
       if (!next) return
+      if (options.fromLink) recordNavigation()
       this.UPDATE_CURRENT_FILE(next)
       if (options.readOnly === true && !next.readOnly) {
         void this.SET_READ_ONLY(next.id, true)

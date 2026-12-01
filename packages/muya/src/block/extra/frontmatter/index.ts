@@ -1,6 +1,7 @@
 import type { Muya } from '../../../muya';
 import type { IFrontmatterMeta, IFrontmatterState } from '../../../state/types';
 import type { TBlockPath } from '../../types';
+import type FrontmatterPreview from './frontmatterPreview';
 import logger from '../../../utils/logger';
 import { loadLanguage } from '../../../utils/prism';
 import Parent from '../../base/parent';
@@ -29,8 +30,10 @@ class Frontmatter extends Parent {
         const frontmatter = new Frontmatter(muya, state);
         const { lang } = state.meta;
         const code = ScrollPage.loadBlock('code').create(muya, state);
+        const preview = ScrollPage.loadBlock('frontmatter-preview').create(muya, state);
 
         frontmatter.append(code);
+        frontmatter.appendAttachment(preview);
 
         if (lang)
             frontmatter._renderLanguage();
@@ -47,6 +50,7 @@ class Frontmatter extends Parent {
             return;
         this.meta.lang = value;
         this._renderLanguage();
+        (this.attachments.head as FrontmatterPreview | null)?.update(this.getState().text);
     }
 
     private _renderLanguage() {

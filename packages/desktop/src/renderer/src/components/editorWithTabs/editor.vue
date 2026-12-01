@@ -147,6 +147,7 @@ import {
   registerDocumentView,
   pruneSourceHistory
 } from '../../services/documentMode'
+import { registerNavigationView } from '../../services/navigationHistory'
 import { popupContextMenu } from '../../contextMenu/popupMenu'
 import { useEditorStore } from '@/store/editor'
 import { useProjectStore } from '@/store/project'
@@ -184,6 +185,7 @@ const {
   tabSize,
   listIndentation,
   frontmatterType,
+  frontmatterCollapsed,
   cjkEmphasis,
   superSubScript,
   footnote,
@@ -512,6 +514,12 @@ watch(listIndentation, (value, oldValue) => {
 watch(frontmatterType, (value, oldValue) => {
   if (value !== oldValue && editor.value) {
     editor.value.setOptions({ frontmatterType: value })
+  }
+})
+
+watch(frontmatterCollapsed, (value, oldValue) => {
+  if (value !== oldValue && editor.value) {
+    editor.value.setOptions({ frontmatterCollapsed: value })
   }
 })
 
@@ -1762,6 +1770,7 @@ onMounted(() => {
     codeBlockLineNumbers: codeBlockLineNumbers.value,
     listIndentation: listIndentation.value,
     frontmatterType: frontmatterType.value,
+    frontmatterCollapsed: frontmatterCollapsed.value,
     cjkEmphasis: cjkEmphasis.value,
     superSubScript: superSubScript.value,
     footnote: footnote.value,
@@ -1861,6 +1870,13 @@ onMounted(() => {
   )
   document.addEventListener('selectionchange', readingSelectionChanged)
   registerDocumentView((value) => muya.setReadOnly(value))
+  registerNavigationView({
+    scrollTop: () => getScrollContainer()?.scrollTop ?? 0,
+    scrollTo: (top) => {
+      const container = getScrollContainer()
+      if (container) revealAnchor(container, top)
+    }
+  })
   // The first document's content is set via constructor options, so no
   // `file-loaded` / `setMarkdownToEditor` runs for it — seed its TOC here.
   editorStore.UPDATE_TOC(muya.getTOC())
@@ -2059,6 +2075,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   releaseViewState?.()
   registerDocumentView(null)
+  registerNavigationView(null)
   document.removeEventListener('selectionchange', readingSelectionChanged)
   bus.off('file-loaded', setMarkdownToEditor)
   bus.off('invalidate-image-cache', handleInvalidateImageCache)

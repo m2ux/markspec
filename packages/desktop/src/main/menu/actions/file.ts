@@ -400,7 +400,7 @@ ipcMain.on('mt::format-link-click', async(e, { data, dirname, readOnly }: Format
     if (isMarkdownFile(pathname)) {
       const innerWin = BrowserWindow.fromWebContents(e.sender)
       if (innerWin) {
-        openFileOrFolder(innerWin, pathname, { anchor, readOnly })
+        openFileOrFolder(innerWin, pathname, { anchor, readOnly, fromLink: true })
       }
     } else {
       // A link in an untrusted document could point at a co-located script or

@@ -161,11 +161,17 @@ describe('menu template accelerators match the platform keybinding tables (Parag
   ]
 
   // The Paragraph template also reads preferences — Math Block is listed only
-  // while `texMathDollars` is on (#5446). These accelerator checks want the
-  // full item set, so hand it a preference that answers with the defaults.
+  // while `texMathDollars` is on (#5446) — and View reads the page width.
+  // These accelerator checks want the full item set, so hand them a
+  // preference that answers with the defaults.
   const defaultPreference = { getItem: () => undefined }
   const paragraphWithDefaults: Template = (kb) =>
     (paragraphTemplate as unknown as (
+      kb: unknown,
+      prefs: unknown
+    ) => MenuItemConstructorOptions)(kb, defaultPreference)
+  const viewWithDefaults: Template = (kb) =>
+    (viewTemplate as unknown as (
       kb: unknown,
       prefs: unknown
     ) => MenuItemConstructorOptions)(kb, defaultPreference)
@@ -173,7 +179,7 @@ describe('menu template accelerators match the platform keybinding tables (Parag
   const TEMPLATES: ReadonlyArray<readonly [string, Template]> = [
     ['paragraph', paragraphWithDefaults],
     ['edit', editTemplate as unknown as Template],
-    ['view', viewTemplate as unknown as Template]
+    ['view', viewWithDefaults]
   ]
 
   for (const [tName, template] of TEMPLATES) {
@@ -217,9 +223,9 @@ describe('menu template accelerators match the platform keybinding tables (Parag
     expect(referencedIds(editTemplate as unknown as Template)).toContain('edit.duplicate')
     expect(referencedIds(editTemplate as unknown as Template)).toContain('edit.find-next')
     expect(referencedIds(editTemplate as unknown as Template)).toContain('edit.find-previous')
-    expect(referencedIds(viewTemplate as unknown as Template)).toContain('view.source-code-mode')
-    expect(referencedIds(viewTemplate as unknown as Template)).toContain('view.typewriter-mode')
-    expect(referencedIds(viewTemplate as unknown as Template)).toContain('view.focus-mode')
+    expect(referencedIds(viewWithDefaults)).toContain('view.source-code-mode')
+    expect(referencedIds(viewWithDefaults)).toContain('view.typewriter-mode')
+    expect(referencedIds(viewWithDefaults)).toContain('view.focus-mode')
 
     expect(isEqualAccelerator(accel(keybindingsDarwin, 'paragraph.heading-1'), 'Command+1')).toBe(true)
     expect(keybindingsWindows.get('paragraph.heading-1')).toBe('')

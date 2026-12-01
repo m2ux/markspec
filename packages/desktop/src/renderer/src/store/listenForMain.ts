@@ -1,7 +1,29 @@
 import { defineStore } from 'pinia'
 import bus from '../bus'
+import { zoomInFactor, zoomOutFactor } from 'common/zoom'
 import { useEditorStore } from './editor'
 import { useLayoutStore } from './layout'
+import { usePreferencesStore } from './preferences'
+import { isMac } from '../util'
+
+// Heading levels cannot change while reading, so their shortcuts (Ctrl+= / Ctrl+-) zoom instead.
+const READING_ZOOM: Record<string, ((zoom: number) => number) | undefined> = {
+  'upgrade heading': zoomInFactor,
+  'degrade heading': zoomOutFactor
+}
+
+// Zoom keys no desktop shortcut claims reach the page, e.g. Ctrl+= while the heading
+// shortcut is Ctrl+Plus (Ctrl+Shift+=); claimed ones arrive as heading actions above.
+const READING_ZOOM_KEYS: Record<string, ((zoom: number) => number) | undefined> = {
+  '=': zoomInFactor,
+  '+': zoomInFactor,
+  '-': zoomOutFactor
+}
+
+const readingZoomForKey = (event: KeyboardEvent): ((zoom: number) => number) | undefined => {
+  const commandKey = isMac ? event.metaKey : event.ctrlKey
+  return commandKey && !event.altKey ? READING_ZOOM_KEYS[event.key] : undefined
+}
 
 export const useListenForMainStore = defineStore('listenForMain', () => {
   let stopEditListener: (() => void) | undefined
@@ -56,10 +78,25 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
 
   function LISTEN_FOR_PARAGRAPH_INLINE_STYLE(): void {
     window.electron.ipcRenderer.on('mt::editor-paragraph-action', (_e, { type }) => {
-      bus.emit('paragraph', type)
+      const readingZoom = useEditorStore().currentFile?.readOnly ? READING_ZOOM[type as string] : undefined
+      if (readingZoom) {
+        bus.emit('mt::window-zoom', readingZoom(usePreferencesStore().zoom))
+      } else {
+        bus.emit('paragraph', type)
+      }
     })
     window.electron.ipcRenderer.on('mt::editor-format-action', (_e, { type }) => {
       bus.emit('format', type)
+    })
+  }
+
+  function LISTEN_FOR_READING_ZOOM_KEYS(): void {
+    window.addEventListener('keydown', (event) => {
+      const zoom = useEditorStore().currentFile?.readOnly ? readingZoomForKey(event) : undefined
+      if (zoom) {
+        event.preventDefault()
+        bus.emit('mt::window-zoom', zoom(usePreferencesStore().zoom))
+      }
     })
   }
 
@@ -68,6 +105,7 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
     LISTEN_FOR_EDIT,
     LISTEN_FOR_SHOW_DIALOG,
     LISTEN_FOR_PANDOC_EXPORT,
-    LISTEN_FOR_PARAGRAPH_INLINE_STYLE
+    LISTEN_FOR_PARAGRAPH_INLINE_STYLE,
+    LISTEN_FOR_READING_ZOOM_KEYS
   }
 })

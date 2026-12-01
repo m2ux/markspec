@@ -60,6 +60,7 @@
         >
           <span class="text-center-vertical">&#9776;</span>
         </button>
+        <navigation-bar />
         <document-statistics
           v-if="wordCount"
           :pathname="pathname"
@@ -157,6 +158,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import DocumentStatistics from './documentStatistics.vue'
+import NavigationBar from './navigationBar.vue'
 import type { FileWordCount } from '@shared/types/files'
 
 interface ProjectInfo {
@@ -395,8 +397,9 @@ div.title > span > .path > bdi > span {
   position: absolute;
   top: 0;
   left: 0;
-  width: 190px;
+  width: auto;
   display: flex;
+  align-items: center;
   flex-direction: row;
   gap: 8px;
 }

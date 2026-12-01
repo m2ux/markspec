@@ -132,3 +132,15 @@ export const viewLayoutChanged = (
     }
   }
 }
+
+export const setPageWidth = (editorLineWidth: string): void => {
+  ipcMain.emit('set-user-preference', { editorLineWidth })
+}
+
+export const openPageWidthPreference = (): void => {
+  ipcMain.emit('app-create-settings-window', 'appearance')
+}
+
+export const setFrontmatterCollapsed = (frontmatterCollapsed: boolean): void => {
+  ipcMain.emit('set-user-preference', { frontmatterCollapsed })
+}

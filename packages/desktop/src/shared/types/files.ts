@@ -102,6 +102,8 @@ export interface TabOptions {
   selected?: boolean
   /** Link fragment to reveal once the tab is active, e.g. `setup` from `other.md#setup`. */
   anchor?: string
+  /** Opened by following a link, so the window records where the reader came from. */
+  fromLink?: boolean
   [key: string]: unknown
 }
 

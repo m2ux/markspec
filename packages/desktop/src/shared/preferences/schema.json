@@ -282,6 +282,11 @@
     "enum": ["-", "+", ";", "{"],
     "default": "-"
   },
+  "frontmatterCollapsed": {
+    "description": "View--Show front matter tables collapsed when a document opens in reading mode.--internal",
+    "type": "boolean",
+    "default": false
+  },
   "cjkEmphasis": {
     "description": "Markdown-Enable CJK emphasis compatibility, a CommonMark syntax extension.",
     "type": "boolean",

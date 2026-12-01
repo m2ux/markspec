@@ -1017,6 +1017,102 @@ pre.mu-frontmatter span.mu-codeblock-content:first-of-type:empty::after {
     content: attr(frontMatter);
 }
 
+/* Reading mode swaps parsed front matter for nested tables; unparsed front
+   matter leaves the preview empty and keeps its source visible. */
+.mu-frontmatter-preview {
+    display: none;
+}
+
+/* Themes paint every <pre> as a code block with !important; the tables sit on
+   the page like ordinary tables instead. */
+.mu-read-only pre.mu-frontmatter:has(> .mu-frontmatter-preview:not(:empty)) {
+    padding: 0;
+
+    color: var(--editor-color);
+    font-size: inherit;
+    font-family: inherit;
+    white-space: normal;
+
+    background: transparent !important;
+    border: none !important;
+}
+
+.mu-read-only pre.mu-frontmatter:has(> .mu-frontmatter-preview:not(:empty)) > .mu-code {
+    display: none;
+}
+
+.mu-read-only .mu-frontmatter-preview:not(:empty) {
+    display: block;
+
+    /* Collapsed table borders spill half their width outside the table; the
+       padding keeps that inside the box so it does not add a scrollbar. */
+    padding: 1px;
+    overflow-x: auto;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview table {
+    margin: 0.4em;
+
+    border-collapse: collapse;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview th,
+pre.mu-frontmatter .mu-frontmatter-preview td {
+    padding: 0.4em 0.8em;
+
+    white-space: pre-wrap;
+    text-align: center;
+    vertical-align: middle;
+
+    border: 1px solid var(--table-border-color);
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview th {
+    font-weight: 600;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview > table > tbody > tr > th {
+    white-space: nowrap;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview th[aria-expanded] {
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    user-select: none;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview th[aria-expanded]::before {
+    display: inline-block;
+    margin-right: 0.3em;
+
+    color: var(--editor-color-50);
+
+    transition: transform 0.15s ease;
+
+    content: '▾';
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview th[aria-expanded='false']::before {
+    transform: rotate(-90deg);
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview th[aria-expanded]:focus-visible {
+    outline: 2px solid var(--theme-color);
+    outline-offset: -2px;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview td.mu-frontmatter-collapsed > table {
+    display: none;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview td.mu-frontmatter-collapsed::after {
+    color: var(--editor-color-50);
+
+    content: '…';
+}
+
 /* code html math ...code block style */
 pre.mu-active.mu-frontmatter::before {
     content: attr(frontMatterStart);

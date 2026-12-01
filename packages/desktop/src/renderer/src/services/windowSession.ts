@@ -26,6 +26,7 @@ import {
   onDocumentViewChange
 } from './documentViewState'
 import notice from './notification'
+import { recordNavigation } from './navigationHistory'
 import bus from '../bus'
 import { t } from '@/i18n'
 
@@ -335,8 +336,10 @@ class WindowSession {
       (intent?.preview ?? options.preview ?? false) && this._preferences.openFilesInPreviewMode
     if (typeof options.requestId === 'number')
       this._editor.SETTLE_SIDEBAR_OPEN(options.requestId, file.pathname)
-    if (payload.selected && !renaming)
+    if (payload.selected && !renaming) {
+      if (options.fromLink) recordNavigation()
       this._editor.UPDATE_CURRENT_FILE(file)
+    }
     else {
       if (payload.selected) this._deferredSelection = file.id
       this._editor.tabs.push(file)

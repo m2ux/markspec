@@ -447,7 +447,7 @@ function applyLiteralPaste(
     if (
         anchorBlock instanceof CodeBlockContent
         && anchorBlock.outContainer
-        && /html-block|math-block|diagram/.test(
+        && /html-block|math-block|diagram|frontmatter/.test(
             anchorBlock.outContainer.blockName,
         )
     ) {

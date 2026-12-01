@@ -73,6 +73,7 @@ export interface PreferencesState {
   tabSize: number | 'tab'
   listIndentation: number
   frontmatterType: FrontmatterType | string
+  frontmatterCollapsed: boolean
   cjkEmphasis: boolean
   superSubScript: boolean
   footnote: boolean
@@ -198,6 +199,7 @@ export const usePreferencesStore = defineStore('preferences', {
     tabSize: 4,
     listIndentation: 1,
     frontmatterType: '-',
+    frontmatterCollapsed: false,
     cjkEmphasis: true,
     superSubScript: false,
     footnote: false,

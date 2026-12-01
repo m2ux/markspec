@@ -375,6 +375,9 @@ importers:
       webfontloader:
         specifier: ^1.6.28
         version: 1.6.28
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
     devDependencies:
       '@antfu/eslint-config':
         specifier: ^9.5.1

@@ -2,8 +2,55 @@ import { type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import * as actions from '../actions/view'
 import { t } from '../../i18n'
 import type Keybindings from '../../keyboard/shortcutHandler'
+import type Preference from '../../preferences'
 
-export default function(keybindings: Keybindings): MenuItemConstructorOptions {
+// [i18nLabelKey, editorLineWidth]; '' leaves the width to the theme.
+const PAGE_WIDTHS: ReadonlyArray<readonly [string, string]> = [
+  ['pageWidthDefault', ''],
+  ['pageWidthNarrow', '60ch'],
+  ['pageWidthMedium', '80ch'],
+  ['pageWidthWide', '120ch'],
+  ['pageWidthFull', '100%']
+]
+
+const pageWidthMenu = (current: string): MenuItemConstructorOptions => {
+  const isPreset = PAGE_WIDTHS.some(([, value]) => value === current)
+  const submenu: MenuItemConstructorOptions[] = PAGE_WIDTHS.map(([labelKey, value]) => ({
+    id: labelKey,
+    label: t(`menu.view.${labelKey}`),
+    type: 'radio',
+    checked: value === current,
+    click() {
+      actions.setPageWidth(value)
+    }
+  }))
+  // A radio group needs a checked member, so a width set in Preferences gets its own entry.
+  if (!isPreset) {
+    submenu.push({
+      id: 'pageWidthCurrent',
+      label: t('menu.view.pageWidthCurrent', { value: current }),
+      type: 'radio',
+      checked: true,
+      click() {
+        actions.openPageWidthPreference()
+      }
+    })
+  }
+  submenu.push(
+    { type: 'separator' },
+    {
+      label: t('menu.view.pageWidthCustom'),
+      click() {
+        actions.openPageWidthPreference()
+      }
+    }
+  )
+  return { id: 'pageWidthMenu', label: t('menu.view.pageWidth'), submenu }
+}
+
+export default function(keybindings: Keybindings, preferences: Preference): MenuItemConstructorOptions {
+  const editorLineWidth = preferences.getItem<string>('editorLineWidth') ?? ''
+  const frontmatterCollapsed = preferences.getItem<boolean>('frontmatterCollapsed') ?? false
   const submenu: MenuItemConstructorOptions[] = [
     {
       label: t('menu.view.commandPalette'),
@@ -86,6 +133,20 @@ export default function(keybindings: Keybindings): MenuItemConstructorOptions {
       click(_, focusedWindow) {
         actions.showTableOfContents(focusedWindow as BrowserWindow | undefined)
       }
+    },
+    pageWidthMenu(editorLineWidth),
+    {
+      id: 'frontmatterCollapsedMenuItem',
+      label: t('menu.view.collapseMetadata'),
+      type: 'checkbox',
+      checked: frontmatterCollapsed,
+      // The menu is rebuilt whenever this preference changes, so the captured value is current.
+      click() {
+        actions.setFrontmatterCollapsed(!frontmatterCollapsed)
+      }
+    },
+    {
+      type: 'separator'
     },
     {
       label: t('menu.view.reloadImages'),
