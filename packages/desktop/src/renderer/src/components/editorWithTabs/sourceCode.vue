@@ -535,8 +535,8 @@ onBeforeUnmount(() => {
 }
 .source-code .CodeMirror {
   height: auto;
-  margin: 50px auto;
-  max-width: var(--editorAreaWidth);
+  /* Raw Markdown has long lines, so source mode ignores the page width setting. */
+  margin: 50px;
   background: transparent;
 }
 .source-code .CodeMirror-gutters {
