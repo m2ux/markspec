@@ -1,7 +1,7 @@
 {
   "name": "marktext",
   "productName": "MarkSpec",
-  "version": "0.4.0-dev",
+  "version": "0.3.1",
   "description": "MarkSpec, a Markdown editor for agentic development",
   "main": "./out/main/index.js",
   "author": {
