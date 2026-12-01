@@ -21,3 +21,6 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+
+patchedDependencies:
+  mermaid@12.2.0: patches/mermaid@12.2.0.patch

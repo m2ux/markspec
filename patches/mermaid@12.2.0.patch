@@ -1,0 +1,26 @@
+diff --git a/dist/chunks/mermaid.core/chunk-AQDTSKZB.mjs b/dist/chunks/mermaid.core/chunk-AQDTSKZB.mjs
+index 7e7ab3bcfcca70578d3d14d0367f3a2c167fb767..ea890e80ebcc575c56a31fcfe7605f021bd20db8 100644
+--- a/dist/chunks/mermaid.core/chunk-AQDTSKZB.mjs
++++ b/dist/chunks/mermaid.core/chunk-AQDTSKZB.mjs
+@@ -685,7 +685,7 @@ async function addHtmlSpan(element, node, width, classes, addBackground = false,
+     div.attr("class", "labelBkg");
+   }
+   const bbox = await fastdom_default2.measure(() => div.node().getBoundingClientRect());
+-  if (bbox.width === width) {
++  if (Math.abs(bbox.width - width) < 0.5) {
+     div.style("display", "table");
+     div.style("white-space", "break-spaces");
+     div.style("width", width + "px");
+diff --git a/dist/chunks/mermaid.esm/chunk-VTNK77LY.mjs b/dist/chunks/mermaid.esm/chunk-VTNK77LY.mjs
+index a25db728d3413cb1ba2891aa18bc05c1799f720c..3f31b56cf3e08ae45d04687de111b87d6ac3edb6 100644
+--- a/dist/chunks/mermaid.esm/chunk-VTNK77LY.mjs
++++ b/dist/chunks/mermaid.esm/chunk-VTNK77LY.mjs
+@@ -1892,7 +1892,7 @@ async function addHtmlSpan(element, node, width, classes, addBackground = false,
+     div.attr("class", "labelBkg");
+   }
+   const bbox = await fastdom_default2.measure(() => div.node().getBoundingClientRect());
+-  if (bbox.width === width) {
++  if (Math.abs(bbox.width - width) < 0.5) {
+     div.style("display", "table");
+     div.style("white-space", "break-spaces");
+     div.style("width", width + "px");
