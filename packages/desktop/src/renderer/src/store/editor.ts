@@ -929,14 +929,19 @@ export const useEditorStore = defineStore('editor', {
       const fromIndex = tabs.findIndex((t) => t.id === fromId)
       if (fromIndex === -1) return
 
+      // Reorder a copy and apply it in one splice: sync watchers would otherwise see the moved
+      // tab missing between two splices and treat it as closed.
+      const reordered = [...tabs]
       if (!toId) {
-        moveItem(tabs, fromIndex, tabs.length - 1)
+        moveItem(reordered, fromIndex, reordered.length - 1)
       } else {
-        const toIndex = tabs.findIndex((t) => t.id === toId)
+        const toIndex = reordered.findIndex((t) => t.id === toId)
         if (toIndex === -1) return
         const realToIndex = fromIndex < toIndex ? toIndex - 1 : toIndex
-        moveItem(tabs, fromIndex, realToIndex)
+        moveItem(reordered, fromIndex, realToIndex)
       }
+      if (reordered.every((tab, index) => tab === tabs[index])) return
+      tabs.splice(0, tabs.length, ...reordered)
       this.updateTabIdToIndex()
       scheduleWindowCheckpoint()
     },

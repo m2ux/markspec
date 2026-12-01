@@ -1,5 +1,8 @@
 <template>
-  <div class="editor-tabs">
+  <div
+    class="editor-tabs"
+    :class="{ 'is-pane-bar': pane !== undefined }"
+  >
     <div
       ref="tabContainer"
       class="scrollable-tabs"
@@ -7,6 +10,7 @@
       <ul
         ref="tabDropContainer"
         class="tabs-container"
+        :data-pane="pane"
       >
         <li
           v-for="file of barTabs"
@@ -95,7 +99,7 @@ const activeId = computed(() =>
 
 const tabContainer = ref<HTMLElement | null>(null)
 const tabDropContainer = ref<HTMLElement | null>(null)
-useTabReorder(tabDropContainer, tabContainer, 'horizontal')
+useTabReorder(tabDropContainer, tabContainer, 'horizontal', props.pane === undefined ? undefined : 'panes')
 
 const selectFile = (file: IFileState) => {
   if (props.pane !== undefined) paneStore.SELECT_TAB(props.pane, file.id)
@@ -201,6 +205,14 @@ onBeforeUnmount(() => {
   flex: 0 1 auto;
   height: 28px;
   overflow: hidden;
+}
+/* A pane's tab list fills its bar, so a tab can be dropped onto a bar with no tabs. */
+.is-pane-bar > .scrollable-tabs {
+  display: flex;
+  flex: 1 1 auto;
+}
+.is-pane-bar .tabs-container {
+  flex: 1 0 auto;
 }
 .tabs-container {
   min-width: min-content;

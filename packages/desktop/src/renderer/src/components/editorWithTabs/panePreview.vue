@@ -146,4 +146,8 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   overflow: auto;
 }
+/* Matches the editor's top spacing, so text keeps its place when the pane becomes editable. */
+.pane-preview :deep(.mu-container) {
+  padding-top: 20px;
+}
 </style>

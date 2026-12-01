@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { launchElectron, waitForEditor, waitForMenuReady } from './helpers'
+import { expectNoRendererErrors, launchElectron, waitForEditor, waitForMenuReady } from './helpers'
 
 const writeDocs = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-panes-'))
@@ -206,6 +206,97 @@ test('each pane has its own tab bar', async() => {
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a tab dragged onto another pane bar moves to that pane', async() => {
+  const dir = writeDocs()
+  const { app, page } = await launchElectron(
+    [path.join(dir, 'index.md'), path.join(dir, 'b.md'), path.join(dir, 'c.md')],
+    { preferences: { language: 'en', defaultOpenMode: 'read' } }
+  )
+  const bar = (index: number) => pane(page, index).locator('.tabs-container > li')
+  const drag = async(name: string, to: number) => {
+    const from = (await bar(0).filter({ hasText: name }).boundingBox())!
+    const target = (await pane(page, to).locator('.editor-tabs').boundingBox())!
+    await page.mouse.move(from.x + 20, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(target.x + 40, target.y + target.height / 2, { steps: 15 })
+    await page.mouse.up()
+  }
+  try {
+    await waitForEditor(page)
+    await expect(page.locator('.tabs-container > li')).toHaveCount(3)
+    await page.locator('.tabs-container > li').filter({ hasText: 'index.md' }).click()
+    await page.getByRole('button', { name: 'Split into Halves' }).click()
+    await expect(bar(0)).toHaveText(['index.md', 'b.md', 'c.md'])
+
+    await drag('b.md', 1)
+    await expect(bar(1)).toHaveText(['b.md'])
+    await expect(bar(0)).toHaveText(['index.md', 'c.md'])
+    await expect(page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '1')
+    await expect(pane(page, 1).locator('.mu-editor h1')).toContainText('B doc')
+
+    // Dragging the left pane's shown tab away leaves its next tab showing there.
+    await drag('index.md', 1)
+    await expect(bar(1)).toHaveCount(2)
+    await expect(bar(0)).toHaveText(['c.md'])
+    expect(await paneTitles(page)).toEqual(['c.md', 'index.md'])
+    await expect(page.locator('body > .gu-mirror')).toHaveCount(0)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('switching folders from the rail sets panes aside and restores them', async() => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pane-folders-'))
+  const alpha = path.join(fixture, 'alpha')
+  const beta = path.join(fixture, 'beta')
+  for (const [dir, names] of [[alpha, ['a1.md', 'a2.md']], [beta, ['b1.md']]] as const) {
+    fs.mkdirSync(dir)
+    for (const name of names) fs.writeFileSync(path.join(dir, name), `# ${name}\n`)
+  }
+  const { app, page } = await launchElectron([alpha], {
+    windowLayout: { showSideBar: true, showTabBar: true },
+    preferences: { language: 'en', openFilesInPreviewMode: false, autoRevealInSidebar: false, openFolderInNewWindow: false }
+  })
+  const fromTree = (name: string) => page.locator('.project-tree .side-bar-file').filter({ hasText: name }).dblclick()
+  const icons = page.locator('.folder-rail__item')
+  try {
+    await fromTree('a1.md')
+    await page.getByRole('button', { name: 'Split into Halves' }).click()
+    await fromTree('a2.md')
+    await expect.poll(() => paneTitles(page)).toEqual(['a1.md', 'a2.md'])
+
+    await app.evaluate(({ dialog }, selected) => {
+      dialog.showOpenDialog = async() => ({ canceled: false, filePaths: [selected] })
+    }, beta)
+    await page.locator('.folder-rail .add-folder-button').click()
+    await expect(icons).toHaveCount(2)
+    // Adding a folder selects it; clicking the active icon again would close the file pane.
+    await expect(icons.filter({ hasText: 'B' })).toHaveAttribute('aria-current', 'true')
+    // A folder with no open documents shows the empty window instead of panes.
+    await expect.poll(() => paneTitles(page)).toEqual([])
+    await fromTree('b1.md')
+    await expect.poll(() => paneTitles(page)).toEqual(['b1.md', ''])
+
+    await icons.filter({ hasText: 'A' }).click()
+    await expect.poll(() => paneTitles(page)).toEqual(['a1.md', 'a2.md'])
+    await expect(pane(page, 1).locator('h1')).toContainText('a2.md')
+
+    await icons.filter({ hasText: 'B' }).click()
+    await expect.poll(() => paneTitles(page)).toEqual(['b1.md', ''])
+
+    // The set-aside panes are saved with the window.
+    const userData = await app.evaluate(({ app }) => app.getPath('userData'))
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'state', 'application-state.json'), 'utf8'))
+      .session.windows[0].layout.panes.folderPanes[alpha]?.documentIds.length).toBe(2)
+    await expect(page.locator('.el-notification')).toHaveCount(0)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
   }
 })
 

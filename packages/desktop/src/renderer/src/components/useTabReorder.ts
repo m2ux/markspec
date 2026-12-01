@@ -2,6 +2,7 @@ import { watch, type Ref } from 'vue'
 import dragula from 'dragula'
 import autoScroll from 'dom-autoscroller'
 import { useEditorStore } from '@/store/editor'
+import { usePaneStore } from '@/store/panes'
 import '@/assets/styles/tabDrag.css'
 
 interface AutoScroller {
@@ -12,15 +13,46 @@ interface AutoScroller {
 // CSS pixels; tolerate pointer drift so a click is not swallowed as a drag (#4895).
 const DRAG_THRESHOLD_PX = 5
 
+type Drake = ReturnType<typeof dragula>
+
+/**
+ * Tab bars that trade tabs share one drake, so a tab dragged out of one bar can drop into another.
+ * Each list carries the pane it belongs to in `data-pane`.
+ */
+const sharedDrakes = new Map<string, Drake>()
+
 export const useTabReorder = (
   container: Ref<HTMLElement | null>,
   scrollContainer: Ref<HTMLElement | null>,
-  direction: 'horizontal' | 'vertical'
+  direction: 'horizontal' | 'vertical',
+  // Bars in the same group accept each other's tabs.
+  group?: string
 ): void => {
   const editorStore = useEditorStore()
+  const paneStore = usePaneStore()
 
   watch([container, scrollContainer], ([list, scroller], _previous, onCleanup) => {
     if (!list || !scroller) return
+
+    const shared = group ? sharedDrakes.get(group) : undefined
+    if (shared) {
+      shared.containers.push(list)
+      const autoScroller: AutoScroller = autoScroll([scroller], {
+        margin: 20,
+        maxSpeed: 6,
+        scrollWhenOutside: false,
+        autoScroll: () => autoScroller.down && shared.dragging
+      })
+      onCleanup(() => {
+        autoScroller.destroy(true)
+        shared.containers.splice(shared.containers.indexOf(list), 1)
+        if (shared.containers.length > 0) return
+        shared.cancel(true)
+        shared.destroy()
+        sharedDrakes.delete(group!)
+      })
+      return
+    }
 
     let originalNext: ChildNode | null = null
     const positions = new Map<HTMLElement, { x: number; y: number }>()
@@ -31,9 +63,11 @@ export const useTabReorder = (
     }
     const rememberPositions = (): void => {
       positions.clear()
-      for (const child of list.children) {
-        if (child instanceof HTMLElement && !child.classList.contains('gu-mirror')) {
-          positions.set(child, { x: child.offsetLeft, y: child.offsetTop })
+      for (const bar of drake.containers) {
+        for (const child of bar.children) {
+          if (child instanceof HTMLElement && !child.classList.contains('gu-mirror')) {
+            positions.set(child, { x: child.offsetLeft, y: child.offsetTop })
+          }
         }
       }
     }
@@ -59,10 +93,11 @@ export const useTabReorder = (
       stopAnimations()
       source.insertBefore(element, originalNext?.parentNode === source ? originalNext : null)
     }
-    const drake = dragula([list], {
+    const drake: Drake = dragula([list], {
       direction,
       revertOnSpill: true,
-      mirrorContainer: list,
+      // A tab leaving its bar would be clipped by the bar, so a shared drag floats over the page.
+      mirrorContainer: group ? document.body : list,
       ignoreInputTextSelection: false,
       slideFactorX: DRAG_THRESHOLD_PX,
       slideFactorY: DRAG_THRESHOLD_PX,
@@ -79,14 +114,19 @@ export const useTabReorder = (
       .on('cancel', (element, _container, source) => {
         restoreDomOrder(element, source)
       })
-      .on('drop', (element, _target, source, sibling) => {
+      .on('drop', (element, target, source, sibling) => {
         const fromId = element.getAttribute('data-id')
         const toId = sibling?.classList.contains('gu-mirror')
           ? null
           : sibling?.getAttribute('data-id') ?? null
+        const fromPane = Number(source.getAttribute('data-pane'))
+        const toPane = Number(target.getAttribute('data-pane'))
 
         restoreDomOrder(element, source)
-        if (fromId) editorStore.EXCHANGE_TABS_BY_ID({ fromId, toId })
+        if (!fromId) return
+        if (group && target !== source && Number.isInteger(toPane) && toPane !== fromPane)
+          paneStore.MOVE_TAB_TO_PANE(fromId, toPane)
+        editorStore.EXCHANGE_TABS_BY_ID({ fromId, toId })
       })
       .on('dragend', () => {
         stopAnimations()
@@ -100,9 +140,16 @@ export const useTabReorder = (
       autoScroll: () => autoScroller.down && drake.dragging
     })
 
+    if (group) sharedDrakes.set(group, drake)
+
     onCleanup(() => {
       stopAnimations()
       autoScroller.destroy(true)
+      if (group) {
+        drake.containers.splice(drake.containers.indexOf(list), 1)
+        if (drake.containers.length > 0) return
+        sharedDrakes.delete(group)
+      }
       drake.cancel(true)
       drake.destroy()
     })

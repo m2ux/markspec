@@ -1,8 +1,9 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { defineStore, storeToRefs } from 'pinia'
 import { useLayoutStore } from './layout'
 import { useEditorStore } from './editor'
 import { scheduleWindowCheckpoint } from './checkpoint'
+import { useProjectStore } from './project'
 import type { PaneArrangement } from '@shared/types/applicationState'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
@@ -24,7 +25,8 @@ export interface PaneAnchorRequest {
 export const usePaneStore = defineStore('panes', () => {
   const layout = useLayoutStore()
   const editor = useEditorStore()
-  const { paneArrangement, paneDocumentIds, focusedPane, tabPanes } = storeToRefs(layout)
+  const project = useProjectStore()
+  const { paneArrangement, paneDocumentIds, focusedPane, tabPanes, folderPanes } = storeToRefs(layout)
   const paneCount = computed(() => PANE_COUNT[paneArrangement.value])
   const isSplit = computed(() => paneCount.value > 1)
   const anchorRequest = ref<PaneAnchorRequest | null>(null)
@@ -45,6 +47,7 @@ export const usePaneStore = defineStore('panes', () => {
       paneDocumentIds.value = []
       focusedPane.value = 0
       tabPanes.value = {}
+      folderPanes.value = {}
     } else {
       const entering = paneDocumentIds.value.length === 0
       const ids = Array.from({ length: count }, (_, index) => paneDocumentIds.value[index] ?? null)
@@ -102,10 +105,65 @@ export const usePaneStore = defineStore('panes', () => {
     editor.UPDATE_CURRENT_FILE(tab)
   }
 
+  /** Moves a tab to another pane's bar and shows it there; the pane it left shows its next tab. */
+  function MOVE_TAB_TO_PANE(id: string, pane: number): void {
+    const from = tabPanes.value[id]
+    if (from === undefined || from === pane || pane < 0 || pane >= paneCount.value) return
+    const before = editor.tabsInPane(from).map((tab) => tab.id)
+    tabPanes.value = { ...tabPanes.value, [id]: pane }
+    if (paneDocumentIds.value[from] === id) {
+      const remaining = editor.tabsInPane(from).map((tab) => tab.id)
+      const ids = [...paneDocumentIds.value]
+      ids[from] = remaining[Math.min(before.indexOf(id), remaining.length - 1)] ?? null
+      paneDocumentIds.value = ids
+    }
+    SELECT_TAB(pane, id)
+  }
+
   /** Sends the next new tab to `pane`, as the new-tab button of that pane's tab bar does. */
   function TARGET_NEXT_DOCUMENT(pane: number): void {
     if (pane >= 0 && pane < paneCount.value) targetPane = pane
   }
+
+  // Each folder keeps its own panes: switching folders sets the panes aside and brings back the
+  // ones the selected folder had. Runs before the folder's current file is selected.
+  watch(
+    () => project.activeRoot?.key,
+    (key, previous) => {
+      if (!isSplit.value || key === previous) return
+      const belongsTo = (id: string | null, root: string | undefined): id is string => {
+        const tab = id ? editor.tabs.find((file) => file.id === id) : undefined
+        return !!tab && (project.TAB_ROOT_KEY(tab) ?? undefined) === root
+      }
+      const saved = { ...toRaw(folderPanes.value) }
+      if (previous) {
+        saved[previous] = {
+          documentIds: paneDocumentIds.value.map((id) => (belongsTo(id, previous) ? id : null)),
+          focused: focusedPane.value
+        }
+      }
+      const restored = key ? saved[key] : undefined
+      if (key) delete saved[key]
+      folderPanes.value = saved
+      paneDocumentIds.value = Array.from({ length: paneCount.value }, (_, pane) => {
+        const id = restored?.documentIds[pane] ?? null
+        return belongsTo(id, key) ? id : null
+      })
+      focusedPane.value = Math.min(restored?.focused ?? 0, paneCount.value - 1)
+      // A tab selected from another folder, such as through Quick Open, switches folders after it
+      // became current; it joins the restored panes.
+      const current = editor.currentFile?.id ?? null
+      if (belongsTo(current, key) && !paneDocumentIds.value.includes(current)) {
+        const empty = paneDocumentIds.value[focusedPane.value] === null
+          ? focusedPane.value
+          : paneDocumentIds.value.indexOf(null)
+        const pane = empty >= 0 ? empty : focusedPane.value
+        focusedPane.value = pane
+        setPaneDocument(pane, current)
+      }
+    },
+    { flush: 'sync' }
+  )
 
   // Selecting a tab shown in another pane focuses that pane instead of showing it twice. Any
   // other document fills an empty pane, so it joins the documents in view instead of replacing one.
@@ -185,6 +243,7 @@ export const usePaneStore = defineStore('panes', () => {
     SHOW_IN_PANE,
     FOCUS_PANE,
     SELECT_TAB,
+    MOVE_TAB_TO_PANE,
     TARGET_NEXT_DOCUMENT
   }
 })

@@ -16,6 +16,7 @@ vi.mock('@/store/checkpoint', () => ({
 import { nextLinkPane, usePaneStore } from '@/store/panes'
 import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
+import { useProjectStore } from '@/store/project'
 import { createDocumentState } from '@/store/help'
 import { createDefaultLayout } from '@shared/applicationState/defaults'
 
@@ -272,6 +273,77 @@ describe('document panes', () => {
     expect(editor.tabsInPane(2).map((tab) => tab.id)).toEqual([untitled.id])
   })
 
+  it('moves a dragged tab to another pane, which shows it while the old pane shows its next tab', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    const b = addTab('/docs/b.md')
+    panes.SET_ARRANGEMENT('halves')
+    const names = (pane: number) => editor.tabsInPane(pane).map((tab) => tab.filename)
+
+    panes.MOVE_TAB_TO_PANE(a.id, 1)
+
+    expect(names(0)).toEqual(['b.md'])
+    expect(names(1)).toEqual(['a.md'])
+    expect(layout.paneDocumentIds).toEqual([b.id, a.id])
+    expect(layout.focusedPane).toBe(1)
+    expect(editor.currentFile?.id).toBe(a.id)
+
+    panes.MOVE_TAB_TO_PANE(b.id, 1)
+    expect(names(0)).toEqual([])
+    expect(layout.paneDocumentIds).toEqual([null, b.id])
+  })
+
+  it('sets a folder\'s panes aside when another folder is selected and restores them on return', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    const panes = usePaneStore()
+    const root = (pathname: string) => ({ key: pathname, pathname, watchToken: pathname, status: 'ready' as const })
+    project.APPLY_ROOTS({ revision: 1, roots: [root('/a'), root('/b')], reason: 'restore' })
+    const a1 = fileAt('/a/one.md')
+    const a2 = fileAt('/a/two.md')
+    const b1 = fileAt('/b/one.md')
+    editor.UPDATE_CURRENT_FILE(b1)
+    editor.UPDATE_CURRENT_FILE(a1)
+    expect(project.activeRoot?.key).toBe('/a')
+    panes.SET_ARRANGEMENT('halves')
+    editor.UPDATE_CURRENT_FILE(a2)
+    expect(layout.paneDocumentIds).toEqual([a1.id, a2.id])
+
+    project.SELECT_ROOT('/b')
+    expect(layout.paneDocumentIds).toEqual([b1.id, null])
+    expect(editor.currentFile?.id).toBe(b1.id)
+
+    project.SELECT_ROOT('/a')
+    expect(layout.paneDocumentIds).toEqual([a1.id, a2.id])
+    expect(layout.focusedPane).toBe(1)
+    expect(editor.currentFile?.id).toBe(a2.id)
+
+    project.SELECT_ROOT('/b')
+    expect(layout.paneDocumentIds).toEqual([b1.id, null])
+  })
+
+  it('keeps the saved layout cloneable while switching between three folders', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    const panes = usePaneStore()
+    const root = (pathname: string) => ({ key: pathname, pathname, watchToken: pathname, status: 'ready' as const })
+    project.APPLY_ROOTS({ revision: 1, roots: [root('/a'), root('/b'), root('/c')], reason: 'restore' })
+    for (const folder of ['/c', '/b', '/a']) editor.UPDATE_CURRENT_FILE(fileAt(`${folder}/one.md`))
+    panes.SET_ARRANGEMENT('halves')
+
+    for (const folder of ['/b', '/c', '/a', '/b', '/c']) {
+      project.SELECT_ROOT(folder)
+      // The checkpoint crosses IPC, which uses the structured clone algorithm.
+      expect(() => structuredClone(layout.CAPTURE_WINDOW_LAYOUT())).not.toThrow()
+    }
+    expect(Object.keys(layout.CAPTURE_WINDOW_LAYOUT().panes.folderPanes).sort()).toEqual(['/a', '/b'])
+  })
+
   it('ends the pane layout when Source and Preview starts, and the reverse', async() => {
     const editor = useEditorStore()
     const layout = useLayoutStore()
@@ -297,7 +369,8 @@ describe('document panes', () => {
         arrangement: 'quarters' as const,
         documentIds: ['a', null, 'c', null],
         focused: 2,
-        tabPanes: { a: 0, c: 2, d: 2 }
+        tabPanes: { a: 0, c: 2, d: 2 },
+        folderPanes: { '/other': { documentIds: ['x', null, null, null], focused: 0 } }
       }
     }
     layout.INITIALIZE_WINDOW_LAYOUT(saved)

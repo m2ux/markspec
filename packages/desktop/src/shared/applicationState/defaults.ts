@@ -20,7 +20,7 @@ export const createDefaultLayout = (
     typewriter: false,
     splitPreview: false
   },
-  panes: { arrangement: 'single', documentIds: [], focused: 0, tabPanes: {} }
+  panes: { arrangement: 'single', documentIds: [], focused: 0, tabPanes: {}, folderPanes: {} }
 })
 
 export const createEmptyApplicationState = (
