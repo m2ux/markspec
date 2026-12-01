@@ -1,14 +1,14 @@
-# Releasing MarkText
+# Releasing MarkSpec
 
-The release pipeline is triggered by pushing a `v*` tag. The `Release MarkText` workflow (`.github/workflows/release.yml`) then runs **validate → build (6-platform matrix) → publish** and creates a GitHub Release with installers and `SHA256SUMS.txt`.
+The release pipeline is triggered by pushing a `v*` tag. The `Release MarkSpec` workflow (`.github/workflows/release.yml`) then runs **validate → build (6-platform matrix) → publish** and creates a GitHub Release with installers and `SHA256SUMS.txt`.
 
-Release notes explicitly compare against the highest published stable `vX.Y.Z` version below the new version, selected from all release pages by `scripts/select-release-base.py`. Drafts, prereleases, and the current version are excluded. RCs compare against the previous stable cycle; hotfixes exclude newer versions. For example, `v0.22.0` compares against `v0.21.2` even if that tag is on a separate release branch. The workflow fails if no earlier stable release exists instead of falling back to GitHub's automatic comparison base. Verify the `Full Changelog` link during release review.
+Release notes explicitly compare against the highest published stable `vX.Y.Z` version below the new version, selected from all release pages by `scripts/select-release-base.py`. Drafts, prereleases, and the current version are excluded. RCs compare against the previous stable cycle; hotfixes exclude newer versions. For example, `v0.22.0` compares against `v0.21.2` even if that tag is on a separate release branch. The workflow fails if earlier stable releases exist but none is lower, instead of falling back to GitHub's automatic comparison base. A repository's first stable release has no base; its notes contain only the composed body, because GitHub's generated notes would list the whole inherited MarkText history. Verify the `Full Changelog` link during release review.
 
 The flow below covers both release candidates and stable releases — same steps, only the version string differs.
 
 ## Prerequisites
 
-- Push access to `marktext/marktext`
+- Push access to `m2ux/marktext`
 - `gh` CLI authenticated (`gh auth status`)
 - A clean checkout of the latest `develop`
 

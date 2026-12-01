@@ -95,25 +95,22 @@
       "help": "Yardım",
       "markdownReference": "Markdown Başvurusu",
       "changelog": "Değişiklik Günlüğü",
-      "askQuestion": "Soru Sor",
       "reportBug": "Hata Bildir",
       "viewSource": "Kaynağı Görüntüle",
-      "followUs": "Bizi Takip Edin",
-      "support": "MarkText'e Destek Ol",
       "license": "Lisans",
       "about": "Hakkında",
       "checkUpdates": "Güncellemeleri Denetle"
     },
     "marktext": {
-      "title": "MarkText",
-      "about": "MarkText Hakkında",
+      "title": "MarkSpec",
+      "about": "MarkSpec Hakkında",
       "checkUpdates": "Güncellemeleri Denetle...",
       "preferences": "Tercihler",
       "services": "Hizmetler",
-      "hide": "MarkText'i Gizle",
+      "hide": "MarkSpec'i Gizle",
       "hideOthers": "Diğerlerini Gizle",
       "showAll": "Tümünü Göster",
-      "quit": "MarkText'ten Çık"
+      "quit": "MarkSpec'ten Çık"
     },
     "view": {
       "view": "Görünüm",
@@ -301,7 +298,7 @@
       "conflict": "Hedefte bu ada sahip bir öğe zaten var. Öğeyi yeniden adlandırıp yeniden deneyin.",
       "missing": "Kaynak veya hedef artık mevcut değil. Klasörü yenileyip yeniden deneyin.",
       "permission": "Öğe taşınamadı. Klasör izinlerini ve öğenin başka bir uygulama tarafından kullanılıp kullanılmadığını kontrol edin.",
-      "openElsewhere": "Taşımadan önce bu dosyayı ve bu klasördeki tüm belgeleri diğer MarkText pencerelerinde kapatın.",
+      "openElsewhere": "Taşımadan önce bu dosyayı ve bu klasördeki tüm belgeleri diğer MarkSpec pencerelerinde kapatın.",
       "destinationOpen": "Hedef yolda zaten açık bir belge var. Belgeyi kapatıp yeniden deneyin."
     }
   },
@@ -424,7 +421,7 @@
   },
   "import": {
     "title": "İçe Aktar veya Aç",
-    "description": "İçeriklerinizi MarkText'e almak için buraya bırakın"
+    "description": "İçeriklerinizi MarkSpec'e almak için buraya bırakın"
   },
   "preferences": {
     "title": "Tercihler",
@@ -648,7 +645,7 @@
         "scriptPath": "Betik yolu",
         "invalidScript": "Var olan ve çalıştırılabilir bir betiğin yolunu girin."
       },
-      "defaultBehavior": "Görseli MarkText'e yapıştırdıktan veya sürükledikten sonraki varsayılan davranış"
+      "defaultBehavior": "Görseli MarkSpec'e yapıştırdıktan veya sürükledikten sonraki varsayılan davranış"
     },
     "markdown": {
       "title": "Markdown",
@@ -679,10 +676,10 @@
           "simple": "Basit"
         },
         "mermaidLightTheme": {
-          "title": "MarkText açık temaları için Mermaid teması"
+          "title": "MarkSpec açık temaları için Mermaid teması"
         },
         "mermaidDarkTheme": {
-          "title": "MarkText koyu temaları için Mermaid teması"
+          "title": "MarkSpec koyu temaları için Mermaid teması"
         },
         "plantumlServer": {
           "title": "PlantUML Sunucu URL'si"
@@ -796,7 +793,7 @@
   },
   "commands": {
     "mt": {
-      "hide": "MarkText'i Gizle",
+      "hide": "MarkSpec'i Gizle",
       "hideOthers": "Diğerlerini Gizle"
     },
     "file": {
@@ -951,7 +948,7 @@
     "dontSave": "Kaydetme",
     "fileExists": "Dosya zaten var: {filename}",
     "importWarning": "İçe aktarma uyarısı",
-    "installPandoc": "Pandoc bulunamadı. Yükleyin veya MARKTEXT_PANDOC ortam değişkenini pandoc çalıştırılabilir dosyasının yolu olarak ayarlayıp MarkText'i yeniden başlatın.",
+    "installPandoc": "Pandoc bulunamadı. Yükleyin veya MARKTEXT_PANDOC ortam değişkenini pandoc çalıştırılabilir dosyasının yolu olarak ayarlayıp MarkSpec'i yeniden başlatın.",
     "exportWarning": "Dışa aktarma uyarısı",
     "exportWarningMore": "…ve {count} tane daha",
     "replace": "Değiştir",
@@ -966,7 +963,7 @@
     "configSchemaViolation": "Yapılandırma şeması ihlali",
     "copyError": "Kopyalama hatası",
     "initializationFailed": "Başlatma başarısız {hint}",
-    "otherInstanceDetected": "Başka bir MarkText penceresi zaten açık",
+    "otherInstanceDetected": "Başka bir MarkSpec penceresi zaten açık",
     "startupError": "Başlangıç hatası",
     "terminatedDueToError": "Hata nedeniyle sonlandırıldı",
     "unexpectedMainProcess": "Beklenmeyen ana işlem hatası",

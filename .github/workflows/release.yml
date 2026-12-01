@@ -1,4 +1,4 @@
-name: Release MarkText
+name: Release MarkSpec
 
 on:
   push:
@@ -139,7 +139,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: marktext-${{ matrix.name }}
+          name: markspec-${{ matrix.name }}
           retention-days: 7
           if-no-files-found: error
           path: |
@@ -204,9 +204,9 @@ jobs:
               echo ""
             fi
             echo "## ⚠️ Note for macOS users"
-            echo "Builds are unsigned (no Apple Developer ID). After dragging MarkText into Applications, clear the quarantine flag once:"
+            echo "Builds are unsigned (no Apple Developer ID). After dragging MarkSpec into Applications, clear the quarantine flag once:"
             echo '```'
-            echo 'xattr -d com.apple.quarantine /Applications/MarkText.app'
+            echo 'xattr -d com.apple.quarantine /Applications/MarkSpec.app'
             echo '```'
             echo ""
             echo "## Verifying downloads"
@@ -224,7 +224,12 @@ jobs:
           gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
           previous_tag=$(python scripts/select-release-base.py "${GITHUB_REF_NAME}" < releases.json)
           echo "previous_tag=${previous_tag}" >> "$GITHUB_OUTPUT"
-          echo "Release notes range: ${previous_tag}...${GITHUB_REF_NAME}"
+          # An empty base means this repository's first stable release.
+          if [[ -z "$previous_tag" ]]; then
+            echo "First release: no previous stable release to compare against"
+          else
+            echo "Release notes range: ${previous_tag}...${GITHUB_REF_NAME}"
+          fi
 
       # Immutable-release repos forbid adding assets to an already-published
       # release, and action-gh-release publishes before uploading the assets.
@@ -235,7 +240,9 @@ jobs:
         with:
           draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          generate_release_notes: true
+          # Without a base GitHub would list the whole inherited history, so a first release uses only
+          # the composed body.
+          generate_release_notes: ${{ steps.release-base.outputs.previous_tag != '' }}
           previous_tag: ${{ steps.release-base.outputs.previous_tag }}
           name: ${{ github.ref_name }}
           body_path: release_body.md

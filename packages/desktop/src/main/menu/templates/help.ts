@@ -29,50 +29,29 @@ export default function(): MenuItemConstructorOptions {
       label: t('menu.help.markdownReference'),
       click() {
         shell.openExternal(
-          'https://marktext.me/docs/markdown-syntax'
+          'https://github.com/m2ux/marktext/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md'
         )
       }
     },
     {
       label: t('menu.help.changelog'),
       click() {
-        shell.openExternal('https://github.com/marktext/marktext/releases')
+        shell.openExternal('https://github.com/m2ux/marktext/releases')
       }
     },
     {
       type: 'separator'
-    },
-    {
-      label: t('menu.help.followUs'),
-      click() {
-        shell.openExternal('https://twitter.com/marktextapp')
-      }
-    },
-    {
-      label: t('menu.help.support'),
-      click() {
-        shell.openExternal('https://github.com/sponsors/marktext')
-      }
-    },
-    {
-      type: 'separator'
-    },
-    {
-      label: t('menu.help.askQuestion'),
-      click() {
-        shell.openExternal('https://github.com/marktext/marktext/discussions')
-      }
     },
     {
       label: t('menu.help.reportBug'),
       click() {
-        shell.openExternal('https://github.com/marktext/marktext/issues')
+        shell.openExternal('https://github.com/m2ux/marktext/issues')
       }
     },
     {
       label: t('menu.help.viewSource'),
       click() {
-        shell.openExternal('https://github.com/marktext/marktext')
+        shell.openExternal('https://github.com/m2ux/marktext')
       }
     },
     {
@@ -81,7 +60,7 @@ export default function(): MenuItemConstructorOptions {
     {
       label: t('menu.help.license'),
       click() {
-        shell.openExternal('https://github.com/marktext/marktext/blob/develop/LICENSE')
+        shell.openExternal('https://github.com/m2ux/marktext/blob/develop/LICENSE')
       }
     }
   ]

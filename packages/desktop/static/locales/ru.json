@@ -95,25 +95,22 @@
       "help": "Справка",
       "markdownReference": "Справка по Markdown",
       "changelog": "Список изменений",
-      "askQuestion": "Задать вопрос",
       "reportBug": "Сообщить об ошибке",
       "viewSource": "Исходный код",
-      "followUs": "Подписаться на нас",
-      "support": "Поддержать MarkText",
       "license": "Лицензия",
       "about": "О программе",
       "checkUpdates": "Проверить обновления"
     },
     "marktext": {
-      "title": "MarkText",
-      "about": "О MarkText",
+      "title": "MarkSpec",
+      "about": "О MarkSpec",
       "checkUpdates": "Проверить обновления...",
       "preferences": "Настройки",
       "services": "Службы",
-      "hide": "Скрыть MarkText",
+      "hide": "Скрыть MarkSpec",
       "hideOthers": "Скрыть остальные",
       "showAll": "Показать все",
-      "quit": "Выйти из MarkText"
+      "quit": "Выйти из MarkSpec"
     },
     "view": {
       "view": "Вид",
@@ -301,7 +298,7 @@
       "conflict": "В месте назначения уже есть элемент с таким именем. Переименуйте его и повторите попытку.",
       "missing": "Источник или место назначения больше не существует. Обновите папку и повторите попытку.",
       "permission": "Не удалось переместить элемент. Проверьте права доступа к папке и не используется ли он другим приложением.",
-      "openElsewhere": "Перед перемещением закройте этот файл и все документы из этой папки в других окнах MarkText.",
+      "openElsewhere": "Перед перемещением закройте этот файл и все документы из этой папки в других окнах MarkSpec.",
       "destinationOpen": "Документ по пути назначения уже открыт. Закройте его и повторите попытку."
     }
   },
@@ -424,7 +421,7 @@
   },
   "import": {
     "title": "Импорт или открытие",
-    "description": "Перетащите сюда, чтобы добавить файлы в MarkText"
+    "description": "Перетащите сюда, чтобы добавить файлы в MarkSpec"
   },
   "preferences": {
     "title": "Настройки",
@@ -648,7 +645,7 @@
         "scriptPath": "Путь к скрипту",
         "invalidScript": "Укажите путь к существующему исполняемому скрипту."
       },
-      "defaultBehavior": "Поведение по умолчанию после вставки или перетаскивания изображения в MarkText"
+      "defaultBehavior": "Поведение по умолчанию после вставки или перетаскивания изображения в MarkSpec"
     },
     "markdown": {
       "title": "Markdown",
@@ -679,10 +676,10 @@
           "simple": "Простая"
         },
         "mermaidLightTheme": {
-          "title": "Тема Mermaid для светлых тем MarkText"
+          "title": "Тема Mermaid для светлых тем MarkSpec"
         },
         "mermaidDarkTheme": {
-          "title": "Тема Mermaid для тёмных тем MarkText"
+          "title": "Тема Mermaid для тёмных тем MarkSpec"
         },
         "plantumlServer": {
           "title": "URL сервера PlantUML"
@@ -796,7 +793,7 @@
   },
   "commands": {
     "mt": {
-      "hide": "Скрыть MarkText",
+      "hide": "Скрыть MarkSpec",
       "hideOthers": "Скрыть остальные"
     },
     "file": {
@@ -951,7 +948,7 @@
     "dontSave": "Не сохранять",
     "fileExists": "Файл существует {filename}",
     "importWarning": "Предупреждение импорта",
-    "installPandoc": "Pandoc не найден. Установите его или задайте переменную окружения MARKTEXT_PANDOC с путём к бинарнику pandoc и перезапустите MarkText.",
+    "installPandoc": "Pandoc не найден. Установите его или задайте переменную окружения MARKTEXT_PANDOC с путём к бинарнику pandoc и перезапустите MarkSpec.",
     "exportWarning": "Предупреждение экспорта",
     "exportWarningMore": "…и ещё {count}",
     "replace": "Заменить",
@@ -966,7 +963,7 @@
     "configSchemaViolation": "Нарушение схемы конфигурации",
     "copyError": "Ошибка копирования",
     "initializationFailed": "Ошибка инициализации {hint}",
-    "otherInstanceDetected": "Другой экземпляр MarkText уже запущен",
+    "otherInstanceDetected": "Другой экземпляр MarkSpec уже запущен",
     "startupError": "Ошибка запуска",
     "terminatedDueToError": "Завершено из-за ошибки",
     "unexpectedMainProcess": "Непредвиденная ошибка главного процесса",

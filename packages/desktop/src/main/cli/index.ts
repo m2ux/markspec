@@ -4,6 +4,7 @@ import os from 'os'
 import { isDirectory } from 'common/filesystem'
 import parseArgs, { userArguments, type ParsedArgs } from './parser'
 import { getPath } from '../utils'
+import { importLegacyUserData } from '../app/legacyUserData'
 
 const write = (s: string): boolean => process.stdout.write(s)
 const writeLine = (s: string): boolean => write(s + '\n')
@@ -11,13 +12,15 @@ const writeLine = (s: string): boolean => write(s + '\n')
 const cli = (): ParsedArgs => {
   let argv = userArguments(process.argv, !!process.defaultApp, app.getAppPath())
   if (import.meta.env.DEV) {
-    // Don't pass electron development arguments to MarkText and change user data path.
-    argv = ['--user-data-dir', path.join(getPath('appData'), 'marktext-dev')]
+    // Don't pass electron development arguments to MarkSpec and change user data path.
+    const userDataDir = path.join(getPath('appData'), 'markspec-dev')
+    importLegacyUserData(userDataDir, path.join(getPath('appData'), 'marktext-dev'))
+    argv = ['--user-data-dir', userDataDir]
   }
 
   const args = parseArgs(argv, true)
   if (args['--help']) {
-    write(`Usage: marktext [commands] [path ...]
+    write(`Usage: markspec [commands] [path ...]
 
   Available commands:
 
@@ -36,7 +39,7 @@ const cli = (): ParsedArgs => {
   }
 
   if (args['--version']) {
-    writeLine(`MarkText: ${MARKTEXT_VERSION_STRING}`)
+    writeLine(`MarkSpec: ${MARKTEXT_VERSION_STRING}`)
     writeLine(`Node.js: ${process.versions.node}`)
     writeLine(`Electron: ${process.versions.electron}`)
     writeLine(`Chromium: ${process.versions.chrome}`)

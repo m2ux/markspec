@@ -8,6 +8,10 @@ def select_release_base(tag: str, releases: list[dict]) -> str:
     if not match:
         raise ValueError(f'Invalid release tag: {tag}')
     current = tuple(map(int, match.groups()))
+    stable_tags = [release['tag_name'] for release in releases if not release['draft'] and not release['prerelease']]
+    # A repository's first stable release has nothing to compare against.
+    if not stable_tags:
+        return ''
     candidates = []
     for release in releases:
         if release['draft'] or release['prerelease']:

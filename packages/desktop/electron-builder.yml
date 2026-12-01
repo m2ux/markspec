@@ -1,5 +1,10 @@
-appId: com.github.marktext.marktext
-productName: MarkText
+appId: com.github.m2ux.markspec
+productName: MarkSpec
+# Installed builds check this repository's releases for updates.
+publish:
+  provider: github
+  owner: m2ux
+  repo: marktext
 directories:
   buildResources: build
   output: ../../dist
@@ -42,7 +47,7 @@ extraResources:
       - '**/*'
       - '!locales/**/!(*.min).json'
 npmRebuild: false
-electronLanguages: # Keep Chromium/AppKit locales for the UI languages MarkText supports
+electronLanguages: # Keep Chromium/AppKit locales for the UI languages MarkSpec supports
   # Values must cover both spellings: "xx-YY" .pak files on Windows/Linux and
   # "xx_YY" .lproj bundles on macOS. Keeping them lets OS-provided strings
   # (e.g. the macOS Window management items) localize on non-English systems;
@@ -118,14 +123,14 @@ fileAssociations:
     role: Editor
     icon: icons/md.ico
 win:
-  executableName: marktext
-  artifactName: 'marktext-win-${arch}-${version}.${ext}'
+  executableName: markspec
+  artifactName: 'markspec-win-${arch}-${version}.${ext}'
   target:
     - target: 'nsis'
     - target: 'zip'
   icon: static/icon.ico
 nsis:
-  artifactName: 'marktext-win-${arch}-${version}-setup.${ext}'
+  artifactName: 'markspec-win-${arch}-${version}-setup.${ext}'
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: true
@@ -135,7 +140,7 @@ nsis:
   perMachine: false
   include: windows/installer.nsh
 mac:
-  artifactName: 'marktext-mac-${arch}-${version}.${ext}'
+  artifactName: 'markspec-mac-${arch}-${version}.${ext}'
   entitlementsInherit: build/mac/entitlements.mac.plist
   extendInfo:
     - NSCameraUsageDescription: Application requests access to the device's camera.
@@ -147,7 +152,7 @@ mac:
     - dmg
     - zip
 dmg:
-  artifactName: 'marktext-mac-${arch}-${version}.${ext}'
+  artifactName: 'markspec-mac-${arch}-${version}.${ext}'
   contents:
     - x: 410
       y: 240
@@ -157,18 +162,18 @@ dmg:
       y: 240
       type: 'file'
 linux:
-  artifactName: 'marktext-linux-${version}.${ext}'
-  executableName: 'marktext'
-  description: 'A simple and elegant open-source markdown editor that focused on speed and usability.'
-  maintainer: 'MarkText Contributors'
+  artifactName: 'markspec-linux-${version}.${ext}'
+  executableName: 'markspec'
+  description: 'A Markdown editor for writing the specs, skills and instructions that AI agents work from.'
+  maintainer: 'MarkSpec contributors'
   category: 'Office;TextEditor;Utility'
   mimeTypes:
     - 'text/markdown'
   icon: 'static/icon.png'
   desktop:
     entry:
-      StartupWMClass: 'marktext'
-      Keywords: 'marktext;'
+      StartupWMClass: 'markspec'
+      Keywords: 'markspec;markdown;'
   target:
     - AppImage
     - snap

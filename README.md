@@ -57,7 +57,24 @@ MarkSpec keeps MarkText's features, including:
 
 ## Install
 
-MarkSpec does not publish installers yet. Build it from source:
+Download the installer for your platform from the [latest release](https://github.com/m2ux/marktext/releases/latest):
+
+| Platform | Files                                                                  |
+| -------- | ---------------------------------------------------------------------- |
+| Linux    | `markspec-linux-*.AppImage`, `.deb`, `.rpm`, `.snap` or `.tar.gz`      |
+| macOS    | `markspec-mac-arm64-*.dmg` (Apple silicon) or `markspec-mac-x64-*.dmg` |
+| Windows  | `markspec-win-x64-*-setup.exe` or `markspec-win-arm64-*-setup.exe`     |
+
+Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. MarkSpec checks this repository's releases for updates.
+
+On first start, MarkSpec copies an existing MarkText profile, so your preferences, sessions and keybindings carry over. MarkText itself is left untouched and can stay installed alongside.
+
+> [!WARNING]
+> macOS builds are not signed. After moving MarkSpec to Applications, clear the quarantine flag once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
+>
+> Packages from Homebrew, Chocolatey, Winget, Snap and other stores install MarkText, not MarkSpec.
+
+To build from source instead:
 
 ```bash
 git clone https://github.com/m2ux/marktext.git markspec
@@ -68,9 +85,6 @@ pnpm run build:linux  # or build:mac / build:win to package an installer
 ```
 
 You need Node.js 22.12 or later and pnpm 10. Platform prerequisites are in the [build guide](packages/website/content/docs/dev/BUILD.md).
-
-> [!WARNING]
-> Packages from Homebrew, Chocolatey, Winget, Snap and other stores install MarkText, not MarkSpec.
 
 ## Documentation
 

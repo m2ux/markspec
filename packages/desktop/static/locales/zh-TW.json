@@ -95,25 +95,22 @@
       "help": "說明",
       "markdownReference": "Markdown 參考",
       "changelog": "更新日誌",
-      "askQuestion": "提問",
       "reportBug": "回報錯誤",
       "viewSource": "檢視原始碼",
-      "followUs": "關注我們",
-      "support": "支持 MarkText",
       "license": "授權條款",
       "about": "關於",
       "checkUpdates": "檢查更新"
     },
     "marktext": {
       "title": "關於",
-      "about": "關於 MarkText",
+      "about": "關於 MarkSpec",
       "checkUpdates": "檢查更新…",
       "preferences": "偏好設定",
       "services": "服務",
-      "hide": "隱藏 MarkText",
+      "hide": "隱藏 MarkSpec",
       "hideOthers": "隱藏其他",
       "showAll": "顯示全部",
-      "quit": "退出 MarkText"
+      "quit": "退出 MarkSpec"
     },
     "view": {
       "view": "檢視",
@@ -301,7 +298,7 @@
       "conflict": "目的地已有同名項目，請先重新命名後再試一次。",
       "missing": "來源或目的地已不存在，請重新整理資料夾後再試一次。",
       "permission": "無法移動項目。請檢查資料夾權限，或確認是否有其他應用程式正在使用。",
-      "openElsewhere": "移動前，請先在其他 MarkText 視窗中關閉此檔案以及此資料夾內的文件。",
+      "openElsewhere": "移動前，請先在其他 MarkSpec 視窗中關閉此檔案以及此資料夾內的文件。",
       "destinationOpen": "目的地路徑已有開啟的文件，請先關閉後再試一次。"
     }
   },
@@ -424,7 +421,7 @@
   },
   "import": {
     "title": "匯入或開啟",
-    "description": "拖放到這裡將您的內容匯入 MarkText"
+    "description": "拖放到這裡將您的內容匯入 MarkSpec"
   },
   "preferences": {
     "title": "偏好設定",
@@ -648,7 +645,7 @@
         "lastSuccessTime": "上次成功時間",
         "invalidScript": "請輸入存在且可執行的指令碼路徑。"
       },
-      "defaultBehavior": "貼上或拖曳圖片到 MarkText 後的預設行為"
+      "defaultBehavior": "貼上或拖曳圖片到 MarkSpec 後的預設行為"
     },
     "markdown": {
       "title": "PicGo 設定",
@@ -679,10 +676,10 @@
           "simple": "簡單"
         },
         "mermaidLightTheme": {
-          "title": "MarkText 使用淺色主題時的 Mermaid 主題"
+          "title": "MarkSpec 使用淺色主題時的 Mermaid 主題"
         },
         "mermaidDarkTheme": {
-          "title": "MarkText 使用深色主題時的 Mermaid 主題"
+          "title": "MarkSpec 使用深色主題時的 Mermaid 主題"
         },
         "plantumlServer": {
           "title": "PlantUML 伺服器 URL"
@@ -796,7 +793,7 @@
   },
   "commands": {
     "mt": {
-      "hide": "隱藏 MarkText",
+      "hide": "隱藏 MarkSpec",
       "hideOthers": "隱藏其他"
     },
     "file": {
@@ -951,7 +948,7 @@
     "dontSave": "不儲存",
     "fileExists": "檔案已存在：{filename}",
     "importWarning": "匯入警告",
-    "installPandoc": "找不到 Pandoc。請先安裝，或將環境變數 MARKTEXT_PANDOC 設為 pandoc 執行檔的路徑後重新啟動 MarkText.",
+    "installPandoc": "找不到 Pandoc。請先安裝，或將環境變數 MARKTEXT_PANDOC 設為 pandoc 執行檔的路徑後重新啟動 MarkSpec.",
     "exportWarning": "匯出提示",
     "exportWarningMore": "…另有 {count} 條",
     "replace": "取代",
@@ -966,7 +963,7 @@
     "configSchemaViolation": "設定結構違規",
     "copyError": "複製錯誤",
     "initializationFailed": "初始化失敗 {hint}",
-    "otherInstanceDetected": "偵測到另一個 MarkText 實例正在執行",
+    "otherInstanceDetected": "偵測到另一個 MarkSpec 實例正在執行",
     "startupError": "啟動錯誤",
     "terminatedDueToError": "因錯誤而終止",
     "unexpectedMainProcess": "意外的主程序錯誤",

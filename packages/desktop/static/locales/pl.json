@@ -95,25 +95,22 @@
       "help": "Pomoc",
       "markdownReference": "Ściągawka Markdown",
       "changelog": "Lista zmian",
-      "askQuestion": "Zadaj pytanie",
       "reportBug": "Zgłoś błąd",
       "viewSource": "Kod źródłowy",
-      "followUs": "Obserwuj nas",
-      "support": "Wesprzyj MarkText",
       "license": "Licencja",
       "about": "O programie",
       "checkUpdates": "Sprawdź aktualizacje"
     },
     "marktext": {
-      "title": "MarkText",
-      "about": "O programie MarkText",
+      "title": "MarkSpec",
+      "about": "O programie MarkSpec",
       "checkUpdates": "Sprawdź aktualizacje...",
       "preferences": "Preferencje",
       "services": "Usługi",
-      "hide": "Ukryj MarkText",
+      "hide": "Ukryj MarkSpec",
       "hideOthers": "Ukryj pozostałe",
       "showAll": "Pokaż wszystko",
-      "quit": "Zakończ MarkText"
+      "quit": "Zakończ MarkSpec"
     },
     "view": {
       "view": "Widok",
@@ -301,7 +298,7 @@
       "conflict": "W miejscu docelowym istnieje już element o tej nazwie. Zmień jego nazwę i spróbuj ponownie.",
       "missing": "Źródło lub miejsce docelowe już nie istnieje. Odśwież folder i spróbuj ponownie.",
       "permission": "Nie udało się przenieść elementu. Sprawdź uprawnienia folderu i czy inna aplikacja go nie używa.",
-      "openElsewhere": "Przed przeniesieniem zamknij ten plik oraz wszystkie dokumenty z tego folderu otwarte w innych oknach MarkText.",
+      "openElsewhere": "Przed przeniesieniem zamknij ten plik oraz wszystkie dokumenty z tego folderu otwarte w innych oknach MarkSpec.",
       "destinationOpen": "Dokument w ścieżce docelowej jest już otwarty. Zamknij go i spróbuj ponownie."
     }
   },
@@ -648,7 +645,7 @@
         "scriptPath": "Ścieżka skryptu",
         "invalidScript": "Podaj ścieżkę do istniejącego skryptu wykonywalnego."
       },
-      "defaultBehavior": "Domyślne działanie po wklejeniu lub przeciągnięciu obrazu do MarkText"
+      "defaultBehavior": "Domyślne działanie po wklejeniu lub przeciągnięciu obrazu do MarkSpec"
     },
     "markdown": {
       "title": "Markdown",
@@ -679,10 +676,10 @@
           "simple": "Prosty"
         },
         "mermaidLightTheme": {
-          "title": "Motyw Mermaid dla jasnych motywów MarkText"
+          "title": "Motyw Mermaid dla jasnych motywów MarkSpec"
         },
         "mermaidDarkTheme": {
-          "title": "Motyw Mermaid dla ciemnych motywów MarkText"
+          "title": "Motyw Mermaid dla ciemnych motywów MarkSpec"
         },
         "plantumlServer": {
           "title": "Adres URL serwera PlantUML"
@@ -796,7 +793,7 @@
   },
   "commands": {
     "mt": {
-      "hide": "Ukryj MarkText",
+      "hide": "Ukryj MarkSpec",
       "hideOthers": "Ukryj pozostałe"
     },
     "file": {
@@ -951,7 +948,7 @@
     "dontSave": "Nie zapisuj",
     "fileExists": "Plik istnieje {filename}",
     "importWarning": "Ostrzeżenie importu",
-    "installPandoc": "Nie znaleziono programu Pandoc. Zainstaluj go lub ustaw zmienną środowiskową MARKTEXT_PANDOC na ścieżkę do pliku wykonywalnego pandoc i uruchom ponownie MarkText.",
+    "installPandoc": "Nie znaleziono programu Pandoc. Zainstaluj go lub ustaw zmienną środowiskową MARKTEXT_PANDOC na ścieżkę do pliku wykonywalnego pandoc i uruchom ponownie MarkSpec.",
     "exportWarning": "Ostrzeżenie eksportu",
     "exportWarningMore": "…i {count} więcej",
     "replace": "Zastąp",
@@ -966,7 +963,7 @@
     "configSchemaViolation": "Naruszenie schematu konfiguracji",
     "copyError": "Błąd kopiowania",
     "initializationFailed": "Inicjalizacja nie powiodła się {hint}",
-    "otherInstanceDetected": "Inna instancja MarkText jest już uruchomiona",
+    "otherInstanceDetected": "Inna instancja MarkSpec jest już uruchomiona",
     "startupError": "Błąd uruchamiania",
     "terminatedDueToError": "Zakończono z powodu błędu",
     "unexpectedMainProcess": "Nieoczekiwany błąd procesu głównego",

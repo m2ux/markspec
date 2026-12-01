@@ -95,25 +95,22 @@
       "help": "Ayuda",
       "markdownReference": "Referencia de Markdown",
       "changelog": "Registro de Cambios",
-      "askQuestion": "Hacer Pregunta",
       "reportBug": "Reportar Error",
       "viewSource": "Ver Código Fuente",
-      "followUs": "Síguenos",
-      "support": "Apoyar MarkText",
       "license": "Licencia",
       "about": "Acerca de",
       "checkUpdates": "Buscar Actualizaciones"
     },
     "marktext": {
-      "title": "MarkText",
-      "about": "Acerca de MarkText",
+      "title": "MarkSpec",
+      "about": "Acerca de MarkSpec",
       "checkUpdates": "Buscar Actualizaciones...",
       "preferences": "Preferencias",
       "services": "Servicios",
-      "hide": "Ocultar MarkText",
+      "hide": "Ocultar MarkSpec",
       "hideOthers": "Ocultar Otros",
       "showAll": "Mostrar",
-      "quit": "Salir de MarkText"
+      "quit": "Salir de MarkSpec"
     },
     "view": {
       "view": "Ver",
@@ -301,7 +298,7 @@
       "conflict": "El destino ya contiene un elemento con este nombre. Cámbiale el nombre e inténtalo de nuevo.",
       "missing": "El origen o el destino ya no existe. Actualiza la carpeta e inténtalo de nuevo.",
       "permission": "No se pudo mover el elemento. Comprueba los permisos de la carpeta y si otra aplicación lo está usando.",
-      "openElsewhere": "Antes de moverlo, cierra este archivo y cualquier documento de esta carpeta en otras ventanas de MarkText.",
+      "openElsewhere": "Antes de moverlo, cierra este archivo y cualquier documento de esta carpeta en otras ventanas de MarkSpec.",
       "destinationOpen": "Ya hay un documento abierto en la ruta de destino. Ciérralo e inténtalo de nuevo."
     }
   },
@@ -424,7 +421,7 @@
   },
   "import": {
     "title": "Importar o Abrir",
-    "description": "Arrastra aquí para obtener tu contenido en MarkText"
+    "description": "Arrastra aquí para obtener tu contenido en MarkSpec"
   },
   "preferences": {
     "title": "Preferencias",
@@ -648,7 +645,7 @@
         "lastSuccessTime": "Última vez exitosa",
         "invalidScript": "Introduce la ruta de un script existente y ejecutable."
       },
-      "defaultBehavior": "El comportamiento predeterminado después de pegar o arrastrar la imagen a MarkText"
+      "defaultBehavior": "El comportamiento predeterminado después de pegar o arrastrar la imagen a MarkSpec"
     },
     "markdown": {
       "title": "Markdown",
@@ -679,10 +676,10 @@
           "simple": "Simple"
         },
         "mermaidLightTheme": {
-          "title": "Tema de Mermaid para temas claros de MarkText"
+          "title": "Tema de Mermaid para temas claros de MarkSpec"
         },
         "mermaidDarkTheme": {
-          "title": "Tema de Mermaid para temas oscuros de MarkText"
+          "title": "Tema de Mermaid para temas oscuros de MarkSpec"
         },
         "plantumlServer": {
           "title": "URL del servidor PlantUML"
@@ -796,7 +793,7 @@
   },
   "commands": {
     "mt": {
-      "hide": "Ocultar MarkText",
+      "hide": "Ocultar MarkSpec",
       "hideOthers": "Ocultar Otros"
     },
     "file": {
@@ -951,7 +948,7 @@
     "dontSave": "No Guardar",
     "fileExists": "El archivo {filename} ya existe",
     "importWarning": "Advertencia de importación",
-    "installPandoc": "No se encontró Pandoc. Instálalo, o define la variable de entorno MARKTEXT_PANDOC con la ruta del ejecutable de pandoc y reinicia MarkText.",
+    "installPandoc": "No se encontró Pandoc. Instálalo, o define la variable de entorno MARKTEXT_PANDOC con la ruta del ejecutable de pandoc y reinicia MarkSpec.",
     "exportWarning": "Advertencia de exportación",
     "exportWarningMore": "…y {count} más",
     "replace": "Reemplazar",
@@ -966,7 +963,7 @@
     "configSchemaViolation": "Violación del esquema de configuración",
     "copyError": "Error de copia",
     "initializationFailed": "Falló la inicialización {hint}",
-    "otherInstanceDetected": "Otra instancia de MarkText ya está ejecutándose",
+    "otherInstanceDetected": "Otra instancia de MarkSpec ya está ejecutándose",
     "startupError": "Error de inicio",
     "terminatedDueToError": "Terminado debido a error",
     "unexpectedMainProcess": "Error inesperado del proceso principal",

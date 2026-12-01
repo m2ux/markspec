@@ -95,25 +95,22 @@
       "help": "Help",
       "markdownReference": "Markdown Reference",
       "changelog": "Changelog",
-      "askQuestion": "Ask Question",
       "reportBug": "Report Bug",
       "viewSource": "View Source",
-      "followUs": "Follow Us",
-      "support": "Support MarkText",
       "license": "License",
       "about": "About",
       "checkUpdates": "Check for Updates"
     },
     "marktext": {
-      "title": "MarkText",
-      "about": "About MarkText",
+      "title": "MarkSpec",
+      "about": "About MarkSpec",
       "checkUpdates": "Check for Updates...",
       "preferences": "Preferences",
       "services": "Services",
-      "hide": "Hide MarkText",
+      "hide": "Hide MarkSpec",
       "hideOthers": "Hide Others",
       "showAll": "Show All",
-      "quit": "Quit MarkText"
+      "quit": "Quit MarkSpec"
     },
     "view": {
       "view": "View",
@@ -301,7 +298,7 @@
       "conflict": "The destination already contains an item with this name. Rename it before trying again.",
       "missing": "The source or destination no longer exists. Refresh the folder and try again.",
       "permission": "The item could not be moved. Check folder permissions and whether another application is using it.",
-      "openElsewhere": "Close this file and any documents inside this folder in other MarkText windows before moving it.",
+      "openElsewhere": "Close this file and any documents inside this folder in other MarkSpec windows before moving it.",
       "destinationOpen": "A document is already open at the destination path. Close it before trying again."
     }
   },
@@ -424,7 +421,7 @@
   },
   "import": {
     "title": "Import or Open",
-    "description": "Drop here to get your stuff into MarkText"
+    "description": "Drop here to get your stuff into MarkSpec"
   },
   "preferences": {
     "title": "Preferences",
@@ -648,7 +645,7 @@
         "scriptPath": "Script path",
         "invalidScript": "Enter the path to an existing executable script."
       },
-      "defaultBehavior": "The default behavior after pasting or dragging the image to MarkText"
+      "defaultBehavior": "The default behavior after pasting or dragging the image to MarkSpec"
     },
     "markdown": {
       "title": "Markdown",
@@ -679,10 +676,10 @@
           "simple": "Simple"
         },
         "mermaidLightTheme": {
-          "title": "Mermaid theme for light MarkText themes"
+          "title": "Mermaid theme for light MarkSpec themes"
         },
         "mermaidDarkTheme": {
-          "title": "Mermaid theme for dark MarkText themes"
+          "title": "Mermaid theme for dark MarkSpec themes"
         },
         "plantumlServer": {
           "title": "PlantUML Server URL"
@@ -796,7 +793,7 @@
   },
   "commands": {
     "mt": {
-      "hide": "Hide MarkText",
+      "hide": "Hide MarkSpec",
       "hideOthers": "Hide Others"
     },
     "file": {
@@ -951,7 +948,7 @@
     "dontSave": "Don't Save",
     "fileExists": "File exists {filename}",
     "importWarning": "Import warning",
-    "installPandoc": "Pandoc was not found. Install it, or set the MARKTEXT_PANDOC environment variable to the pandoc binary and restart MarkText.",
+    "installPandoc": "Pandoc was not found. Install it, or set the MARKTEXT_PANDOC environment variable to the pandoc binary and restart MarkSpec.",
     "exportWarning": "Export warning",
     "exportWarningMore": "…and {count} more",
     "replace": "Replace",
@@ -966,7 +963,7 @@
     "configSchemaViolation": "Configuration schema violation",
     "copyError": "Copy error",
     "initializationFailed": "Initialization failed {hint}",
-    "otherInstanceDetected": "Another instance of MarkText is already running",
+    "otherInstanceDetected": "Another instance of MarkSpec is already running",
     "startupError": "Startup error",
     "terminatedDueToError": "Terminated due to error",
     "unexpectedMainProcess": "Unexpected main process error",
