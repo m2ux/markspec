@@ -98,6 +98,14 @@ jobs:
           restore-keys: |
             electron-${{ matrix.os }}-
 
+      # Must be set before postinstall runs electron-rebuild. Ubuntu 22.04's GCC 11 rejects the
+      # [[deprecated]] attribute that Electron 45's V8 headers place before V8_EXPORT in a class
+      # head (GCC 13 accepts it). The define only adds deprecation warnings, so dropping it leaves
+      # the built modules unchanged, and they keep linking against 22.04's glibc and libstdc++.
+      - name: Disable V8 deprecation attributes for Linux native modules
+        if: matrix.platform == 'linux'
+        run: echo "CXXFLAGS=-UV8_DEPRECATION_WARNINGS" >> "$GITHUB_ENV"
+
       # Must be set before postinstall runs electron-rebuild
       - name: Set C++20 for MacOS
         if: matrix.platform == 'macos'
