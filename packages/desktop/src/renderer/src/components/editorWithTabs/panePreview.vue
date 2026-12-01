@@ -9,19 +9,12 @@
       v-show="file"
       ref="host"
     />
-    <p
-      v-if="!file"
-      class="pane-empty"
-    >
-      {{ t('panes.empty') }}
-    </p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useI18n } from 'vue-i18n'
 import { Muya, type ITocItem } from '@muyajs/core'
 import { useEditorStore } from '@/store/editor'
 import { usePaneStore } from '@/store/panes'
@@ -33,7 +26,6 @@ const props = defineProps<{ pane: number; documentId: string | null; textDirecti
 // Edits made to the same document in the focused pane reach this one without rendering per keystroke.
 const RENDER_DELAY_MS = 150
 
-const { t } = useI18n()
 const editorStore = useEditorStore()
 const paneStore = usePaneStore()
 const { anchorRequest } = storeToRefs(paneStore)
@@ -154,11 +146,8 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   overflow: auto;
 }
-.pane-empty {
-  margin: 0;
-  padding: 48px 24px;
-  text-align: center;
-  color: var(--editorColor50);
-  font-size: 13px;
+/* Matches the editor's top spacing, so text keeps its place when the pane becomes editable. */
+.pane-preview :deep(.mu-container) {
+  padding-top: 20px;
 }
 </style>

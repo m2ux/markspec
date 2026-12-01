@@ -115,8 +115,11 @@
   width: 12px;
 }
 
+/* Previews match the editor, so a pane's scrollbar keeps its width when the pane becomes editable. */
 .document-body .editor-component::-webkit-scrollbar:vertical,
-.document-body .source-code::-webkit-scrollbar:vertical {
+.document-body .source-code::-webkit-scrollbar:vertical,
+.document-body .pane-preview::-webkit-scrollbar:vertical,
+.document-body .split-preview::-webkit-scrollbar:vertical {
   width: 8px;
 }
 

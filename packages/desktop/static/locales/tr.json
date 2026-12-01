@@ -1062,8 +1062,5 @@
     "viewImage": "Görseli Görüntüle",
     "copyLink": "Bağlantı Adresini Kopyala",
     "resumed": "Düzenleme Modu açık. Otomatik kaydetme devam ediyor."
-  },
-  "panes": {
-    "empty": "Bağlantılar burada açılır"
   }
 }

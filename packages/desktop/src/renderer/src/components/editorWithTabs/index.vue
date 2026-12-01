@@ -3,7 +3,7 @@
     class="editor-with-tabs"
     :style="{ 'max-width': `calc(100vw - ${effectiveSideBarWidth}px)`, '--editor-min-width': `${MIN_EDITOR_WIDTH}px` }"
   >
-    <tabs v-show="showTabBar" />
+    <tabs v-show="showTabBar && !isSplit" />
     <div class="container">
       <document-outline />
       <div
@@ -15,12 +15,18 @@
           :style="paneArea(focusedPane)"
           :data-pane="focusedPane"
         >
-          <div
-            v-if="isSplit"
-            class="pane-title"
-          >
-            {{ currentFile?.filename }}
-          </div>
+          <template v-if="isSplit">
+            <tabs
+              v-if="showTabBar"
+              :pane="focusedPane"
+            />
+            <div
+              v-else
+              class="pane-title"
+            >
+              {{ currentFile?.filename }}
+            </div>
+          </template>
           <div
             class="pane-body"
             :class="{ 'is-split': sourceCode && splitPreview }"
@@ -51,7 +57,14 @@
             :style="paneArea(pane)"
             :data-pane="pane"
           >
-            <div class="pane-title">
+            <tabs
+              v-if="showTabBar"
+              :pane="pane"
+            />
+            <div
+              v-else
+              class="pane-title"
+            >
               {{ paneFilename(pane) }}
             </div>
             <pane-preview
@@ -179,6 +192,15 @@ const paneFilename = (pane: number): string => {
 .document-pane.is-focused > .pane-title {
   color: var(--editorColor);
   box-shadow: inset 0 -2px 0 var(--themeColor);
+}
+/* Only the focused pane's active tab carries the accent, marking which document is edited. */
+.document-pane:not(.is-focused) :deep(.tabs-container > li.active::after) {
+  background: var(--editorColor30);
+}
+.document-pane :deep(.editor-tabs) {
+  flex: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--editorColor10);
 }
 .pane-body {
   position: relative;

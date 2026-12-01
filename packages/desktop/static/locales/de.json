@@ -1062,8 +1062,5 @@
     "viewImage": "Bild anzeigen",
     "copyLink": "Linkadresse kopieren",
     "resumed": "Der Bearbeitungsmodus ist aktiviert. Das automatische Speichern wurde fortgesetzt."
-  },
-  "panes": {
-    "empty": "Links werden hier geöffnet"
   }
 }

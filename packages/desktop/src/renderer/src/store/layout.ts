@@ -40,6 +40,8 @@ export const useLayoutStore = defineStore('layout', () => {
   // Document id per pane; the focused pane always holds the current file.
   const paneDocumentIds = ref<Array<string | null>>([])
   const focusedPane = ref(0)
+  const tabPanes = ref<Record<string, number>>({})
+  const folderPanes = ref<Record<string, { documentIds: Array<string | null>; focused: number }>>({})
   const sideBarWidth = ref(defaultLayout.sidebar.preferredWidthPx)
   const viewportWidth = ref(window.innerWidth)
   const updateViewport = (): void => {
@@ -143,6 +145,8 @@ export const useLayoutStore = defineStore('layout', () => {
     paneArrangement.value = state.panes.arrangement
     paneDocumentIds.value = [...state.panes.documentIds]
     focusedPane.value = state.panes.focused
+    tabPanes.value = { ...state.panes.tabPanes }
+    folderPanes.value = structuredClone(state.panes.folderPanes)
     changed = onChange
     initializing = false
   }
@@ -169,7 +173,15 @@ export const useLayoutStore = defineStore('layout', () => {
       panes: {
         arrangement: paneArrangement.value,
         documentIds: [...paneDocumentIds.value],
-        focused: focusedPane.value
+        focused: focusedPane.value,
+        tabPanes: { ...tabPanes.value },
+        // Plain copies: the saved state crosses IPC, which cannot clone reactive proxies.
+        folderPanes: Object.fromEntries(
+          Object.entries(folderPanes.value).map(([key, entry]) => [
+            key,
+            { documentIds: [...entry.documentIds], focused: entry.focused }
+          ])
+        )
       }
     }
   }
@@ -193,7 +205,9 @@ export const useLayoutStore = defineStore('layout', () => {
       splitPreview.value,
       paneArrangement.value,
       focusedPane.value,
-      ...paneDocumentIds.value
+      ...paneDocumentIds.value,
+      JSON.stringify(tabPanes.value),
+      JSON.stringify(folderPanes.value)
     ],
     () => {
       if (!initializing) changed?.()
@@ -223,6 +237,8 @@ export const useLayoutStore = defineStore('layout', () => {
     paneArrangement.value = 'single'
     paneDocumentIds.value = []
     focusedPane.value = 0
+    tabPanes.value = {}
+    folderPanes.value = {}
   }, { flush: 'sync' })
   watch(paneArrangement, (arrangement) => {
     if (arrangement !== 'single') splitPreview.value = false
@@ -243,6 +259,8 @@ export const useLayoutStore = defineStore('layout', () => {
     paneArrangement,
     paneDocumentIds,
     focusedPane,
+    tabPanes,
+    folderPanes,
     sideBarWidth,
     effectiveSideBarWidth,
     SET_LAYOUT,

@@ -1,3 +1,18 @@
+## MarkSpec 0.3.0
+
+### Features
+
+- Gave each split pane its own tab bar. Switching, cycling and closing tabs act on that pane's tabs ([#25](https://github.com/m2ux/markspec/issues/25)).
+- Opened documents in an empty pane, when there is one, instead of replacing the document being edited, including files opened from the file pane ([#25](https://github.com/m2ux/markspec/issues/25)).
+- Added dragging tabs between pane tab bars to move a document to another pane ([#25](https://github.com/m2ux/markspec/issues/25)).
+- Kept each folder's panes: selecting another folder in the folder rail sets them aside, and selecting the folder again restores them ([#25](https://github.com/m2ux/markspec/issues/25)).
+
+### Fixes
+
+- Kept the previous file open when another file is opened from the file pane while a split pane is empty, instead of replacing it as a preview tab ([#25](https://github.com/m2ux/markspec/issues/25)).
+- Left empty panes blank instead of showing a placeholder.
+- Kept a pane's text position and scrollbar width the same when it becomes the editable pane.
+
 ## MarkSpec 0.2.0
 
 ### Features

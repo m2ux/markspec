@@ -17,6 +17,7 @@ import { defineStore } from 'pinia'
 import { usePreferencesStore } from './preferences'
 import { useProjectStore } from './project'
 import { usePaneStore } from './panes'
+import { useLayoutStore } from './layout'
 
 import { t } from '../i18n'
 import { scheduleWindowCheckpoint } from './checkpoint'
@@ -178,6 +179,18 @@ export const useEditorStore = defineStore('editor', {
         const owner = projectStore.TAB_ROOT_KEY(tab)
         return owner === null || owner === key
       })
+    },
+
+    /** The active folder's tabs in one pane's tab bar; a tab belongs to the pane last showing it. */
+    tabsInPane(): (pane: number) => IFileState[] {
+      const layout = useLayoutStore()
+      return (pane: number) => this.folderTabs.filter((tab) => (layout.tabPanes[tab.id] ?? 0) === pane)
+    },
+
+    /** Tabs that switching, cycling and closing move between: the focused pane's in a split window. */
+    scopeTabs(): IFileState[] {
+      const layout = useLayoutStore()
+      return layout.paneArrangement === 'single' ? this.folderTabs : this.tabsInPane(layout.focusedPane)
     },
 
     /** Title for an exported file: the shallowest of the first few headings. */
@@ -816,9 +829,9 @@ export const useEditorStore = defineStore('editor', {
     FORCE_CLOSE_TAB(file: IFileState): void {
       window.electron.ipcRenderer.send('mt::forget-document', file.id)
       const { tabs, currentFile } = this
-      // The next tab comes from the same folder, so closing never switches folders.
-      const siblings = this.folderTabs.filter((tab) => tab.id !== file.id)
-      const siblingIndex = Math.max(0, this.folderTabs.findIndex((tab) => tab.id === file.id))
+      // The next tab comes from the same folder and pane, so closing never switches either.
+      const siblings = this.scopeTabs.filter((tab) => tab.id !== file.id)
+      const siblingIndex = Math.max(0, this.scopeTabs.findIndex((tab) => tab.id === file.id))
       const index = tabs.findIndex((t) => t.id === file.id)
       if (index > -1) {
         tabs.splice(index, 1)
@@ -873,19 +886,26 @@ export const useEditorStore = defineStore('editor', {
 
 
 
+    /** The tab bar holding `file`: its pane's in a split window, otherwise the folder's. */
+    tabBarOf(file?: IFileState): IFileState[] {
+      const layout = useLayoutStore()
+      if (!file || layout.paneArrangement === 'single') return this.scopeTabs
+      return this.tabsInPane(layout.tabPanes[file.id] ?? 0)
+    },
+
     CLOSE_OTHER_TABS(file: IFileState): void {
       const session = getSessionActions()
-      if (session) void session.close(this.folderTabs.filter(tab => tab.id !== file.id).map(tab => tab.id)).catch(console.error)
+      if (session) void session.close(this.tabBarOf(file).filter(tab => tab.id !== file.id).map(tab => tab.id)).catch(console.error)
     },
 
-    CLOSE_SAVED_TABS(): void {
+    CLOSE_SAVED_TABS(file?: IFileState): void {
       const session = getSessionActions()
-      if (session) void session.close(this.folderTabs.filter(tab => tab.isSaved).map(tab => tab.id)).catch(console.error)
+      if (session) void session.close(this.tabBarOf(file).filter(tab => tab.isSaved).map(tab => tab.id)).catch(console.error)
     },
 
-    CLOSE_ALL_TABS(): void {
+    CLOSE_ALL_TABS(file?: IFileState): void {
       const session = getSessionActions()
-      if (session) void session.close(this.folderTabs.map(tab => tab.id)).catch(console.error)
+      if (session) void session.close(this.tabBarOf(file).map(tab => tab.id)).catch(console.error)
     },
 
     CLOSE_TABS(tabIdList: string[]): void {
@@ -909,14 +929,19 @@ export const useEditorStore = defineStore('editor', {
       const fromIndex = tabs.findIndex((t) => t.id === fromId)
       if (fromIndex === -1) return
 
+      // Reorder a copy and apply it in one splice: sync watchers would otherwise see the moved
+      // tab missing between two splices and treat it as closed.
+      const reordered = [...tabs]
       if (!toId) {
-        moveItem(tabs, fromIndex, tabs.length - 1)
+        moveItem(reordered, fromIndex, reordered.length - 1)
       } else {
-        const toIndex = tabs.findIndex((t) => t.id === toId)
+        const toIndex = reordered.findIndex((t) => t.id === toId)
         if (toIndex === -1) return
         const realToIndex = fromIndex < toIndex ? toIndex - 1 : toIndex
-        moveItem(tabs, fromIndex, realToIndex)
+        moveItem(reordered, fromIndex, realToIndex)
       }
+      if (reordered.every((tab, index) => tab === tabs[index])) return
+      tabs.splice(0, tabs.length, ...reordered)
       this.updateTabIdToIndex()
       scheduleWindowCheckpoint()
     },
@@ -928,7 +953,7 @@ export const useEditorStore = defineStore('editor', {
 
     // Direction is a boolean where false is left and true right.
     CYCLE_TABS(direction: boolean): void {
-      const { folderTabs: tabs, currentFile } = this
+      const { scopeTabs: tabs, currentFile } = this
       if (tabs.length <= 1) {
         return
       }
@@ -1073,7 +1098,7 @@ export const useEditorStore = defineStore('editor', {
     },
 
     SWITCH_TAB_BY_INDEX(nextTabIndex: number): void {
-      const { folderTabs: tabs, currentFile } = this
+      const { scopeTabs: tabs, currentFile } = this
       if (nextTabIndex < 0 || nextTabIndex >= tabs.length) {
         console.warn('Invalid tab index:', nextTabIndex)
         return

@@ -10,6 +10,25 @@
   box-shadow: var(--floatShadow);
 }
 
+/* A tab dragged between pane tab bars floats over the page, outside the bar that styles it. */
+body > .gu-mirror[data-id] {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  max-width: 280px;
+  padding: 0 12px 0 8px;
+  list-style: none;
+  color: var(--editorColor);
+  font-size: 12px;
+  line-height: 28px;
+  white-space: nowrap;
+
+  & > button,
+  & > .unsaved-dot {
+    display: none;
+  }
+}
+
 .gu-hide {
   display: none !important;
 }
