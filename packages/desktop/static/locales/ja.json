@@ -321,7 +321,9 @@
       "folderTokens": "フォルダーのトークン（概算）",
       "markdownFileCount": "Markdown ファイル: {count}"
     },
-    "splitView": "ソースとプレビュー"
+    "splitView": "ソースとプレビュー",
+    "halves": "2分割",
+    "quarters": "4分割"
   },
   "commandPalette": {
     "placeholder": "実行するコマンドの入力",
@@ -1060,5 +1062,8 @@
     "viewImage": "画像を表示",
     "copyLink": "リンクのアドレスをコピー",
     "resumed": "編集モードになりました。自動保存を再開しました。"
+  },
+  "panes": {
+    "empty": "リンクはここに開きます"
   }
 }

@@ -14,6 +14,7 @@ import type { IFileState } from '@shared/types/files'
 import type { SaveDocumentResult } from '@shared/types/ipc'
 import { setSessionActions, useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
+import { usePaneStore } from '@/store/panes'
 import { usePreferencesStore } from '@/store/preferences'
 import { useProjectStore } from '@/store/project'
 import { useMainStore } from '@/store'
@@ -41,6 +42,8 @@ interface ObservedContent {
 class WindowSession {
   private readonly _editor = useEditorStore()
   private readonly _layout = useLayoutStore()
+  // Created with the session so its watchers track the tabs from the first restored document.
+  private readonly _panes = usePaneStore()
   private readonly _preferences = usePreferencesStore()
   private readonly _project = useProjectStore()
   private readonly _main = useMainStore()
@@ -336,6 +339,15 @@ class WindowSession {
       (intent?.preview ?? options.preview ?? false) && this._preferences.openFilesInPreviewMode
     if (typeof options.requestId === 'number')
       this._editor.SETTLE_SIDEBAR_OPEN(options.requestId, file.pathname)
+    const pane = typeof options.pane === 'number' ? options.pane : undefined
+    if (payload.selected && pane !== undefined) {
+      this._editor.tabs.push(file)
+      this._editor.updateTabIdToIndex()
+      this._editor.TAKE_OPEN_INTENT(file.pathname)
+      this._panes.SHOW_IN_PANE(pane, file.id, options.anchor)
+      this._schedule()
+      return
+    }
     if (payload.selected && !renaming) {
       if (options.fromLink) recordNavigation()
       this._editor.UPDATE_CURRENT_FILE(file)

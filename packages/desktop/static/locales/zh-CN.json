@@ -321,7 +321,9 @@
       "folderTokens": "文件夹 Token（估算）",
       "markdownFileCount": "Markdown 文件：{count}"
     },
-    "splitView": "源代码和预览"
+    "splitView": "源代码和预览",
+    "halves": "二分屏",
+    "quarters": "四分屏"
   },
   "commandPalette": {
     "placeholder": "输入要执行的命令",
@@ -1060,5 +1062,8 @@
     "viewImage": "查看图片",
     "copyLink": "复制链接地址",
     "resumed": "已切换到编辑模式，自动保存已恢复。"
+  },
+  "panes": {
+    "empty": "链接将在此处打开"
   }
 }

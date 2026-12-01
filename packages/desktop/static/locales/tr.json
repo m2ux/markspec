@@ -321,7 +321,9 @@
       "folderTokens": "Klasör tokenleri (yaklaşık)",
       "markdownFileCount": "Markdown dosyaları: {count}"
     },
-    "splitView": "Kaynak ve önizleme"
+    "splitView": "Kaynak ve önizleme",
+    "halves": "İkiye böl",
+    "quarters": "Dörde böl"
   },
   "commandPalette": {
     "placeholder": "Çalıştırmak için bir komut yazın",
@@ -1060,5 +1062,8 @@
     "viewImage": "Görseli Görüntüle",
     "copyLink": "Bağlantı Adresini Kopyala",
     "resumed": "Düzenleme Modu açık. Otomatik kaydetme devam ediyor."
+  },
+  "panes": {
+    "empty": "Bağlantılar burada açılır"
   }
 }

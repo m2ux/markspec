@@ -34,6 +34,7 @@ Agentic development runs on Markdown: agent guides, skills, rules, specs, prompt
 - **Tab bar on by default**, with a title-bar toggle. The separate Opened Files list is gone.
 - **Collapsible file pane and contents pane**, each on the left or right.
 - **Title bar controls** for the sidebar, tab bar, back and forward, Reading Mode, source mode and split view, with the document statistics beside them.
+- **Halves and Quarters panes** that show documents side by side; a link opens in the pane after the one it is in, so you can follow a chain of links across the panes.
 
 **Reading and source editing**
 

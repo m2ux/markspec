@@ -321,7 +321,9 @@
       "folderTokens": "Token della cartella (stima)",
       "markdownFileCount": "File Markdown: {count}"
     },
-    "splitView": "Sorgente e anteprima"
+    "splitView": "Sorgente e anteprima",
+    "halves": "Dividi a metà",
+    "quarters": "Dividi in quarti"
   },
   "commandPalette": {
     "placeholder": "Digita il comando da eseguire",
@@ -1060,5 +1062,8 @@
     "viewImage": "Visualizza immagine",
     "copyLink": "Copia indirizzo del link",
     "resumed": "La modalità modifica è attiva. Il salvataggio automatico è ripreso."
+  },
+  "panes": {
+    "empty": "I link si aprono qui"
   }
 }

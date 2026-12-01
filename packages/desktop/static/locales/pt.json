@@ -321,7 +321,9 @@
       "folderTokens": "Tokens da pasta (aprox.)",
       "markdownFileCount": "Arquivos Markdown: {count}"
     },
-    "splitView": "Código-fonte e pré-visualização"
+    "splitView": "Código-fonte e pré-visualização",
+    "halves": "Dividir em metades",
+    "quarters": "Dividir em quartos"
   },
   "commandPalette": {
     "placeholder": "Digite um comando para executar",
@@ -1060,5 +1062,8 @@
     "viewImage": "Ver imagem",
     "copyLink": "Copiar endereço do link",
     "resumed": "O modo de edição está ativado. O salvamento automático foi retomado."
+  },
+  "panes": {
+    "empty": "Os links abrem aqui"
   }
 }

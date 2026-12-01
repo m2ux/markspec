@@ -321,7 +321,9 @@
       "folderTokens": "Ordner-Tokens (geschätzt)",
       "markdownFileCount": "Markdown-Dateien: {count}"
     },
-    "splitView": "Quelltext und Vorschau"
+    "splitView": "Quelltext und Vorschau",
+    "halves": "In Hälften teilen",
+    "quarters": "In Viertel teilen"
   },
   "commandPalette": {
     "placeholder": "Befehl zum Ausführen eingeben",
@@ -1060,5 +1062,8 @@
     "viewImage": "Bild anzeigen",
     "copyLink": "Linkadresse kopieren",
     "resumed": "Der Bearbeitungsmodus ist aktiviert. Das automatische Speichern wurde fortgesetzt."
+  },
+  "panes": {
+    "empty": "Links werden hier geöffnet"
   }
 }
