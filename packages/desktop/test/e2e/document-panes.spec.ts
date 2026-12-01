@@ -8,9 +8,9 @@ const writeDocs = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-panes-'))
   const files: Record<string, string> = {
     'index.md': '# Index\n\n[Bee](b.md) [Cee](c.md) [Dee](d.md) [Eee](e.md)\n',
-    'b.md': '# B doc\n',
-    'c.md': '# C doc\n',
-    'd.md': '# D doc\n\nSome text.\n\n[Back to Bee](b.md)\n',
+    'b.md': '# B doc\n\n[On to Cee](c.md)\n',
+    'c.md': '# C doc\n\n[On to Dee](d.md)\n',
+    'd.md': '# D doc\n\nSome text.\n\n[On to Eee](e.md)\n',
     'e.md': '# E doc\n'
   }
   for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content)
@@ -59,29 +59,34 @@ test('split panes open each followed link in the next pane', async() => {
     expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 1)
     expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(2)
 
-    // Quarters: links fill the next panes in turn, then wrap past the index's pane.
+    // Quarters: a link opens in the pane after the one it is in, so a chain of links walks
+    // through the panes in order and wraps from the last to the first.
     await quarters.click()
     await expect(page.locator('.document-pane')).toHaveCount(4)
     await followLink(page, 'Bee')
     await expect(pane(page, 1).locator('.pane-title')).toHaveText('b.md')
+    await pane(page, 1).getByRole('link', { name: 'On to Cee' }).click()
+    await expect(pane(page, 2).locator('.pane-title')).toHaveText('c.md')
+    await pane(page, 2).getByRole('link', { name: 'On to Dee' }).click()
+    await expect(pane(page, 3).locator('h1')).toContainText('D doc')
+    expect(await paneTitles(page)).toEqual(['index.md', 'b.md', 'c.md', 'd.md'])
+
+    // Every link from the first pane keeps opening in the second.
     await followLink(page, 'Dee')
-    await expect(pane(page, 2).locator('.pane-title')).toHaveText('d.md')
-    await followLink(page, 'Eee')
-    await expect(pane(page, 3).locator('.pane-title')).toHaveText('e.md')
-    await followLink(page, 'Cee')
-    await expect(pane(page, 1).locator('.pane-title')).toHaveText('c.md')
-    expect(await paneTitles(page)).toEqual(['index.md', 'c.md', 'd.md', 'e.md'])
+    await expect(pane(page, 1).locator('.pane-title')).toHaveText('d.md')
 
-    // A link in a preview pane continues the order, skipping its own pane.
-    await pane(page, 2).getByRole('link', { name: 'Back to Bee' }).click()
-    await expect(pane(page, 3).locator('.pane-title')).toHaveText('b.md')
-    await expect(pane(page, 3).locator('h1')).toContainText('B doc')
+    // From the last pane the link wraps to the first, which holds the editable document.
+    await pane(page, 3).getByRole('link', { name: 'On to Eee' }).click()
+    await expect(pane(page, 0).locator('.pane-title')).toHaveText('e.md')
+    await expect(page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '0')
+    await expect(pane(page, 0).locator('.mu-editor h1')).toContainText('E doc')
 
-    // Clicking a preview's text makes that document the editable one.
-    await pane(page, 2).getByText('Some text.').click()
-    await expect(page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '2')
-    await expect(pane(page, 2).locator('.mu-editor h1')).toContainText('D doc')
-    expect(await paneTitles(page)).toEqual(['index.md', 'c.md', 'd.md', 'b.md'])
+    // Clicking a preview's text makes that document editable in that pane, even when another
+    // pane shows the same document.
+    await pane(page, 3).getByText('Some text.').click()
+    await expect(page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '3')
+    await expect(pane(page, 3).locator('.mu-editor h1')).toContainText('D doc')
+    expect(await paneTitles(page)).toEqual(['e.md', 'd.md', 'c.md', 'd.md'])
 
     const userData = await app.evaluate(({ app }) => app.getPath('userData'))
     await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'state', 'application-state.json'), 'utf8'))

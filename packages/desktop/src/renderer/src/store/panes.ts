@@ -7,13 +7,10 @@ import type { PaneArrangement } from '@shared/types/applicationState'
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
 
 /**
- * Links fill the panes in turn: the pane after the one the previous link filled, skipping the
- * pane the link was clicked in, so repeated links populate every pane before one is reused.
+ * A link opens in the pane after the one it was clicked in, wrapping from the last pane to the
+ * first, so following links from pane to pane walks through every pane in order.
  */
-export const nextLinkPane = (lastFilled: number, from: number, count: number): number => {
-  const next = (lastFilled + 1) % count
-  return next === from ? (next + 1) % count : next
-}
+export const nextLinkPane = (from: number, count: number): number => (from + 1) % count
 
 /** A link fragment a preview pane reveals once it shows the linked document. */
 export interface PaneAnchorRequest {
@@ -29,8 +26,6 @@ export const usePaneStore = defineStore('panes', () => {
   const { paneArrangement, paneDocumentIds, focusedPane } = storeToRefs(layout)
   const paneCount = computed(() => PANE_COUNT[paneArrangement.value])
   const isSplit = computed(() => paneCount.value > 1)
-  // Not saved: after a restart the next link goes to the pane after the focused one.
-  let lastLinkPane = focusedPane.value
   const anchorRequest = ref<PaneAnchorRequest | null>(null)
 
   function SET_ARRANGEMENT(arrangement: PaneArrangement): void {
@@ -46,20 +41,18 @@ export const usePaneStore = defineStore('panes', () => {
       ids[focusedPane.value] = current
       paneDocumentIds.value = ids
     }
-    lastLinkPane = focusedPane.value
     paneArrangement.value = arrangement
   }
 
   /** The pane a link clicked in `from` opens in, or undefined when the window has one pane. */
   function linkTargetPane(from: number = focusedPane.value): number | undefined {
-    return isSplit.value ? nextLinkPane(lastLinkPane, from, paneCount.value) : undefined
+    return isSplit.value ? nextLinkPane(from, paneCount.value) : undefined
   }
 
   /** Shows an open tab in a pane; in the focused pane that makes it the current file. */
   function SHOW_IN_PANE(pane: number, id: string, anchor?: string): void {
     const tab = editor.tabs.find((file) => file.id === id)
     if (!tab || pane < 0 || pane >= paneCount.value) return
-    lastLinkPane = pane
     if (pane === focusedPane.value) {
       editor.UPDATE_CURRENT_FILE(tab)
       if (anchor) editor.SCROLL_TO_ANCHOR(anchor)
@@ -84,7 +77,7 @@ export const usePaneStore = defineStore('panes', () => {
   watch(
     () => editor.currentFile?.id,
     (id) => {
-      if (!isSplit.value || !id) return
+      if (!isSplit.value || !id || paneDocumentIds.value[focusedPane.value] === id) return
       const shownAt = paneDocumentIds.value.indexOf(id)
       if (shownAt >= 0) {
         focusedPane.value = shownAt

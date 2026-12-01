@@ -2,7 +2,7 @@
 
 ### Features
 
-- Added Halves and Quarters layouts that show documents side by side, with each followed link opening in the next pane ([#24](https://github.com/m2ux/markspec/issues/24)).
+- Added Halves and Quarters layouts that show documents side by side, with each followed link opening in the pane after the one it is in ([#24](https://github.com/m2ux/markspec/issues/24)).
 
 ## MarkSpec 0.1.0
 

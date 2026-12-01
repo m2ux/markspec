@@ -31,26 +31,13 @@ const addTab = (pathname: string) => {
 }
 
 describe('nextLinkPane', () => {
-  it('sends every link from one half to the other', () => {
-    expect(nextLinkPane(0, 0, 2)).toBe(1)
-    expect(nextLinkPane(1, 0, 2)).toBe(1)
-    expect(nextLinkPane(0, 1, 2)).toBe(0)
-    expect(nextLinkPane(1, 1, 2)).toBe(0)
+  it('sends a link from either half to the other', () => {
+    expect(nextLinkPane(0, 2)).toBe(1)
+    expect(nextLinkPane(1, 2)).toBe(0)
   })
 
-  it('fills the other quarters in turn before reusing one', () => {
-    const order: number[] = []
-    let last = 0
-    for (let i = 0; i < 5; i++) {
-      last = nextLinkPane(last, 0, 4)
-      order.push(last)
-    }
-    expect(order).toEqual([1, 2, 3, 1, 2])
-  })
-
-  it('continues the shared order from whichever pane the link is in', () => {
-    expect(nextLinkPane(1, 2, 4)).toBe(3)
-    expect(nextLinkPane(2, 3, 4)).toBe(0)
+  it('sends a link from each quarter to the next, wrapping to the first', () => {
+    expect([0, 1, 2, 3].map((from) => nextLinkPane(from, 4))).toEqual([1, 2, 3, 0])
   })
 })
 
@@ -80,7 +67,7 @@ describe('document panes', () => {
     expect(editor.currentFile?.id).toBe(a.id)
   })
 
-  it('shows linked documents in the next panes without changing the current file', () => {
+  it('shows each linked document in the pane after the link without changing the current file', () => {
     const editor = useEditorStore()
     const layout = useLayoutStore()
     const panes = usePaneStore()
@@ -88,17 +75,16 @@ describe('document panes', () => {
     editor.UPDATE_CURRENT_FILE(index)
     panes.SET_ARRANGEMENT('quarters')
 
-    const targets: number[] = []
-    for (const name of ['b', 'c', 'd', 'e']) {
-      const target = panes.linkTargetPane()!
-      targets.push(target)
-      panes.SHOW_IN_PANE(target, addTab(`/docs/${name}.md`).id)
-    }
+    // Every link from the first pane opens in the second.
+    for (const name of ['b', 'c']) panes.SHOW_IN_PANE(panes.linkTargetPane()!, addTab(`/docs/${name}.md`).id)
+    // Links from the second and third panes open in the third and fourth.
+    panes.SHOW_IN_PANE(panes.linkTargetPane(1)!, addTab('/docs/d.md').id)
+    panes.SHOW_IN_PANE(panes.linkTargetPane(2)!, addTab('/docs/e.md').id)
 
-    expect(targets).toEqual([1, 2, 3, 1])
     expect(editor.currentFile?.id).toBe(index.id)
     expect(layout.paneDocumentIds.map((id) => editor.tabs.find((tab) => tab.id === id)?.filename))
-      .toEqual(['index.md', 'e.md', 'c.md', 'd.md'])
+      .toEqual(['index.md', 'c.md', 'd.md', 'e.md'])
+    expect(panes.linkTargetPane(3)).toBe(0)
   })
 
   it('has no link target with a single pane', () => {
@@ -138,6 +124,22 @@ describe('document panes', () => {
     const c = addTab('/docs/c.md')
     editor.UPDATE_CURRENT_FILE(c)
     expect(layout.paneDocumentIds).toEqual([a.id, c.id])
+  })
+
+  it('keeps focus on the pane clicked when another pane shows the same document', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    editor.UPDATE_CURRENT_FILE(fileAt('/docs/a.md'))
+    panes.SET_ARRANGEMENT('quarters')
+    const b = addTab('/docs/b.md')
+    panes.SHOW_IN_PANE(1, b.id)
+    panes.SHOW_IN_PANE(3, b.id)
+
+    panes.FOCUS_PANE(3)
+
+    expect(layout.focusedPane).toBe(3)
+    expect(editor.currentFile?.id).toBe(b.id)
   })
 
   it('empties the pane of a closed tab', () => {
