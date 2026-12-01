@@ -11,7 +11,7 @@
 </p>
 
 > [!NOTE]
-> MarkSpec is an independent fork of [MarkText](https://github.com/marktext/marktext). It is not affiliated with or endorsed by the MarkText project. Report MarkSpec problems [here](https://github.com/m2ux/marktext/issues), not to MarkText.
+> MarkSpec is an independent fork of [MarkText](https://github.com/marktext/marktext). It is not affiliated with or endorsed by the MarkText project.
 
 ![MarkSpec showing a folder rail, an agent skill in source and preview, and GitHub alerts](docs/assets/markspec.png)
 
