@@ -8,24 +8,60 @@
       <document-outline />
       <div
         class="document-body"
-        :class="{ 'is-split': sourceCode && splitPreview }"
+        :class="paneArrangement !== 'single' && `is-${paneArrangement}`"
       >
-        <editor
-          :markdown="markdown"
-          :cursor="cursor"
-          :text-direction="textDirection"
-          :platform="platform"
-        />
-        <source-code
-          v-if="sourceCode"
-          :markdown="markdown"
-          :muya-index-cursor="muyaIndexCursor"
-          :text-direction="textDirection"
-        />
-        <split-preview
-          v-if="sourceCode && splitPreview"
-          :text-direction="textDirection"
-        />
+        <div
+          class="document-pane is-focused"
+          :style="paneArea(focusedPane)"
+          :data-pane="focusedPane"
+        >
+          <div
+            v-if="isSplit"
+            class="pane-title"
+          >
+            {{ currentFile?.filename }}
+          </div>
+          <div
+            class="pane-body"
+            :class="{ 'is-split': sourceCode && splitPreview }"
+          >
+            <editor
+              :markdown="markdown"
+              :cursor="cursor"
+              :text-direction="textDirection"
+              :platform="platform"
+            />
+            <source-code
+              v-if="sourceCode"
+              :markdown="markdown"
+              :muya-index-cursor="muyaIndexCursor"
+              :text-direction="textDirection"
+            />
+            <split-preview
+              v-if="sourceCode && splitPreview"
+              :text-direction="textDirection"
+            />
+          </div>
+        </div>
+        <template v-if="isSplit">
+          <div
+            v-for="pane in otherPanes"
+            :key="pane"
+            class="document-pane"
+            :style="paneArea(pane)"
+            :data-pane="pane"
+          >
+            <div class="pane-title">
+              {{ paneFilename(pane) }}
+            </div>
+            <pane-preview
+              class="pane-body"
+              :pane="pane"
+              :document-id="paneDocumentIds[pane] ?? null"
+              :text-direction="textDirection"
+            />
+          </div>
+        </template>
       </div>
     </div>
     <tab-notifications />
@@ -35,12 +71,16 @@
 <script setup lang="ts">
 import { useLayoutStore } from '@/store/layout'
 import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
+import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useEditorStore } from '@/store/editor'
+import { usePaneStore } from '@/store/panes'
 import DocumentOutline from './outline.vue'
 import Tabs from './tabs.vue'
 import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
 import SplitPreview from './splitPreview.vue'
+import PanePreview from './panePreview.vue'
 import TabNotifications from './notifications.vue'
 
 defineProps<{
@@ -54,7 +94,25 @@ defineProps<{
   platform: string
 }>()
 
-const { effectiveSideBarWidth, splitPreview } = storeToRefs(useLayoutStore())
+const { effectiveSideBarWidth, splitPreview, paneArrangement, paneDocumentIds, focusedPane } =
+  storeToRefs(useLayoutStore())
+const editorStore = useEditorStore()
+const { currentFile } = storeToRefs(editorStore)
+const paneStore = usePaneStore()
+const { isSplit, paneCount } = storeToRefs(paneStore)
+
+const otherPanes = computed(() =>
+  Array.from({ length: paneCount.value }, (_, pane) => pane).filter((pane) => pane !== focusedPane.value)
+)
+
+// Panes keep fixed cells, numbered left to right then top to bottom; the editor moves between them.
+const paneArea = (pane: number): Record<string, string> | undefined =>
+  isSplit.value ? { gridRow: String(Math.floor(pane / 2) + 1), gridColumn: String((pane % 2) + 1) } : undefined
+
+const paneFilename = (pane: number): string => {
+  const id = paneDocumentIds.value[pane]
+  return editorStore.tabs.find((tab) => tab.id === id)?.filename ?? ''
+}
 </script>
 
 <style scoped>
@@ -85,14 +143,56 @@ const { effectiveSideBarWidth, splitPreview } = storeToRefs(useLayoutStore())
   height: 100%;
   overflow: hidden;
 }
+.document-body.is-halves,
+.document-body.is-quarters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+.document-body.is-quarters {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.document-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.document-body.is-halves > .document-pane,
+.document-body.is-quarters > .document-pane {
+  box-shadow: inset 0 0 0 0.5px var(--editorColor10);
+}
+.pane-title {
+  flex: none;
+  padding: 3px 12px;
+  overflow: hidden;
+  color: var(--editorColor50);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--editorColor10);
+}
+.document-pane.is-focused > .pane-title {
+  color: var(--editorColor);
+  box-shadow: inset 0 -2px 0 var(--themeColor);
+}
+.pane-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: inline-size;
+}
 /* Source on the left and its rendered preview on the right, sharing the width equally. The
    hidden WYSIWYG editor stays absolutely positioned behind them. */
-.document-body.is-split {
+.pane-body.is-split {
   display: flex;
-  position: relative;
 }
-.document-body.is-split > :deep(.source-code),
-.document-body.is-split > .split-preview {
+.pane-body.is-split > :deep(.source-code),
+.pane-body.is-split > .split-preview {
   flex: 1 1 0;
   min-width: 0;
 }

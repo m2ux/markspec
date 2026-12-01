@@ -2,7 +2,7 @@ import { computed, ref, watch, onScopeDispose } from 'vue'
 import { defineStore } from 'pinia'
 import bus from '../bus'
 import { usePreferencesStore } from './preferences'
-import type { WindowLayoutState } from '@shared/types/applicationState'
+import type { PaneArrangement, WindowLayoutState } from '@shared/types/applicationState'
 import { createDefaultLayout } from '@shared/applicationState/defaults'
 
 interface LayoutPartial {
@@ -36,6 +36,10 @@ export const useLayoutStore = defineStore('layout', () => {
   const showSideBar = ref(defaultLayout.sidebar.visible)
   const showTabBar = ref(defaultLayout.tabBar.visible)
   const splitPreview = ref(defaultLayout.modes.splitPreview)
+  const paneArrangement = ref<PaneArrangement>(defaultLayout.panes.arrangement)
+  // Document id per pane; the focused pane always holds the current file.
+  const paneDocumentIds = ref<Array<string | null>>([])
+  const focusedPane = ref(0)
   const sideBarWidth = ref(defaultLayout.sidebar.preferredWidthPx)
   const viewportWidth = ref(window.innerWidth)
   const updateViewport = (): void => {
@@ -136,6 +140,9 @@ export const useLayoutStore = defineStore('layout', () => {
     preferencesStore.SET_MODE({ type: 'focus', checked: state.modes.focus })
     preferencesStore.SET_MODE({ type: 'typewriter', checked: state.modes.typewriter })
     splitPreview.value = state.modes.splitPreview
+    paneArrangement.value = state.panes.arrangement
+    paneDocumentIds.value = [...state.panes.documentIds]
+    focusedPane.value = state.panes.focused
     changed = onChange
     initializing = false
   }
@@ -158,6 +165,11 @@ export const useLayoutStore = defineStore('layout', () => {
         focus: preferencesStore.focus,
         typewriter: preferencesStore.typewriter,
         splitPreview: splitPreview.value
+      },
+      panes: {
+        arrangement: paneArrangement.value,
+        documentIds: [...paneDocumentIds.value],
+        focused: focusedPane.value
       }
     }
   }
@@ -178,7 +190,10 @@ export const useLayoutStore = defineStore('layout', () => {
       preferencesStore.sourceCode,
       preferencesStore.focus,
       preferencesStore.typewriter,
-      splitPreview.value
+      splitPreview.value,
+      paneArrangement.value,
+      focusedPane.value,
+      ...paneDocumentIds.value
     ],
     () => {
       if (!initializing) changed?.()
@@ -202,6 +217,17 @@ export const useLayoutStore = defineStore('layout', () => {
     }
   )
 
+  // Source and Preview is already a two-way split, so it and the pane layouts exclude each other.
+  watch(splitPreview, (enabled) => {
+    if (!enabled) return
+    paneArrangement.value = 'single'
+    paneDocumentIds.value = []
+    focusedPane.value = 0
+  }, { flush: 'sync' })
+  watch(paneArrangement, (arrangement) => {
+    if (arrangement !== 'single') splitPreview.value = false
+  }, { flush: 'sync' })
+
   return {
     outlinePosition,
     outlineWidth,
@@ -214,6 +240,9 @@ export const useLayoutStore = defineStore('layout', () => {
     showSideBar,
     showTabBar,
     splitPreview,
+    paneArrangement,
+    paneDocumentIds,
+    focusedPane,
     sideBarWidth,
     effectiveSideBarWidth,
     SET_LAYOUT,

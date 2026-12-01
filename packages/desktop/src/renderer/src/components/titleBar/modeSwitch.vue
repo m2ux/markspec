@@ -59,6 +59,48 @@
         </svg>
       </button>
     </icon-tooltip>
+    <icon-tooltip
+      :content="t('titleBar.halves')"
+      placement="bottom-end"
+    >
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="t('titleBar.halves')"
+        :aria-pressed="paneArrangement === 'halves'"
+        :disabled="!currentFile || currentFile.modeChanging"
+        @click.stop="toggleArrangement('halves')"
+      >
+        <svg
+          class="title-bar-line-icon"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="M1.5 2.5h13v11h-13zM8 2.5v11" />
+        </svg>
+      </button>
+    </icon-tooltip>
+    <icon-tooltip
+      :content="t('titleBar.quarters')"
+      placement="bottom-end"
+    >
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="t('titleBar.quarters')"
+        :aria-pressed="paneArrangement === 'quarters'"
+        :disabled="!currentFile || currentFile.modeChanging"
+        @click.stop="toggleArrangement('quarters')"
+      >
+        <svg
+          class="title-bar-line-icon"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="M1.5 2.5h13v11h-13zM8 2.5v11M1.5 8h13" />
+        </svg>
+      </button>
+    </icon-tooltip>
   </div>
 </template>
 
@@ -73,6 +115,8 @@ import { useCommandCenterStore } from '@/store/commandCenter'
 import { useEditorStore } from '@/store/editor'
 import { usePreferencesStore } from '@/store/preferences'
 import { useLayoutStore } from '@/store/layout'
+import { usePaneStore } from '@/store/panes'
+import type { PaneArrangement } from '@shared/types/applicationState'
 
 const { t } = useI18n()
 const editorStore = useEditorStore()
@@ -80,7 +124,8 @@ const { currentFile } = storeToRefs(editorStore)
 const { sourceCode } = storeToRefs(usePreferencesStore())
 const commandCenter = useCommandCenterStore()
 const layoutStore = useLayoutStore()
-const { splitPreview } = storeToRefs(layoutStore)
+const { splitPreview, paneArrangement } = storeToRefs(layoutStore)
+const paneStore = usePaneStore()
 
 const reading = computed(() => !!currentFile.value?.readOnly)
 // Source mode stays switched on while reading, but the document is not shown as source.
@@ -140,6 +185,21 @@ const toggleSplit = async(): Promise<void> => {
     splitPreview.value = true
     if (!sourceCode.value) toggleSourceEntry()
   }
+}
+
+// Choosing the active arrangement again returns to one pane. Leaving Source and Preview for a
+// pane layout returns to the WYSIWYG editor, as switching split view off does.
+const toggleArrangement = (arrangement: PaneArrangement): void => {
+  if (!currentFile.value) return
+  if (paneArrangement.value === arrangement) {
+    paneStore.SET_ARRANGEMENT('single')
+    return
+  }
+  if (splitMode.value) {
+    splitPreview.value = false
+    toggleSourceEntry()
+  }
+  paneStore.SET_ARRANGEMENT(arrangement)
 }
 </script>
 

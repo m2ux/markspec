@@ -363,9 +363,10 @@ interface FormatLinkPayload {
   data: { href?: string; text?: string }
   dirname?: string
   readOnly?: boolean
+  pane?: number
 }
 
-ipcMain.on('mt::format-link-click', async(e, { data, dirname, readOnly }: FormatLinkPayload) => {
+ipcMain.on('mt::format-link-click', async(e, { data, dirname, readOnly, pane }: FormatLinkPayload) => {
   if (!data || (!data.href && !data.text)) {
     return
   }
@@ -400,7 +401,12 @@ ipcMain.on('mt::format-link-click', async(e, { data, dirname, readOnly }: Format
     if (isMarkdownFile(pathname)) {
       const innerWin = BrowserWindow.fromWebContents(e.sender)
       if (innerWin) {
-        openFileOrFolder(innerWin, pathname, { anchor, readOnly, fromLink: true })
+        openFileOrFolder(innerWin, pathname, {
+          anchor,
+          readOnly,
+          fromLink: true,
+          ...(Number.isInteger(pane) ? { pane } : {})
+        })
       }
     } else {
       // A link in an untrusted document could point at a co-located script or

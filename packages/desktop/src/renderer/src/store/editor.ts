@@ -16,6 +16,7 @@ import {
 import { defineStore } from 'pinia'
 import { usePreferencesStore } from './preferences'
 import { useProjectStore } from './project'
+import { usePaneStore } from './panes'
 
 import { t } from '../i18n'
 import { scheduleWindowCheckpoint } from './checkpoint'
@@ -76,6 +77,10 @@ interface FormatLinkClickPayload {
   // usable href (e.g. an unsupported protocol stripped by sanitizeHyperlink).
   data: { href: string | null; [key: string]: unknown }
   dirname: string
+  // Pane the link was clicked in; defaults to the focused pane holding the current file.
+  sourcePane?: number
+  // Read-only state of the document holding the link; defaults to the current file's.
+  readOnly?: boolean
 }
 
 interface ExportPayload {
@@ -434,7 +439,7 @@ export const useEditorStore = defineStore('editor', {
       scheduleWindowCheckpoint()
     },
 
-    FORMAT_LINK_CLICK({ data, dirname }: FormatLinkClickPayload): void {
+    FORMAT_LINK_CLICK({ data, dirname, sourcePane, readOnly }: FormatLinkClickPayload): void {
       if (data.href && data.href[0] === '#') {
         const anchor = data.href.substring(1)
         if (this.findAnchorTarget(anchor)) recordNavigation()
@@ -442,10 +447,12 @@ export const useEditorStore = defineStore('editor', {
         return
       }
 
+      const pane = usePaneStore().linkTargetPane(sourcePane)
       window.electron.ipcRenderer.send('mt::format-link-click', {
         data,
         dirname,
-        ...(this.currentFile?.readOnly ? { readOnly: true } : {})
+        ...((readOnly ?? this.currentFile?.readOnly) ? { readOnly: true } : {}),
+        ...(pane === undefined ? {} : { pane })
       })
     },
 
@@ -1039,11 +1046,15 @@ export const useEditorStore = defineStore('editor', {
       }
       const next = tabs[nextTabIndex]
       if (!next) return
-      if (options.fromLink) recordNavigation()
-      this.UPDATE_CURRENT_FILE(next)
       if (options.readOnly === true && !next.readOnly) {
         void this.SET_READ_ONLY(next.id, true)
       }
+      if (typeof options.pane === 'number') {
+        usePaneStore().SHOW_IN_PANE(options.pane, next.id, options.anchor)
+        return
+      }
+      if (options.fromLink) recordNavigation()
+      this.UPDATE_CURRENT_FILE(next)
       const focus = this.TAKE_OPEN_INTENT(filePath)
       if (focus === true) bus.emit('editor-focus')
       else if (focus === false) bus.emit('SIDEBAR::focus-tree')

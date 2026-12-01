@@ -321,7 +321,9 @@
       "folderTokens": "資料夾 Token（估算）",
       "markdownFileCount": "Markdown 檔案：{count}"
     },
-    "splitView": "原始碼與預覽"
+    "splitView": "原始碼與預覽",
+    "halves": "二分割",
+    "quarters": "四分割"
   },
   "commandPalette": {
     "placeholder": "輸入要執行的命令",
@@ -1060,5 +1062,8 @@
     "viewImage": "檢視圖片",
     "copyLink": "複製連結位址",
     "resumed": "已切換至編輯模式，自動儲存已恢復。"
+  },
+  "panes": {
+    "empty": "連結會在此處開啟"
   }
 }

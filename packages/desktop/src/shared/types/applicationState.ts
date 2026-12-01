@@ -66,6 +66,17 @@ export interface WindowLayoutState {
   // Store intent before focus/read-only modes temporarily suppress UI elements.
   // splitPreview shows a rendered preview beside the source; it applies only with sourceCode.
   modes: { sourceCode: boolean; focus: boolean; typewriter: boolean; splitPreview: boolean }
+  panes: PaneLayoutState
+}
+
+export type PaneArrangement = 'single' | 'halves' | 'quarters'
+
+/** Documents shown side by side; `documentIds` has one slot per pane, null when a pane is empty. */
+export interface PaneLayoutState {
+  arrangement: PaneArrangement
+  documentIds: Array<DocumentId | null>
+  // Index into documentIds of the pane holding the editable document.
+  focused: number
 }
 
 /** Folder folding owned by one workspace root. */
@@ -297,7 +308,7 @@ export interface ManagedDocumentPayload {
   markdown: string
   contentRevision: number
   selected: boolean
-  options?: { preview?: boolean; requestId?: number; anchor?: string; fromLink?: boolean }
+  options?: { preview?: boolean; requestId?: number; anchor?: string; fromLink?: boolean; pane?: number }
   replacedDocumentIds?: DocumentId[]
 }
 

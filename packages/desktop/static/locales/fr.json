@@ -321,7 +321,9 @@
       "folderTokens": "Jetons du dossier (approx.)",
       "markdownFileCount": "Fichiers Markdown : {count}"
     },
-    "splitView": "Source et aperçu"
+    "splitView": "Source et aperçu",
+    "halves": "Diviser en deux",
+    "quarters": "Diviser en quatre"
   },
   "commandPalette": {
     "placeholder": "Tapez une commande à exécuter",
@@ -1060,5 +1062,8 @@
     "viewImage": "Afficher l’image",
     "copyLink": "Copier l’adresse du lien",
     "resumed": "Le mode édition est activé. L’enregistrement automatique a repris."
+  },
+  "panes": {
+    "empty": "Les liens s’ouvrent ici"
   }
 }

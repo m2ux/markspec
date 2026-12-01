@@ -321,7 +321,9 @@
       "folderTokens": "폴더 토큰(추정)",
       "markdownFileCount": "Markdown 파일: {count}"
     },
-    "splitView": "소스 및 미리 보기"
+    "splitView": "소스 및 미리 보기",
+    "halves": "2분할",
+    "quarters": "4분할"
   },
   "commandPalette": {
     "placeholder": "실행할 명령을 입력하세요",
@@ -1060,5 +1062,8 @@
     "viewImage": "이미지 보기",
     "copyLink": "링크 주소 복사",
     "resumed": "편집 모드가 켜졌습니다. 자동 저장이 재개되었습니다."
+  },
+  "panes": {
+    "empty": "링크가 여기에 열립니다"
   }
 }

@@ -1,3 +1,9 @@
+## Unreleased
+
+### Features
+
+- Added Halves and Quarters layouts that show documents side by side, with each followed link opening in the next pane ([#24](https://github.com/m2ux/markspec/issues/24)).
+
 ## MarkSpec 0.1.0
 
 The first release of MarkSpec, an independent fork of MarkText for writing the specs, skills and instructions that AI agents work from. It builds on MarkText's development branch after 0.23.0. Issue numbers below refer to the MarkSpec tracker.

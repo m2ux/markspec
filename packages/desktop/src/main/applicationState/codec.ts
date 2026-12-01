@@ -87,6 +87,22 @@ const layout = (value: unknown): WindowLayoutState => {
       if (typeof value.modes[key] === 'boolean') result.modes[key] = value.modes[key]
     }
   }
+  if (object(value.panes)) {
+    const { arrangement, documentIds, focused } = value.panes
+    const count = arrangement === 'halves' ? 2 : arrangement === 'quarters' ? 4 : 0
+    if (count > 0 && Array.isArray(documentIds)) {
+      result.panes = {
+        arrangement: arrangement as 'halves' | 'quarters',
+        documentIds: Array.from({ length: count }, (_, index) => {
+          const id = documentIds[index]
+          return typeof id === 'string' ? id : null
+        }),
+        focused: Number.isInteger(focused) && (focused as number) >= 0 && (focused as number) < count
+          ? (focused as number)
+          : 0
+      }
+    }
+  }
   return result
 }
 

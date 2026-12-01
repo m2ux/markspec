@@ -106,6 +106,8 @@ export interface TabOptions {
   anchor?: string
   /** Opened by following a link, so the window records where the reader came from. */
   fromLink?: boolean
+  /** Opened by a link in a split window: the pane that shows it, which leaves the current file as it is. */
+  pane?: number
   [key: string]: unknown
 }
 

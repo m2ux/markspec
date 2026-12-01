@@ -321,7 +321,9 @@
       "folderTokens": "Map-tokens (schatting)",
       "markdownFileCount": "Markdown-bestanden: {count}"
     },
-    "splitView": "Bron en voorbeeld"
+    "splitView": "Bron en voorbeeld",
+    "halves": "In helften splitsen",
+    "quarters": "In kwarten splitsen"
   },
   "commandPalette": {
     "placeholder": "Typ een opdracht om uit te voeren",
@@ -1060,5 +1062,8 @@
     "viewImage": "Afbeelding bekijken",
     "copyLink": "Linkadres kopiëren",
     "resumed": "De bewerkingsmodus is ingeschakeld. Automatisch opslaan is hervat."
+  },
+  "panes": {
+    "empty": "Koppelingen openen hier"
   }
 }

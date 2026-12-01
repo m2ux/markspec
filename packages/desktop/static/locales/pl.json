@@ -321,7 +321,9 @@
       "folderTokens": "Tokeny folderu (szac.)",
       "markdownFileCount": "Pliki Markdown: {count}"
     },
-    "splitView": "Źródło i podgląd"
+    "splitView": "Źródło i podgląd",
+    "halves": "Podziel na połowy",
+    "quarters": "Podziel na ćwiartki"
   },
   "commandPalette": {
     "placeholder": "Wpisz polecenie do wykonania",
@@ -1060,5 +1062,8 @@
     "viewImage": "Pokaż obraz",
     "copyLink": "Kopiuj adres linku",
     "resumed": "Tryb edycji jest włączony. Autozapis został wznowiony."
+  },
+  "panes": {
+    "empty": "Linki otwierają się tutaj"
   }
 }

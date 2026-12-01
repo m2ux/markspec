@@ -19,7 +19,8 @@ export const createDefaultLayout = (
     focus: false,
     typewriter: false,
     splitPreview: false
-  }
+  },
+  panes: { arrangement: 'single', documentIds: [], focused: 0 }
 })
 
 export const createEmptyApplicationState = (
