@@ -29,14 +29,14 @@ export default function(): MenuItemConstructorOptions {
       label: t('menu.help.markdownReference'),
       click() {
         shell.openExternal(
-          'https://github.com/m2ux/marktext/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md'
+          'https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md'
         )
       }
     },
     {
       label: t('menu.help.changelog'),
       click() {
-        shell.openExternal('https://github.com/m2ux/marktext/releases')
+        shell.openExternal('https://github.com/m2ux/markspec/releases')
       }
     },
     {
@@ -45,13 +45,13 @@ export default function(): MenuItemConstructorOptions {
     {
       label: t('menu.help.reportBug'),
       click() {
-        shell.openExternal('https://github.com/m2ux/marktext/issues')
+        shell.openExternal('https://github.com/m2ux/markspec/issues')
       }
     },
     {
       label: t('menu.help.viewSource'),
       click() {
-        shell.openExternal('https://github.com/m2ux/marktext')
+        shell.openExternal('https://github.com/m2ux/markspec')
       }
     },
     {
@@ -60,7 +60,7 @@ export default function(): MenuItemConstructorOptions {
     {
       label: t('menu.help.license'),
       click() {
-        shell.openExternal('https://github.com/m2ux/marktext/blob/develop/LICENSE')
+        shell.openExternal('https://github.com/m2ux/markspec/blob/develop/LICENSE')
       }
     }
   ]

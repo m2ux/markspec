@@ -5,20 +5,20 @@ The first release of MarkSpec, an independent fork of MarkText for writing the s
 ### Features
 
 - Renamed the application MarkSpec. On first start, MarkSpec copies an existing MarkText profile so preferences, sessions and keybindings carry over; MarkText's own profile is left untouched.
-- Added a folder rail with a file list and tab set per folder ([#15](https://github.com/m2ux/marktext/issues/15)).
-- Added a Source and Preview mode that shows the source beside a live, read-only preview ([#23](https://github.com/m2ux/marktext/issues/23)).
-- Added approximate token counts for the document and for each folder down to the current selection ([#18](https://github.com/m2ux/marktext/issues/18), [#20](https://github.com/m2ux/marktext/issues/20)).
-- Opened existing documents in Reading Mode by default ([#22](https://github.com/m2ux/marktext/issues/22)).
-- Enabled GitHub Alerts by default and rendered alerts nested in lists, quotes and other alerts ([#19](https://github.com/m2ux/marktext/issues/19)).
-- Showed the tab bar by default with a title-bar toggle, and removed the Opened Files section ([#14](https://github.com/m2ux/marktext/issues/14), [#16](https://github.com/m2ux/marktext/issues/16)).
-- Moved the document statistics and mode buttons to the right of the title bar, and removed the Reading Mode switch from the statistics popover ([#17](https://github.com/m2ux/marktext/issues/17), [#21](https://github.com/m2ux/marktext/issues/21)).
-- Added a collapsible file pane, left or right placement for the file and contents panes, and a title-bar navigation bar ([#7](https://github.com/m2ux/marktext/issues/7), [#8](https://github.com/m2ux/marktext/issues/8), [#12](https://github.com/m2ux/marktext/issues/12)).
-- Added front matter tables in Reading Mode, page width presets, zoom in Reading Mode and source mode, and full-width source mode with smaller margins ([#1](https://github.com/m2ux/marktext/issues/1), [#3](https://github.com/m2ux/marktext/issues/3), [#4](https://github.com/m2ux/marktext/issues/4), [#5](https://github.com/m2ux/marktext/issues/5), [#6](https://github.com/m2ux/marktext/issues/6), [#9](https://github.com/m2ux/marktext/issues/9), [#10](https://github.com/m2ux/marktext/issues/10), [#11](https://github.com/m2ux/marktext/issues/11)).
-- Added the Cadmium Prism theme ([#13](https://github.com/m2ux/marktext/issues/13)).
+- Added a folder rail with a file list and tab set per folder ([#15](https://github.com/m2ux/markspec/issues/15)).
+- Added a Source and Preview mode that shows the source beside a live, read-only preview ([#23](https://github.com/m2ux/markspec/issues/23)).
+- Added approximate token counts for the document and for each folder down to the current selection ([#18](https://github.com/m2ux/markspec/issues/18), [#20](https://github.com/m2ux/markspec/issues/20)).
+- Opened existing documents in Reading Mode by default ([#22](https://github.com/m2ux/markspec/issues/22)).
+- Enabled GitHub Alerts by default and rendered alerts nested in lists, quotes and other alerts ([#19](https://github.com/m2ux/markspec/issues/19)).
+- Showed the tab bar by default with a title-bar toggle, and removed the Opened Files section ([#14](https://github.com/m2ux/markspec/issues/14), [#16](https://github.com/m2ux/markspec/issues/16)).
+- Moved the document statistics and mode buttons to the right of the title bar, and removed the Reading Mode switch from the statistics popover ([#17](https://github.com/m2ux/markspec/issues/17), [#21](https://github.com/m2ux/markspec/issues/21)).
+- Added a collapsible file pane, left or right placement for the file and contents panes, and a title-bar navigation bar ([#7](https://github.com/m2ux/markspec/issues/7), [#8](https://github.com/m2ux/markspec/issues/8), [#12](https://github.com/m2ux/markspec/issues/12)).
+- Added front matter tables in Reading Mode, page width presets, zoom in Reading Mode and source mode, and full-width source mode with smaller margins ([#1](https://github.com/m2ux/markspec/issues/1), [#3](https://github.com/m2ux/markspec/issues/3), [#4](https://github.com/m2ux/markspec/issues/4), [#5](https://github.com/m2ux/markspec/issues/5), [#6](https://github.com/m2ux/markspec/issues/6), [#9](https://github.com/m2ux/markspec/issues/9), [#10](https://github.com/m2ux/markspec/issues/10), [#11](https://github.com/m2ux/markspec/issues/11)).
+- Added the Cadmium Prism theme ([#13](https://github.com/m2ux/markspec/issues/13)).
 
 ### Fixes
 
-- Parsed front matter followed directly by a block correctly instead of as a setext heading ([#2](https://github.com/m2ux/marktext/issues/2)).
+- Parsed front matter followed directly by a block correctly instead of as a setext heading ([#2](https://github.com/m2ux/markspec/issues/2)).
 
 ## 0.23.0
 

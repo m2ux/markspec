@@ -155,7 +155,7 @@
           </div>
           <cur-select
             :description="t('exportSettings.theme.theme')"
-            more="https://github.com/m2ux/marktext/blob/develop/packages/website/content/docs/end-user/EXPORT_THEMES.md"
+            more="https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/EXPORT_THEMES.md"
             :value="theme"
             :options="themeList"
             :on-change="(value: unknown) => onSelectChange('theme', value)"

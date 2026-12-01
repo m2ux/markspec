@@ -42,7 +42,7 @@ Agentic development runs on Markdown: agent guides, skills, rules, specs, prompt
 - Zoom in Reading Mode and source mode.
 - The Cadmium Prism theme, with colour-graded headings.
 
-The full list, with the reasoning behind each change, is in the [issue tracker](https://github.com/m2ux/marktext/issues?q=is%3Aissue).
+The full list, with the reasoning behind each change, is in the [issue tracker](https://github.com/m2ux/markspec/issues?q=is%3Aissue).
 
 ## Everything from MarkText
 
@@ -57,7 +57,7 @@ MarkSpec keeps MarkText's features, including:
 
 ## Install
 
-Download the installer for your platform from the [latest release](https://github.com/m2ux/marktext/releases/latest):
+Download the installer for your platform from the [latest release](https://github.com/m2ux/markspec/releases/latest):
 
 | Platform | Files                                                                  |
 | -------- | ---------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ On first start, MarkSpec copies an existing MarkText profile, so your preference
 To build from source instead:
 
 ```bash
-git clone https://github.com/m2ux/marktext.git markspec
+git clone https://github.com/m2ux/markspec.git
 cd markspec
 pnpm install
 pnpm run dev          # run in development mode
@@ -94,7 +94,7 @@ You need Node.js 22.12 or later and pnpm 10. Platform prerequisites are in the [
 
 ## Contributing
 
-Issues and pull requests are welcome in [this repository](https://github.com/m2ux/marktext). Please run `pnpm run lint`, `pnpm run typecheck` and `pnpm run test` before opening a pull request.
+Issues and pull requests are welcome in [this repository](https://github.com/m2ux/markspec). Please run `pnpm run lint`, `pnpm run typecheck` and `pnpm run test` before opening a pull request.
 
 ## Acknowledgements
 

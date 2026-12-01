@@ -8,7 +8,7 @@ The flow below covers both release candidates and stable releases — same steps
 
 ## Prerequisites
 
-- Push access to `m2ux/marktext`
+- Push access to `m2ux/markspec`
 - `gh` CLI authenticated (`gh auth status`)
 - A clean checkout of the latest `develop`
 

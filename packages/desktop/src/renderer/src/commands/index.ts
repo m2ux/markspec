@@ -643,13 +643,13 @@ const commands: CommandDescriptor[] = [
   {
     id: 'docs.user-guide',
     execute: async() => {
-      window.electron.shell.openExternal('https://github.com/m2ux/marktext/blob/develop/packages/website/content/docs/end-user/BASICS.md')
+      window.electron.shell.openExternal('https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/BASICS.md')
     }
   },
   {
     id: 'docs.markdown-syntax',
     execute: async() => {
-      window.electron.shell.openExternal('https://github.com/m2ux/marktext/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md')
+      window.electron.shell.openExternal('https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md')
     }
   },
 

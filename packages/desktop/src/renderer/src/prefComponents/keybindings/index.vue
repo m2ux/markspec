@@ -5,7 +5,7 @@
       {{ t('preferences.keybindings.description') }}
       <help-link
         class="shortcut-docs"
-        href="https://github.com/m2ux/marktext/blob/develop/packages/website/content/docs/end-user/KEYBINDINGS.md"
+        href="https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/KEYBINDINGS.md"
         :label="t('preferences.keybindings.online')"
       />
     </setting-note>

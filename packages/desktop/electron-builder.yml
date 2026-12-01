@@ -4,7 +4,7 @@ productName: MarkSpec
 publish:
   provider: github
   owner: m2ux
-  repo: marktext
+  repo: markspec
 directories:
   buildResources: build
   output: ../../dist

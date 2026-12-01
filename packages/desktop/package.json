@@ -26,10 +26,10 @@
       "url": "https://github.com/Tkaixiang"
     }
   ],
-  "homepage": "https://github.com/m2ux/marktext",
+  "homepage": "https://github.com/m2ux/markspec",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/m2ux/marktext.git"
+    "url": "git+https://github.com/m2ux/markspec.git"
   },
   "scripts": {
     "minify-locales": "tsx ../../scripts/minify-locales.ts",
