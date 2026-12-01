@@ -88,7 +88,7 @@ const layout = (value: unknown): WindowLayoutState => {
     }
   }
   if (object(value.panes)) {
-    const { arrangement, documentIds, focused } = value.panes
+    const { arrangement, documentIds, focused, tabPanes } = value.panes
     const count = arrangement === 'halves' ? 2 : arrangement === 'quarters' ? 4 : 0
     if (count > 0 && Array.isArray(documentIds)) {
       result.panes = {
@@ -99,7 +99,15 @@ const layout = (value: unknown): WindowLayoutState => {
         }),
         focused: Number.isInteger(focused) && (focused as number) >= 0 && (focused as number) < count
           ? (focused as number)
-          : 0
+          : 0,
+        tabPanes: object(tabPanes)
+          ? Object.fromEntries(
+            Object.entries(tabPanes).filter(
+              (entry): entry is [string, number] =>
+                Number.isInteger(entry[1]) && (entry[1] as number) >= 0 && (entry[1] as number) < count
+            )
+          )
+          : {}
       }
     }
   }

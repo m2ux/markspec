@@ -126,6 +126,47 @@ describe('document panes', () => {
     expect(layout.paneDocumentIds).toEqual([a.id, c.id])
   })
 
+  it('opens a new document in an empty pane and focuses it', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('quarters')
+
+    const b = fileAt('/docs/b.md')
+    editor.UPDATE_CURRENT_FILE(b)
+    expect(layout.paneDocumentIds).toEqual([a.id, b.id, null, null])
+    expect(layout.focusedPane).toBe(1)
+
+    const c = fileAt('/docs/c.md')
+    editor.UPDATE_CURRENT_FILE(c)
+    const d = fileAt('/docs/d.md')
+    editor.UPDATE_CURRENT_FILE(d)
+    expect(layout.paneDocumentIds).toEqual([a.id, b.id, c.id, d.id])
+
+    // With every pane in use, the next document replaces the focused one.
+    const e = fileAt('/docs/e.md')
+    editor.UPDATE_CURRENT_FILE(e)
+    expect(layout.paneDocumentIds).toEqual([a.id, b.id, c.id, e.id])
+    expect(layout.focusedPane).toBe(3)
+  })
+
+  it('shows an already open tab in an empty pane when it is selected', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    const b = addTab('/docs/b.md')
+    panes.SET_ARRANGEMENT('halves')
+
+    editor.UPDATE_CURRENT_FILE(b)
+
+    expect(layout.paneDocumentIds).toEqual([a.id, b.id])
+    expect(layout.focusedPane).toBe(1)
+  })
+
   it('keeps focus on the pane clicked when another pane shows the same document', () => {
     const editor = useEditorStore()
     const layout = useLayoutStore()
@@ -173,6 +214,64 @@ describe('document panes', () => {
     expect(layout.paneDocumentIds).toHaveLength(2)
   })
 
+  it('gives each pane a tab bar of the tabs it has shown', () => {
+    const editor = useEditorStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    const b = addTab('/docs/b.md')
+    panes.SET_ARRANGEMENT('halves')
+    const names = (pane: number) => editor.tabsInPane(pane).map((tab) => tab.filename)
+    expect(names(0)).toEqual(['a.md', 'b.md'])
+    expect(names(1)).toEqual([])
+
+    const c = addTab('/docs/c.md')
+    panes.SHOW_IN_PANE(1, c.id)
+    panes.SELECT_TAB(1, b.id)
+    expect(names(0)).toEqual(['a.md'])
+    expect(names(1)).toEqual(['b.md', 'c.md'])
+    expect(editor.currentFile?.id).toBe(b.id)
+
+    // Switching and cycling stay within the focused pane's bar.
+    expect(editor.scopeTabs.map((tab) => tab.filename)).toEqual(['b.md', 'c.md'])
+    editor.CYCLE_TABS(true)
+    expect(editor.currentFile?.id).toBe(c.id)
+  })
+
+  it('shows the next tab of an unfocused pane when its document closes', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    editor.UPDATE_CURRENT_FILE(fileAt('/docs/a.md'))
+    panes.SET_ARRANGEMENT('halves')
+    const b = addTab('/docs/b.md')
+    const c = addTab('/docs/c.md')
+    panes.SHOW_IN_PANE(1, b.id)
+    panes.SHOW_IN_PANE(1, c.id)
+
+    editor.tabs.splice(editor.tabs.indexOf(c), 1)
+    expect(layout.paneDocumentIds[1]).toBe(b.id)
+    editor.tabs.splice(editor.tabs.indexOf(b), 1)
+    expect(layout.paneDocumentIds[1]).toBeNull()
+  })
+
+  it('opens a new tab from a pane bar in that pane', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('quarters')
+
+    panes.TARGET_NEXT_DOCUMENT(2)
+    const untitled = createDocumentState({ markdown: '' })
+    editor.UPDATE_CURRENT_FILE(untitled)
+
+    expect(layout.paneDocumentIds).toEqual([a.id, null, untitled.id, null])
+    expect(layout.focusedPane).toBe(2)
+    expect(editor.tabsInPane(2).map((tab) => tab.id)).toEqual([untitled.id])
+  })
+
   it('ends the pane layout when Source and Preview starts, and the reverse', async() => {
     const editor = useEditorStore()
     const layout = useLayoutStore()
@@ -194,7 +293,12 @@ describe('document panes', () => {
     const layout = useLayoutStore()
     const saved = {
       ...createDefaultLayout(),
-      panes: { arrangement: 'quarters' as const, documentIds: ['a', null, 'c', null], focused: 2 }
+      panes: {
+        arrangement: 'quarters' as const,
+        documentIds: ['a', null, 'c', null],
+        focused: 2,
+        tabPanes: { a: 0, c: 2, d: 2 }
+      }
     }
     layout.INITIALIZE_WINDOW_LAYOUT(saved)
     expect(layout.CAPTURE_WINDOW_LAYOUT().panes).toEqual(saved.panes)

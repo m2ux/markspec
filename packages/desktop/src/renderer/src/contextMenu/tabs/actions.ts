@@ -13,12 +13,14 @@ export const closeOthers = (tabId: string): void => {
   if (tab) store.CLOSE_OTHER_TABS(tab)
 }
 
-export const closeSaved = (): void => {
-  useEditorStore().CLOSE_SAVED_TABS()
+export const closeSaved = (tabId: string): void => {
+  const store = useEditorStore()
+  store.CLOSE_SAVED_TABS(store.tabs.find(file => file.id === tabId))
 }
 
-export const closeAll = (): void => {
-  useEditorStore().CLOSE_ALL_TABS()
+export const closeAll = (tabId: string): void => {
+  const store = useEditorStore()
+  store.CLOSE_ALL_TABS(store.tabs.find(file => file.id === tabId))
 }
 
 export const rename = (tabId: string): void => {

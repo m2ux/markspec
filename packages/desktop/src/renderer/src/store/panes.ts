@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { defineStore, storeToRefs } from 'pinia'
 import { useLayoutStore } from './layout'
 import { useEditorStore } from './editor'
+import { scheduleWindowCheckpoint } from './checkpoint'
 import type { PaneArrangement } from '@shared/types/applicationState'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
@@ -23,10 +24,19 @@ export interface PaneAnchorRequest {
 export const usePaneStore = defineStore('panes', () => {
   const layout = useLayoutStore()
   const editor = useEditorStore()
-  const { paneArrangement, paneDocumentIds, focusedPane } = storeToRefs(layout)
+  const { paneArrangement, paneDocumentIds, focusedPane, tabPanes } = storeToRefs(layout)
   const paneCount = computed(() => PANE_COUNT[paneArrangement.value])
   const isSplit = computed(() => paneCount.value > 1)
   const anchorRequest = ref<PaneAnchorRequest | null>(null)
+  // The pane the next current file goes to, overriding the empty-pane rule once.
+  let targetPane: number | null = null
+
+  const setPaneDocument = (pane: number, id: string | null): void => {
+    const ids = [...paneDocumentIds.value]
+    ids[pane] = id
+    paneDocumentIds.value = ids
+    if (id) tabPanes.value = { ...tabPanes.value, [id]: pane }
+  }
 
   function SET_ARRANGEMENT(arrangement: PaneArrangement): void {
     const count = PANE_COUNT[arrangement]
@@ -34,12 +44,22 @@ export const usePaneStore = defineStore('panes', () => {
     if (count === 1) {
       paneDocumentIds.value = []
       focusedPane.value = 0
+      tabPanes.value = {}
     } else {
+      const entering = paneDocumentIds.value.length === 0
       const ids = Array.from({ length: count }, (_, index) => paneDocumentIds.value[index] ?? null)
       // The editable document stays visible: it moves to the first pane if its pane is removed.
-      if (focusedPane.value >= count || paneDocumentIds.value.length === 0) focusedPane.value = 0
+      if (focusedPane.value >= count || entering) focusedPane.value = 0
       ids[focusedPane.value] = current
       paneDocumentIds.value = ids
+      // Tabs start in the focused pane's bar, and tabs of a removed pane join it.
+      const assigned: Record<string, number> = {}
+      for (const tab of editor.tabs) {
+        const pane = entering ? undefined : tabPanes.value[tab.id]
+        assigned[tab.id] = pane !== undefined && pane < count ? pane : focusedPane.value
+      }
+      if (current) assigned[current] = focusedPane.value
+      tabPanes.value = assigned
     }
     paneArrangement.value = arrangement
   }
@@ -49,18 +69,18 @@ export const usePaneStore = defineStore('panes', () => {
     return isSplit.value ? nextLinkPane(from, paneCount.value) : undefined
   }
 
-  /** Shows an open tab in a pane; in the focused pane that makes it the current file. */
+  /** Shows an open tab in a pane, moving it to that pane's tab bar. In the focused pane that makes it the current file. */
   function SHOW_IN_PANE(pane: number, id: string, anchor?: string): void {
     const tab = editor.tabs.find((file) => file.id === id)
     if (!tab || pane < 0 || pane >= paneCount.value) return
     if (pane === focusedPane.value) {
+      targetPane = pane
       editor.UPDATE_CURRENT_FILE(tab)
+      targetPane = null
       if (anchor) editor.SCROLL_TO_ANCHOR(anchor)
       return
     }
-    const ids = [...paneDocumentIds.value]
-    ids[pane] = id
-    paneDocumentIds.value = ids
+    setPaneDocument(pane, id)
     if (anchor) anchorRequest.value = { pane, anchor, sequence: (anchorRequest.value?.sequence ?? 0) + 1 }
   }
 
@@ -73,30 +93,85 @@ export const usePaneStore = defineStore('panes', () => {
     editor.UPDATE_CURRENT_FILE(tab)
   }
 
-  // Selecting a tab shown in another pane focuses that pane instead of showing it twice.
+  /** Selects a tab from a pane's tab bar, making it that pane's editable document. */
+  function SELECT_TAB(pane: number, id: string): void {
+    const tab = editor.tabs.find((file) => file.id === id)
+    if (!tab || pane < 0 || pane >= paneCount.value) return
+    focusedPane.value = pane
+    setPaneDocument(pane, id)
+    editor.UPDATE_CURRENT_FILE(tab)
+  }
+
+  /** Sends the next new tab to `pane`, as the new-tab button of that pane's tab bar does. */
+  function TARGET_NEXT_DOCUMENT(pane: number): void {
+    if (pane >= 0 && pane < paneCount.value) targetPane = pane
+  }
+
+  // Selecting a tab shown in another pane focuses that pane instead of showing it twice. Any
+  // other document fills an empty pane, so it joins the documents in view instead of replacing one.
   watch(
     () => editor.currentFile?.id,
     (id) => {
-      if (!isSplit.value || !id || paneDocumentIds.value[focusedPane.value] === id) return
+      if (!isSplit.value || !id) return
+      if (targetPane !== null) {
+        focusedPane.value = targetPane
+        targetPane = null
+      }
+      if (paneDocumentIds.value[focusedPane.value] === id) {
+        setPaneDocument(focusedPane.value, id)
+        return
+      }
       const shownAt = paneDocumentIds.value.indexOf(id)
       if (shownAt >= 0) {
         focusedPane.value = shownAt
         return
       }
-      const ids = [...paneDocumentIds.value]
-      ids[focusedPane.value] = id
-      paneDocumentIds.value = ids
+      // Closing the focused pane's tab empties that pane first, so its successor stays there.
+      const emptyPane = paneDocumentIds.value[focusedPane.value] === null
+        ? focusedPane.value
+        : paneDocumentIds.value.indexOf(null)
+      const pane = emptyPane >= 0 ? emptyPane : focusedPane.value
+      focusedPane.value = pane
+      setPaneDocument(pane, id)
     },
     { flush: 'sync' }
   )
 
-  // A closed tab leaves its pane empty; the focused pane follows the next current file instead.
+  // Opening a file replaces the preview tab, which would close the document a split window keeps
+  // while a pane waits for the next one. Shown documents stay open until every pane is in use.
+  watch(
+    () => isSplit.value && paneDocumentIds.value.includes(null) &&
+      editor.tabs.some((file) => file.isPreview && paneDocumentIds.value.includes(file.id)),
+    (shouldKeep) => {
+      if (!shouldKeep) return
+      for (const file of editor.tabs) {
+        if (file.isPreview && paneDocumentIds.value.includes(file.id)) file.isPreview = false
+      }
+      scheduleWindowCheckpoint()
+    },
+    { flush: 'sync', immediate: true }
+  )
+
+  // A tab opened in the background joins the focused pane's bar. When an unfocused pane's tab
+  // closes, the pane shows its next tab; the focused pane follows the next current file instead.
   watch(
     () => editor.tabs.map((file) => file.id),
-    (ids) => {
+    (ids, previous = []) => {
+      if (!isSplit.value) return
       const open = new Set(ids)
-      if (paneDocumentIds.value.every((id) => id === null || open.has(id))) return
-      paneDocumentIds.value = paneDocumentIds.value.map((id) => (id && open.has(id) ? id : null))
+      const assigned: Record<string, number> = {}
+      for (const id of ids) assigned[id] = tabPanes.value[id] ?? focusedPane.value
+      const shown = paneDocumentIds.value.map((id, pane) => {
+        if (id === null || open.has(id)) return id
+        if (pane === focusedPane.value) return null
+        const before = previous.filter((tabId) => tabPanes.value[tabId] === pane)
+        const remaining = before.filter((tabId) => open.has(tabId))
+        return remaining[Math.min(before.indexOf(id), remaining.length - 1)] ?? null
+      })
+      const changedTabs = Object.keys(assigned).length !== Object.keys(tabPanes.value).length ||
+        ids.some((id) => tabPanes.value[id] !== assigned[id])
+      if (changedTabs) tabPanes.value = assigned
+      if (shown.some((id, pane) => id !== paneDocumentIds.value[pane])) paneDocumentIds.value = shown
     },
     { flush: 'sync' }
   )
@@ -108,6 +183,8 @@ export const usePaneStore = defineStore('panes', () => {
     SET_ARRANGEMENT,
     linkTargetPane,
     SHOW_IN_PANE,
-    FOCUS_PANE
+    FOCUS_PANE,
+    SELECT_TAB,
+    TARGET_NEXT_DOCUMENT
   }
 })

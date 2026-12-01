@@ -77,6 +77,8 @@ export interface PaneLayoutState {
   documentIds: Array<DocumentId | null>
   // Index into documentIds of the pane holding the editable document.
   focused: number
+  // The pane whose tab bar lists each open document.
+  tabPanes: Record<DocumentId, number>
 }
 
 /** Folder folding owned by one workspace root. */

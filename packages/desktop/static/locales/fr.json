@@ -1062,8 +1062,5 @@
     "viewImage": "Afficher l’image",
     "copyLink": "Copier l’adresse du lien",
     "resumed": "Le mode édition est activé. L’enregistrement automatique a repris."
-  },
-  "panes": {
-    "empty": "Les liens s’ouvrent ici"
   }
 }

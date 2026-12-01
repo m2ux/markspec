@@ -28,8 +28,8 @@ export const getCloseOthers = () => ({
 export const getCloseSaved = () => ({
   label: t('contextMenu.tabs.closeSavedTabs'),
   id: 'closeSavedTabs',
-  click(_menuItem: TabMenuItem, _browserWindow?: unknown) {
-    contextMenu.closeSaved()
+  click(menuItem: TabMenuItem, _browserWindow?: unknown) {
+    contextMenu.closeSaved(menuItem._tabId)
   },
   enabled: true
 })
@@ -37,8 +37,8 @@ export const getCloseSaved = () => ({
 export const getCloseAll = () => ({
   label: t('contextMenu.tabs.closeAllTabs'),
   id: 'closeAllTabs',
-  click(_menuItem: TabMenuItem, _browserWindow?: unknown) {
-    contextMenu.closeAll()
+  click(menuItem: TabMenuItem, _browserWindow?: unknown) {
+    contextMenu.closeAll(menuItem._tabId)
   }
 })
 

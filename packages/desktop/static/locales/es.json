@@ -1062,8 +1062,5 @@
     "viewImage": "Ver imagen",
     "copyLink": "Copiar dirección del enlace",
     "resumed": "El modo de edición está activado. Se ha reanudado el guardado automático."
-  },
-  "panes": {
-    "empty": "Los enlaces se abren aquí"
   }
 }

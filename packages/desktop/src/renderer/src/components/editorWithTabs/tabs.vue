@@ -9,14 +9,14 @@
         class="tabs-container"
       >
         <li
-          v-for="file of folderTabs"
+          v-for="file of barTabs"
           :key="file.id"
           :title="file.pathname"
           :aria-label="
             file.isPreview ? t('editor.tabs.preview', { name: file.filename }) : file.filename
           "
           :class="{
-            active: currentFile?.id === file.id,
+            active: activeId === file.id,
             preview: file.isPreview,
             unsaved: !file.isSaved
           }"
@@ -64,8 +64,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useEditorStore } from '@/store/editor'
+import { useLayoutStore } from '@/store/layout'
+import { usePaneStore } from '@/store/panes'
 import { storeToRefs } from 'pinia'
 import { useTabReorder } from '../useTabReorder'
 import { Plus, Close, Lock } from '@element-plus/icons-vue'
@@ -74,19 +76,30 @@ import IconTooltip from '@/components/iconTooltip/index.vue'
 import { showContextMenu } from '../../contextMenu/tabs'
 import type { IFileState } from '@shared/types/files'
 
+// In a split window each pane has its own bar, listing the tabs that belong to that pane.
+const props = defineProps<{ pane?: number }>()
+
 const { t } = useI18n()
 const editorStore = useEditorStore()
+const paneStore = usePaneStore()
 
 const { currentFile, folderTabs } = storeToRefs(editorStore)
+const { paneDocumentIds } = storeToRefs(useLayoutStore())
+
+const barTabs = computed(() =>
+  props.pane === undefined ? folderTabs.value : editorStore.tabsInPane(props.pane)
+)
+const activeId = computed(() =>
+  props.pane === undefined ? currentFile.value?.id : paneDocumentIds.value[props.pane]
+)
 
 const tabContainer = ref<HTMLElement | null>(null)
 const tabDropContainer = ref<HTMLElement | null>(null)
 useTabReorder(tabDropContainer, tabContainer, 'horizontal')
 
 const selectFile = (file: IFileState) => {
-  if (file.id !== currentFile.value?.id) {
-    editorStore.UPDATE_CURRENT_FILE(file)
-  }
+  if (props.pane !== undefined) paneStore.SELECT_TAB(props.pane, file.id)
+  else if (file.id !== currentFile.value?.id) editorStore.UPDATE_CURRENT_FILE(file)
 }
 
 const removeFileInTab = (file: IFileState) => {
@@ -94,6 +107,7 @@ const removeFileInTab = (file: IFileState) => {
 }
 
 const newFile = () => {
+  if (props.pane !== undefined) paneStore.TARGET_NEXT_DOCUMENT(props.pane)
   editorStore.NEW_UNTITLED_TAB({})
 }
 
@@ -136,7 +150,7 @@ const handleContextMenu = (event: MouseEvent, tab: IFileState) => {
 }
 
 watch(
-  () => currentFile.value?.id,
+  activeId,
   () => {
     nextTick(scrollActiveTabIntoView)
   }
