@@ -59,9 +59,9 @@ jobs:
             platform: macos
             arch: x64
           - name: macos-arm64
-            # macos-15 arm64 runners have repeatedly been unavailable to this repository; macos-14
+            # macos-15 arm64 runners have repeatedly been unavailable to this repository; macos-26
             # is a separate Apple silicon pool.
-            os: macos-14
+            os: macos-26
             platform: macos
             arch: arm64
 
