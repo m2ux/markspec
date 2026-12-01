@@ -1,3 +1,9 @@
+## MarkSpec 0.3.1
+
+### Fixes
+
+- Wrapped long Mermaid node labels when the window is zoomed, instead of cutting them off on one line ([#26](https://github.com/m2ux/markspec/issues/26)).
+
 ## MarkSpec 0.3.0
 
 ### Features
