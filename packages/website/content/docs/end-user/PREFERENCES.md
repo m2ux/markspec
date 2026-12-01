@@ -8,7 +8,7 @@ Invalid individual values fall back to defaults. An unreadable, malformed or non
 
 | Key                    | Type    | Default       | Description                                                                                                                       |
 | ---------------------- | ------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| defaultOpenMode        | String  | `edit`        | Mode for newly opened existing documents: `edit` or `read`. Available in Preferences → General since 0.23.0.                      |
+| defaultOpenMode        | String  | `read`        | Mode for newly opened existing documents: `edit` or `read`. Available in Preferences → General since 0.23.0.                      |
 | openFilesInPreviewMode | Boolean | `true`        | Reuse a preview tab for sidebar files; editing or double-clicking keeps it open. Available in Preferences → General since 0.23.0. |
 | autoSave               | Boolean | `false`       | Automatically save the content being edited.                                                                                      |
 | autoSaveDelay          | Number  | `5000`        | The delay in milliseconds after a change before a file is saved automatically. Minimum `1000`.                                    |
@@ -27,7 +27,6 @@ Invalid individual values fall back to defaults. An unreadable, malformed or non
 | restoreLayoutState     | Boolean | `true`        | Restore window bounds, pane layout and project-tree folding.                                                                      |
 | restoreEditors         | Boolean | `true`        | Restore saved document tabs. Unsaved recovery content is protected independently.                                                 |
 | restoreViewState       | Boolean | `true`        | Restore document cursors, selections, scroll positions and heading folding.                                                       |
-| openedFilesInSidebar   | Boolean | `true`        | Whether to show the _Opened Files_ subsection inside the sidebar file tree.                                                       |
 | autoRevealInSidebar    | Boolean | `true`        | Reveal the active file in the sidebar file tree: expand its folders and scroll the file into view.                                |
 | showPandocConvert      | Boolean | `false`       | Show the Pandoc conversion menu.                                                                                                  |
 
@@ -62,7 +61,7 @@ Invalid individual values fall back to defaults. An unreadable, malformed or non
 
 | Key                    | Type    | Default                             | Description                                                                                                                                                                                                                                                                 |
 | ---------------------- | ------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| githubAlerts           | Boolean | `false`                             | Enable GitHub Alerts, creation/conversion menus, and HTML/PDF rendering. Available in Preferences → Markdown since 0.22.0.                                                                                                                                                  |
+| githubAlerts           | Boolean | `true`                              | Enable GitHub Alerts, creation/conversion menus, and HTML/PDF rendering. Available in Preferences → Markdown since 0.22.0.                                                                                                                                                  |
 | plantumlServer         | String  | `https://www.plantuml.com/plantuml` | PlantUML rendering server. Set an HTTP(S) server URL in Preferences → Markdown. Diagram rendering sends the encoded source to that server.                                                                                                                                  |
 | preferLooseListItem    | Boolean | `true`                              | Prefer loose list items when creating lists.                                                                                                                                                                                                                                |
 | bulletListMarker       | String  | `-`                                 | Marker for bullet lists. Optional values: `-`, `*`, `+`.                                                                                                                                                                                                                    |

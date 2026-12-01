@@ -140,7 +140,7 @@ import {
   TOP_LEVEL_HEADINGS_SELECTOR
 } from '@/util/tocNavigation'
 import { findActiveHeadingSlug, type HeadingPosition } from '@/util/findActiveHeading'
-import { addCommonStyle, setEditorWidth } from '@/util/theme'
+import { addCommonStyle, setEditorWidth, setSourceFontSize } from '@/util/theme'
 import { isDarkThemeId, resolveMermaidTheme } from 'common/theme'
 import { usePreferencesStore } from '@/store/preferences'
 import {
@@ -211,6 +211,7 @@ const {
   hideLinkPopup,
   autoCheck,
   editorLineWidth,
+  sourceFontSize,
   wrapCodeBlocks,
   imageInsertAction,
   imagePreferRelativeDirectory,
@@ -602,6 +603,10 @@ watch(editorLineWidth, (value, oldValue) => {
   if (value !== oldValue) {
     setEditorWidth(value)
   }
+})
+
+watch(sourceFontSize, (value) => {
+  setSourceFontSize(value)
 })
 
 watch(wrapCodeBlocks, (value, oldValue) => {
@@ -2070,6 +2075,7 @@ onMounted(() => {
 
 
   setEditorWidth(editorLineWidth.value)
+  setSourceFontSize(sourceFontSize.value)
 })
 
 onBeforeUnmount(() => {

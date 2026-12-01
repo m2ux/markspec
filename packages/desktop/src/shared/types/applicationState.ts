@@ -56,7 +56,6 @@ export interface WindowLayoutState {
     activeView: 'files' | 'search'
     // Remembered CSS-pixel width, including while the sidebar is hidden.
     preferredWidthPx: number
-    openedFiles: { expanded: boolean; preferredHeightPx: number }
   }
   outline: {
     visible: boolean
@@ -65,7 +64,8 @@ export interface WindowLayoutState {
   }
   tabBar: { visible: boolean }
   // Store intent before focus/read-only modes temporarily suppress UI elements.
-  modes: { sourceCode: boolean; focus: boolean; typewriter: boolean }
+  // splitPreview shows a rendered preview beside the source; it applies only with sourceCode.
+  modes: { sourceCode: boolean; focus: boolean; typewriter: boolean; splitPreview: boolean }
 }
 
 /** Folder folding owned by one workspace root. */
@@ -75,9 +75,17 @@ export interface RootViewState {
   collapsedPaths: string[]
 }
 
+/** Assigns a document outside every root to the folder whose tab set holds it. */
+export interface DocumentRootState {
+  documentId: DocumentId
+  rootId: RootId
+}
+
 /** Folding state for roots that still belong to the current workspace. */
 export interface ProjectViewState {
   roots: RootViewState[]
+  // Documents inside a root belong to it by path and are never listed here.
+  documentRoots?: DocumentRootState[]
 }
 
 /** A named document may still have no file on disk when pendingCreation is true. */

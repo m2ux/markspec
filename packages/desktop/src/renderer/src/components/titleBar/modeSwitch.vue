@@ -1,0 +1,156 @@
+<template>
+  <div class="mode-switch title-no-drag">
+    <icon-tooltip
+      :content="readingLabel"
+      placement="bottom-end"
+    >
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="readingLabel"
+        :aria-pressed="reading"
+        :disabled="!currentFile || currentFile.modeChanging"
+        @click.stop="toggleReading"
+      >
+        <el-icon :size="15">
+          <Reading />
+        </el-icon>
+      </button>
+    </icon-tooltip>
+    <icon-tooltip
+      :content="sourceLabel"
+      placement="bottom-end"
+    >
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="sourceLabel"
+        :aria-pressed="sourceMode"
+        :disabled="!currentFile || currentFile.modeChanging"
+        @click.stop="toggleSource"
+      >
+        <svg
+          class="title-bar-line-icon"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4" />
+        </svg>
+      </button>
+    </icon-tooltip>
+    <icon-tooltip
+      :content="splitLabel"
+      placement="bottom-end"
+    >
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="splitLabel"
+        :aria-pressed="splitMode"
+        :disabled="!currentFile || currentFile.modeChanging"
+        @click.stop="toggleSplit"
+      >
+        <svg
+          class="title-bar-line-icon"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="M1.5 2.5h13v11h-13zM8 2.5v11M3.5 6h2.5M3.5 8.5h2.5M3.5 11h1.5" />
+        </svg>
+      </button>
+    </icon-tooltip>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useI18n } from 'vue-i18n'
+import { Reading } from '@element-plus/icons-vue'
+import IconTooltip from '@/components/iconTooltip/index.vue'
+import bus from '@/bus'
+import { useCommandCenterStore } from '@/store/commandCenter'
+import { useEditorStore } from '@/store/editor'
+import { usePreferencesStore } from '@/store/preferences'
+import { useLayoutStore } from '@/store/layout'
+
+const { t } = useI18n()
+const editorStore = useEditorStore()
+const { currentFile } = storeToRefs(editorStore)
+const { sourceCode } = storeToRefs(usePreferencesStore())
+const commandCenter = useCommandCenterStore()
+const layoutStore = useLayoutStore()
+const { splitPreview } = storeToRefs(layoutStore)
+
+const reading = computed(() => !!currentFile.value?.readOnly)
+// Source mode stays switched on while reading, but the document is not shown as source.
+const showingSource = computed(() => sourceCode.value && !reading.value)
+// Source and split are shown as separate modes, though split runs inside source mode.
+const sourceMode = computed(() => showingSource.value && !splitPreview.value)
+const splitMode = computed(() => showingSource.value && splitPreview.value)
+
+const withShortcut = (label: string, commandId: string): string => {
+  const accelerator = commandCenter.getAccelerator(commandId)
+  return accelerator ? `${label} (${accelerator})` : label
+}
+
+const readingLabel = computed(() => withShortcut(t('readingMode.title'), 'view.read-only-mode'))
+const sourceLabel = computed(() => withShortcut(t('menu.view.sourceCodeMode'), 'view.source-code-mode'))
+const splitLabel = computed(() => t('titleBar.splitView'))
+
+const toggleSourceEntry = (): void => {
+  bus.emit('view:toggle-view-entry', 'sourceCode')
+}
+
+const toggleReading = (): void => {
+  const file = currentFile.value
+  if (file) void editorStore.SET_READ_ONLY(file.id, !file.readOnly)
+}
+
+// Leaving reading mode already returns to source mode when it is switched on.
+const leaveReading = async(): Promise<void> => {
+  const file = currentFile.value
+  if (file?.readOnly) await editorStore.SET_READ_ONLY(file.id, false)
+}
+
+// From split view, Source keeps the source and closes the preview.
+const toggleSource = async(): Promise<void> => {
+  if (!currentFile.value) return
+  const wasShowing = showingSource.value
+  await leaveReading()
+  if (splitPreview.value) {
+    splitPreview.value = false
+    if (!sourceCode.value) toggleSourceEntry()
+  } else if (!wasShowing) {
+    if (!sourceCode.value) toggleSourceEntry()
+  } else {
+    toggleSourceEntry()
+  }
+}
+
+// Leaving split view returns to the WYSIWYG editor.
+const toggleSplit = async(): Promise<void> => {
+  if (!currentFile.value) return
+  const wasSplit = splitMode.value
+  await leaveReading()
+  if (wasSplit) {
+    splitPreview.value = false
+    if (sourceCode.value) toggleSourceEntry()
+  } else {
+    splitPreview.value = true
+    if (!sourceCode.value) toggleSourceEntry()
+  }
+}
+</script>
+
+<style scoped>
+.mode-switch {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+</style>
+
+<style scoped src="./titleBarButton.css"></style>

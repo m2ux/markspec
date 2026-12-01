@@ -18,8 +18,6 @@ afterEach(() => {
 it('creates window layout without reading or writing obsolete browser storage', async() => {
   localStorage.setItem('side-bar-width', '870')
   localStorage.setItem('outline-width', '590')
-  localStorage.setItem('side-bar-show-opened-files', 'false')
-  localStorage.setItem('side-bar-opened-files-height', '700')
   const read = vi.spyOn(Storage.prototype, 'getItem')
   const write = vi.spyOn(Storage.prototype, 'setItem')
   const { useLayoutStore } = await import('@/store/layout')
@@ -27,8 +25,6 @@ it('creates window layout without reading or writing obsolete browser storage', 
   const layout = useLayoutStore()
   expect(layout.sideBarWidth).toBe(280)
   expect(layout.outlineWidth).toBe(220)
-  expect(layout.openedFilesExpanded).toBe(true)
-  expect(layout.openedFilesHeight).toBe(112)
   layout.SET_SIDE_BAR_WIDTH(370)
   layout.SET_OUTLINE_WIDTH(320)
   layout.TOGGLE_LAYOUT_ENTRY('showToc')

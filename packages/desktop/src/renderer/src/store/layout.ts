@@ -14,6 +14,9 @@ interface LayoutPartial {
 
 const defaultLayout = createDefaultLayout()
 
+/** CSS pixels; mirrors `--folder-rail-width`. The folder rail is always shown. */
+export const FOLDER_RAIL_WIDTH = 48
+
 const normalizeSideBarWidth = (width: unknown): number => {
   const numericWidth = Number(width)
   return Number.isFinite(numericWidth)
@@ -27,13 +30,12 @@ export const useLayoutStore = defineStore('layout', () => {
   const outlineVisible = ref(defaultLayout.outline.visible)
   const outlinePosition = ref(defaultLayout.outline.position)
   const outlineWidth = ref(defaultLayout.outline.preferredWidthPx)
-  const openedFilesExpanded = ref(defaultLayout.sidebar.openedFiles.expanded)
-  const openedFilesHeight = ref(defaultLayout.sidebar.openedFiles.preferredHeightPx)
   let changed: (() => void) | undefined
   const showToc = outlineVisible
   const rightColumn = ref(defaultLayout.sidebar.activeView)
   const showSideBar = ref(defaultLayout.sidebar.visible)
   const showTabBar = ref(defaultLayout.tabBar.visible)
+  const splitPreview = ref(defaultLayout.modes.splitPreview)
   const sideBarWidth = ref(defaultLayout.sidebar.preferredWidthPx)
   const viewportWidth = ref(window.innerWidth)
   const updateViewport = (): void => {
@@ -42,11 +44,15 @@ export const useLayoutStore = defineStore('layout', () => {
   window.addEventListener('resize', updateViewport)
   onScopeDispose(() => window.removeEventListener('resize', updateViewport))
   const sideBarMaximumWidth = computed(() =>
-    Math.max(220, viewportWidth.value - 320)
+    Math.max(220, viewportWidth.value - 320 - FOLDER_RAIL_WIDTH)
   )
 
+  // Includes the folder rail, which takes space whether or not the file pane is docked.
   const effectiveSideBarWidth = computed<number>(() => {
-    return showSideBar.value ? Math.min(Number(sideBarWidth.value), sideBarMaximumWidth.value) : 0
+    const paneWidth = showSideBar.value
+      ? Math.min(Number(sideBarWidth.value), sideBarMaximumWidth.value)
+      : 0
+    return FOLDER_RAIL_WIDTH + paneWidth
   })
 
   function SET_LAYOUT(
@@ -126,11 +132,10 @@ export const useLayoutStore = defineStore('layout', () => {
     outlineVisible.value = state.outline.visible
     outlinePosition.value = state.outline.position
     outlineWidth.value = state.outline.preferredWidthPx
-    openedFilesExpanded.value = state.sidebar.openedFiles.expanded
-    openedFilesHeight.value = state.sidebar.openedFiles.preferredHeightPx
     preferencesStore.SET_MODE({ type: 'sourceCode', checked: state.modes.sourceCode })
     preferencesStore.SET_MODE({ type: 'focus', checked: state.modes.focus })
     preferencesStore.SET_MODE({ type: 'typewriter', checked: state.modes.typewriter })
+    splitPreview.value = state.modes.splitPreview
     changed = onChange
     initializing = false
   }
@@ -140,11 +145,7 @@ export const useLayoutStore = defineStore('layout', () => {
       sidebar: {
         visible: showSideBar.value,
         activeView: rightColumn.value,
-        preferredWidthPx: sideBarWidth.value,
-        openedFiles: {
-          expanded: openedFilesExpanded.value,
-          preferredHeightPx: openedFilesHeight.value
-        }
+        preferredWidthPx: sideBarWidth.value
       },
       outline: {
         visible: showToc.value,
@@ -155,19 +156,14 @@ export const useLayoutStore = defineStore('layout', () => {
       modes: {
         sourceCode: preferencesStore.sourceCode,
         focus: preferencesStore.focus,
-        typewriter: preferencesStore.typewriter
+        typewriter: preferencesStore.typewriter,
+        splitPreview: splitPreview.value
       }
     }
   }
 
   function SET_OUTLINE_WIDTH(width: number): void {
     if (Number.isFinite(width)) outlineWidth.value = Math.max(180, Math.min(600, width))
-  }
-
-  function SET_OPENED_FILES(value: { expanded?: boolean; preferredHeightPx?: number }): void {
-    if (value.expanded !== undefined) openedFilesExpanded.value = value.expanded
-    if (value.preferredHeightPx !== undefined && Number.isFinite(value.preferredHeightPx))
-      openedFilesHeight.value = Math.max(0, value.preferredHeightPx)
   }
 
   watch(
@@ -179,11 +175,10 @@ export const useLayoutStore = defineStore('layout', () => {
       outlineVisible.value,
       outlinePosition.value,
       outlineWidth.value,
-      openedFilesExpanded.value,
-      openedFilesHeight.value,
       preferencesStore.sourceCode,
       preferencesStore.focus,
-      preferencesStore.typewriter
+      preferencesStore.typewriter,
+      splitPreview.value
     ],
     () => {
       if (!initializing) changed?.()
@@ -199,20 +194,26 @@ export const useLayoutStore = defineStore('layout', () => {
 
   watch(showToc, DISPATCH_LAYOUT_MENU_ITEMS)
 
+  // The preview only accompanies source mode, so leaving source mode by any route ends it.
+  watch(
+    () => preferencesStore.sourceCode,
+    (enabled) => {
+      if (!enabled) splitPreview.value = false
+    }
+  )
+
   return {
     outlinePosition,
     outlineWidth,
-    openedFilesExpanded,
-    openedFilesHeight,
     sideBarMaximumWidth,
     INITIALIZE_WINDOW_LAYOUT,
     CAPTURE_WINDOW_LAYOUT,
     SET_OUTLINE_WIDTH,
-    SET_OPENED_FILES,
     showToc,
     rightColumn,
     showSideBar,
     showTabBar,
+    splitPreview,
     sideBarWidth,
     effectiveSideBarWidth,
     SET_LAYOUT,

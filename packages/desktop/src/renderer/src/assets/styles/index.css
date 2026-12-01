@@ -80,6 +80,11 @@
   --sideBarTextColor: rgba(0, 0, 0, 0.4);
   --sideBarBgColor: rgba(242, 242, 242, 0.9);
   --sideBarItemHoverBgColor: rgba(0, 0, 0, 0.03);
+
+  --folder-rail-width: 48px;
+  /* Folder icons are coloured along this gradient in rail order. Themes may override either end. */
+  --folderRailStartColor: var(--themeColor);
+  --folderRailEndColor: oklch(from var(--themeColor) l c calc(h + 160));
   --itemBgColor: rgba(255, 255, 255, 0.6);
 
   --floatFontColor: rgba(0, 0, 0, 0.6);

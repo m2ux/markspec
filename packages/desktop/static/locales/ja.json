@@ -4,7 +4,8 @@
       "words": "単語数",
       "characters": "文字数",
       "charactersWithSpaces": "文字数（スペースあり）",
-      "paragraphs": "段落数"
+      "paragraphs": "段落数",
+      "tokens": "トークン（概算）"
     },
     "file": {
       "file": "ファイル",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "カスタム ({value})",
       "pageWidthCustom": "カスタム…",
       "collapseMetadata": "メタデータを既定で折りたたむ",
+      "panePositions": "パネルの位置",
+      "filePaneLeft": "ファイルパネルを左に",
+      "filePaneRight": "ファイルパネルを右に",
+      "contentsPaneLeft": "目次パネルを左に",
+      "contentsPaneRight": "目次パネルを右に",
       "showDeveloperTools": "開発者ツールの表示",
       "reloadWindow": "ウィンドウの再読み込み"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium ダーク",
       "cadmiumLight": "Cadmium ライト",
+      "cadmiumPrism": "Cadmium プリズム",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "検索できるフォルダーがありません。"
     },
     "tree": {
-      "openedFiles": "開いているファイル",
-      "saveAll": "すべて保存",
-      "closeAll": "すべて閉じる",
       "emptyProject": "空のプロジェクト",
       "createFile": "ファイルの作成",
       "openFolder": "フォルダーを開く",
@@ -266,8 +270,7 @@
       "unavailableFolder": "フォルダーを利用できません",
       "folderAlreadyAdded": "このフォルダーは既に追加されています。",
       "fileOutsideFolders": "このファイルは追加されたフォルダー内にありません。",
-      "sessionSaveFailed": "セッションを保存できませんでした",
-      "resizeOpenedFiles": "開いているファイル一覧のサイズを変更"
+      "sessionSaveFailed": "セッションを保存できませんでした"
     },
     "toc": {
       "expand": "目次を展開",
@@ -277,6 +280,9 @@
       "title": "目次",
       "expandAll": "すべて展開",
       "collapseAll": "すべて折りたたむ"
+    },
+    "folders": {
+      "title": "フォルダー"
     },
     "icons": {
       "files": "ファイル",
@@ -314,8 +320,11 @@
       "created": "作成日時",
       "lastModified": "変更日時",
       "unavailable": "—",
-      "open": "文書の統計を開く"
-    }
+      "open": "文書の統計を開く",
+      "folderTokens": "フォルダーのトークン（概算）",
+      "markdownFileCount": "Markdown ファイル: {count}"
+    },
+    "splitView": "ソースとプレビュー"
   },
   "commandPalette": {
     "placeholder": "実行するコマンドの入力",
@@ -484,7 +493,7 @@
         "tocPosition": "目次の位置",
         "tocLeft": "左側",
         "tocRight": "右側",
-        "showOpenedFiles": "開いているファイルを表示",
+        "sideBarPosition": "ファイルパネルの位置",
         "autoReveal": "サイドバーで現在のファイルを表示",
         "openFilesInPreviewMode": "サイドバーのファイルをプレビュータブで開きます。編集またはダブルクリックするとタブが保持されます。",
         "excludePatterns": "ファイルツリーの除外ルール",

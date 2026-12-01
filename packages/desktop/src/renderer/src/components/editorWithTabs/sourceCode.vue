@@ -60,7 +60,9 @@ const {
   texMathDollars,
   texMathGfm,
   texMathSingleBackslash,
-  texMathDoubleBackslash
+  texMathDoubleBackslash,
+  sourceFontSize,
+  codeFontSize
 } = storeToRefs(preferencesStore)
 const { currentFile: currentTab } = storeToRefs(editorStore)
 
@@ -80,6 +82,11 @@ watch(
 
 watch(sourceCodeLineNumbers, (value) => {
   editor.value?.setOption('lineNumbers', value)
+})
+
+// CodeMirror caches line heights; re-measure once the new font size is applied.
+watch([sourceFontSize, codeFontSize], () => {
+  void nextTick(() => editor.value?.refresh())
 })
 
 // A fresh instance reads these at mount; the watch is for a preference changed
@@ -536,7 +543,7 @@ onBeforeUnmount(() => {
 .source-code .CodeMirror {
   height: auto;
   /* Raw Markdown has long lines, so source mode ignores the page width setting. */
-  margin: 50px;
+  margin: 24px 16px;
   background: transparent;
 }
 .source-code .CodeMirror-gutters {

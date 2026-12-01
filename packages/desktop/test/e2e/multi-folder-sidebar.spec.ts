@@ -35,7 +35,8 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
     })
     app = launched.app
     page = launched.page
-    const roots = () => page.locator('.project-root')
+    const roots = () => page.locator('.folder-rail__item')
+    const activeRoot = () => page.locator('.folder-rail__item[aria-current="true"]')
     await expect(roots()).toHaveCount(1)
     await expect(page.locator('.root-status')).toHaveCount(0)
 
@@ -51,12 +52,13 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
     await expect(page.locator('.root-status')).toHaveCount(0)
     await expectNoRendererErrors(app)
     expect(app.windows().filter((window) => window.url() === page.url())).toHaveLength(1)
-    await expect(roots().nth(0)).toContainText('work')
-    await expect(roots().nth(1)).toContainText('personal')
-    const sidebarBox = await page.locator('.side-bar').boundingBox()
+    await expect(roots().nth(0)).toHaveAttribute('aria-label', 'notes — ' + path.dirname(directories[0]))
+    await expect(roots().nth(1)).toHaveAttribute('aria-label', 'notes — ' + path.dirname(directories[1]))
+    await expect(activeRoot()).toHaveAttribute('data-folder-key', fs.realpathSync(directories[1]))
+    const railBox = await page.locator('.folder-rail').boundingBox()
     const plusBox = await plus.boundingBox()
-    expect(plusBox!.y).toBeGreaterThan(sidebarBox!.y + sidebarBox!.height - 50)
-    expect(plusBox!.x).toBeGreaterThan(sidebarBox!.x + sidebarBox!.width - 50)
+    expect(plusBox!.y).toBeGreaterThan(railBox!.y + railBox!.height - 90)
+    expect(plusBox!.x).toBeLessThan(railBox!.x + railBox!.width)
 
     await plus.click()
     await expect(roots()).toHaveCount(2)
@@ -86,11 +88,10 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
     await expect(page.locator('.source-path').first()).toContainText('common.md')
     await page.locator('.back-button').click()
 
-    const secondFile = page
-      .locator('.project-tree')
-      .nth(1)
-      .locator('.side-bar-file')
-      .filter({ hasText: 'common.md' })
+    await expect(activeRoot()).toHaveText('T')
+    await roots().nth(1).click()
+    await expect(page.locator('.project-tree')).toHaveCount(1)
+    const secondFile = page.locator('.project-tree .side-bar-file').filter({ hasText: 'common.md' })
     await secondFile.dblclick()
     await expect(page.locator('.tabs-container > li.active')).toHaveAttribute('title', path.join(directories[1], 'common.md'))
     await expect(page.locator('.mu-editor')).toBeVisible()
@@ -103,14 +104,14 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
       canonicalB
     )
     await expect(roots()).toHaveCount(2)
+    // The removed folder's tabs join the folder that takes its place in the rail.
+    await expect(activeRoot()).toHaveText('T')
     await expect(page.locator('.mu-editor')).toContainText('unsaved2222')
     expect(fs.readFileSync(path.join(directories[1], 'common.md'), 'utf8')).not.toContain(
       'unsaved2222'
     )
     expect(fs.existsSync(directories[1])).toBe(true)
 
-    await roots().first().click()
-    await expect(roots().first()).toHaveAttribute('aria-expanded', 'false')
     const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'))
     await expectNoRendererErrors(app)
     await expect.poll(() => {
@@ -122,7 +123,7 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
         return fs.existsSync(record) && fs.readFileSync(record, 'utf8').includes('unsaved2222')
       }))
     }).toBe(true)
-    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'state', 'application-state.json'), 'utf8')).session.windows[0].projectView.roots.some((root: { collapsedPaths: string[] }) => root.collapsedPaths.includes(''))).toBe(true)
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'state', 'application-state.json'), 'utf8')).session.windows[0].projectView.documentRoots?.length ?? 0).toBe(1)
     const closed = app.waitForEvent('close')
     app.process().kill('SIGKILL')
     await closed
@@ -135,9 +136,9 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
     page = await app.firstWindow()
     await expect(roots()).toHaveCount(2)
     await expect(page.locator('.root-status')).toHaveCount(0)
-    await expect(roots().first()).toHaveAttribute('aria-expanded', 'false')
     await expect(page.locator('.mu-editor')).toContainText('unsaved2222')
-    await expect(roots().nth(1)).toContainText('third')
+    await expect(roots().nth(1)).toHaveText('T')
+    await expect(activeRoot()).toHaveText('T')
   } finally {
     if (app) {
       await app.evaluate(({ app }) => app.exit(0)).catch(() => {})

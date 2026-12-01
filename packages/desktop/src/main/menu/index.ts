@@ -487,7 +487,12 @@ class AppMenu {
       if (prefs.texMathDollars !== undefined || prefs.githubAlerts !== undefined) {
         this.updateAppMenu()
       }
-      if (prefs.editorLineWidth !== undefined || prefs.frontmatterCollapsed !== undefined) {
+      if (
+        prefs.editorLineWidth !== undefined ||
+        prefs.frontmatterCollapsed !== undefined ||
+        prefs.sideBarPosition !== undefined ||
+        prefs.tocPosition !== undefined
+      ) {
         this.updateAppMenu()
       }
       if (prefs.showPandocConvert !== undefined) {

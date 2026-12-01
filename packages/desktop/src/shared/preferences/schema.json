@@ -47,6 +47,11 @@
     "enum": ["left", "right"],
     "default": "left"
   },
+  "sideBarPosition": {
+    "description": "General--The side of the window where the file sidebar is shown. The table of contents stays between it and the document when both share a side.",
+    "enum": ["left", "right"],
+    "default": "left"
+  },
   "treePathExcludePatterns": {
     "description": "General--Glob patterns excluded from the sidebar file tree.",
     "type": "array",
@@ -69,7 +74,7 @@
   "defaultOpenMode": {
     "description": "General--Default mode for newly opened existing documents.",
     "enum": ["edit", "read"],
-    "default": "edit"
+    "default": "read"
   },
   "startUpAction": {
     "description": "General--The action after MarkText startup, open the last opened folder, open the specified folder or blank page",
@@ -121,6 +126,13 @@
     "maximum": 28,
     "minimum": 12,
     "default": 14
+  },
+  "sourceFontSize": {
+    "description": "Editor--Font size in source code mode in pixels, changed by zooming in source code mode. 0 follows the code block font size.--internal",
+    "type": "number",
+    "maximum": 48,
+    "minimum": 0,
+    "default": 0
   },
   "codeFontFamily": {
     "description": "Editor--Font family used in code block. Empty uses the built-in fallback fonts.",
@@ -340,7 +352,7 @@
   "githubAlerts": {
     "description": "Markdown-Enable GitHub Alerts.",
     "type": "boolean",
-    "default": false
+    "default": true
   },
   "multilineBlockquote": {
     "description": "Markdown-Enable the non-standard >>> … >>> multiline blockquote syntax.",
@@ -482,11 +494,6 @@
     "description": "View--Whether the source-code mode is enabled by default.--internal",
     "type": "boolean",
     "default": false
-  },
-  "openedFilesInSidebar": {
-    "description": "General--Whether to show opened files in the sidebar.",
-    "type": "boolean",
-    "default": true
   },
   "autoRevealInSidebar": {
     "description": "General--Whether to reveal the active file in the sidebar file tree.",

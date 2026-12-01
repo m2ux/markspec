@@ -134,7 +134,7 @@ test.describe('Sidebar name input commits on click-away (#3207)', () => {
     expect(fs.existsSync(path.join(projectDir, 'second.md'))).toBe(false)
   })
 
-  test('clicking a @click.stop target (project heading) still commits', async() => {
+  test('clicking a @click.stop target (the active tab) still commits', async() => {
     await delaySessionStateWrites(app, 50)
     const target = page.locator('.side-bar-file[title$="third.md"]').first()
     await target.click()
@@ -146,8 +146,8 @@ test.describe('Sidebar name input commits on click-away (#3207)', () => {
     await input.pressSequentially('renamed-three', { delay: 20 })
     await expect(input).toHaveValue('renamed-three.md')
 
-    // The project heading's collapse arrow calls event.stopPropagation().
-    await page.locator('.project-tree > .title .icon-arrow').first().click()
+    // Editor tabs call event.stopPropagation(); the active one changes nothing when clicked.
+    await page.locator('.tabs-container > li.active').click()
 
     await expect
       .poll(() => fs.existsSync(path.join(projectDir, 'renamed-three.md')))
@@ -156,8 +156,6 @@ test.describe('Sidebar name input commits on click-away (#3207)', () => {
   })
 
   test('renaming during a pending preview open keeps the opened document on its new path', async() => {
-    const heading = page.locator('.project-tree > .title').first()
-    if (await heading.getAttribute('aria-expanded') === 'false') await heading.click()
     await delaySessionStateWrites(app, 150)
     const target = page.locator('.side-bar-file[title$="fourth.md"]').first()
     await target.click()
@@ -165,7 +163,7 @@ test.describe('Sidebar name input commits on click-away (#3207)', () => {
     const input = target.locator('input.rename')
     await expect(input).toBeFocused()
     await input.fill('renamed-fourth.md')
-    await heading.locator('.icon-arrow').click()
+    await page.locator('.tabs-container > li.active').click()
     await expect.poll(() => fs.existsSync(path.join(projectDir, 'renamed-fourth.md'))).toBe(true)
     await expect(page.locator('.tabs-container > li[title$="renamed-fourth.md"]')).toHaveCount(1)
     await expect(page.getByRole('textbox', { name: /Document|文档/, exact: true })).toContainText('Fourth')

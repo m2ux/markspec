@@ -832,6 +832,9 @@ export class SessionHost {
               projectView: {
                 roots: window.projectView.roots.filter((view) =>
                   workspace?.roots.some((root) => root.id === view.rootId)
+                ),
+                documentRoots: (window.projectView.documentRoots ?? []).filter((entry) =>
+                  workspace?.roots.some((root) => root.id === entry.rootId)
                 )
               }
             }

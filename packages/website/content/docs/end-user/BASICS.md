@@ -10,7 +10,7 @@ MarkText is a realtime preview editor for markdown with various markdown extensi
 
 #### Toggle sidebar
 
-Toggle the sidebar with <kbd>CmdOrCtrl</kbd>+<kbd>J</kbd>. It contains the filesystem explorer and find-in-files search. The file tree also has a collapsible _Opened Files_ section, controlled by the `openedFilesInSidebar` preference.
+Toggle the sidebar with <kbd>CmdOrCtrl</kbd>+<kbd>J</kbd>. It contains the filesystem explorer and find-in-files search.
 
 The document outline is independent of the sidebar. Use `View → Show Table of Contents` or <kbd>CmdOrCtrl</kbd>+<kbd>K</kbd> to expand or collapse it. When expanded, it occupies a separate column even in narrow windows. Choose its left or right position in Preferences → General → Sidebar, and drag the divider beside the editor to resize it. If the columns cannot fit, scroll the workspace horizontally to keep the document readable. When collapsed, hover or focus its icon to preview the outline in a floating panel. Documents without headings show an empty state in the outline.
 
@@ -20,13 +20,15 @@ MarkText can be used as a single editor but opens all files in a separate tab. T
 
 **Want to use tabs without showing them?**
 
-You can hide tabs and use key bindings such as <kbd>Ctrl</kbd>+<kbd>Tab</kbd> to cycle through tabs or the sidebar _opened files_ panel.
+You can hide the tab bar from the title bar or the View menu and use key bindings such as <kbd>Ctrl</kbd>+<kbd>Tab</kbd> to cycle through tabs.
 
 ![](../assets/marktext-interface-1.png)
 
 #### Switch between editor modes
 
 Use the View menu to switch between the WYSIWYG and source-code editor. The shortcut is <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>S</kbd> on macOS and <kbd>Ctrl</kbd>+<kbd>E</kbd> on Linux and Windows. The realtime preview editor is the default editor with many features. A detailed overview of all features can be found [here](EDITING.md).
+
+The Source and Preview button at the right of the title bar opens the source-code editor beside a rendered, read-only preview that follows your edits and your scrolling. Select Source Code Mode to keep only the source, or Source and Preview again to return to the realtime preview editor. Each window remembers the mode.
 
 #### Typewriter and focus mode
 
@@ -50,13 +52,13 @@ After some modifications you can save your file via <kbd>CmdOrCtrl</kbd>+<kbd>S<
 
 ### Open a directory
 
-MarkText also has support to open a directory via <kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> through the File menu. After opening a directory, the sidebar tree shows supported files and directories, subject to watcher exclusions. The tree view allows you to open further files, browse and modify files or directories inside the opened root directory. Opened files appear in a separate section above the folder tree. You can also use quick open (<kbd>CmdOrCtrl</kbd>+<kbd>P</kbd>) to quickly open a file from the opened root directory or editor and navigate via arrow keys or select a file via mouse. Quick open lists recently opened files first, followed by matching files from the opened folder. The File → Open Recent → Search Recent… menu opens a dedicated picker for recently opened files and folders (macOS: <kbd>Control</kbd>+<kbd>R</kbd>). Use the sidebar search control to find text in files.
+MarkText also has support to open a directory via <kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> through the File menu. After opening a directory, the sidebar tree shows supported files and directories, subject to watcher exclusions. The tree view allows you to open further files, browse and modify files or directories inside the opened root directory. You can also use quick open (<kbd>CmdOrCtrl</kbd>+<kbd>P</kbd>) to quickly open a file from the opened root directory or editor and navigate via arrow keys or select a file via mouse. Quick open lists recently opened files first, followed by matching files from the opened folder. The File → Open Recent → Search Recent… menu opens a dedicated picker for recently opened files and folders (macOS: <kbd>Control</kbd>+<kbd>R</kbd>). Use the sidebar search control to find text in files.
 
 ![](../assets/marktext-interface-2.png)
 
 ### Move files and folders
 
-In the 0.24.0 development version, drag a file or subfolder onto another folder in the same sidebar root, then confirm the move. Drop onto the root's heading to move an item back to the root. Hover over a collapsed folder to expand it, or hold near the tree's upper or lower edge to scroll. Dropping onto a file moves the dragged item into that file's parent folder; the receiving folder is highlighted during the drag. Moving a folder includes all its contents, including resources hidden from the sidebar.
+In the 0.24.0 development version, drag a file or subfolder onto another folder in the same sidebar root, then confirm the move. Drop onto the empty space below the tree to move an item back to the folder's top level. Hover over a collapsed folder to expand it, or hold near the tree's upper or lower edge to scroll. Dropping onto a file moves the dragged item into that file's parent folder; the receiving folder is highlighted during the drag. Moving a folder includes all its contents, including resources hidden from the sidebar.
 
 This changes the actual location on disk. Open documents keep their edits and save to the new path. Relative links and image paths are not rewritten and may need updating. Existing destination names are never intentionally replaced or merged. Close affected documents in other MarkText windows before moving them. Multiple selections, cross-root or cross-volume moves, linked paths, drag-to-copy and custom ordering are not supported by this interaction.
 
@@ -71,21 +73,29 @@ Preview tabs describe how tabs are reused; the document's Reading Mode is a sepa
 > [!NOTE]
 > Multiple folder roots and the resizable Opened Files section are available in the 0.24.0 development version.
 
-Use `File → Add Folder…`, the sidebar's plus button, or the command palette's **Add Folder…** command to add a folder to the current window. Each root has its own collapsible tree. Use a root's context menu to remove it from the sidebar; this does not delete the folder from disk. Session restoration can restore multiple roots and their collapsed directories. Unavailable roots can be retried from their context menu.
+Use `File → Add Folder…`, the plus button on the folder rail, or the command palette's **Add Folder…** command to add a folder to the current window. Each folder gets an icon on the folder rail, the narrow strip at the window edge beside the file pane. The icon shows the first letter of the folder's name, and the icons are colored along a gradient so they are easy to tell apart.
+
+Select a folder's icon to show its files in the file pane. Each folder keeps its own set of tabs: files inside a folder open in its tab set, and untitled documents or files from outside every folder join the folder that is selected when you open them. Selecting another icon switches both the file list and the tabs, and returns to the tab you last used in that folder; the other folders' tabs stay open in the background. Selecting the current folder's icon again collapses or expands the file pane; a ring around the icon shows the pane is open. While the pane is collapsed, hover over or focus the current folder's icon to preview the pane. Opening a file that belongs to another folder, for example from Quick Open, switches to that folder.
+
+Right-click a folder's icon for its context menu, which can create files, remove the folder from the window (this does not delete it from disk), or retry an unavailable folder. When a folder is removed, its open tabs move to the folder that takes its place on the rail. Session restoration restores every folder, its collapsed directories and the folder each tab belongs to.
+
+The folder rail follows the file pane to the left or right edge of the window. Themes can recolor the icons by setting `--folderRailStartColor` and `--folderRailEndColor` in **Custom CSS**.
 
 Find in files searches across available roots. When Opened Files is expanded and contains more than four tabs, drag the divider beneath it to adjust the section's maximum height.
 
 ### Reading Mode
 
-Since 0.23.0, Reading Mode applies to each document tab separately. Toggle it from the View menu or the switch in the title-bar document statistics popover. Use <kbd>Control</kbd>+<kbd>Command</kbd>+<kbd>R</kbd> on macOS or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> on Linux and Windows.
+Since 0.23.0, Reading Mode applies to each document tab separately. Toggle it from the View menu or the Reading Mode button at the right of the title bar. Use <kbd>Control</kbd>+<kbd>Command</kbd>+<kbd>R</kbd> on macOS or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> on Linux and Windows.
 
 Reading Mode allows selection, copying and navigation while preventing document edits. Enabling it keeps unsaved changes in memory and pauses autosave for that tab; return to Edit Mode to continue editing and saving. It does not change the file's permissions on disk.
 
-Set `defaultOpenMode` in Preferences → General to `read` to open existing documents in Reading Mode by default. The [CLI](CLI.md) also accepts `--read-only` for a specific invocation.
+Existing documents open in Reading Mode by default. Set `defaultOpenMode` in Preferences → General to `edit` to open them for editing instead; new and untitled documents always open for editing. The [CLI](CLI.md) also accepts `--read-only` for a specific invocation.
 
 ### Document statistics
 
-Hover over the title-bar counter to see words, paragraphs, characters, and characters including spaces, along with file creation and modification times when available. With a selection, counts show the selection followed by the whole document. Click the counter to cycle the metric displayed in the title bar.
+Hover over the title-bar counter to see words, paragraphs, characters, characters including spaces and an approximate language-model token count, along with file creation and modification times when available. With a selection, counts show the selection followed by the whole document. Click the counter to cycle the metric displayed in the title bar.
+
+When a folder is open, the popover also lists the current folder and each subfolder down to the one holding the selection in the file pane, or the current document when nothing is selected there. Each folder shows the approximate tokens and the number of Markdown files it contains, subfolders included. It uses the same file search and exclusions as Quick Open, counts unsaved edits in open tabs, and recalculates each time the popover opens. Token counts assume about four characters per token, or one per Chinese, Japanese or Korean character; real counts differ between models.
 
 ## Themes
 

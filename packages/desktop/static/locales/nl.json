@@ -4,7 +4,8 @@
       "words": "Woorden",
       "characters": "Tekens",
       "charactersWithSpaces": "Tekens (met spaties)",
-      "paragraphs": "Alinea's"
+      "paragraphs": "Alinea's",
+      "tokens": "Tokens (schatting)"
     },
     "file": {
       "file": "Bestand",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Aangepast ({value})",
       "pageWidthCustom": "Aangepast…",
       "collapseMetadata": "Metadata standaard inklappen",
+      "panePositions": "Paneelposities",
+      "filePaneLeft": "Bestandspaneel links",
+      "filePaneRight": "Bestandspaneel rechts",
+      "contentsPaneLeft": "Inhoudspaneel links",
+      "contentsPaneRight": "Inhoudspaneel rechts",
       "showDeveloperTools": "Ontwikkelaarshulpmiddelen tonen",
       "reloadWindow": "Venster herladen"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium Dark",
       "cadmiumLight": "Cadmium Light",
+      "cadmiumPrism": "Cadmium Prisma",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "Geen mappen beschikbaar om te doorzoeken."
     },
     "tree": {
-      "openedFiles": "Geopende bestanden",
-      "saveAll": "Alles opslaan",
-      "closeAll": "Alles sluiten",
       "emptyProject": "Leeg project",
       "createFile": "Bestand aanmaken",
       "openFolder": "Map openen",
@@ -266,8 +270,7 @@
       "unavailableFolder": "Map niet beschikbaar",
       "folderAlreadyAdded": "Deze map is al toegevoegd.",
       "fileOutsideFolders": "Dit bestand staat niet in een toegevoegde map.",
-      "sessionSaveFailed": "Kan sessie niet opslaan",
-      "resizeOpenedFiles": "Lijst met geopende bestanden aanpassen"
+      "sessionSaveFailed": "Kan sessie niet opslaan"
     },
     "toc": {
       "expand": "Inhoudsopgave uitklappen",
@@ -277,6 +280,9 @@
       "title": "Inhoudsopgave",
       "expandAll": "Alles uitklappen",
       "collapseAll": "Alles inklappen"
+    },
+    "folders": {
+      "title": "Mappen"
     },
     "icons": {
       "files": "Bestanden",
@@ -314,8 +320,11 @@
       "created": "Aangemaakt",
       "lastModified": "Gewijzigd",
       "unavailable": "—",
-      "open": "Documentstatistieken openen"
-    }
+      "open": "Documentstatistieken openen",
+      "folderTokens": "Map-tokens (schatting)",
+      "markdownFileCount": "Markdown-bestanden: {count}"
+    },
+    "splitView": "Bron en voorbeeld"
   },
   "commandPalette": {
     "placeholder": "Typ een opdracht om uit te voeren",
@@ -484,7 +493,7 @@
         "tocPosition": "Positie van de inhoudsopgave",
         "tocLeft": "Links",
         "tocRight": "Rechts",
-        "showOpenedFiles": "Geopende bestanden tonen",
+        "sideBarPosition": "Positie van het bestandspaneel",
         "autoReveal": "Actief bestand tonen in de zijbalk",
         "openFilesInPreviewMode": "Bestanden in de zijbalk openen in voorbeeldtabbladen. Bewerken of dubbelklikken houdt het tabblad open.",
         "excludePatterns": "Uitsluitregels voor de bestandsboom",

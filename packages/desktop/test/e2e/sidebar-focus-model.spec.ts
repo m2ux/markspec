@@ -142,7 +142,7 @@ test.describe('Sidebar tree focus scope', () => {
 
         const directory = location === 'root' ? projectDir : path.join(projectDir, 'notes')
         const row = location === 'root'
-          ? page.locator('.project-root')
+          ? page.locator('.folder-rail__item')
           : page.locator('.folder-name').filter({ hasText: /^notes$/ })
         await row.click({ button: 'right' })
         const input = page.locator('input.new-input:visible')

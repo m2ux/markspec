@@ -1,6 +1,5 @@
 // Sidebar payloads share the project store, search and editor contracts.
 
-import type { IFileState } from '@shared/types/files'
 
 
 export interface TreeFileNode {
@@ -40,6 +39,3 @@ export interface SearchResult {
   filePath: string
   matches: SearchMatch[]
 }
-
-
-export type TabDescriptor = IFileState

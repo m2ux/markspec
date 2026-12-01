@@ -1,29 +1,18 @@
 import { screen } from 'electron'
 import type { BrowserWindow, BrowserWindowConstructorOptions } from 'electron'
 import { isLinux } from '../config'
-import { zoomInFactor, zoomOutFactor } from 'common/zoom'
 
+// The window decides what a zoom step changes: page zoom, or the font size in source mode.
 export const zoomIn = (win: BrowserWindow | null | undefined): void => {
-  if (!win) return
-  const { webContents } = win
-  const zoom = webContents.getZoomFactor()
-  // WORKAROUND: We need to set zoom on the browser window due to Electron#16018.
-  webContents.send('mt::window-zoom', zoomInFactor(zoom))
+  win?.webContents.send('mt::zoom-step', 'in')
 }
 
 export const zoomOut = (win: BrowserWindow | null | undefined): void => {
-  if (!win) return
-  const { webContents } = win
-  const zoom = webContents.getZoomFactor()
-  // WORKAROUND: We need to set zoom on the browser window due to Electron#16018.
-  webContents.send('mt::window-zoom', zoomOutFactor(zoom))
+  win?.webContents.send('mt::zoom-step', 'out')
 }
 
 export const resetZoom = (win: BrowserWindow | null | undefined): void => {
-  if (!win) return
-  const { webContents } = win
-  // WORKAROUND: We need to set zoom on the browser window due to Electron#16018.
-  webContents.send('mt::window-zoom', 1.0)
+  win?.webContents.send('mt::zoom-step', 'reset')
 }
 
 export const centerWindowOptions = (

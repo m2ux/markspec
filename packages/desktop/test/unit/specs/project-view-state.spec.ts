@@ -67,23 +67,20 @@ describe('workspace-root view state', () => {
   it('matches a displayed alias through the native canonical root key', () => {
     const store = useProjectStore()
     store.APPLY_ROOTS({ revision: 1, reason: 'restore', roots: [{ key: '/a', pathname: '/alias-a', watchToken: 'alias', status: 'loading' }] })
-    store.SET_FOLDER_COLLAPSED(store.roots[0].tree, true)
-    expect(store.CAPTURE_PROJECT_VIEW(workspace).roots[0].collapsedPaths).toEqual([''])
-    store.RESTORE_PROJECT_VIEW(workspace, { roots: [{ rootId: 'a-id', collapsedPaths: [] }] })
-    expect(store.roots[0].tree.isCollapsed).toBe(false)
+    store.RESTORE_PROJECT_VIEW(workspace, { roots: [{ rootId: 'a-id', collapsedPaths: ['notes'] }] })
+    expect([...store.roots[0].collapsedPaths]).toEqual(['notes'])
   })
-  it('rebuilds lazy file trees with the intended root and descendant folds', () => {
+  it('rebuilds lazy file trees with descendant folds and never restores a collapsed root', () => {
     const first = initialize()
     addDirectory('/a/notes')
     first.SET_FOLDER_COLLAPSED(first.roots[0].tree.folders[0], true)
-    first.SET_FOLDER_COLLAPSED(first.roots[1].tree, true)
     const state = first.CAPTURE_PROJECT_VIEW(workspace)
     setActivePinia(createPinia())
     const restored = initialize()
     restored.RESTORE_PROJECT_VIEW(workspace, state)
     addDirectory('/a/notes')
     expect(restored.roots[0].tree.folders[0].isCollapsed).toBe(true)
-    expect(restored.roots[1].tree.isCollapsed).toBe(true)
+    expect(restored.roots[1].tree.isCollapsed).toBeFalsy()
     expect(restored.CAPTURE_PROJECT_VIEW(workspace)).toEqual(state)
   })
   it('ignores foreign roots and unsafe relative paths and resets when restoration is disabled', () => {

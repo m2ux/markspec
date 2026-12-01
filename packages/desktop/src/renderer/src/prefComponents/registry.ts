@@ -56,13 +56,13 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "category": "general",
     "label": "preferences.general.sidebar.tocPosition"
   },
+  "sideBarPosition": {
+    "category": "general",
+    "label": "preferences.general.sidebar.sideBarPosition"
+  },
   "wordWrapInToc": {
     "category": "general",
     "label": "preferences.general.sidebar.wrapTextInToc"
-  },
-  "openedFilesInSidebar": {
-    "category": "general",
-    "label": "preferences.general.sidebar.showOpenedFiles"
   },
   "autoRevealInSidebar": {
     "category": "general",

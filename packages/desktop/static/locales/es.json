@@ -4,7 +4,8 @@
       "words": "Palabras",
       "characters": "Caracteres",
       "charactersWithSpaces": "Caracteres (con espacios)",
-      "paragraphs": "Párrafos"
+      "paragraphs": "Párrafos",
+      "tokens": "Tokens (aprox.)"
     },
     "file": {
       "file": "Archivo",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Personalizado ({value})",
       "pageWidthCustom": "Personalizado…",
       "collapseMetadata": "Contraer metadatos por defecto",
+      "panePositions": "Posición de los paneles",
+      "filePaneLeft": "Panel de archivos a la izquierda",
+      "filePaneRight": "Panel de archivos a la derecha",
+      "contentsPaneLeft": "Panel de contenido a la izquierda",
+      "contentsPaneRight": "Panel de contenido a la derecha",
       "showDeveloperTools": "Mostrar Herramientas de Desarrollador",
       "reloadWindow": "Recargar Ventana"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmio Oscuro",
       "cadmiumLight": "Cadmio Claro",
+      "cadmiumPrism": "Cadmium Prisma",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "No hay carpetas disponibles para buscar."
     },
     "tree": {
-      "openedFiles": "Archivos abiertos",
-      "saveAll": "Guardar",
-      "closeAll": "Cerrar",
       "emptyProject": "Proyecto vacío",
       "createFile": "Crear Archivo",
       "openFolder": "Abrir Carpeta",
@@ -266,8 +270,7 @@
       "unavailableFolder": "Carpeta no disponible",
       "folderAlreadyAdded": "Esta carpeta ya se ha agregado.",
       "fileOutsideFolders": "Este archivo no está en ninguna carpeta agregada.",
-      "sessionSaveFailed": "No se pudo guardar la sesión",
-      "resizeOpenedFiles": "Cambiar el tamaño de la lista de archivos abiertos"
+      "sessionSaveFailed": "No se pudo guardar la sesión"
     },
     "toc": {
       "expand": "Expandir tabla de contenido",
@@ -277,6 +280,9 @@
       "title": "Tabla de Contenidos",
       "expandAll": "Expandir todo",
       "collapseAll": "Contraer todo"
+    },
+    "folders": {
+      "title": "Carpetas"
     },
     "icons": {
       "files": "Archivos",
@@ -314,8 +320,11 @@
       "created": "Creado",
       "lastModified": "Modificado",
       "unavailable": "—",
-      "open": "Abrir estadísticas del documento"
-    }
+      "open": "Abrir estadísticas del documento",
+      "folderTokens": "Tokens de carpeta (aprox.)",
+      "markdownFileCount": "Archivos Markdown: {count}"
+    },
+    "splitView": "Código fuente y vista previa"
   },
   "commandPalette": {
     "placeholder": "Escriba un comando para ejecutar",
@@ -484,7 +493,7 @@
         "tocPosition": "Posición de la tabla de contenido",
         "tocLeft": "Izquierda",
         "tocRight": "Derecha",
-        "showOpenedFiles": "Mostrar archivos abiertos",
+        "sideBarPosition": "Posición del panel de archivos",
         "autoReveal": "Mostrar el archivo activo en la barra lateral",
         "openFilesInPreviewMode": "Abrir archivos de la barra lateral en pestañas de vista previa. Al editar o hacer doble clic se conserva la pestaña.",
         "excludePatterns": "Reglas de exclusión del árbol de archivos",

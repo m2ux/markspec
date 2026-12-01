@@ -116,7 +116,7 @@ test('theme picker keeps fixed and system theme choices separate and preserves c
     const settings = await openSettings(app, page)
     await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
     await settings.locator('#setting-theme .selected-theme').click()
-    await expect(settings.locator('.theme-option')).toHaveCount(33)
+    await expect(settings.locator('.theme-option')).toHaveCount(34)
     await settings.getByRole('textbox', { name: 'Search themes', exact: true }).fill('Dracula')
     await expect(settings.locator('.theme-option')).toHaveCount(1)
     await settings.getByRole('button', { name: 'Dracula', exact: true }).click()

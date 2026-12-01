@@ -7,6 +7,7 @@ import {
 } from '../config'
 import {
   dark,
+  cadmiumPrism,
   graphite,
   materialDark,
   oneDark,
@@ -73,6 +74,9 @@ export const addThemeStyle = (theme: string): void => {
       break
     case 'dark':
       themeStyleEle.innerHTML = patchTheme(dark())
+      break
+    case 'cadmium-prism':
+      themeStyleEle.innerHTML = patchTheme(cadmiumPrism())
       break
     case 'material-dark':
       themeStyleEle.innerHTML = patchTheme(materialDark())
@@ -208,6 +212,18 @@ export const setEditorWidth = (value: string): void => {
   }
 
   styleEle.innerHTML = result
+}
+
+/** `size` in px; `0` lets source code mode use the code block font size. */
+export const setSourceFontSize = (size: number): void => {
+  const SOURCE_FONT_STYLE_ID = 'source-font-size'
+  let styleEle = document.querySelector(`#${SOURCE_FONT_STYLE_ID}`) as HTMLStyleElement | null
+  if (!styleEle) {
+    styleEle = document.createElement('style')
+    styleEle.setAttribute('id', SOURCE_FONT_STYLE_ID)
+    document.head.appendChild(styleEle)
+  }
+  styleEle.textContent = size > 0 ? `.source-code .CodeMirror { font-size: ${size}px; }` : ''
 }
 
 export interface CommonStyleOptions {

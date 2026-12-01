@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
 import { launchWithMarkdown } from './helpers'
 
-// #2421 — switching sidebar views must preserve width and section collapse state.
+// #2421 — switching sidebar views must preserve the sidebar width.
 const openSearch = (page: Page) => page.locator('.side-bar .search-button').click()
 const returnToFiles = (page: Page) => page.locator('.side-bar .back-button').click()
 
@@ -55,29 +55,5 @@ test.describe('#2421 sidebar state survives view switches', () => {
 
     const reExpanded = await sideBarWidth(page)
     expect(Math.abs(reExpanded - widened)).toBeLessThanOrEqual(3)
-  })
-
-  test('a collapsed tree section stays collapsed after toggling the sidebar', async() => {
-    const arrow = page.locator('.side-bar .opened-files > .title .icon-arrow').first()
-    await expect(arrow).toBeVisible()
-
-    await arrow.click()
-    await page.waitForFunction(() => {
-      const a = document.querySelector('.side-bar .opened-files .icon-arrow')
-      return !!(a && a.classList.contains('fold'))
-    }, null, { timeout: 5000 })
-
-    await openSearch(page)
-    await returnToFiles(page)
-    await page.waitForFunction(() => {
-      const el = document.querySelector('.side-bar .opened-files') as HTMLElement | null
-      return !!(el && el.offsetParent !== null)
-    }, null, { timeout: 5000 })
-
-    const stillCollapsed = await page.evaluate(() => {
-      const a = document.querySelector('.side-bar .opened-files .icon-arrow')
-      return !!(a && a.classList.contains('fold'))
-    })
-    expect(stillCollapsed).toBe(true)
   })
 })

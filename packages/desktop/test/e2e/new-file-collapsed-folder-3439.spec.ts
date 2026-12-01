@@ -99,23 +99,18 @@ test.describe('New File on a collapsed folder (#3439)', () => {
     await page.keyboard.press('Escape')
   })
 
-  test('creating from a collapsed project root reveals its input and persists expansion', async() => {
-    const header = page.locator('.project-root').first()
-    await header.click()
-    await expect(header).toHaveAttribute('aria-expanded', 'false')
-    await header.click({ button: 'right' })
+  test('creating from a folder icon reveals its input in the tree', async() => {
+    const icon = page.locator('.folder-rail__item').first()
+    await icon.click({ button: 'right' })
     const input = page.locator('.project-tree > .tree-contents > input.new-input')
     await expect(input).toBeVisible()
     await expect(input).toBeFocused()
     await input.fill('created-from-root.md')
     await page.getByRole('textbox', { name: 'Document', exact: true }).click()
     await expect.poll(() => fs.existsSync(path.join(root, 'created-from-root.md'))).toBe(true)
-    await expect(header).toHaveAttribute('aria-expanded', 'true')
     const state = () => JSON.parse(fs.readFileSync(path.join(`${root}-profile`, 'state', 'application-state.json'), 'utf8'))
     await expect.poll(() => state().session.windows[0].layout.sidebar.visible).toBe(true)
-    await expect.poll(() => state().session.windows[0].projectView.roots[0]?.collapsedPaths ?? ['']).not.toContain('')
     await page.reload()
-    await expect(page.locator('.project-root').first()).toHaveAttribute('aria-expanded', 'true')
     await expect(page.locator('.side-bar-file[title$="created-from-root.md"]')).toBeVisible()
   })
 

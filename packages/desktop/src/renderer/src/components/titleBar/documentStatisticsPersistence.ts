@@ -5,7 +5,7 @@ export type StatMetric = keyof FileWordCount
 export const DOCUMENT_STATISTICS_METRIC_STORAGE_KEY = 'document-statistics-metric'
 export const DEFAULT_STAT_METRIC: StatMetric = 'word'
 
-const STAT_METRICS: readonly StatMetric[] = ['word', 'character', 'paragraph', 'all']
+const STAT_METRICS: readonly StatMetric[] = ['word', 'character', 'paragraph', 'all', 'token']
 
 export const isStatMetric = (value: unknown): value is StatMetric =>
   typeof value === 'string' && (STAT_METRICS as readonly string[]).includes(value)

@@ -6,7 +6,8 @@
     :width="280"
     :show-arrow="false"
     popper-class="document-statistics-popover"
-    @show="refreshFileInfo"
+    @show="handleShow"
+    @hide="cancelFolderEstimate"
   >
     <template #reference>
       <el-button
@@ -48,27 +49,35 @@
 
       <el-divider class="document-statistics__divider" />
 
-      <section class="document-statistics__section">
-        <div class="document-statistics__file-row document-statistics__reading-mode">
-          <label
-            class="document-statistics__file-label"
-            for="document-reading-mode"
+      <template v-if="activeRoot">
+        <section class="document-statistics__section document-statistics__folder">
+          <el-text
+            class="document-statistics__heading"
+            tag="div"
+            type="info"
+            size="small"
           >
-            <el-icon class="document-statistics__icon"><Lock /></el-icon>
-            {{ t('readingMode.title') }}
-          </label>
-          <el-switch
-            id="document-reading-mode"
-            class="document-statistics__mode-switch"
-            :model-value="readOnly"
-            :loading="modeChanging"
-            :aria-label="t('readingMode.title')"
-            @change="handleReadingChange"
-          />
-        </div>
-      </section>
+            {{ t('titleBar.documentStatistics.folderTokens') }}
+          </el-text>
+          <div class="document-statistics__metrics">
+            <div
+              v-for="row in folderRows"
+              :key="row.pathname"
+              class="document-statistics__folder-row"
+              :style="{ '--folder-depth': row.depth }"
+              :title="row.pathname"
+            >
+              <span class="document-statistics__folder-name">
+                <span class="document-statistics__label">{{ row.name }}</span>
+                <span class="document-statistics__folder-files">{{ row.files }}</span>
+              </span>
+              <span class="document-statistics__value">{{ row.tokens }}</span>
+            </div>
+          </div>
+        </section>
 
-      <el-divider class="document-statistics__divider" />
+        <el-divider class="document-statistics__divider" />
+      </template>
 
       <section class="document-statistics__section">
         <el-text
@@ -103,9 +112,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Calendar, Clock, Lock } from '@element-plus/icons-vue'
+import { Calendar, Clock } from '@element-plus/icons-vue'
 import type { FileWordCount } from '@shared/types/files'
-import { formatCountPair, formatTimestamp } from './documentStatisticsFormat'
+import { formatCount, formatCountPair, formatTimestamp } from './documentStatisticsFormat'
+import { storeToRefs } from 'pinia'
+import { useEditorStore } from '@/store/editor'
+import { useProjectStore } from '@/store/project'
+import {
+  estimateFolderTokens,
+  folderTokenTotal,
+  type FileTokenEstimate,
+  type FolderTokenRequest
+} from '@/services/folderTokens'
 import { loadStatMetric, saveStatMetric, type StatMetric } from './documentStatisticsPersistence'
 
 const props = defineProps<{
@@ -113,26 +131,16 @@ const props = defineProps<{
   wordCount?: FileWordCount | null
   selectionWordCount?: FileWordCount | null
   isSaved?: boolean
-  readOnly?: boolean
-  modeChanging?: boolean
-}>()
-
-const emit = defineEmits<{
-  'toggle-reading': [readOnly: boolean]
 }>()
 
 const { t, locale } = useI18n()
-
-const handleReadingChange = (value: boolean | string | number): void => {
-  emit('toggle-reading', Boolean(value))
-}
 
 interface MetricConfig {
   labelKey: string
 }
 
-const METRIC_KEYS: readonly StatMetric[] = ['word', 'character', 'paragraph', 'all']
-const METRIC_CYCLE: readonly StatMetric[] = ['word', 'paragraph', 'character', 'all']
+const METRIC_KEYS: readonly StatMetric[] = ['word', 'character', 'paragraph', 'all', 'token']
+const METRIC_CYCLE: readonly StatMetric[] = ['word', 'paragraph', 'character', 'all', 'token']
 const METRIC_CONFIG: Record<StatMetric, MetricConfig> = {
   word: {
     labelKey: 'menu.counter.words'
@@ -145,6 +153,9 @@ const METRIC_CONFIG: Record<StatMetric, MetricConfig> = {
   },
   all: {
     labelKey: 'menu.counter.charactersWithSpaces'
+  },
+  token: {
+    labelKey: 'menu.counter.tokens'
   }
 }
 
@@ -188,6 +199,87 @@ const modifiedText = computed(
     formatTimestamp(fileInfo.value?.modifiedAt, locale.value) ??
     t('titleBar.documentStatistics.unavailable')
 )
+
+const projectStore = useProjectStore()
+const editorStore = useEditorStore()
+const { activeRoot } = storeToRefs(projectStore)
+// Null while the estimate for the shown folder is being calculated.
+const fileEstimates = ref<FileTokenEstimate[] | null>(null)
+let folderRequest: FolderTokenRequest | null = null
+
+/**
+ * Folders from the active root down to the one holding the selection: the file pane's selected
+ * item when it is in this folder, otherwise the current document.
+ */
+const folderChain = computed<string[]>(() => {
+  const root = activeRoot.value
+  if (!root) return []
+  const within = (pathname: unknown): pathname is string =>
+    typeof pathname === 'string' && projectStore.FIND_ROOT(pathname)?.key === root.key
+  const selected = projectStore.activeItem as { pathname?: unknown; isDirectory?: boolean }
+  let folder = root.pathname
+  if (within(selected?.pathname))
+    folder = selected.isDirectory ? selected.pathname : window.path.dirname(selected.pathname)
+  else if (within(editorStore.currentFile?.pathname))
+    folder = window.path.dirname(editorStore.currentFile.pathname)
+  const relative = window.path.relative(root.pathname, projectStore.TREE_PATH(folder))
+  const chain = [root.pathname]
+  if (!relative || relative.startsWith('..')) return chain
+  for (const part of relative.split(window.path.sep)) chain.push(window.path.join(chain[chain.length - 1]!, part))
+  return chain
+})
+
+const folderRows = computed(() =>
+  folderChain.value.map((pathname, depth) => {
+    const total = fileEstimates.value ? folderTokenTotal(fileEstimates.value, pathname) : null
+    return {
+      pathname,
+      depth,
+      name: depth === 0 && activeRoot.value
+        ? projectStore.ROOT_LABEL(activeRoot.value)
+        : window.path.basename(pathname),
+      tokens: total ? formatCount(total.tokens, locale.value) : '…',
+      files: t('titleBar.documentStatistics.markdownFileCount', {
+        count: total ? formatCount(total.files, locale.value) : '…'
+      })
+    }
+  })
+)
+
+const cancelFolderEstimate = (): void => {
+  folderRequest?.cancel()
+  folderRequest = null
+}
+
+// Recalculated each time the popover opens, so it reflects files changed on disk and open edits.
+const refreshFolderEstimate = (): void => {
+  cancelFolderEstimate()
+  fileEstimates.value = null
+  const root = activeRoot.value
+  if (!root || root.status !== 'ready') return
+  const openDocuments = new Map<string, string>()
+  for (const tab of editorStore.tabs) {
+    if (tab.pathname) openDocuments.set(window.path.normalize(tab.pathname), tab.markdown)
+  }
+  const request = estimateFolderTokens(root.pathname, openDocuments)
+  folderRequest = request
+  request.promise
+    .then((estimates) => {
+      if (folderRequest === request) fileEstimates.value = estimates
+    })
+    .catch(() => {
+      // Cancelled, or the search failed; the value stays as a placeholder.
+    })
+}
+
+const handleShow = (): void => {
+  void refreshFileInfo()
+  refreshFolderEstimate()
+}
+
+watch(() => activeRoot.value?.key, () => {
+  if (visible.value) refreshFolderEstimate()
+})
 
 const refreshFileInfo = async (): Promise<void> => {
   const pathname = props.pathname
@@ -288,6 +380,27 @@ watch(
   white-space: nowrap;
 }
 
+.document-statistics__folder-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 8px 4px calc(8px + var(--folder-depth) * 12px);
+  box-sizing: border-box;
+  font-size: 14px;
+}
+
+.document-statistics__folder-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.document-statistics__folder-files {
+  color: var(--editorColor50);
+  font-size: 12px;
+}
+
 .document-statistics__metrics {
   display: flex;
   flex-direction: column;
@@ -339,21 +452,6 @@ watch(
   gap: 8px;
   min-width: 0;
   white-space: nowrap;
-}
-
-.document-statistics__mode-switch {
-  margin-left: auto;
-  flex: none;
-}
-
-.document-statistics__reading-mode .document-statistics__file-label {
-  flex: 1;
-  min-width: 0;
-  white-space: normal;
-}
-
-.document-statistics__reading-mode .document-statistics__icon {
-  flex-shrink: 0;
 }
 
 .document-statistics__file-row + .document-statistics__file-row {

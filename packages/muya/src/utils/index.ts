@@ -244,6 +244,19 @@ export function escapeInBlockHtml(html: string) {
     );
 }
 
+// Language-model tokenizers average about four characters of Latin-script text per token but
+// usually spend at least one token per Chinese, Japanese or Korean character.
+const LATIN_CHARACTERS_PER_TOKEN = 4;
+const CJK_CHARACTER_REG = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+
+/** Approximate language-model token count of `markdown`, syntax included; tokenizers differ by model. */
+export function estimateTokens(markdown: string) {
+    const withoutCjk = markdown.replace(CJK_CHARACTER_REG, '');
+    const cjkCharacters = [...markdown].length - [...withoutCjk].length;
+
+    return cjkCharacters + Math.ceil(withoutCjk.length / LATIN_CHARACTERS_PER_TOKEN);
+}
+
 export function wordCount(markdown: string) {
     const paragraph = markdown.split(/\n{2,}/).filter(line => line).length;
     let word = 0;
@@ -257,7 +270,7 @@ export function wordCount(markdown: string) {
     character += tokens.reduce((acc, t) => acc + t.length, 0) + chineseWordLength;
     all += markdown.length;
 
-    return { word, paragraph, character, all };
+    return { word, paragraph, character, all, token: estimateTokens(markdown) };
 }
 
 export function sanitize(html: string, purifyOptions: Config, disableHtml: boolean) {

@@ -1,7 +1,6 @@
 import type { MarkedExtension, Token } from 'marked';
 import type { IGithubAlertState } from '../../../state/types';
 import { Lexer } from 'marked';
-import { VOID_HTML_TAGS } from '../../../config';
 import { githubAlertIcon, githubAlertTitle, matchGithubAlertMarker } from '../../githubAlerts';
 
 export interface IGithubAlertToken {
@@ -11,57 +10,54 @@ export interface IGithubAlertToken {
     tokens: Token[];
 }
 
-function trackHtmlParents(html: string, parents: string[]) {
-    for (const match of html.matchAll(/<!--[\s\S]*?-->|<\/?([a-z][\w:-]*)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi)) {
-        const tag = match[1]?.toLowerCase();
-        if (!tag || (VOID_HTML_TAGS as readonly string[]).includes(tag) || match[0].endsWith('/>'))
-            continue;
-        if (match[0].startsWith('</')) {
-            const open = parents.lastIndexOf(tag);
-            if (open >= 0)
-                parents.splice(open);
-        }
-        else {
-            parents.push(tag);
-        }
+function toGithubAlert(quote: Token, lexer: Lexer): IGithubAlertToken | null {
+    if (quote.type !== 'blockquote' || !quote.tokens)
+        return null;
+    const firstIndex = quote.tokens.findIndex((token: Token) => token.type !== 'space');
+    const first = quote.tokens[firstIndex];
+    if (first?.type !== 'paragraph')
+        return null;
+    const newline = first.text.indexOf('\n');
+    const marker = newline < 0 ? first.text : first.text.slice(0, newline);
+    const type = matchGithubAlertMarker(marker);
+    if (!type)
+        return null;
+    const inline = first.tokens?.length ? first.tokens : lexer.inlineTokens(first.text);
+    if (inline[0]?.type === 'link')
+        return null;
+    const body = quote.tokens.slice(firstIndex + 1);
+    if (newline >= 0) {
+        const text = first.text.slice(newline + 1);
+        if (text.trim())
+            body.unshift({ ...first, raw: text, text, tokens: lexer.inlineTokens(text) });
     }
+    if (!body.some((token: Token) => token.type !== 'space' && token.type !== 'def' && token.raw.trim()))
+        return null;
+    return {
+        type: 'githubAlert',
+        raw: quote.raw,
+        meta: { type, ...(marker === `[!${type}]` ? {} : { marker }), ...(/\n[ \t]*\n/.test(first.raw) ? { blankLineAfterMarker: true } : {}) },
+        tokens: body,
+    };
 }
 
-/** Only root tokens are eligible; nested quotes keep their Markdown semantics. */
+/**
+ * Unlike github.com, which only recognizes root alerts, alerts nested in list items, quotes and
+ * other alerts are recognized too, as most other Markdown renderers do.
+ */
 export function normalizeGithubAlertTokens(tokens: Token[], lexer: Lexer): void {
-    const htmlParents: string[] = [];
     for (let index = 0; index < tokens.length; index++) {
-        const quote = tokens[index];
-        if (quote.type === 'html')
-            trackHtmlParents(quote.raw, htmlParents);
-        if (htmlParents.length || quote.type !== 'blockquote' || !quote.tokens)
-            continue;
-        const firstIndex = quote.tokens.findIndex((token: Token) => token.type !== 'space');
-        const first = quote.tokens[firstIndex];
-        if (first?.type !== 'paragraph')
-            continue;
-        const newline = first.text.indexOf('\n');
-        const marker = newline < 0 ? first.text : first.text.slice(0, newline);
-        const type = matchGithubAlertMarker(marker);
-        if (!type)
-            continue;
-        const inline = first.tokens?.length ? first.tokens : lexer.inlineTokens(first.text);
-        if (inline[0]?.type === 'link')
-            continue;
-        const body = quote.tokens.slice(firstIndex + 1);
-        if (newline >= 0) {
-            const text = first.text.slice(newline + 1);
-            if (text.trim())
-                body.unshift({ ...first, raw: text, text, tokens: lexer.inlineTokens(text) });
+        const alert = toGithubAlert(tokens[index], lexer);
+        if (alert)
+            tokens[index] = alert;
+        const token = tokens[index];
+        if (token.type === 'list') {
+            for (const item of token.items)
+                normalizeGithubAlertTokens(item.tokens, lexer);
         }
-        if (!body.some((token: Token) => token.type !== 'space' && token.type !== 'def' && token.raw.trim()))
-            continue;
-        tokens[index] = {
-            type: 'githubAlert',
-            raw: quote.raw,
-            meta: { type, ...(marker === `[!${type}]` ? {} : { marker }), ...(/\n[ \t]*\n/.test(first.raw) ? { blankLineAfterMarker: true } : {}) },
-            tokens: body,
-        };
+        else if ((token.type === 'blockquote' || token.type === 'githubAlert') && token.tokens) {
+            normalizeGithubAlertTokens(token.tokens, lexer);
+        }
     }
 }
 

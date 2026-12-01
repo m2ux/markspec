@@ -377,3 +377,13 @@ test('native selection and copying retain Markdown and rich HTML while reading',
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
   }
 })
+
+test('a profile without a saved open mode opens existing files in reading mode', async() => {
+  const { app, page } = await launchWithMarkdown('# Default\n', { preferences: { defaultOpenMode: undefined } })
+  try {
+    await expect(page.locator('.mu-read-only')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Reading Mode/ })).toHaveAttribute('aria-pressed', 'true')
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+  }
+})

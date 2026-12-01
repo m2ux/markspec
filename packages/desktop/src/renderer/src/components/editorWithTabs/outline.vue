@@ -9,7 +9,7 @@
       'is-right': onRight,
       'is-resizing': resizing
     }"
-    :style="{ '--outline-width': `${width}px` }"
+    :style="{ '--outline-width': `${width}px`, '--file-rail-offset': `${fileRailOffset}px` }"
     :aria-label="t('sideBar.toc.title')"
     @focusin="enter"
     @focusout="handleFocusOut"
@@ -123,6 +123,7 @@ import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
+import { usePreferencesStore } from '@/store/preferences'
 import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import Toc from '../sideBar/toc.vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
@@ -142,6 +143,13 @@ const bulkLabel = computed(() =>
 const hovering = ref(false)
 const docked = showToc
 const onRight = computed(() => layoutStore.outlinePosition === 'right')
+// The collapsed file pane's toggle floats at the window edge; on a shared side the
+// table of contents stays inner and makes room for it.
+const preferencesStore = usePreferencesStore()
+const FILE_RAIL_WIDTH = 48
+const fileRailOffset = computed(() =>
+  !layoutStore.showSideBar && preferencesStore.sideBarPosition === layoutStore.outlinePosition ? FILE_RAIL_WIDTH : 0
+)
 const visible = computed(() => docked.value || hovering.value)
 const toggleLabel = computed(() => t(docked.value ? 'sideBar.toc.collapse' : 'sideBar.toc.expand'))
 const MIN_WIDTH = 180
@@ -242,7 +250,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .document-outline {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 auto 0 var(--file-rail-offset, 0);
   z-index: 5;
   pointer-events: none;
   width: 48px;
@@ -251,17 +259,20 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 .document-outline.is-right {
-  inset: 0 0 0 auto;
+  inset: 0 var(--file-rail-offset, 0) 0 auto;
   order: 1;
 }
 .document-outline.is-expanded {
   position: relative;
   inset: auto;
+  margin-left: var(--file-rail-offset, 0);
   flex: 0 0 var(--outline-width);
   width: var(--outline-width);
   border-right: 1px solid var(--itemBgColor);
 }
 .document-outline.is-expanded.is-right {
+  margin-left: 0;
+  margin-right: var(--file-rail-offset, 0);
   border-right: 0;
   border-left: 1px solid var(--itemBgColor);
 }

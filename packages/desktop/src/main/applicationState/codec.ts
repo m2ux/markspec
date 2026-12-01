@@ -72,12 +72,6 @@ const layout = (value: unknown): WindowLayoutState => {
       result.sidebar.activeView = sidebar.activeView
     if (finite(sidebar.preferredWidthPx))
       result.sidebar.preferredWidthPx = Math.max(220, sidebar.preferredWidthPx)
-    if (object(sidebar.openedFiles)) {
-      if (typeof sidebar.openedFiles.expanded === 'boolean')
-        result.sidebar.openedFiles.expanded = sidebar.openedFiles.expanded
-      if (nonnegative(sidebar.openedFiles.preferredHeightPx))
-        result.sidebar.openedFiles.preferredHeightPx = sidebar.openedFiles.preferredHeightPx
-    }
   }
   if (object(value.outline)) {
     if (typeof value.outline.visible === 'boolean') result.outline.visible = value.outline.visible
@@ -89,7 +83,7 @@ const layout = (value: unknown): WindowLayoutState => {
   if (object(value.tabBar) && typeof value.tabBar.visible === 'boolean')
     result.tabBar.visible = value.tabBar.visible
   if (object(value.modes)) {
-    for (const key of ['sourceCode', 'focus', 'typewriter'] as const) {
+    for (const key of ['sourceCode', 'focus', 'typewriter', 'splitPreview'] as const) {
       if (typeof value.modes[key] === 'boolean') result.modes[key] = value.modes[key]
     }
   }
@@ -121,16 +115,30 @@ const strings = (value: unknown): string[] =>
 const relativePaths = (value: unknown): string[] =>
   strings(value).filter((entry) => !path.isAbsolute(entry) && !entry.split(/[\\/]/).includes('..'))
 
-const projectView = (value: unknown): WindowSnapshot['projectView'] => ({
-  roots:
-    object(value) && Array.isArray(value.roots)
-      ? value.roots.flatMap((entry) =>
-        object(entry) && hash(entry.rootId)
-          ? [{ rootId: entry.rootId, collapsedPaths: relativePaths(entry.collapsedPaths) }]
-          : []
-      )
-      : []
-})
+const documentRoots = (value: unknown): NonNullable<WindowSnapshot['projectView']['documentRoots']> =>
+  Array.isArray(value)
+    ? value.flatMap((entry) =>
+      object(entry) && validIdentity(entry.documentId) && hash(entry.rootId)
+        ? [{ documentId: entry.documentId, rootId: entry.rootId }]
+        : []
+    )
+    : []
+
+const projectView = (value: unknown): WindowSnapshot['projectView'] => {
+  const result: WindowSnapshot['projectView'] = {
+    roots:
+      object(value) && Array.isArray(value.roots)
+        ? value.roots.flatMap((entry) =>
+          object(entry) && hash(entry.rootId)
+            ? [{ rootId: entry.rootId, collapsedPaths: relativePaths(entry.collapsedPaths) }]
+            : []
+        )
+        : []
+  }
+  const assigned = object(value) ? documentRoots(value.documentRoots) : []
+  if (assigned.length) result.documentRoots = assigned
+  return result
+}
 
 const sourcePosition = (value: unknown): boolean =>
   object(value) &&
@@ -284,13 +292,16 @@ export const parseWindowSnapshot = (value: unknown): WindowSnapshot | null => {
       unique.push(document)
     }
   }
+  const parsedProjectView = projectView(value.projectView)
+  if (parsedProjectView.documentRoots)
+    parsedProjectView.documentRoots = parsedProjectView.documentRoots.filter((entry) => seen.has(entry.documentId))
   return {
     id: value.id,
     updatedAtMs: value.updatedAtMs,
     lastActivatedAtMs: value.lastActivatedAtMs,
     workspace: workspace(value.workspace),
     layout: layout(value.layout),
-    projectView: projectView(value.projectView),
+    projectView: parsedProjectView,
     geometry: {
       normalBounds: {
         x: bounds.x as number,

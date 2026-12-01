@@ -132,17 +132,21 @@
           ]"
           :on-change="(value) => onSelectChange('tocPosition', value)"
         />
+        <cur-select
+          id="setting-sideBarPosition"
+          :description="preferenceLabel('sideBarPosition')"
+          :value="sideBarPosition"
+          :options="[
+            { label: t('preferences.general.sidebar.tocLeft'), value: 'left' },
+            { label: t('preferences.general.sidebar.tocRight'), value: 'right' }
+          ]"
+          :on-change="(value) => onSelectChange('sideBarPosition', value)"
+        />
         <bool
           id="setting-wordWrapInToc"
           :description="preferenceLabel('wordWrapInToc')"
           :bool="wordWrapInToc"
           :on-change="(value) => onSelectChange('wordWrapInToc', value)"
-        />
-        <bool
-          id="setting-openedFilesInSidebar"
-          :description="preferenceLabel('openedFilesInSidebar')"
-          :bool="openedFilesInSidebar"
-          :on-change="(value) => onSelectChange('openedFilesInSidebar', value)"
         />
         <bool
           id="setting-autoRevealInSidebar"
@@ -274,10 +278,10 @@ const {
   hideScrollbar,
   wordWrapInToc,
   tocPosition,
+  sideBarPosition,
   fileSortBy,
   fileSortOrder,
   language,
-  openedFilesInSidebar,
   autoRevealInSidebar,
   openFilesInPreviewMode,
   showPandocConvert

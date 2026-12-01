@@ -48,7 +48,7 @@ root holds only shared tooling and CI-facing scripts.
                             minify-locales.ts, generateThirdPartyLicense.ts,
                             validateLicenses.ts, thirdPartyChecker.ts all
                             target packages/desktop internally.
-  docs/                     README translations and repository assets.
+  docs/                     Repository assets, such as the README screenshot.
   dist/                     Packaged installers from electron-builder
                             (git-ignored; electron-builder writes here via
                             `directories.output: ../../dist` so CI artifact

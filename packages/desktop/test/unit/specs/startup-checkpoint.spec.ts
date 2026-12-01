@@ -289,7 +289,7 @@ describe('durable document checkpoints', () => {
     f.writes.length = 0
     const next = f.request(2, 'Draft', 1)
     next.dirtyContents = []
-    next.layout = { ...next.layout, tabBar: { visible: false } }
+    next.layout = { ...next.layout, tabBar: { visible: !next.layout.tabBar.visible } }
     await f.service.checkpoint(f.window.id, next)
     expect(f.writes).toEqual(['metadata'])
   })

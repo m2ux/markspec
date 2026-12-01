@@ -4,7 +4,8 @@
       "words": "Слова",
       "characters": "Символы",
       "charactersWithSpaces": "Символы (с пробелами)",
-      "paragraphs": "Абзацы"
+      "paragraphs": "Абзацы",
+      "tokens": "Токены (прибл.)"
     },
     "file": {
       "file": "Файл",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Своя ({value})",
       "pageWidthCustom": "Своя…",
       "collapseMetadata": "Сворачивать метаданные по умолчанию",
+      "panePositions": "Положение панелей",
+      "filePaneLeft": "Панель файлов слева",
+      "filePaneRight": "Панель файлов справа",
+      "contentsPaneLeft": "Панель содержания слева",
+      "contentsPaneRight": "Панель содержания справа",
       "showDeveloperTools": "Инструменты разработчика",
       "reloadWindow": "Перезагрузить окно"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium Dark",
       "cadmiumLight": "Cadmium Light",
+      "cadmiumPrism": "Cadmium Призма",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "Нет доступных папок для поиска."
     },
     "tree": {
-      "openedFiles": "Открытые файлы",
-      "saveAll": "Сохранить всё",
-      "closeAll": "Закрыть всё",
       "emptyProject": "Пустой проект",
       "createFile": "Создать файл",
       "openFolder": "Открыть папку",
@@ -266,8 +270,7 @@
       "unavailableFolder": "Папка недоступна",
       "folderAlreadyAdded": "Эта папка уже добавлена.",
       "fileOutsideFolders": "Этот файл не находится в добавленной папке.",
-      "sessionSaveFailed": "Не удалось сохранить сеанс",
-      "resizeOpenedFiles": "Изменить размер списка открытых файлов"
+      "sessionSaveFailed": "Не удалось сохранить сеанс"
     },
     "toc": {
       "expand": "Развернуть оглавление",
@@ -277,6 +280,9 @@
       "title": "Оглавление",
       "expandAll": "Развернуть всё",
       "collapseAll": "Свернуть всё"
+    },
+    "folders": {
+      "title": "Папки"
     },
     "icons": {
       "files": "Файлы",
@@ -314,8 +320,11 @@
       "created": "Создан",
       "lastModified": "Изменён",
       "unavailable": "—",
-      "open": "Открыть статистику документа"
-    }
+      "open": "Открыть статистику документа",
+      "folderTokens": "Токены папки (прибл.)",
+      "markdownFileCount": "Файлы Markdown: {count}"
+    },
+    "splitView": "Исходный код и просмотр"
   },
   "commandPalette": {
     "placeholder": "Введите команду",
@@ -484,7 +493,7 @@
         "tocPosition": "Расположение оглавления",
         "tocLeft": "Слева",
         "tocRight": "Справа",
-        "showOpenedFiles": "Показывать открытые файлы",
+        "sideBarPosition": "Положение панели файлов",
         "autoReveal": "Показывать активный файл на боковой панели",
         "openFilesInPreviewMode": "Открывать файлы боковой панели во вкладках предпросмотра. Редактирование или двойной щелчок сохраняют вкладку.",
         "excludePatterns": "Правила исключения из дерева файлов",

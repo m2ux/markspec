@@ -4,7 +4,8 @@
       "words": "Mots",
       "characters": "Caractères",
       "charactersWithSpaces": "Caractères (avec espaces)",
-      "paragraphs": "Paragraphes"
+      "paragraphs": "Paragraphes",
+      "tokens": "Jetons (approx.)"
     },
     "file": {
       "file": "Fichier",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Personnalisée ({value})",
       "pageWidthCustom": "Personnalisée…",
       "collapseMetadata": "Réduire les métadonnées par défaut",
+      "panePositions": "Position des panneaux",
+      "filePaneLeft": "Panneau des fichiers à gauche",
+      "filePaneRight": "Panneau des fichiers à droite",
+      "contentsPaneLeft": "Panneau du sommaire à gauche",
+      "contentsPaneRight": "Panneau du sommaire à droite",
       "showDeveloperTools": "Afficher les outils de développement",
       "reloadWindow": "Recharger la fenêtre"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium Sombre",
       "cadmiumLight": "Cadmium Clair",
+      "cadmiumPrism": "Cadmium Prisme",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "Aucun dossier disponible pour la recherche."
     },
     "tree": {
-      "openedFiles": "Fichiers ouverts",
-      "saveAll": "Tout enregistrer",
-      "closeAll": "Tout fermer",
       "emptyProject": "Projet vide",
       "createFile": "Créer un fichier",
       "openFolder": "Ouvrir un dossier",
@@ -266,8 +270,7 @@
       "unavailableFolder": "Dossier indisponible",
       "folderAlreadyAdded": "Ce dossier a déjà été ajouté.",
       "fileOutsideFolders": "Ce fichier ne se trouve dans aucun dossier ajouté.",
-      "sessionSaveFailed": "Impossible d’enregistrer la session",
-      "resizeOpenedFiles": "Redimensionner la liste des fichiers ouverts"
+      "sessionSaveFailed": "Impossible d’enregistrer la session"
     },
     "toc": {
       "expand": "Développer la table des matières",
@@ -277,6 +280,9 @@
       "title": "Table des matières",
       "expandAll": "Tout développer",
       "collapseAll": "Tout réduire"
+    },
+    "folders": {
+      "title": "Dossiers"
     },
     "icons": {
       "files": "Fichiers",
@@ -314,8 +320,11 @@
       "created": "Créé",
       "lastModified": "Modifié",
       "unavailable": "—",
-      "open": "Ouvrir les statistiques du document"
-    }
+      "open": "Ouvrir les statistiques du document",
+      "folderTokens": "Jetons du dossier (approx.)",
+      "markdownFileCount": "Fichiers Markdown : {count}"
+    },
+    "splitView": "Source et aperçu"
   },
   "commandPalette": {
     "placeholder": "Tapez une commande à exécuter",
@@ -484,7 +493,7 @@
         "tocPosition": "Position de la table des matières",
         "tocLeft": "À gauche",
         "tocRight": "À droite",
-        "showOpenedFiles": "Afficher les fichiers ouverts",
+        "sideBarPosition": "Position du panneau des fichiers",
         "autoReveal": "Afficher le fichier actif dans la barre latérale",
         "openFilesInPreviewMode": "Ouvrir les fichiers de la barre latérale dans des onglets d’aperçu. La modification ou le double-clic conserve l’onglet.",
         "excludePatterns": "Règles d’exclusion de l’arborescence des fichiers",

@@ -1,92 +1,5 @@
 <template>
-  <div
-    ref="treeView"
-    class="tree-view"
-  >
-    <div
-      v-if="openedFilesInSidebar"
-      class="opened-files"
-    >
-      <div class="title">
-        <el-icon
-          class="icon-arrow"
-          :class="{ fold: !showOpenedFiles }"
-          :size="12"
-          @click.stop="toggleOpenedFiles()"
-        >
-          <ArrowRight />
-        </el-icon>
-        <span
-          class="default-cursor text-overflow"
-          @click.stop="toggleOpenedFiles()"
-        >{{
-          t('sideBar.tree.openedFiles')
-        }}</span>
-        <icon-tooltip :content="t('sideBar.tree.saveAll')">
-          <button
-            type="button"
-            class="plain-button"
-            :aria-label="t('sideBar.tree.saveAll')"
-            @click.stop="saveAll(false)"
-          >
-            <svg
-              class="icon"
-              aria-hidden="true"
-            >
-              <use xlink:href="#icon-save-all" />
-            </svg>
-          </button>
-        </icon-tooltip>
-        <icon-tooltip :content="t('sideBar.tree.closeAll')">
-          <button
-            type="button"
-            class="plain-button"
-            :aria-label="t('sideBar.tree.closeAll')"
-            @click.stop="saveAll(true)"
-          >
-            <svg
-              class="icon"
-              aria-hidden="true"
-            >
-              <use xlink:href="#icon-close-all" />
-            </svg>
-          </button>
-        </icon-tooltip>
-      </div>
-      <div
-        v-show="showOpenedFiles"
-        ref="openedFilesList"
-        class="opened-files-list"
-        :style="{ maxHeight: `${openedFilesMaxHeight}px` }"
-      >
-        <transition-group name="list">
-          <opened-file
-            v-for="tab of tabs"
-            :key="tab.id"
-            :file="tab"
-          />
-        </transition-group>
-      </div>
-      <div
-        v-if="showOpenedFiles && tabCount > MIN_VISIBLE_ROWS"
-        ref="resizeHandle"
-        class="opened-files-resize"
-        role="separator"
-        aria-orientation="horizontal"
-        :aria-label="t('sideBar.tree.resizeOpenedFiles')"
-        :aria-valuenow="openedFilesMaxHeight"
-        :aria-valuemin="minimumHeight"
-        :aria-valuemax="maximumHeight"
-        tabindex="0"
-        @pointerdown="startResize"
-        @pointermove="handleResizeMove"
-        @pointerup="handleResizeEnd"
-        @pointercancel="handleResizeEnd"
-        @lostpointercapture="handleResizeEnd"
-        @keydown="handleResizeKeydown"
-      />
-    </div>
-
+  <div class="tree-view">
     <div
       ref="treeWrapper"
       class="project-trees tree-wrapper"
@@ -98,37 +11,20 @@
       @focusout="handleTreeFocusOut"
       @keydown="handleTreeKeydown"
     >
+      <!-- The rail names the folder, so the tree starts at its contents. The contents
+           element stands in for the folder row as a drop target and reveal anchor. -->
       <div
-        v-for="root in roots"
+        v-for="root in shownRoots"
         :key="root.key"
         class="project-tree"
         :data-tree-root="root.key"
       >
         <div
           :ref="el => registerRootRow(root, el as HTMLElement | null)"
-          class="title project-root"
+          class="tree-contents"
           :data-tree-path="root.tree.pathname"
           data-tree-directory="true"
-          role="button"
-          tabindex="0"
-          :title="root.error || root.pathname"
-          :aria-expanded="!root.tree.isCollapsed"
-          @click.stop="toggleRoot(root)"
-          @contextmenu.prevent="handleRootContextMenu($event, root)"
-          @keydown="handleRootKeydown($event, root)"
-        >
-          <el-icon
-            class="icon-arrow"
-            :class="{ fold: root.tree.isCollapsed }"
-            :size="12"
-          >
-            <ArrowRight />
-          </el-icon>
-          <span class="text-overflow">{{ projectStore.ROOT_LABEL(root) }}</span>
-        </div>
-        <div
-          v-show="!root.tree.isCollapsed"
-          class="tree-contents"
+          :title="root.error || undefined"
         >
           <div
             v-if="root.status !== 'ready'"
@@ -217,16 +113,10 @@ import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import Folder from './treeFolder.vue'
 import File from './treeFile.vue'
-import OpenedFile from './treeOpenedTab.vue'
-import { MIN_VISIBLE_ROWS, useOpenedFilesResize } from './useOpenedFilesResize'
-import { useTabReorder } from '../useTabReorder'
 import { useTreeDragDrop } from './useTreeDragDrop'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '../../bus'
-import { showRootContextMenu } from '../../contextMenu/sideBar'
 import type { RootView } from '@/store/project'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight } from '@element-plus/icons-vue'
 import { PATH_SEPARATOR } from '@/config'
 import { isMac } from '@/util'
 import { computeRevealScrollTop } from '@/util/revealTreeRow'
@@ -239,36 +129,27 @@ import {
 } from './trashKey'
 import { shouldRenameSelection } from './renameKey'
 import { TREE_ROW_REGISTRY_KEY, toRowKey, type TreeRowRegistry } from './rowRegistry'
-import type { TabDescriptor } from './types'
 
 const { t } = useI18n()
-
-const props = defineProps<{ tabs?: TabDescriptor[] }>()
 
 const depth = 0
 
 const input = ref<HTMLInputElement | null>(null)
 const treeWrapper = ref<HTMLDivElement | null>(null)
 
-const rootRows = new Map<string, HTMLElement>()
 const rowRegistry: TreeRowRegistry = new Map()
 provide(TREE_ROW_REGISTRY_KEY, rowRegistry)
 
 const projectStore = useProjectStore()
 const editorStore = useEditorStore()
 const layoutStore = useLayoutStore()
-const showOpenedFiles = computed({
-  get: () => layoutStore.openedFilesExpanded,
-  set: (expanded) => layoutStore.SET_OPENED_FILES({ expanded })
-})
 const preferencesStore = usePreferencesStore()
 
-const { roots, createCache } = storeToRefs(projectStore)
-const { clipboard } = storeToRefs(projectStore)
+const { roots, activeRoot, createCache } = storeToRefs(projectStore)
+const shownRoots = computed(() => (activeRoot.value ? [activeRoot.value] : []))
 const { activeItem } = storeToRefs(projectStore)
 const { renameCache } = storeToRefs(projectStore)
 const { nameInputValue } = storeToRefs(projectStore)
-const { openedFilesInSidebar } = storeToRefs(preferencesStore)
 
 // The create cache is empty when no input is shown.
 const createCacheDirname = computed<string | undefined>(() => {
@@ -276,102 +157,15 @@ const createCacheDirname = computed<string | undefined>(() => {
   return cache.dirname
 })
 
-const tabCount = computed(() => props.tabs?.length ?? 0)
-
-const {
-  treeView,
-  openedFilesList,
-  resizeHandle,
-  openedFilesMaxHeight,
-  minimumHeight,
-  maximumHeight,
-  startResize,
-  handleResizeMove,
-  handleResizeEnd,
-  handleResizeKeydown
-} = useOpenedFilesResize(
-  tabCount,
-  computed(
-    () =>
-      openedFilesInSidebar.value &&
-      showOpenedFiles.value &&
-      layoutStore.showSideBar &&
-      layoutStore.rightColumn === 'files'
-  ),
-  {
-        preferredHeight: computed({
-          get: () => layoutStore.openedFilesHeight,
-          set: (preferredHeightPx) => layoutStore.SET_OPENED_FILES({ preferredHeightPx })
-        }),
-        persist: (preferredHeightPx) => layoutStore.SET_OPENED_FILES({ preferredHeightPx })
-  }
-)
-
-useTabReorder(openedFilesList, openedFilesList, 'vertical')
-
-const saveAll = (isClose: boolean): void => {
-  editorStore.ASK_FOR_SAVE_ALL(isClose)
-}
-
 const createFile = (root: RootView): void => {
   projectStore.CHANGE_ACTIVE_ITEM(root.tree)
   bus.emit('SIDEBAR::new', 'file')
 }
 
-const toggleRoot = (root: RootView): void => {
-  projectStore.CHANGE_ACTIVE_ITEM(root.tree)
-  projectStore.SET_FOLDER_COLLAPSED(root.tree, !root.tree.isCollapsed)
-}
-
-const handleRootContextMenu = (
-  event: { clientX: number; clientY: number },
-  root: RootView
-): void => {
-  projectStore.CHANGE_ACTIVE_ITEM(root.tree)
-  showRootContextMenu(
-    event,
-    !!clipboard.value,
-    root.status === 'ready',
-    () => {
-      void window.electron.ipcRenderer.invoke('mt::project-remove-root', root.key)
-    },
-    () => {
-      void window.electron.ipcRenderer.invoke('mt::project-retry-root', root.key)
-    }
-  )
-}
-
-const handleRootKeydown = (event: KeyboardEvent, root: RootView): void => {
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault()
-    event.stopPropagation()
-    toggleRoot(root)
-  } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-    event.preventDefault()
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-    handleRootContextMenu({ clientX: rect.left, clientY: rect.bottom }, root)
-  }
-}
-
-const focusRoot = (key: unknown): void => {
-  const row = typeof key === 'string' ? rootRows.get(key) : undefined
-  if (row?.isConnected) row.focus()
-  else document.querySelector<HTMLButtonElement>('.side-bar .add-folder-button')?.focus()
-}
-
 const registerRootRow = (root: RootView, row: HTMLElement | null): void => {
   const pathname = toRowKey(root.tree.pathname)
-  if (row) {
-    rootRows.set(root.key, row)
-    rowRegistry.set(pathname, row)
-  } else {
-    rootRows.delete(root.key)
-    rowRegistry.delete(pathname)
-  }
-}
-
-const toggleOpenedFiles = (): void => {
-  showOpenedFiles.value = !showOpenedFiles.value
+  if (row) rowRegistry.set(pathname, row)
+  else rowRegistry.delete(pathname)
 }
 
 const findRow = (pathname: string): HTMLElement | undefined => {
@@ -454,6 +248,12 @@ const { busy: movingTreeItem } = useTreeDragDrop(treeWrapper, pathname => {
 }, findRow)
 
 const handleInputFocus = (): void => {
+  const owner = createCacheDirname.value ? projectStore.FIND_ROOT(createCacheDirname.value) : undefined
+  // The input only renders in the shown folder, e.g. after New File from another folder's rail menu.
+  if (owner && owner.key !== activeRoot.value?.key) {
+    projectStore.SELECT_ROOT(owner.key)
+    projectStore.SHOW_FILES()
+  }
   const root = roots.value.find((root) => root.pathname === createCacheDirname.value)
   if (root) projectStore.SET_FOLDER_COLLAPSED(root.tree, false)
   nextTick(() => {
@@ -579,7 +379,6 @@ watch(
 )
 
 onMounted(() => {
-  bus.on('SIDEBAR::focus-root', focusRoot)
   bus.on('SIDEBAR::show-new-input', handleInputFocus)
   bus.on('SIDEBAR::focus-tree', focusTree)
   bus.on('SIDEBAR::reveal-path', handleRevealPath)
@@ -592,7 +391,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  bus.off('SIDEBAR::focus-root', focusRoot)
   bus.off('SIDEBAR::show-new-input', handleInputFocus)
   bus.off('SIDEBAR::focus-tree', focusTree)
   bus.off('SIDEBAR::reveal-path', handleRevealPath)
@@ -616,15 +414,6 @@ onUnmounted(() => {
   cursor: progress;
 }
 
-.list-enter-active,
-.list-leave-active {
-  transition: all 0.2s;
-}
-.list-enter, .list-leave-to
-  /* .list-leave-active for below version 2.1.8 */ {
-  opacity: 0;
-  transform: translateX(-50px);
-}
 .tree-view {
   font-size: 14px;
   color: var(--sideBarColor);
@@ -633,136 +422,27 @@ onUnmounted(() => {
   height: 100%;
 }
 
-.icon-arrow {
-  margin-right: 5px;
-  transition: transform 0.25s ease-out;
-  transform: rotate(90deg);
-  color: var(--sideBarTextColor);
-  cursor: pointer;
-}
-
-.icon-arrow.fold {
-  transform: rotate(0);
-}
-
-.opened-files > .title,
-.project-tree > .title {
-  height: 30px;
-  line-height: 30px;
-  font-size: 14px;
-}
-
-.opened-files .title {
-  padding: 0 15px;
-  display: flex;
-  align-items: center;
-}
-
-.opened-files .title > span {
-  flex: 1;
-}
-
-/* Clipped rather than `display: none` until the header is hovered or holds
-   focus, so Tab can still reach the buttons and reveal them. */
-.opened-files .title > button {
-  color: var(--sideBarColor);
-  margin-left: 8px;
-  clip-path: inset(50%);
-}
-.opened-files div.title:hover > button,
-.opened-files div.title:focus-within > button {
-  clip-path: none;
-}
-
-.opened-files div.title > button:hover {
-  color: var(--highlightThemeColor);
-}
-.opened-files {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-}
-.default-cursor {
-  cursor: pointer;
-}
-.opened-files .opened-files-list {
-  overflow-x: hidden;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.opened-files .opened-files-list::-webkit-scrollbar:vertical {
-  width: 8px;
-}
-
-.opened-files-resize {
-  height: 4px;
-  flex-shrink: 0;
-  cursor: row-resize;
-  touch-action: none;
-  user-select: none;
-}
-
-.opened-files-resize:hover,
-.opened-files-resize:focus-visible {
-  background: var(--iconColor);
-}
-
-.opened-files-resize:focus-visible {
-  outline: 1px solid var(--focusColor);
-  outline-offset: -1px;
-}
-
+/* The shown folder's contents fill the pane, so the space below its rows is a drop target for
+   moving items back to the folder's top level. */
 .project-trees {
   flex: 1;
   min-height: 0;
   overflow: auto;
-}
-.project-trees.no-project {
   display: flex;
   flex-direction: column;
 }
 .project-tree {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
 }
-.project-root {
-  cursor: pointer;
-}
-.project-root:focus-visible {
-  outline: 1px solid var(--focusColor);
-  outline-offset: -1px;
+.project-tree > .tree-contents {
+  flex: 1 0 auto;
+  padding-bottom: 16px;
 }
 .root-status {
   padding: 8px 15px;
   color: var(--sideBarTextColor);
-}
-
-.project-tree > .title {
-  padding: 0 15px;
-  display: flex;
-  align-items: center;
-}
-
-.project-tree > .title > span {
-  flex: 1;
-  user-select: none;
-}
-
-.project-tree > .title > a {
-  pointer-events: auto;
-  cursor: pointer;
-  margin-left: 8px;
-  color: var(--sideBarIconColor);
-  opacity: 0;
-}
-
-.project-tree > .title > a:hover {
-  color: var(--highlightThemeColor);
-}
-
-.project-tree > .title > a.active {
-  color: var(--highlightThemeColor);
 }
 
 .project-tree > .tree-wrapper {
@@ -772,9 +452,6 @@ onUnmounted(() => {
 
 .project-tree > .tree-wrapper::-webkit-scrollbar:vertical {
   width: 8px;
-}
-.project-tree div.title:hover > a {
-  opacity: 1;
 }
 .open-project {
   flex: 1;

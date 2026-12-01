@@ -559,7 +559,7 @@ class ParagraphContent extends Format {
         const container = this.parent?.parent;
         const cursor = this.getCursor();
         if (event.shiftKey || event.isComposing || !(container instanceof BlockQuote)
-            || !container.parent?.isScrollPage || container.meta?.style === 'fenced'
+            || container.meta?.style === 'fenced'
             || this.parent !== container.firstChild || !cursor?.isCollapsed
             || cursor.start.offset !== this.text.length) {
             return null;

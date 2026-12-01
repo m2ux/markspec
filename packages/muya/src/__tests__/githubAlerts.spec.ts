@@ -282,11 +282,16 @@ describe('gitHub Alert editing', () => {
         expect(muya.getMarkdown()).toBe(after);
     });
 
-    it('keeps nested markers literal and hides their creation entries', () => {
+    it('renders nested alerts and offers alert types for nested quotes, not their lists', () => {
         const muya = boot('- item\n\n  > [!NOTE]\n  > Body');
         const list = muya.editor.scrollPage!.firstChild as Parent;
-        expect(muya.domNode.querySelector('.mu-github-alert')).toBeNull();
+        expect(muya.domNode.querySelector('.mu-github-alert')).not.toBeNull();
         expect(canTurnInto(list, 'github-alert NOTE')).toBe(false);
+
+        const quoted = boot('- item\n\n  > Body');
+        const quote = quoted.editor.scrollPage!.lastContentInDescendant()!.parent!.parent as Parent;
+        expect(quote.blockName).toBe('block-quote');
+        expect(canTurnInto(quote, 'github-alert TIP')).toBe(true);
     });
 
     it('does not record a no-op type selection', () => {

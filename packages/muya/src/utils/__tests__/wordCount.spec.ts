@@ -8,6 +8,7 @@ describe('wordCount', () => {
             character: 10,
             paragraph: 1,
             all: 11,
+            token: 3,
         });
     });
 
@@ -33,6 +34,20 @@ describe('wordCount', () => {
             character: 0,
             paragraph: 0,
             all: 0,
+            token: 0,
         });
+    });
+
+    it('estimates about four characters per token, markdown syntax included', () => {
+        expect(wordCount('a'.repeat(8)).token).toBe(2);
+        expect(wordCount('**bold**').token).toBe(2);
+        expect(wordCount('a'.repeat(9)).token).toBe(3);
+    });
+
+    it('estimates one token per Chinese, Japanese or Korean character', () => {
+        expect(wordCount('你好').token).toBe(2);
+        expect(wordCount('こんにちは').token).toBe(5);
+        expect(wordCount('한국어').token).toBe(3);
+        expect(wordCount('你好 world').token).toBe(4);
     });
 });

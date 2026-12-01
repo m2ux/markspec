@@ -36,6 +36,8 @@ export interface FileWordCount {
   word: number
   character: number
   all: number
+  // Approximate language-model tokens; see wordCount in @muyajs/core.
+  token: number
 }
 
 export interface FileSearchMatches {

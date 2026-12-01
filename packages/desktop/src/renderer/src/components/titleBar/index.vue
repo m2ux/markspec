@@ -49,9 +49,11 @@
           </span>
         </span>
       </div>
-      <div :class="showCustomTitleBar ? 'left-toolbar title-no-drag' : 'right-toolbar'">
+      <div
+        v-if="showCustomTitleBar"
+        class="left-toolbar title-no-drag"
+      >
         <button
-          v-if="showCustomTitleBar"
           type="button"
           class="plain-button frameless-titlebar-menu title-no-drag"
           aria-haspopup="menu"
@@ -61,19 +63,25 @@
           <span class="text-center-vertical">&#9776;</span>
         </button>
         <navigation-bar />
+      </div>
+      <!-- The document's statistics and mode buttons sit at the right, left of any window controls.
+           Without the custom title bar, navigation joins them there. -->
+      <div
+        class="document-toolbar title-no-drag"
+        :class="{ 'beside-window-controls': showWindowControls }"
+      >
+        <navigation-bar v-if="!showCustomTitleBar" />
         <document-statistics
           v-if="wordCount"
           :pathname="pathname"
           :word-count="wordCount"
           :selection-word-count="selectionWordCount"
           :is-saved="isSaved"
-          :read-only="!!currentFile?.readOnly"
-          :mode-changing="!!currentFile?.modeChanging"
-          @toggle-reading="setReadingMode"
         />
+        <mode-switch />
       </div>
       <div
-        v-if="titleBarStyle === 'custom' && !isFullScreen && !isOsx"
+        v-if="showWindowControls"
         class="right-toolbar window-controls"
         :class="[{ 'title-no-drag': titleBarStyle === 'custom' }]"
       >
@@ -159,6 +167,7 @@ import { ArrowRight } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import DocumentStatistics from './documentStatistics.vue'
 import NavigationBar from './navigationBar.vue'
+import ModeSwitch from './modeSwitch.vue'
 import type { FileWordCount } from '@shared/types/files'
 
 interface ProjectInfo {
@@ -179,10 +188,6 @@ const props = defineProps<{
 const preferencesStore = usePreferencesStore()
 const layoutStore = useLayoutStore()
 const editorStore = useEditorStore()
-const { currentFile } = storeToRefs(editorStore)
-const setReadingMode = (readOnly: boolean): void => {
-  if (currentFile.value) void editorStore.SET_READ_ONLY(currentFile.value.id, readOnly)
-}
 const { t } = useI18n()
 
 const isOsx = isOsxPlatform
@@ -215,6 +220,10 @@ const paths = computed(() => pathBreadcrumb(props.pathname ?? '', PATH_SEPARATOR
 const showCustomTitleBar = computed(() => {
   return titleBarStyle.value === 'custom' && !isOsx
 })
+
+const showWindowControls = computed(
+  () => titleBarStyle.value === 'custom' && !isFullScreen.value && !isOsx
+)
 
 const maximizeLabel = computed(() =>
   isMaximized.value ? t('titleBar.restore') : t('titleBar.maximize')
@@ -305,7 +314,8 @@ onBeforeUnmount(() => {
 .title-bar {
   -webkit-app-region: drag;
   user-select: none;
-  background: transparent;
+  /* Opaque because it spans the folder rail and file pane, which start below it. */
+  background: var(--editorBgColor);
   height: var(--titleBarHeight);
   box-sizing: border-box;
   color: var(--editorColor50);
@@ -419,6 +429,20 @@ div.title > span > .path > bdi > span {
 
 .title-no-drag {
   -webkit-app-region: no-drag;
+}
+
+.document-toolbar {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* 8px clear of the 138px window controls. */
+.document-toolbar.beside-window-controls {
+  right: 146px;
 }
 .frameless-titlebar-button {
   position: relative;

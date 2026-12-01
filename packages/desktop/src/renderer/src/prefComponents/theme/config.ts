@@ -18,6 +18,7 @@ export const themes: ReadonlyArray<ThemeDescriptor> = [
   { name: 'ayu-dark' },
   { name: 'ayu-mirage' },
   { name: 'dark' },
+  { name: 'cadmium-prism' },
   { name: 'catppuccin-mocha' },
   { name: 'cyberdream' },
   { name: 'dracula' },

@@ -365,7 +365,6 @@ test('layout, native geometry and source reading selection survive a full restar
                   {
                     SET_LAYOUT(value: unknown): void
                     SET_OUTLINE_WIDTH(value: number): void
-                    SET_OPENED_FILES(value: unknown): void
                   }
                 >
               }
@@ -376,7 +375,6 @@ test('layout, native geometry and source reading selection survive a full restar
       const layout = root.__vue_app__.config.globalProperties.$pinia._s.get('layout')!
       layout.SET_LAYOUT({ showSideBar: true, rightColumn: 'search', showTabBar: true })
       layout.SET_OUTLINE_WIDTH(310)
-      layout.SET_OPENED_FILES({ expanded: false, preferredHeightPx: 250 })
       const cm = (
         document.querySelector('.source-code .CodeMirror') as Element & {
           CodeMirror: {
@@ -401,7 +399,7 @@ test('layout, native geometry and source reading selection survive a full restar
       .toEqual({ anchor: { line: 50, ch: 5 }, focus: { line: 48, ch: 2 } })
     await expect
       .poll(() => JSON.parse(readFileSync(statePath, 'utf8')).session.windows[0].layout.modes)
-      .toEqual({ sourceCode: true, focus: true, typewriter: true })
+      .toEqual({ sourceCode: true, focus: true, typewriter: true, splitPreview: false })
     const snapshot = JSON.parse(readFileSync(statePath, 'utf8')).session.windows[0]
     const environment = await first.app.evaluate(({ screen }) => ({
       displays: screen
@@ -501,10 +499,6 @@ test('workspace folds are applied again as folders are rebuilt after restart', a
         const folder = project.roots[0]?.tree.folders.find((folder) => folder.name === 'notes')
         if (!folder) return false
         project.SET_FOLDER_COLLAPSED(folder, true)
-        const layout = root.__vue_app__.config.globalProperties.$pinia._s.get(
-          'layout'
-        ) as unknown as { SET_OPENED_FILES(value: { expanded: boolean }): void }
-        layout.SET_OPENED_FILES({ expanded: false })
         return true
       })
     await expect.poll(fold).toBe(true)
@@ -550,7 +544,6 @@ test('workspace folds are applied again as folders are rebuilt after restart', a
         })
       )
       .toBe(true)
-    await expect(restored.page.locator('.opened-files-list')).toBeHidden()
     await expectNoRendererErrors(restored.app)
   } finally {
     if (running) await stop(running)
@@ -765,8 +758,7 @@ for (const route of ['renderer', 'wait-for-result'] as const) {
 }
 
 for (const [surface, selector] of [
-  ['tab bar', '.editor-tabs .close-icon'],
-  ['opened files', '.opened-file .close-icon']
+  ['tab bar', '.editor-tabs .close-icon']
 ] as const) {
   test(`closing a dirty document from ${surface} confirms once and cannot revive it`, async() => {
     const directory = mkdtempSync(join(tmpdir(), 'mt-close-document-ui-'))

@@ -4,7 +4,8 @@
       "words": "Słowa",
       "characters": "Znaki",
       "charactersWithSpaces": "Znaki (ze spacjami)",
-      "paragraphs": "Akapity"
+      "paragraphs": "Akapity",
+      "tokens": "Tokeny (szac.)"
     },
     "file": {
       "file": "Plik",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Niestandardowa ({value})",
       "pageWidthCustom": "Niestandardowa…",
       "collapseMetadata": "Domyślnie zwijaj metadane",
+      "panePositions": "Położenie paneli",
+      "filePaneLeft": "Panel plików po lewej",
+      "filePaneRight": "Panel plików po prawej",
+      "contentsPaneLeft": "Panel spisu treści po lewej",
+      "contentsPaneRight": "Panel spisu treści po prawej",
       "showDeveloperTools": "Pokaż narzędzia deweloperskie",
       "reloadWindow": "Wczytaj ponownie okno"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium Dark",
       "cadmiumLight": "Cadmium Light",
+      "cadmiumPrism": "Cadmium Pryzmat",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,10 +261,6 @@
       "noSearchableFolders": "Brak folderów do przeszukania."
     },
     "tree": {
-      "openedFiles": "Otwarte pliki",
-      "resizeOpenedFiles": "Zmień rozmiar listy otwartych plików",
-      "saveAll": "Zapisz wszystko",
-      "closeAll": "Zamknij wszystko",
       "emptyProject": "Pusty projekt",
       "createFile": "Utwórz plik",
       "openFolder": "Otwórz folder",
@@ -277,6 +280,9 @@
       "title": "Spis treści",
       "expandAll": "Rozwiń wszystko",
       "collapseAll": "Zwiń wszystko"
+    },
+    "folders": {
+      "title": "Foldery"
     },
     "icons": {
       "files": "Pliki",
@@ -314,8 +320,11 @@
       "created": "Utworzono",
       "lastModified": "Zmodyfikowano",
       "unavailable": "—",
-      "open": "Otwórz statystyki dokumentu"
-    }
+      "open": "Otwórz statystyki dokumentu",
+      "folderTokens": "Tokeny folderu (szac.)",
+      "markdownFileCount": "Pliki Markdown: {count}"
+    },
+    "splitView": "Źródło i podgląd"
   },
   "commandPalette": {
     "placeholder": "Wpisz polecenie do wykonania",
@@ -484,7 +493,7 @@
         "tocPosition": "Domyślne położenie spisu treści",
         "tocLeft": "Z lewej",
         "tocRight": "Z prawej",
-        "showOpenedFiles": "Pokaż otwarte pliki",
+        "sideBarPosition": "Położenie panelu plików",
         "autoReveal": "Pokazuj aktywny plik na pasku bocznym",
         "openFilesInPreviewMode": "Otwieraj pliki z paska bocznego w kartach podglądu. Edycja lub dwukrotne kliknięcie utrwala kartę.",
         "excludePatterns": "Reguły wykluczeń drzewa plików",

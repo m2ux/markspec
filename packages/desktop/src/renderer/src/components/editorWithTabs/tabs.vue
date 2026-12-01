@@ -9,7 +9,7 @@
         class="tabs-container"
       >
         <li
-          v-for="file of tabs"
+          v-for="file of folderTabs"
           :key="file.id"
           :title="file.pathname"
           :aria-label="
@@ -77,7 +77,7 @@ import type { IFileState } from '@shared/types/files'
 const { t } = useI18n()
 const editorStore = useEditorStore()
 
-const { currentFile, tabs } = storeToRefs(editorStore)
+const { currentFile, folderTabs } = storeToRefs(editorStore)
 
 const tabContainer = ref<HTMLElement | null>(null)
 const tabDropContainer = ref<HTMLElement | null>(null)

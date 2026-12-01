@@ -24,6 +24,7 @@ const DARK_THEMES: ReadonlyArray<readonly [string, string]> = [
   ['ayuDark', 'ayu-dark'],
   ['ayuMirage', 'ayu-mirage'],
   ['cadmiumDark', 'dark'],
+  ['cadmiumPrism', 'cadmium-prism'],
   ['catppuccinMocha', 'catppuccin-mocha'],
   ['cyberdream', 'cyberdream'],
   ['dracula', 'dracula'],

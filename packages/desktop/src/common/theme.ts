@@ -1,5 +1,6 @@
 export const railscastsThemes: readonly string[] = Object.freeze([
   'dark',
+  'cadmium-prism',
   'material-dark',
   'dracula',
   'nord',
@@ -46,6 +47,7 @@ const themeBackgroundColors: ReadonlyMap<string, string> = new Map([
   ['catppuccin-mocha', '#1e1e2e'],
   ['cyberdream', '#16181a'],
   ['dark', '#282828'],
+  ['cadmium-prism', '#282828'],
   ['dracula', '#282a36'],
   ['everforest-dark', '#2d353b'],
   ['everforest-light', '#fdf6e3'],

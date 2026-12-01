@@ -4,7 +4,8 @@
       "words": "字數",
       "characters": "字元數",
       "charactersWithSpaces": "字元數（含空格）",
-      "paragraphs": "段落數"
+      "paragraphs": "段落數",
+      "tokens": "Token（估算）"
     },
     "file": {
       "file": "檔案",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "自訂 ({value})",
       "pageWidthCustom": "自訂…",
       "collapseMetadata": "預設摺疊中繼資料",
+      "panePositions": "面板位置",
+      "filePaneLeft": "檔案面板在左側",
+      "filePaneRight": "檔案面板在右側",
+      "contentsPaneLeft": "目錄面板在左側",
+      "contentsPaneRight": "目錄面板在右側",
       "showDeveloperTools": "顯示開發者工具",
       "reloadWindow": "重新載入視窗"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium 深色",
       "cadmiumLight": "Cadmium 淺色",
+      "cadmiumPrism": "Cadmium 稜鏡",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "沒有可供搜尋的資料夾。"
     },
     "tree": {
-      "openedFiles": "已開啟的檔案",
-      "saveAll": "全部儲存",
-      "closeAll": "全部關閉",
       "emptyProject": "空專案",
       "createFile": "建立檔案",
       "openFolder": "開啟資料夾",
@@ -266,8 +270,7 @@
       "unavailableFolder": "資料夾無法使用",
       "folderAlreadyAdded": "此資料夾已加入。",
       "fileOutsideFolders": "此檔案不在已加入的資料夾中。",
-      "sessionSaveFailed": "無法儲存工作階段",
-      "resizeOpenedFiles": "調整已開啟檔案清單的大小"
+      "sessionSaveFailed": "無法儲存工作階段"
     },
     "toc": {
       "expand": "展開目錄",
@@ -277,6 +280,9 @@
       "title": "目錄",
       "expandAll": "全部展開",
       "collapseAll": "全部折疊"
+    },
+    "folders": {
+      "title": "資料夾"
     },
     "icons": {
       "files": "檔案",
@@ -314,8 +320,11 @@
       "created": "建立時間",
       "lastModified": "修改時間",
       "unavailable": "—",
-      "open": "開啟文件統計"
-    }
+      "open": "開啟文件統計",
+      "folderTokens": "資料夾 Token（估算）",
+      "markdownFileCount": "Markdown 檔案：{count}"
+    },
+    "splitView": "原始碼與預覽"
   },
   "commandPalette": {
     "placeholder": "輸入要執行的命令",
@@ -484,7 +493,7 @@
         "tocPosition": "預設目錄位置",
         "tocLeft": "左側",
         "tocRight": "右側",
-        "showOpenedFiles": "顯示已開啟的檔案",
+        "sideBarPosition": "檔案面板位置",
         "autoReveal": "在側邊欄中定位目前檔案",
         "openFilesInPreviewMode": "按一下側邊欄檔案時重複使用預覽分頁；編輯或按兩下後保留該分頁",
         "excludePatterns": "檔案樹排除規則",

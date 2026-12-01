@@ -4,7 +4,8 @@
       "words": "Sözcükler",
       "characters": "Karakterler",
       "charactersWithSpaces": "Karakterler (boşluklu)",
-      "paragraphs": "Paragraflar"
+      "paragraphs": "Paragraflar",
+      "tokens": "Token (yaklaşık)"
     },
     "file": {
       "file": "Dosya",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Özel ({value})",
       "pageWidthCustom": "Özel…",
       "collapseMetadata": "Meta verileri varsayılan olarak daralt",
+      "panePositions": "Bölme Konumları",
+      "filePaneLeft": "Dosya Bölmesi Solda",
+      "filePaneRight": "Dosya Bölmesi Sağda",
+      "contentsPaneLeft": "İçindekiler Bölmesi Solda",
+      "contentsPaneRight": "İçindekiler Bölmesi Sağda",
       "showDeveloperTools": "Geliştirici Araçlarını Göster",
       "reloadWindow": "Pencereyi Yeniden Yükle"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium Dark",
       "cadmiumLight": "Cadmium Light",
+      "cadmiumPrism": "Cadmium Prizma",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "Aranabilecek klasör yok."
     },
     "tree": {
-      "openedFiles": "Açık dosyalar",
-      "saveAll": "Tümünü Kaydet",
-      "closeAll": "Tümünü Kapat",
       "emptyProject": "Boş proje",
       "createFile": "Dosya Oluştur",
       "openFolder": "Klasör Aç",
@@ -266,8 +270,7 @@
       "unavailableFolder": "Klasör kullanılamıyor",
       "folderAlreadyAdded": "Bu klasör zaten eklendi.",
       "fileOutsideFolders": "Bu dosya eklenen klasörlerin hiçbirinde değil.",
-      "sessionSaveFailed": "Oturum kaydedilemedi",
-      "resizeOpenedFiles": "Açık dosyalar listesini yeniden boyutlandır"
+      "sessionSaveFailed": "Oturum kaydedilemedi"
     },
     "toc": {
       "expand": "İçindekileri genişlet",
@@ -277,6 +280,9 @@
       "title": "İçindekiler",
       "expandAll": "Tümünü genişlet",
       "collapseAll": "Tümünü daralt"
+    },
+    "folders": {
+      "title": "Klasörler"
     },
     "icons": {
       "files": "Dosyalar",
@@ -314,8 +320,11 @@
       "created": "Oluşturulma",
       "lastModified": "Değişti",
       "unavailable": "—",
-      "open": "Belge istatistiklerini aç"
-    }
+      "open": "Belge istatistiklerini aç",
+      "folderTokens": "Klasör tokenleri (yaklaşık)",
+      "markdownFileCount": "Markdown dosyaları: {count}"
+    },
+    "splitView": "Kaynak ve önizleme"
   },
   "commandPalette": {
     "placeholder": "Çalıştırmak için bir komut yazın",
@@ -484,7 +493,7 @@
         "tocPosition": "İçindekilerin konumu",
         "tocLeft": "Sol",
         "tocRight": "Sağ",
-        "showOpenedFiles": "Açık dosyaları göster",
+        "sideBarPosition": "Dosya bölmesinin konumu",
         "autoReveal": "Etkin dosyayı kenar çubuğunda göster",
         "openFilesInPreviewMode": "Kenar çubuğu dosyalarını önizleme sekmelerinde açar. Düzenleme veya çift tıklama sekmeyi korur.",
         "excludePatterns": "Dosya ağacı dışlama kuralları",

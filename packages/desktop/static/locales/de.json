@@ -4,7 +4,8 @@
       "words": "Wörter",
       "characters": "Zeichen",
       "charactersWithSpaces": "Zeichen (mit Leerzeichen)",
-      "paragraphs": "Absätze"
+      "paragraphs": "Absätze",
+      "tokens": "Tokens (geschätzt)"
     },
     "file": {
       "file": "Datei",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Benutzerdefiniert ({value})",
       "pageWidthCustom": "Benutzerdefiniert…",
       "collapseMetadata": "Metadaten standardmäßig einklappen",
+      "panePositions": "Bereichspositionen",
+      "filePaneLeft": "Dateileiste links",
+      "filePaneRight": "Dateileiste rechts",
+      "contentsPaneLeft": "Inhaltsverzeichnis links",
+      "contentsPaneRight": "Inhaltsverzeichnis rechts",
       "showDeveloperTools": "Entwicklertools anzeigen",
       "reloadWindow": "Fenster neu laden"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium Dunkel",
       "cadmiumLight": "Cadmium Hell",
+      "cadmiumPrism": "Cadmium Prisma",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "Keine Ordner zum Durchsuchen verfügbar."
     },
     "tree": {
-      "openedFiles": "Geöffnete Dateien",
-      "saveAll": "Alle speichern",
-      "closeAll": "Alle schließen",
       "emptyProject": "Leeres Projekt",
       "createFile": "Datei erstellen",
       "openFolder": "Ordner öffnen",
@@ -266,8 +270,7 @@
       "unavailableFolder": "Ordner nicht verfügbar",
       "folderAlreadyAdded": "Dieser Ordner wurde bereits hinzugefügt.",
       "fileOutsideFolders": "Diese Datei befindet sich in keinem hinzugefügten Ordner.",
-      "sessionSaveFailed": "Sitzung konnte nicht gespeichert werden",
-      "resizeOpenedFiles": "Liste der geöffneten Dateien in der Größe ändern"
+      "sessionSaveFailed": "Sitzung konnte nicht gespeichert werden"
     },
     "toc": {
       "expand": "Inhaltsverzeichnis aufklappen",
@@ -277,6 +280,9 @@
       "title": "Inhaltsverzeichnis",
       "expandAll": "Alle ausklappen",
       "collapseAll": "Alle einklappen"
+    },
+    "folders": {
+      "title": "Ordner"
     },
     "icons": {
       "files": "Dateien",
@@ -314,8 +320,11 @@
       "created": "Erstellt",
       "lastModified": "Geändert",
       "unavailable": "—",
-      "open": "Dokumentstatistik öffnen"
-    }
+      "open": "Dokumentstatistik öffnen",
+      "folderTokens": "Ordner-Tokens (geschätzt)",
+      "markdownFileCount": "Markdown-Dateien: {count}"
+    },
+    "splitView": "Quelltext und Vorschau"
   },
   "commandPalette": {
     "placeholder": "Befehl zum Ausführen eingeben",
@@ -484,7 +493,7 @@
         "tocPosition": "Position des Inhaltsverzeichnisses",
         "tocLeft": "Links",
         "tocRight": "Rechts",
-        "showOpenedFiles": "Geöffnete Dateien anzeigen",
+        "sideBarPosition": "Position der Dateileiste",
         "autoReveal": "Aktive Datei in der Seitenleiste anzeigen",
         "openFilesInPreviewMode": "Sidebar-Dateien in Vorschauregistern öffnen. Bearbeiten oder Doppelklicken behält das Register bei.",
         "excludePatterns": "Ausschlussregeln für den Dateibaum",

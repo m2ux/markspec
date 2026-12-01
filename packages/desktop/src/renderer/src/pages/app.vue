@@ -1,5 +1,9 @@
 <template>
-  <div class="editor-container">
+  <div
+    class="editor-container"
+    :class="{ 'is-sidebar-right': sideBarPosition === 'right' }"
+  >
+    <folder-rail v-if="init" />
     <side-bar v-if="init" />
 
     <div class="editor-middle">
@@ -47,6 +51,7 @@ import Recent from '@/components/recent/index.vue'
 import EditorWithTabs from '@/components/editorWithTabs/index.vue'
 import TitleBar from '@/components/titleBar/index.vue'
 import SideBar from '@/components/sideBar/index.vue'
+import FolderRail from '@/components/sideBar/folderRail.vue'
 import AboutDialog from '@/components/about/index.vue'
 import CommandPalette from '@/components/commandPalette/index.vue'
 import ExportSettingDialog from '@/components/exportSettings/index.vue'
@@ -78,7 +83,7 @@ const timer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
 const { showTabBar } = storeToRefs(layoutStore)
-const { sourceCode, theme, customCss, textDirection, zoom } = storeToRefs(preferencesStore)
+const { sourceCode, theme, customCss, textDirection, zoom, sideBarPosition } = storeToRefs(preferencesStore)
 const { projectTree } = storeToRefs(projectStore)
 const { currentFile, selectionWordCount } = storeToRefs(editorStore)
 
@@ -200,7 +205,7 @@ onMounted(async () => {
   listenForMainStore.LISTEN_FOR_SHOW_DIALOG()
   listenForMainStore.LISTEN_FOR_PANDOC_EXPORT()
   listenForMainStore.LISTEN_FOR_PARAGRAPH_INLINE_STYLE()
-  listenForMainStore.LISTEN_FOR_READING_ZOOM_KEYS()
+  listenForMainStore.LISTEN_FOR_ZOOM()
   projectStore.LISTEN_FOR_UPDATE_PROJECT()
   projectStore.LISTEN_FOR_LOAD_PROJECT()
   stopSidebarContextMenu = projectStore.LISTEN_FOR_SIDEBAR_CONTEXT_MENU()
@@ -268,6 +273,9 @@ onMounted(async () => {
   opacity: 0;
   position: absolute;
   left: -10000px;
+}
+.editor-container.is-sidebar-right {
+  flex-direction: row-reverse;
 }
 .editor-placeholder {
   background: var(--editorBgColor);

@@ -32,11 +32,6 @@ for (const language of getSupportedLanguages()) {
       await page.locator('.document-statistics-trigger').hover()
       const panel = page.locator('.document-statistics-popover')
       await expect(panel).toBeVisible()
-      await expect(panel.locator('.document-statistics__reading-mode')).toContainText(locale.readingMode.title)
-      await expect(panel.getByRole('switch', { name: locale.readingMode.title, exact: true })).toBeChecked()
-      expect(await panel.locator('.document-statistics__reading-mode').evaluate(el =>
-        el.scrollWidth <= el.clientWidth + 1
-      )).toBe(true)
       await expect(panel.locator('.document-statistics__file-info .document-statistics__file-row')).toHaveCount(2)
       for (const row of await panel.locator('.document-statistics__file-info .document-statistics__file-row').all()) {
         const layout = await row.evaluate(el => {

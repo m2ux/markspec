@@ -5,8 +5,8 @@ test('the title bar navigation bar toggles the sidebar, reading mode and source 
   const { app, page } = await launchWithMarkdown('# Title\n\nBody\n', { windowLayout: { showSideBar: true } })
   const bar = page.getByRole('toolbar', { name: 'Navigation' })
   const sidebarButton = bar.getByRole('button', { name: 'Toggle Sidebar' })
-  const readingButton = bar.getByRole('button', { name: 'Reading Mode' })
-  const sourceButton = bar.getByRole('button', { name: 'Source Code Mode' })
+  const readingButton = page.getByRole('button', { name: 'Reading Mode' })
+  const sourceButton = page.getByRole('button', { name: 'Source Code Mode' })
   const sideBar = page.locator('.side-bar')
   const sidebarMenuChecked = (): Promise<boolean | undefined> =>
     app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('sideBarMenuItem')?.checked)
@@ -21,7 +21,7 @@ test('the title bar navigation bar toggles the sidebar, reading mode and source 
 
     await sidebarButton.click()
     await expect(sideBar).toBeVisible()
-    await sideBar.getByRole('button', { name: 'Toggle Sidebar' }).click()
+    await sidebarButton.click()
     await expect(sideBar).toBeHidden()
 
     await readingButton.click()

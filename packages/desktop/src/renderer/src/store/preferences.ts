@@ -27,6 +27,7 @@ export interface PreferencesState {
   hideScrollbar: boolean
   wordWrapInToc: boolean
   tocPosition: 'left' | 'right'
+  sideBarPosition: 'left' | 'right'
   fileSortBy: FileSortBy | string
   fileSortOrder: FileSortOrder | string
   defaultOpenMode: 'edit' | 'read'
@@ -41,6 +42,7 @@ export interface PreferencesState {
   fontSize: number
   lineHeight: number
   codeFontSize: number
+  sourceFontSize: number
   codeFontFamily: string
   codeBlockLineNumbers: boolean
   sourceCodeLineNumbers: boolean
@@ -104,7 +106,6 @@ export interface PreferencesState {
   spellcheckerLanguage: string
 
   sourceCodeModeEnabled: boolean
-  openedFilesInSidebar: boolean
   autoRevealInSidebar: boolean
   openFilesInPreviewMode: boolean
 
@@ -153,9 +154,10 @@ export const usePreferencesStore = defineStore('preferences', {
     hideScrollbar: false,
     wordWrapInToc: false,
     tocPosition: 'left',
+    sideBarPosition: 'left',
     fileSortBy: 'created',
     fileSortOrder: 'asc',
-    defaultOpenMode: 'edit',
+    defaultOpenMode: 'read',
     startUpAction: 'restoreAll',
     restoreLayoutState: true,
     defaultDirectoryToOpen: '',
@@ -167,6 +169,7 @@ export const usePreferencesStore = defineStore('preferences', {
     fontSize: 16,
     lineHeight: 1.6,
     codeFontSize: 14,
+    sourceFontSize: 0,
     codeFontFamily: 'DejaVu Sans Mono',
     codeBlockLineNumbers: false,
     sourceCodeLineNumbers: true,
@@ -211,7 +214,7 @@ export const usePreferencesStore = defineStore('preferences', {
     highlightSyntax: false,
     inlineDiff: false,
     multilineBlockquote: false,
-    githubAlerts: false,
+    githubAlerts: true,
     isHtmlEnabled: true,
     softNewlineAsSpace: false,
     sequenceTheme: 'hand',
@@ -230,7 +233,6 @@ export const usePreferencesStore = defineStore('preferences', {
     spellcheckerLanguage: 'en-US',
 
     sourceCodeModeEnabled: false,
-    openedFilesInSidebar: true,
     autoRevealInSidebar: true,
     openFilesInPreviewMode: true,
 

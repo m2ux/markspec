@@ -4,7 +4,8 @@
       "words": "Parole",
       "characters": "Caratteri",
       "charactersWithSpaces": "Caratteri (spazi inclusi)",
-      "paragraphs": "Paragrafi"
+      "paragraphs": "Paragrafi",
+      "tokens": "Token (stima)"
     },
     "file": {
       "file": "File",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Personalizzata ({value})",
       "pageWidthCustom": "Personalizzata…",
       "collapseMetadata": "Comprimi i metadati per impostazione predefinita",
+      "panePositions": "Posizione dei pannelli",
+      "filePaneLeft": "Pannello file a sinistra",
+      "filePaneRight": "Pannello file a destra",
+      "contentsPaneLeft": "Pannello contenuti a sinistra",
+      "contentsPaneRight": "Pannello contenuti a destra",
       "showDeveloperTools": "Mostra strumenti di sviluppo",
       "reloadWindow": "Ricarica finestra"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium scuro",
       "cadmiumLight": "Cadmium chiaro",
+      "cadmiumPrism": "Cadmium Prisma",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "Cyberdream",
@@ -254,10 +261,6 @@
       "noSearchableFolders": "Nessuna cartella disponibile per la ricerca."
     },
     "tree": {
-      "openedFiles": "File aperti",
-      "resizeOpenedFiles": "Ridimensiona l’elenco dei file aperti",
-      "saveAll": "Salva tutti",
-      "closeAll": "Chiudi tutti",
       "emptyProject": "Progetto vuoto",
       "createFile": "Crea file",
       "openFolder": "Apri cartella",
@@ -277,6 +280,9 @@
       "title": "Sommario",
       "expandAll": "Espandi tutto",
       "collapseAll": "Comprimi tutto"
+    },
+    "folders": {
+      "title": "Cartelle"
     },
     "icons": {
       "files": "File",
@@ -314,8 +320,11 @@
       "created": "Creazione",
       "lastModified": "Ultima modifica",
       "unavailable": "Non disponibile",
-      "open": "Apri statistiche sul documento"
-    }
+      "open": "Apri statistiche sul documento",
+      "folderTokens": "Token della cartella (stima)",
+      "markdownFileCount": "File Markdown: {count}"
+    },
+    "splitView": "Sorgente e anteprima"
   },
   "commandPalette": {
     "placeholder": "Digita il comando da eseguire",
@@ -484,7 +493,7 @@
         "tocPosition": "Posizione del sommario",
         "tocLeft": "Sinistra",
         "tocRight": "Destra",
-        "showOpenedFiles": "Mostra i file aperti",
+        "sideBarPosition": "Posizione del pannello file",
         "autoReveal": "Mostra il file attivo nella barra laterale",
         "openFilesInPreviewMode": "Apri i file della barra laterale in schede di anteprima. La modifica o il doppio clic mantengono aperta la scheda",
         "excludePatterns": "Regole di esclusione dall’albero dei file",

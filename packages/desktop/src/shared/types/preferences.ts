@@ -36,6 +36,7 @@ export interface UserPreferences extends RecoveryPreferences {
   hideScrollbar: boolean
   wordWrapInToc: boolean
   tocPosition: 'left' | 'right'
+  sideBarPosition: 'left' | 'right'
   treePathExcludePatterns: string[]
   fileSortBy: 'modified' | 'created' | 'title'
   fileSortOrder: 'asc' | 'desc'
@@ -47,6 +48,7 @@ export interface UserPreferences extends RecoveryPreferences {
   wrapCodeBlocks: boolean
   editorLineWidth: string
   codeFontSize: number
+  sourceFontSize: number
   codeFontFamily: string
   codeBlockLineNumbers: boolean
   sourceCodeLineNumbers: boolean
@@ -160,7 +162,6 @@ export interface UserPreferences extends RecoveryPreferences {
   imageRelativeDirectoryBase: 'file' | 'folder'
   imageRelativeDirectoryName: string
   sourceCodeModeEnabled: boolean
-  openedFilesInSidebar: boolean
   autoRevealInSidebar: boolean
   openFilesInPreviewMode: boolean
   showPandocConvert: boolean

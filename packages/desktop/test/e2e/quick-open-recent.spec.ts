@@ -38,8 +38,8 @@ test('quick open lists recent files and the recent picker opens, filters and rem
     const folderItem = page.locator('.commands li.command-item').filter({ hasText: folderName })
     await expect(folderItem).toHaveCount(1)
     await folderItem.click()
-    await expect(page.locator('.project-root')).toHaveCount(1)
-    await expect(page.locator('.project-root')).toContainText(folderName)
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+    await expect(page.locator('.folder-rail__item')).toHaveAttribute('aria-label', folderName)
     expect(app.windows()).toHaveLength(1)
     await expect(page.locator('input.search:visible')).toHaveCount(0)
 

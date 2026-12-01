@@ -1,28 +1,47 @@
 import { defineStore } from 'pinia'
 import bus from '../bus'
-import { zoomInFactor, zoomOutFactor } from 'common/zoom'
+import { pageZoomAfter, sourceFontSizeAfter, type ZoomStep } from 'common/zoom'
 import { useEditorStore } from './editor'
 import { useLayoutStore } from './layout'
 import { usePreferencesStore } from './preferences'
 import { isMac } from '../util'
 
-// Heading levels cannot change while reading, so their shortcuts (Ctrl+= / Ctrl+-) zoom instead.
-const READING_ZOOM: Record<string, ((zoom: number) => number) | undefined> = {
-  'upgrade heading': zoomInFactor,
-  'degrade heading': zoomOutFactor
+// Heading levels cannot change while reading or in source mode, so their
+// shortcuts (Ctrl+= / Ctrl+-) zoom instead.
+const HEADING_ZOOM: Record<string, ZoomStep | undefined> = {
+  'upgrade heading': 'in',
+  'degrade heading': 'out'
 }
 
 // Zoom keys no desktop shortcut claims reach the page, e.g. Ctrl+= while the heading
 // shortcut is Ctrl+Plus (Ctrl+Shift+=); claimed ones arrive as heading actions above.
-const READING_ZOOM_KEYS: Record<string, ((zoom: number) => number) | undefined> = {
-  '=': zoomInFactor,
-  '+': zoomInFactor,
-  '-': zoomOutFactor
+const ZOOM_KEYS: Record<string, ZoomStep | undefined> = {
+  '=': 'in',
+  '+': 'in',
+  '-': 'out'
 }
 
-const readingZoomForKey = (event: KeyboardEvent): ((zoom: number) => number) | undefined => {
+const zoomStepForKey = (event: KeyboardEvent): ZoomStep | undefined => {
   const commandKey = isMac ? event.metaKey : event.ctrlKey
-  return commandKey && !event.altKey ? READING_ZOOM_KEYS[event.key] : undefined
+  return commandKey && !event.altKey ? ZOOM_KEYS[event.key] : undefined
+}
+
+const isSourceMode = (): boolean =>
+  usePreferencesStore().sourceCode && !useEditorStore().currentFile?.readOnly
+
+const zoomKeysFree = (): boolean => !!useEditorStore().currentFile?.readOnly || isSourceMode()
+
+/** Source mode zooms its font so wide Markdown keeps fitting; other views zoom the page. */
+export const applyZoomStep = (step: ZoomStep): void => {
+  const preferences = usePreferencesStore()
+  if (isSourceMode()) {
+    preferences.SET_SINGLE_PREFERENCE({
+      type: 'sourceFontSize',
+      value: sourceFontSizeAfter(step, preferences.sourceFontSize, Number(preferences.codeFontSize))
+    })
+  } else {
+    bus.emit('mt::window-zoom', pageZoomAfter(step, preferences.zoom))
+  }
 }
 
 export const useListenForMainStore = defineStore('listenForMain', () => {
@@ -78,9 +97,9 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
 
   function LISTEN_FOR_PARAGRAPH_INLINE_STYLE(): void {
     window.electron.ipcRenderer.on('mt::editor-paragraph-action', (_e, { type }) => {
-      const readingZoom = useEditorStore().currentFile?.readOnly ? READING_ZOOM[type as string] : undefined
-      if (readingZoom) {
-        bus.emit('mt::window-zoom', readingZoom(usePreferencesStore().zoom))
+      const step = zoomKeysFree() ? HEADING_ZOOM[type as string] : undefined
+      if (step) {
+        applyZoomStep(step)
       } else {
         bus.emit('paragraph', type)
       }
@@ -90,13 +109,17 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
     })
   }
 
-  function LISTEN_FOR_READING_ZOOM_KEYS(): void {
+  function LISTEN_FOR_ZOOM(): void {
     window.addEventListener('keydown', (event) => {
-      const zoom = useEditorStore().currentFile?.readOnly ? readingZoomForKey(event) : undefined
-      if (zoom) {
+      const step = zoomKeysFree() ? zoomStepForKey(event) : undefined
+      if (step) {
         event.preventDefault()
-        bus.emit('mt::window-zoom', zoom(usePreferencesStore().zoom))
+        applyZoomStep(step)
       }
+    })
+    // Window > Zoom In/Out/Reset and Ctrl+wheel.
+    window.electron.ipcRenderer.on('mt::zoom-step', (_e, step) => {
+      applyZoomStep(step)
     })
   }
 
@@ -106,6 +129,6 @@ export const useListenForMainStore = defineStore('listenForMain', () => {
     LISTEN_FOR_SHOW_DIALOG,
     LISTEN_FOR_PANDOC_EXPORT,
     LISTEN_FOR_PARAGRAPH_INLINE_STYLE,
-    LISTEN_FOR_READING_ZOOM_KEYS
+    LISTEN_FOR_ZOOM
   }
 })

@@ -19,7 +19,7 @@ import { useLayoutStore } from './layout'
 import { useEditorStore } from './editor'
 import { scheduleWindowCheckpoint } from './checkpoint'
 import type { TreeNode, TreeFolderNode } from '../components/sideBar/types'
-import type { FileChangeDetail } from '@shared/types/files'
+import type { FileChangeDetail, IFileState } from '@shared/types/files'
 import {
   STATE_LIMITS,
   type ProjectViewState,
@@ -74,6 +74,11 @@ const isWithinRoot = (root: string, pathname: string): boolean => {
   )
 }
 
+const equalRecords = (a: Record<string, string>, b: Record<string, string>): boolean => {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
+
 const visitFolders = (tree: TreeFolderNode, visit: (folder: TreeFolderNode) => void): void => {
   visit(tree)
   for (const folder of tree.folders) visitFolders(folder, visit)
@@ -110,11 +115,20 @@ export const useProjectStore = defineStore('project', () => {
     const currentFile = useEditorStore().currentFile
     if (currentFile)
       return currentFile.pathname ? (FIND_ROOT(currentFile.pathname)?.tree ?? null) : null
-    return roots.value.length === 1 ? roots.value[0].tree : null
+    return activeRoot.value?.tree ?? null
   })
   let revision = 0
   const treeVersion = ref(0)
   const movingSource = ref<string | null>(null)
+
+  // The folder whose files and tabs are shown; an unknown key falls back to the first root.
+  const activeRootKey = ref<string | null>(null)
+  const activeRoot = computed<RootView | null>(
+    () => roots.value.find((root) => root.key === activeRootKey.value) ?? roots.value[0] ?? null
+  )
+  // Folder keys for tabs that are outside every root, by document ID.
+  const documentRootKeys = ref<Record<string, string>>({})
+  const lastTabByRoot = new Map<string, string>()
 
   const preferencesStore = usePreferencesStore()
 
@@ -132,6 +146,70 @@ export const useProjectStore = defineStore('project', () => {
       (root) => isWithinRoot(root.pathname, pathname) || isWithinRoot(root.key, pathname)
     )
   }
+
+  // Nested roots claim their own files, so the deepest root wins.
+  function OWNING_ROOT(pathname: string): RootView | undefined {
+    let owner: RootView | undefined
+    for (const root of roots.value) {
+      if (!isWithinRoot(root.pathname, pathname) && !isWithinRoot(root.key, pathname)) continue
+      if (!owner || root.pathname.length > owner.pathname.length) owner = root
+    }
+    return owner
+  }
+
+  /** The folder whose tab set holds `tab`, or null while it has none. */
+  function TAB_ROOT_KEY(tab: Pick<IFileState, 'id' | 'pathname'>): string | null {
+    const owner = tab.pathname ? OWNING_ROOT(tab.pathname) : undefined
+    if (owner) return owner.key
+    const assigned = documentRootKeys.value[tab.id]
+    return assigned && roots.value.some((root) => root.key === assigned) ? assigned : null
+  }
+
+  function SELECT_ROOT(key: string): void {
+    if (!roots.value.some((root) => root.key === key) || activeRoot.value?.key === key) return
+    activeRootKey.value = key
+    const editorStore = useEditorStore()
+    const folderTabs = editorStore.folderTabs
+    const next = folderTabs.find((tab) => tab.id === lastTabByRoot.get(key)) ?? folderTabs[0]
+    if (next) editorStore.UPDATE_CURRENT_FILE(next)
+    else editorStore.CLEAR_CURRENT_FILE()
+    CLEAR_NAME_INPUT_STATE()
+    activeItem.value = {}
+    scheduleWindowCheckpoint()
+  }
+
+  // New tabs outside every root join the active folder, and tabs of a removed folder move there.
+  watch(
+    () => [useEditorStore().tabs.map((tab) => tab.id), roots.value.map((root) => root.key), activeRoot.value?.key],
+    () => {
+      const tabs = useEditorStore().tabs
+      const key = activeRoot.value?.key
+      const assignments: Record<string, string> = {}
+      for (const tab of tabs) {
+        if (tab.pathname && OWNING_ROOT(tab.pathname)) continue
+        const owner = TAB_ROOT_KEY(tab) ?? key
+        if (owner) assignments[tab.id] = owner
+      }
+      if (!equalRecords(assignments, documentRootKeys.value)) documentRootKeys.value = assignments
+    },
+    { flush: 'sync' }
+  )
+
+  // Selecting a tab from another folder, such as through Quick Open, switches to that folder.
+  watch(
+    () => {
+      const file = useEditorStore().currentFile
+      return file ? ([file.id, TAB_ROOT_KEY(file)] as const) : null
+    },
+    (current) => {
+      if (!current) return
+      const [id, key] = current
+      if (!key) return
+      lastTabByRoot.set(key, id)
+      if (key !== activeRoot.value?.key) activeRootKey.value = key
+    },
+    { flush: 'sync' }
+  )
 
   function ROOT_BASE(pathname: string): string | undefined {
     const root = FIND_ROOT(pathname)
@@ -157,6 +235,7 @@ export const useProjectStore = defineStore('project', () => {
         ? FIND_ROOT(activeItem.value.pathname)
         : undefined
     if (selected?.status === 'ready') return selected.pathname
+    if (activeRoot.value?.status === 'ready') return activeRoot.value.pathname
     return availableRoots.value.length === 1 ? availableRoots.value[0].pathname : ''
   }
 
@@ -167,10 +246,13 @@ export const useProjectStore = defineStore('project', () => {
       : name
   }
 
+  // The rail names the active folder, so its files are labelled by relative path alone.
   function FILE_LABEL(pathname: string): string {
     const root = FIND_ROOT(pathname)
     const base = ROOT_BASE(pathname)
-    return root && base ? `${ROOT_LABEL(root)} / ${window.path.relative(base, pathname)}` : pathname
+    if (!root || !base) return pathname
+    const relative = window.path.relative(base, pathname)
+    return root === activeRoot.value ? relative : `${ROOT_LABEL(root)} / ${relative}`
   }
 
   function SHOW_FILES(scheduleBufferUpdate = true): void {
@@ -185,6 +267,11 @@ export const useProjectStore = defineStore('project', () => {
     revision = snapshot.revision
     if (snapshot.reason === 'restore') restoringSession.value = true
     const removedIndex = roots.value.findIndex((root) => root.key === snapshot.targetKey)
+    // The removed folder's tabs, including the current one, join the neighbour that takes its place.
+    if (snapshot.reason === 'remove' && snapshot.targetKey === activeRoot.value?.key) {
+      const neighbour = snapshot.roots[Math.min(Math.max(removedIndex, 0), snapshot.roots.length - 1)]
+      activeRootKey.value = neighbour?.key ?? null
+    }
     roots.value = snapshot.roots.map((root) => {
       const existing = roots.value.find(
         (item) => item.key === root.key && item.watchToken === root.watchToken
@@ -197,12 +284,13 @@ export const useProjectStore = defineStore('project', () => {
       const previous = roots.value.find((item) => item.key === root.key)
       const collapsedPaths = new Set(previous ? collectCollapsed(previous) : [])
       const tree = createProjectRoot(root.pathname)!
-      tree.isCollapsed = collapsedPaths.has('')
       return { ...root, tree, collapsedPaths, restoring: !!previous }
     })
     treeVersion.value++
     if (activeItem.value?.pathname && !FIND_ROOT(activeItem.value.pathname)) activeItem.value = {}
     if (snapshot.reason === 'replace' || snapshot.reason === 'remove') CLEAR_NAME_INPUT_STATE()
+    if (['add', 'replace', 'reveal'].includes(snapshot.reason) && snapshot.targetKey)
+      SELECT_ROOT(snapshot.targetKey)
     if (['add', 'replace', 'reveal'].includes(snapshot.reason)) {
       SHOW_FILES()
       nextTick(() => bus.emit('SIDEBAR::focus-root', snapshot.targetKey))
@@ -240,6 +328,8 @@ export const useProjectStore = defineStore('project', () => {
         paths.filter(
           (relative) =>
             typeof relative === 'string' &&
+            // Roots have no row to collapse them; older sessions saved them as ''.
+            relative !== '' &&
             !/^(?:[A-Za-z]:|[\\/])/.test(relative) &&
             !relative.split(/[\\/]/).includes('..')
         )
@@ -251,13 +341,19 @@ export const useProjectStore = defineStore('project', () => {
     window.path.normalize(root.pathname) === window.path.normalize(descriptor.location.path)
 
   function CAPTURE_PROJECT_VIEW(workspace: WorkspaceDescriptor | null): ProjectViewState {
+    const descriptors = workspace?.roots ?? []
     return {
-      roots: (workspace?.roots ?? []).map((descriptor) => {
+      roots: descriptors.map((descriptor) => {
         const root = roots.value.find(root => matchesWorkspaceRoot(root, descriptor))
         return {
           rootId: descriptor.id,
           collapsedPaths: root ? safeCollapsedPaths(collectCollapsed(root)) : []
         }
+      }),
+      documentRoots: Object.entries(documentRootKeys.value).flatMap(([documentId, key]) => {
+        const root = roots.value.find((item) => item.key === key)
+        const descriptor = root && descriptors.find((item) => matchesWorkspaceRoot(root, item))
+        return descriptor ? [{ documentId, rootId: descriptor.id }] : []
       })
     }
   }
@@ -267,6 +363,13 @@ export const useProjectStore = defineStore('project', () => {
     state: ProjectViewState
   ): void {
     restoringSession.value = false
+    const assignments: Record<string, string> = {}
+    for (const entry of state.documentRoots ?? []) {
+      const descriptor = workspace?.roots.find((item) => item.id === entry.rootId)
+      const root = descriptor && roots.value.find((item) => matchesWorkspaceRoot(item, descriptor))
+      if (root) assignments[entry.documentId] = root.key
+    }
+    documentRootKeys.value = assignments
     for (const root of roots.value) {
       const descriptor = workspace?.roots.find(item => matchesWorkspaceRoot(root, item))
       const entry = descriptor
@@ -393,7 +496,8 @@ export const useProjectStore = defineStore('project', () => {
     const editorStore = useEditorStore()
     const target = pathname ?? editorStore.currentFile?.pathname
     if (!target) return
-    if (!FIND_ROOT(target)) {
+    const owner = OWNING_ROOT(target)
+    if (!owner) {
       notice.notify({
         title: t('sideBar.icons.files'),
         type: 'info',
@@ -402,6 +506,7 @@ export const useProjectStore = defineStore('project', () => {
       return
     }
 
+    SELECT_ROOT(owner.key)
     const layoutStore = useLayoutStore()
     layoutStore.SET_LAYOUT({ showSideBar: true, rightColumn: 'files' })
     // The tree mounts on the next flush, so the row cannot be found before it.
@@ -653,7 +758,10 @@ export const useProjectStore = defineStore('project', () => {
     restoringSession,
     roots,
     availableRoots,
+    activeRoot,
     FIND_ROOT,
+    TAB_ROOT_KEY,
+    SELECT_ROOT,
     ROOT_BASE,
     TREE_PATH,
     FIND_TREE_NODE,
@@ -661,6 +769,7 @@ export const useProjectStore = defineStore('project', () => {
     ROOT_LABEL,
     FILE_LABEL,
     APPLY_ROOTS,
+    SHOW_FILES,
     treeVersion,
     movingSource,
     CAPTURE_PROJECT_VIEW,

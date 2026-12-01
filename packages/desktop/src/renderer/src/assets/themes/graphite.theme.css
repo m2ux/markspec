@@ -152,7 +152,8 @@
   right: 0;
   z-index: 2;
 }
-.title-bar-editor-bg.tabs-visible {
+.title-bar-editor-bg.tabs-visible,
+.title-bar.tabs-visible {
   background: #f3f3f3 !important;
 }
 

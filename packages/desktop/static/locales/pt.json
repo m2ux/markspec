@@ -4,7 +4,8 @@
       "words": "Palavras",
       "characters": "Caracteres",
       "charactersWithSpaces": "Caracteres (com espaços)",
-      "paragraphs": "Parágrafos"
+      "paragraphs": "Parágrafos",
+      "tokens": "Tokens (aprox.)"
     },
     "file": {
       "file": "Arquivo",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "Personalizada ({value})",
       "pageWidthCustom": "Personalizada…",
       "collapseMetadata": "Recolher metadados por padrão",
+      "panePositions": "Posição dos painéis",
+      "filePaneLeft": "Painel de arquivos à esquerda",
+      "filePaneRight": "Painel de arquivos à direita",
+      "contentsPaneLeft": "Painel de conteúdo à esquerda",
+      "contentsPaneRight": "Painel de conteúdo à direita",
       "showDeveloperTools": "Mostrar Ferramentas de Desenvolvedor",
       "reloadWindow": "Recarregar Janela"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium Escuro",
       "cadmiumLight": "Cadmium Claro",
+      "cadmiumPrism": "Cadmium Prisma",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "Nenhuma pasta disponível para pesquisar."
     },
     "tree": {
-      "openedFiles": "Arquivos abertos",
-      "saveAll": "Salvar Todos",
-      "closeAll": "Fechar Todos",
       "emptyProject": "Projeto vazio",
       "createFile": "Criar Arquivo",
       "openFolder": "Abrir Pasta",
@@ -266,8 +270,7 @@
       "unavailableFolder": "Pasta indisponível",
       "folderAlreadyAdded": "Esta pasta já foi adicionada.",
       "fileOutsideFolders": "Este arquivo não está em uma pasta adicionada.",
-      "sessionSaveFailed": "Não foi possível salvar a sessão",
-      "resizeOpenedFiles": "Redimensionar a lista de arquivos abertos"
+      "sessionSaveFailed": "Não foi possível salvar a sessão"
     },
     "toc": {
       "expand": "Expandir sumário",
@@ -277,6 +280,9 @@
       "title": "Índice",
       "expandAll": "Expandir tudo",
       "collapseAll": "Recolher tudo"
+    },
+    "folders": {
+      "title": "Pastas"
     },
     "icons": {
       "files": "Arquivos",
@@ -314,8 +320,11 @@
       "created": "Criado",
       "lastModified": "Modificado",
       "unavailable": "—",
-      "open": "Abrir estatísticas do documento"
-    }
+      "open": "Abrir estatísticas do documento",
+      "folderTokens": "Tokens da pasta (aprox.)",
+      "markdownFileCount": "Arquivos Markdown: {count}"
+    },
+    "splitView": "Código-fonte e pré-visualização"
   },
   "commandPalette": {
     "placeholder": "Digite um comando para executar",
@@ -484,7 +493,7 @@
         "tocPosition": "Posição do índice",
         "tocLeft": "Esquerda",
         "tocRight": "Direita",
-        "showOpenedFiles": "Mostrar arquivos abertos",
+        "sideBarPosition": "Posição do painel de arquivos",
         "autoReveal": "Mostrar o arquivo ativo na barra lateral",
         "openFilesInPreviewMode": "Abrir arquivos da barra lateral em abas de visualização. Editar ou clicar duas vezes mantém a aba.",
         "excludePatterns": "Regras de exclusão da árvore de arquivos",

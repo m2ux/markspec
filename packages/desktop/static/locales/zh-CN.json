@@ -4,7 +4,8 @@
       "words": "字数",
       "characters": "字符数",
       "charactersWithSpaces": "字符数（含空格）",
-      "paragraphs": "段落数"
+      "paragraphs": "段落数",
+      "tokens": "Token（估算）"
     },
     "file": {
       "file": "文件",
@@ -133,6 +134,11 @@
       "pageWidthCurrent": "自定义 ({value})",
       "pageWidthCustom": "自定义…",
       "collapseMetadata": "默认折叠元数据",
+      "panePositions": "面板位置",
+      "filePaneLeft": "文件面板在左侧",
+      "filePaneRight": "文件面板在右侧",
+      "contentsPaneLeft": "目录面板在左侧",
+      "contentsPaneRight": "目录面板在右侧",
       "showDeveloperTools": "显示开发者工具",
       "reloadWindow": "重新加载窗口"
     },
@@ -162,6 +168,7 @@
       "ayuMirage": "Ayu Mirage",
       "cadmiumDark": "Cadmium 深色",
       "cadmiumLight": "Cadmium 浅色",
+      "cadmiumPrism": "Cadmium 棱镜",
       "catppuccinLatte": "Catppuccin Latte",
       "catppuccinMocha": "Catppuccin Mocha",
       "cyberdream": "cyberdream",
@@ -254,9 +261,6 @@
       "noSearchableFolders": "没有可供搜索的文件夹。"
     },
     "tree": {
-      "openedFiles": "已打开的文件",
-      "saveAll": "保存全部",
-      "closeAll": "关闭全部",
       "emptyProject": "空项目",
       "createFile": "创建文件",
       "openFolder": "打开文件夹",
@@ -266,8 +270,7 @@
       "unavailableFolder": "文件夹不可用",
       "folderAlreadyAdded": "该文件夹已添加。",
       "fileOutsideFolders": "此文件不在已添加的文件夹中。",
-      "sessionSaveFailed": "无法保存会话",
-      "resizeOpenedFiles": "调整已打开文件列表的大小"
+      "sessionSaveFailed": "无法保存会话"
     },
     "toc": {
       "expand": "展开目录",
@@ -277,6 +280,9 @@
       "title": "目录",
       "expandAll": "全部展开",
       "collapseAll": "全部折叠"
+    },
+    "folders": {
+      "title": "文件夹"
     },
     "icons": {
       "files": "文件",
@@ -314,8 +320,11 @@
       "created": "创建时间",
       "lastModified": "修改时间",
       "unavailable": "—",
-      "open": "打开文档统计"
-    }
+      "open": "打开文档统计",
+      "folderTokens": "文件夹 Token（估算）",
+      "markdownFileCount": "Markdown 文件：{count}"
+    },
+    "splitView": "源代码和预览"
   },
   "commandPalette": {
     "placeholder": "输入要执行的命令",
@@ -484,7 +493,7 @@
         "tocPosition": "默认目录位置",
         "tocLeft": "左侧",
         "tocRight": "右侧",
-        "showOpenedFiles": "显示已打开文件",
+        "sideBarPosition": "文件面板位置",
         "autoReveal": "在侧边栏中定位当前文件",
         "openFilesInPreviewMode": "单击侧栏文件时复用预览标签页；编辑或双击后保留该标签页",
         "excludePatterns": "文件树排除规则",

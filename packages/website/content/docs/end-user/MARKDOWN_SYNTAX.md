@@ -717,7 +717,7 @@ Additional supported conventions and editor rendering features are grouped here.
 
 ### GitHub Alerts
 
-Since 0.22.0, MarkText supports GitHub-style alert blocks when **GitHub Alerts** is enabled in Preferences → Markdown (`githubAlerts`, off by default).
+Since 0.22.0, MarkText supports GitHub-style alert blocks when **GitHub Alerts** is enabled in Preferences → Markdown (`githubAlerts`, on by default).
 
 ```markdown
 > [!NOTE]
@@ -736,7 +736,7 @@ Since 0.22.0, MarkText supports GitHub-style alert blocks when **GitHub Alerts**
 > A consequence that needs particular care.
 ```
 
-With the setting enabled, use the Paragraph menu's GitHub Alerts submenu or the quick-insert and paragraph conversion menus to create or convert an alert. The alert marker is preserved in Markdown, and HTML/PDF exports render the alert styling. When disabled, the block is handled as an ordinary blockquote.
+With the setting enabled, use the Paragraph menu's GitHub Alerts submenu or the quick-insert and paragraph conversion menus to create or convert an alert. The alert marker is preserved in Markdown, and HTML/PDF exports render the alert styling. When disabled, the block is handled as an ordinary blockquote. Unlike github.com, which only recognizes alerts at the top level of a document, MarkText also renders alerts nested inside list items, blockquotes and other alerts; GitHub shows those as ordinary blockquotes.
 
 ### Highlight
 

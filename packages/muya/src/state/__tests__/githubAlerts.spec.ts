@@ -1,3 +1,4 @@
+import type { TState } from '../types';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { GITHUB_ALERT_TYPES } from '../../utils/githubAlerts';
@@ -111,17 +112,27 @@ const cases = [
     {
         name: 'nested_quote',
         markdown: '> > [!NOTE]\n> > Body',
-        count: 0,
+        count: 1,
     },
     {
         name: 'nested_list',
         markdown: '- item\n\n  > [!NOTE]\n  > Body',
-        count: 0,
+        count: 1,
+    },
+    {
+        name: 'nested_ordered_list',
+        markdown: '1. Verify\n\n   > [!IMPORTANT]\n   > *If* missing, stop.',
+        count: 1,
+    },
+    {
+        name: 'nested_list_in_alert',
+        markdown: '> [!NOTE]\n> - item\n>\n>   > [!TIP]\n>   > Inner',
+        count: 2,
     },
     {
         name: 'nested_details',
         markdown: '<details>\n<summary>Details</summary>\n\n> [!NOTE]\n> Body\n\n</details>',
-        count: 0,
+        count: 1,
     },
     {
         name: 'adjacent_separated',
@@ -141,7 +152,7 @@ const cases = [
     {
         name: 'outer_alert_inner_alert',
         markdown: '> [!NOTE]\n> Body\n>\n> > [!TIP]\n> > Inner',
-        count: 1,
+        count: 2,
     },
     {
         name: 'foldable',
@@ -199,13 +210,18 @@ describe('gitHub Alerts compatibility', () => {
         }
     });
 
-    it.each(cases)('$name matches the GitHub rendering baseline', ({ markdown, count }) => {
+    const countAlertStates = (states: TState[]): number => states.reduce(
+        (total, state) => total + (state.name === 'github-alert' ? 1 : 0) + ('children' in state ? countAlertStates(state.children as TState[]) : 0),
+        0,
+    );
+
+    it.each(cases)('$name matches the rendering baseline, nested alerts included', ({ markdown, count }) => {
         for (const render of [renderToStaticHTML, getClipBoardHtml]) {
             const root = document.createElement('div');
             root.innerHTML = render(markdown, { githubAlerts: true });
             expect(root.querySelectorAll('.markdown-alert')).toHaveLength(count);
         }
-        expect(new MarkdownToState({ githubAlerts: true }).generate(markdown).filter(state => state.name === 'github-alert')).toHaveLength(count);
+        expect(countAlertStates(new MarkdownToState({ githubAlerts: true }).generate(markdown))).toBe(count ?? 0);
     });
 
     it.each(cases)('$name remains ordinary markdown by default and survives state serialization', ({ markdown }) => {
@@ -216,6 +232,12 @@ describe('gitHub Alerts compatibility', () => {
         root.innerHTML = before;
         expect(root.querySelector('.markdown-alert')).toBeNull();
         expect(renderToStaticHTML(serialized).trim()).toBe(before.trim());
+    });
+
+    it.each(cases.filter(({ name }) => name.startsWith('nested')))('$name round-trips through the editor state with alerts on', ({ markdown }) => {
+        const state = new MarkdownToState({ githubAlerts: true }).generate(markdown);
+        const serialized = new StateToMarkdown().generate(state);
+        expect(renderToStaticHTML(serialized, { githubAlerts: true }).trim()).toBe(renderToStaticHTML(markdown, { githubAlerts: true }).trim());
     });
 
     it('does not lose a marker-only quote when rendering is enabled', () => {

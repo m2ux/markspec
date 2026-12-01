@@ -434,8 +434,9 @@ test('disabling editor and layout restoration skips ordinary tabs but keeps unsa
       restored.page.getByRole('textbox', { name: 'Document', exact: true })
     ).toContainText('Unsaved content survives options')
     expect(state(directory).session.windows[0].documents).toHaveLength(1)
+    // The default layout returns: the saved sidebar stays hidden, and the tab bar shows by default.
     await expect(restored.page.locator('.side-bar')).toBeHidden()
-    await expect(restored.page.locator('.editor-tabs')).toBeHidden()
+    await expect(restored.page.locator('.editor-tabs')).toBeVisible()
     await expectNoRendererErrors(restored.app)
   } finally {
     if (running) await stop(running)

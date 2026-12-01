@@ -4,11 +4,11 @@
     role="toolbar"
     :aria-label="t('titleBar.navigation')"
   >
-    <icon-tooltip :content="withShortcut(t('menu.view.toggleSidebar'), 'view.toggle-sidebar')">
+    <icon-tooltip :content="sidebarLabel">
       <button
         type="button"
-        class="navigation-bar__button"
-        :aria-label="t('menu.view.toggleSidebar')"
+        class="title-bar-button"
+        :aria-label="sidebarLabel"
         :aria-pressed="showSideBar"
         @click.stop="toggleSidebar"
       >
@@ -16,6 +16,23 @@
           <Fold v-if="showSideBar" />
           <Expand v-else />
         </el-icon>
+      </button>
+    </icon-tooltip>
+    <icon-tooltip :content="tabBarLabel">
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="tabBarLabel"
+        :aria-pressed="showTabBar"
+        @click.stop="toggleTabBar"
+      >
+        <svg
+          class="title-bar-line-icon"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+        >
+          <path d="M1.5 13.5v-10h5l1 2h7v8z M7.5 5.5h-6" />
+        </svg>
       </button>
     </icon-tooltip>
 
@@ -27,7 +44,7 @@
     <icon-tooltip :content="backLabel">
       <button
         type="button"
-        class="navigation-bar__button"
+        class="title-bar-button"
         :aria-label="backLabel"
         :disabled="!canGoBack"
         @click.stop="goBack"
@@ -40,7 +57,7 @@
     <icon-tooltip :content="forwardLabel">
       <button
         type="button"
-        class="navigation-bar__button"
+        class="title-bar-button"
         :aria-label="forwardLabel"
         :disabled="!canGoForward"
         @click.stop="goForward"
@@ -50,44 +67,6 @@
         </el-icon>
       </button>
     </icon-tooltip>
-
-    <span
-      class="navigation-bar__separator"
-      aria-hidden="true"
-    />
-
-    <icon-tooltip :content="withShortcut(t('readingMode.title'), 'view.read-only-mode')">
-      <button
-        type="button"
-        class="navigation-bar__button"
-        :aria-label="t('readingMode.title')"
-        :aria-pressed="reading"
-        :disabled="!currentFile || currentFile.modeChanging"
-        @click.stop="toggleReading"
-      >
-        <el-icon :size="15">
-          <Reading />
-        </el-icon>
-      </button>
-    </icon-tooltip>
-    <icon-tooltip :content="withShortcut(t('menu.view.sourceCodeMode'), 'view.source-code-mode')">
-      <button
-        type="button"
-        class="navigation-bar__button"
-        :aria-label="t('menu.view.sourceCodeMode')"
-        :aria-pressed="sourceMode"
-        :disabled="!currentFile || currentFile.modeChanging"
-        @click.stop="toggleSource"
-      >
-        <svg
-          class="navigation-bar__code-icon"
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-        >
-          <path d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4" />
-        </svg>
-      </button>
-    </icon-tooltip>
   </div>
 </template>
 
@@ -95,31 +74,30 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { Back, Expand, Fold, Reading, Right } from '@element-plus/icons-vue'
+import { Back, Expand, Fold, Right } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
 import { isMac } from '@/util'
 import { useCommandCenterStore } from '@/store/commandCenter'
 import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
-import { usePreferencesStore } from '@/store/preferences'
 import { canGoBack, canGoForward, goBack, goForward } from '@/services/navigationHistory'
 
 const { t } = useI18n()
 const editorStore = useEditorStore()
 const { currentFile } = storeToRefs(editorStore)
-const { showSideBar } = storeToRefs(useLayoutStore())
-const { sourceCode } = storeToRefs(usePreferencesStore())
+const { showSideBar, showTabBar } = storeToRefs(useLayoutStore())
 const commandCenter = useCommandCenterStore()
 
 const reading = computed(() => !!currentFile.value?.readOnly)
-// Source mode stays switched on while reading, but the document is not shown as source.
-const sourceMode = computed(() => sourceCode.value && !reading.value)
 
 const withShortcut = (label: string, commandId: string): string => {
   const accelerator = commandCenter.getAccelerator(commandId)
   return accelerator ? `${label} (${accelerator})` : label
 }
+
+const sidebarLabel = computed(() => withShortcut(t('menu.view.toggleSidebar'), 'view.toggle-sidebar'))
+const tabBarLabel = computed(() => withShortcut(t('commands.view.toggleTabbar'), 'view.toggle-tabbar'))
 
 const BACK_SHORTCUT = isMac ? '⌘[' : 'Alt+←'
 const FORWARD_SHORTCUT = isMac ? '⌘]' : 'Alt+→'
@@ -130,25 +108,8 @@ const toggleSidebar = (): void => {
   bus.emit('view:toggle-layout-entry', 'showSideBar')
 }
 
-const toggleSourceEntry = (): void => {
-  bus.emit('view:toggle-view-entry', 'sourceCode')
-}
-
-const toggleReading = (): void => {
-  const file = currentFile.value
-  if (file) void editorStore.SET_READ_ONLY(file.id, !file.readOnly)
-}
-
-// Leaving reading mode already returns to source mode when it is switched on.
-const toggleSource = async(): Promise<void> => {
-  const file = currentFile.value
-  if (!file) return
-  if (!file.readOnly) {
-    toggleSourceEntry()
-    return
-  }
-  await editorStore.SET_READ_ONLY(file.id, false)
-  if (!sourceCode.value) toggleSourceEntry()
+const toggleTabBar = (): void => {
+  bus.emit('view:toggle-layout-entry', 'showTabBar')
 }
 
 // History shortcuts are reading-mode only so they never take keys from editing.
@@ -207,44 +168,6 @@ onBeforeUnmount(() => {
   margin: 0 4px;
   background: var(--editorColor10);
 }
-
-.navigation-bar__button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--editorColor50);
-  cursor: pointer;
-}
-
-.navigation-bar__button:hover:not(:disabled),
-.navigation-bar__button:focus-visible {
-  background: var(--floatHoverColor);
-  color: var(--editorColor);
-}
-
-.navigation-bar__button[aria-pressed='true'] {
-  background: var(--editorColor10);
-  color: var(--themeColor);
-}
-
-.navigation-bar__button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.navigation-bar__code-icon {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 </style>
+
+<style scoped src="./titleBarButton.css"></style>

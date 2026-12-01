@@ -48,9 +48,36 @@ const pageWidthMenu = (current: string): MenuItemConstructorOptions => {
   return { id: 'pageWidthMenu', label: t('menu.view.pageWidth'), submenu }
 }
 
+type Side = 'left' | 'right'
+
+// The contents pane always sits between the file pane and the document when they share a side.
+const panePositionsMenu = (fileSide: Side, contentsSide: Side): MenuItemConstructorOptions => {
+  const radio = (id: string, key: string, checked: boolean, choose: () => void): MenuItemConstructorOptions => ({
+    id,
+    label: t(`menu.view.${key}`),
+    type: 'radio',
+    checked,
+    click: choose
+  })
+  return {
+    id: 'panePositionsMenu',
+    label: t('menu.view.panePositions'),
+    submenu: [
+      radio('filePaneLeft', 'filePaneLeft', fileSide === 'left', () => actions.setPanePosition('sideBarPosition', 'left')),
+      radio('filePaneRight', 'filePaneRight', fileSide === 'right', () => actions.setPanePosition('sideBarPosition', 'right')),
+      { type: 'separator' },
+      // Separate radio group: a separator ends the group above.
+      radio('contentsPaneLeft', 'contentsPaneLeft', contentsSide === 'left', () => actions.setPanePosition('tocPosition', 'left')),
+      radio('contentsPaneRight', 'contentsPaneRight', contentsSide === 'right', () => actions.setPanePosition('tocPosition', 'right'))
+    ]
+  }
+}
+
 export default function(keybindings: Keybindings, preferences: Preference): MenuItemConstructorOptions {
   const editorLineWidth = preferences.getItem<string>('editorLineWidth') ?? ''
   const frontmatterCollapsed = preferences.getItem<boolean>('frontmatterCollapsed') ?? false
+  const sideBarPosition = preferences.getItem<Side>('sideBarPosition') === 'right' ? 'right' : 'left'
+  const tocPosition = preferences.getItem<Side>('tocPosition') === 'right' ? 'right' : 'left'
   const submenu: MenuItemConstructorOptions[] = [
     {
       label: t('menu.view.commandPalette'),
@@ -119,7 +146,7 @@ export default function(keybindings: Keybindings, preferences: Preference): Menu
       id: 'tabBarMenuItem',
       accelerator: keybindings.getAccelerator('view.toggle-tabbar') ?? undefined,
       type: 'checkbox',
-      checked: false,
+      checked: true,
       click(_item, focusedWindow) {
         actions.toggleTabBar(focusedWindow as BrowserWindow | undefined)
       }
@@ -134,6 +161,7 @@ export default function(keybindings: Keybindings, preferences: Preference): Menu
         actions.showTableOfContents(focusedWindow as BrowserWindow | undefined)
       }
     },
+    panePositionsMenu(sideBarPosition, tocPosition),
     pageWidthMenu(editorLineWidth),
     {
       id: 'frontmatterCollapsedMenuItem',

@@ -12,7 +12,7 @@ vi.hoisted(() => {
 })
 
 import { useListenForMainStore } from '@/store/listenForMain'
-import { useLayoutStore } from '@/store/layout'
+import { FOLDER_RAIL_WIDTH, useLayoutStore } from '@/store/layout'
 import bus from '@/bus'
 
 // `EDITOR_EDIT_ACTION('findInFolder')` routes through `layoutStore.SET_LAYOUT`,
@@ -101,11 +101,11 @@ describe('listenForMain store EDITOR_EDIT_ACTION', () => {
       sideBarWidth: 320
     })
     expect(layoutStore.rightColumn).toBe('files')
-    expect(layoutStore.effectiveSideBarWidth).toBe(320)
+    expect(layoutStore.effectiveSideBarWidth).toBe(FOLDER_RAIL_WIDTH + 320)
     layoutStore.TOGGLE_LAYOUT_ENTRY('showSideBar')
-    expect(layoutStore.effectiveSideBarWidth).toBe(0)
+    expect(layoutStore.effectiveSideBarWidth).toBe(FOLDER_RAIL_WIDTH)
     layoutStore.TOGGLE_LAYOUT_ENTRY('showSideBar')
-    expect(layoutStore.effectiveSideBarWidth).toBe(320)
+    expect(layoutStore.effectiveSideBarWidth).toBe(FOLDER_RAIL_WIDTH + 320)
   })
 
   it('repeated search layout requests keep the search page expanded', () => {

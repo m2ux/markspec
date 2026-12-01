@@ -85,10 +85,10 @@ describe('multi-root renderer state (#2222)', () => {
     expect(store.roots[1].tree.files[0].pathname).toBe('/b/doc.md')
   })
 
-  it('uses explicit selection or a unique usable root for default IO paths', () => {
+  it('uses explicit selection or the active folder for default IO paths', () => {
     const store = useProjectStore()
     store.APPLY_ROOTS(snapshot(1, [root('/a'), root('/b')]))
-    expect(store.GET_DEFAULT_DIRECTORY()).toBe('')
+    expect(store.GET_DEFAULT_DIRECTORY()).toBe('/a')
     store.CHANGE_ACTIVE_ITEM({ pathname: '/b/doc.md' })
     expect(store.GET_DEFAULT_DIRECTORY()).toBe('/b')
     store.APPLY_ROOTS(snapshot(2, [root('/a')], 'remove'))
@@ -96,7 +96,7 @@ describe('multi-root renderer state (#2222)', () => {
     expect(store.GET_DEFAULT_DIRECTORY()).toBe('/a')
   })
 
-  it('restores folded roots and descendants without resetting them on ready', () => {
+  it('restores folded descendants without resetting them on ready, and keeps roots expanded', () => {
     const store = useProjectStore()
     store.APPLY_ROOTS(snapshot(1, [{ ...root('/a'), status: 'loading' }], 'restore'))
     store.RESTORE_PROJECT_VIEW(workspace('/a'), { roots: [{ rootId: '/a', collapsedPaths: ['', 'closed'] }] })
@@ -109,9 +109,9 @@ describe('multi-root renderer state (#2222)', () => {
       )
     }
     store.APPLY_ROOTS(snapshot(2, [root('/a')], 'status'))
-    expect(store.roots[0].tree.isCollapsed).toBe(true)
+    expect(store.roots[0].tree.isCollapsed).toBe(false)
     expect(store.roots[0].tree.folders.map((folder) => folder.isCollapsed)).toEqual([true, false])
-    expect(store.CAPTURE_PROJECT_VIEW(workspace('/a')).roots[0].collapsedPaths).toEqual(['', 'closed'])
+    expect(store.CAPTURE_PROJECT_VIEW(workspace('/a')).roots[0].collapsedPaths).toEqual(['closed'])
   })
 
   it('labels same-name roots distinctly and keeps unavailable-root fold data', () => {
@@ -126,7 +126,7 @@ describe('multi-root renderer state (#2222)', () => {
     store.RESTORE_PROJECT_VIEW(workspace('/work/notes', '/home/notes'), {
       roots: [{ rootId: '/home/notes', collapsedPaths: ['lost-child'] }]
     })
-    expect(store.FILE_LABEL('/work/notes/a.md')).toContain('/work')
+    expect(store.FILE_LABEL('/work/notes/a.md')).toBe('a.md')
     expect(store.FILE_LABEL('/home/notes/a.md')).toContain('/home')
     expect(store.CAPTURE_PROJECT_VIEW(workspace('/work/notes', '/home/notes')).roots[1].collapsedPaths).toContain('lost-child')
   })

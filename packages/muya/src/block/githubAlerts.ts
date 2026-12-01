@@ -9,7 +9,8 @@ function alertTypeFromLabel(label: string) {
 }
 
 export function canConvertGithubAlert(block: Parent, label: string): boolean {
-    if (!block.muya.options.githubAlerts || !block.parent?.isScrollPage)
+    // Nested blocks qualify too: alerts render inside list items, quotes and other alerts.
+    if (!block.muya.options.githubAlerts || !block.parent)
         return false;
     const state = block.getState();
     if (state.name !== 'paragraph' && state.name !== 'block-quote' && state.name !== 'github-alert')

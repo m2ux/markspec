@@ -80,11 +80,14 @@ export const launchElectron = async(
   // Pass project root as entry so Electron reads package.json and getAppPath() returns project root.
   // Passing out/main/index.js directly bypasses package.json and breaks __static path resolution.
   const userDataDir = options.userDataDir ?? trackTempDir(getTempPath())
-  if (options.preferences) {
+  // Documents open in Reading Mode by default; specs edit them unless they choose a mode.
+  // A relaunch without preferences keeps the profile's existing file.
+  const preferencesPath = path.join(userDataDir, 'preferences.json')
+  if (options.preferences || !fs.existsSync(preferencesPath)) {
     fs.mkdirSync(userDataDir, { recursive: true })
     fs.writeFileSync(
-      path.join(userDataDir, 'preferences.json'),
-      JSON.stringify(options.preferences, null, 2),
+      preferencesPath,
+      JSON.stringify({ defaultOpenMode: 'edit', ...options.preferences }, null, 2),
       'utf-8'
     )
   }
@@ -292,16 +295,10 @@ export const openProjectFolder = async(
 }
 
 export const toggleReadingMode = async(page: Page): Promise<void> => {
-  await page.locator('.document-statistics-trigger').hover()
-  const panel = page.locator('.document-statistics-popover')
-  const toggle = panel.getByRole('switch')
-  await expect(panel).toBeVisible()
-  const checked = await toggle.getAttribute('aria-checked')
-  await panel.locator('.document-statistics__mode-switch').click()
-  await expect(toggle).toHaveAttribute('aria-checked', checked === 'true' ? 'false' : 'true')
-  await page.keyboard.press('Escape')
-  await page.mouse.move(2, 200)
-  await expect(panel).toBeHidden()
+  const button = page.getByRole('button', { name: /^Reading Mode/ })
+  const pressed = await button.getAttribute('aria-pressed')
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', pressed === 'true' ? 'false' : 'true')
 }
 
 export const enterSourceMode = async(page: Page, app: ElectronApplication): Promise<void> => {

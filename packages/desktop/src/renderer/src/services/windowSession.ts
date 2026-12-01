@@ -149,7 +149,7 @@ class WindowSession {
       },
       close: (ids) => this._close(ids),
       saveAll: async(closeTabs) => {
-        if (closeTabs) await this._close(this._editor.tabs.map((file) => file.id))
+        if (closeTabs) await this._close(this._editor.folderTabs.map((file) => file.id))
         else
           for (const file of this._editor.tabs.filter((file) => !file.readOnly && !file.isSaved))
             await this._save(file.id)

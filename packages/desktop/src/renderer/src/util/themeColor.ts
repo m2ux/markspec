@@ -1,4 +1,5 @@
 import darkTheme from '../assets/themes/dark.theme.css?inline'
+import cadmiumPrismTheme from '../assets/themes/cadmium-prism.theme.css?inline'
 import graphiteTheme from '../assets/themes/graphite.theme.css?inline'
 import materialDarkTheme from '../assets/themes/material-dark.theme.css?inline'
 import oneDarkTheme from '../assets/themes/one-dark.theme.css?inline'
@@ -67,6 +68,10 @@ import ulyssesPrismTheme from '../assets/themes/prismjs/ulysses.theme.css?inline
 
 export const dark = (): string => {
   return darkTheme + '\n' + darkPrismTheme
+}
+
+export const cadmiumPrism = (): string => {
+  return cadmiumPrismTheme + '\n' + darkPrismTheme
 }
 
 export const graphite = (): string => {

@@ -144,3 +144,7 @@ export const openPageWidthPreference = (): void => {
 export const setFrontmatterCollapsed = (frontmatterCollapsed: boolean): void => {
   ipcMain.emit('set-user-preference', { frontmatterCollapsed })
 }
+
+export const setPanePosition = (pane: 'sideBarPosition' | 'tocPosition', side: 'left' | 'right'): void => {
+  ipcMain.emit('set-user-preference', { [pane]: side })
+}

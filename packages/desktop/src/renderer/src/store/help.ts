@@ -25,7 +25,8 @@ const defaultFileState = {
     paragraph: 0,
     word: 0,
     character: 0,
-    all: 0
+    all: 0,
+    token: 0
   },
   searchMatches: {
     index: -1,

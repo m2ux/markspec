@@ -92,7 +92,7 @@ test.describe('Layout panel toggles', () => {
     })
     expect(Math.abs(searchBoxCenter - searchIconCenter)).toBeLessThanOrEqual(1)
     await expect(sideBar.locator('.controls button')).toHaveCount(3)
-    await expect(sideBar.locator('.settings-button')).toBeVisible()
+    await expect(page.locator('.folder-rail .settings-button')).toBeVisible()
     expect(await sideBar.evaluate(el => el.getBoundingClientRect().width)).toBe(width)
 
     await input.dispatchEvent('keydown', { key: 'Escape', isComposing: true })
@@ -122,7 +122,7 @@ test.describe('Layout panel toggles', () => {
     await expect(sideBar.locator('.search-result-item .matches li')).toHaveCount(2)
     await sideBar.locator('.search-result-item .matches li').first().click()
     await expect(input).toBeVisible()
-    await expect(sideBar.locator('.settings-button')).toBeVisible()
+    await expect(page.locator('.folder-rail .settings-button')).toBeVisible()
 
     const inputBox = await input.evaluate(el => el.getBoundingClientRect().toJSON())
     const controlsBox = await sideBar.locator('.controls').evaluate(el => el.getBoundingClientRect().toJSON())
@@ -131,14 +131,15 @@ test.describe('Layout panel toggles', () => {
     await sideBar.locator('.back-button').click()
   })
 
-  test('Editor fills width after hiding the sidebar', async() => {
+  test('Editor fills the width beside the folder rail after hiding the sidebar', async() => {
     const sideBar = page.locator('.side-bar')
     if (await sideBar.isVisible()) await clickMenuById(app, 'sideBarMenuItem')
     await expect(sideBar).toBeHidden()
     await expect.poll(async() => page.evaluate(() => {
       const editor = document.querySelector('.editor-with-tabs')
       if (!editor) throw new Error('Editor is not mounted')
-      return Math.abs(editor.getBoundingClientRect().width - window.innerWidth)
+      const rail = document.querySelector('.folder-rail')!.getBoundingClientRect().width
+      return Math.abs(editor.getBoundingClientRect().width - (window.innerWidth - rail))
     })).toBeLessThanOrEqual(1)
     await clickMenuById(app, 'sideBarMenuItem')
     await expect(sideBar).toBeVisible()

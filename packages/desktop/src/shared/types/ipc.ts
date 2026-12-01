@@ -269,6 +269,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::window-maximize': []
   'mt::window-unmaximize': []
   'mt::window-zoom': [zoomLevel: number]
+  'mt::zoom-step': [step: 'in' | 'out' | 'reset']
   'settings::change-tab': [tab: string]
 }
 

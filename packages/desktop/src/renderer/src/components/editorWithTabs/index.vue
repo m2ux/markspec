@@ -6,7 +6,10 @@
     <tabs v-show="showTabBar" />
     <div class="container">
       <document-outline />
-      <div class="document-body">
+      <div
+        class="document-body"
+        :class="{ 'is-split': sourceCode && splitPreview }"
+      >
         <editor
           :markdown="markdown"
           :cursor="cursor"
@@ -17,6 +20,10 @@
           v-if="sourceCode"
           :markdown="markdown"
           :muya-index-cursor="muyaIndexCursor"
+          :text-direction="textDirection"
+        />
+        <split-preview
+          v-if="sourceCode && splitPreview"
           :text-direction="textDirection"
         />
       </div>
@@ -33,6 +40,7 @@ import DocumentOutline from './outline.vue'
 import Tabs from './tabs.vue'
 import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
+import SplitPreview from './splitPreview.vue'
 import TabNotifications from './notifications.vue'
 
 defineProps<{
@@ -46,7 +54,7 @@ defineProps<{
   platform: string
 }>()
 
-const { effectiveSideBarWidth } = storeToRefs(useLayoutStore())
+const { effectiveSideBarWidth, splitPreview } = storeToRefs(useLayoutStore())
 </script>
 
 <style scoped>
@@ -76,6 +84,17 @@ const { effectiveSideBarWidth } = storeToRefs(useLayoutStore())
   container-type: inline-size;
   height: 100%;
   overflow: hidden;
+}
+/* Source on the left and its rendered preview on the right, sharing the width equally. The
+   hidden WYSIWYG editor stays absolutely positioned behind them. */
+.document-body.is-split {
+  display: flex;
+  position: relative;
+}
+.document-body.is-split > :deep(.source-code),
+.document-body.is-split > .split-preview {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .container:has(.is-resizing) {
   cursor: col-resize;

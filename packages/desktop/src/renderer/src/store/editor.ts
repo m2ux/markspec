@@ -164,6 +164,17 @@ export const useEditorStore = defineStore('editor', {
   }),
 
   getters: {
+    /** Tabs in the active folder's tab set; every tab while no folder is open. */
+    folderTabs(state): IFileState[] {
+      const projectStore = useProjectStore()
+      const key = projectStore.activeRoot?.key
+      if (!key) return state.tabs
+      return state.tabs.filter((tab) => {
+        const owner = projectStore.TAB_ROOT_KEY(tab)
+        return owner === null || owner === key
+      })
+    },
+
     /** Title for an exported file: the shallowest of the first few headings. */
     documentTitle(state): string {
       const { listToc } = state
@@ -701,6 +712,21 @@ export const useEditorStore = defineStore('editor', {
       }
     },
 
+    /** Shows no document, as when a folder's tab set is empty; other tabs stay open. */
+    CLEAR_CURRENT_FILE(): void {
+      if (!this.currentFile) return
+      this.flushActiveEditor()
+      getSessionActions()?.captureView()
+      this.currentFile = null
+      window.DIRNAME = ''
+      this.selectionWordCount = null
+      this.activeHeadingSlug = null
+      this.listToc = []
+      this.toc = []
+      this.UPDATE_LINE_ENDING_MENU()
+      scheduleWindowCheckpoint()
+    },
+
     REGISTER_EDITOR_COMMANDS(): void {
       const preferencesStore = usePreferencesStore()
       const projectStore = useProjectStore()
@@ -783,6 +809,9 @@ export const useEditorStore = defineStore('editor', {
     FORCE_CLOSE_TAB(file: IFileState): void {
       window.electron.ipcRenderer.send('mt::forget-document', file.id)
       const { tabs, currentFile } = this
+      // The next tab comes from the same folder, so closing never switches folders.
+      const siblings = this.folderTabs.filter((tab) => tab.id !== file.id)
+      const siblingIndex = Math.max(0, this.folderTabs.findIndex((tab) => tab.id === file.id))
       const index = tabs.findIndex((t) => t.id === file.id)
       if (index > -1) {
         tabs.splice(index, 1)
@@ -799,7 +828,7 @@ export const useEditorStore = defineStore('editor', {
 
       if (currentFile && file.id === currentFile.id) {
         const fileState: IFileState | null =
-          this.tabs[index] ?? this.tabs[index - 1] ?? this.tabs[0] ?? null
+          siblings[siblingIndex] ?? siblings[siblingIndex - 1] ?? siblings[0] ?? null
         this.currentFile = fileState
         this.selectionWordCount = null
         if (fileState && typeof fileState.markdown === 'string') {
@@ -818,6 +847,8 @@ export const useEditorStore = defineStore('editor', {
           })
         } else {
           window.DIRNAME = ''
+          this.listToc = []
+          this.toc = []
         }
       }
 
@@ -837,17 +868,17 @@ export const useEditorStore = defineStore('editor', {
 
     CLOSE_OTHER_TABS(file: IFileState): void {
       const session = getSessionActions()
-      if (session) void session.close(this.tabs.filter(tab => tab.id !== file.id).map(tab => tab.id)).catch(console.error)
+      if (session) void session.close(this.folderTabs.filter(tab => tab.id !== file.id).map(tab => tab.id)).catch(console.error)
     },
 
     CLOSE_SAVED_TABS(): void {
       const session = getSessionActions()
-      if (session) void session.close(this.tabs.filter(tab => tab.isSaved).map(tab => tab.id)).catch(console.error)
+      if (session) void session.close(this.folderTabs.filter(tab => tab.isSaved).map(tab => tab.id)).catch(console.error)
     },
 
     CLOSE_ALL_TABS(): void {
       const session = getSessionActions()
-      if (session) void session.close(this.tabs.map(tab => tab.id)).catch(console.error)
+      if (session) void session.close(this.folderTabs.map(tab => tab.id)).catch(console.error)
     },
 
     CLOSE_TABS(tabIdList: string[]): void {
@@ -890,7 +921,7 @@ export const useEditorStore = defineStore('editor', {
 
     // Direction is a boolean where false is left and true right.
     CYCLE_TABS(direction: boolean): void {
-      const { tabs, currentFile } = this
+      const { folderTabs: tabs, currentFile } = this
       if (tabs.length <= 1) {
         return
       }
@@ -1031,7 +1062,7 @@ export const useEditorStore = defineStore('editor', {
     },
 
     SWITCH_TAB_BY_INDEX(nextTabIndex: number): void {
-      const { tabs, currentFile } = this
+      const { folderTabs: tabs, currentFile } = this
       if (nextTabIndex < 0 || nextTabIndex >= tabs.length) {
         console.warn('Invalid tab index:', nextTabIndex)
         return
