@@ -56,6 +56,8 @@ for (const mode of ['read', 'edit'] as const) {
       await expect(pane.getByText('Flow text')).toBeVisible()
       await expect(pane.getByText('Detail text.')).toBeVisible()
       await expect(pane.getByText('Intro text.')).toBeHidden()
+      // The header names the section, so its heading is left out of the content.
+      await expect(pane.getByRole('heading', { name: 'Harness flow' })).toBeHidden()
       await expect(pane.getByText('Other text.')).toBeHidden()
       // The pane replaces the native target tooltip.
       expect(await editorLink(page, 'the flow').getAttribute('title')).not.toContain('flows/')

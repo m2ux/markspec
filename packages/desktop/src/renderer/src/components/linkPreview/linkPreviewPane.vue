@@ -92,8 +92,9 @@ const decode = (anchor: string): string => {
   }
 }
 
-// A heading's section runs to the next heading at the same or a higher level. A fragment that
-// names no heading shows the whole file, at the element it names when there is one.
+// A heading's section runs to the next heading at the same or a higher level; the pane's header
+// already names it, so the heading itself is left out. A fragment that names no heading shows the
+// whole file, at the element it names when there is one.
 const showSection = (): void => {
   const muya = preview.value
   const container = host.value?.querySelector('.mu-container')
@@ -114,7 +115,7 @@ const showSection = (): void => {
       (block, i) => i > start && /^H[1-6]$/.test(block.tagName) && Number(block.tagName[1]) <= level
     )
     blocks.forEach((block, i) => {
-      if (i < start || (end >= 0 && i >= end)) block.classList.add('link-preview-outside')
+      if (i <= start || (end >= 0 && i >= end)) block.classList.add('link-preview-outside')
     })
     return
   }
