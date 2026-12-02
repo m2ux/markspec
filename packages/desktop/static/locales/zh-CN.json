@@ -1063,5 +1063,10 @@
     "viewImage": "查看图片",
     "copyLink": "复制链接地址",
     "resumed": "已切换到编辑模式，自动保存已恢复。"
+  },
+  "linkPreview": {
+    "label": "{target} 的预览",
+    "fileNotFound": "找不到文件",
+    "sectionNotFound": "找不到章节；显示整个文件"
   }
 }

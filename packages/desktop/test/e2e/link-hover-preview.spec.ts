@@ -1,0 +1,94 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import { expectNoRendererErrors, launchElectron, waitForEditor } from './helpers'
+
+const writeDocs = (): string => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-link-preview-'))
+  fs.mkdirSync(path.join(dir, 'flows'))
+  const files: Record<string, string> = {
+    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#local-part).\n\n## Local part\n\nLocal text.\n',
+    'flows/prepare.md': '# Prepare\n\nIntro text.\n\n## Harness flow\n\nFlow text, then [next](next.md).\n\n### Detail\n\nDetail text.\n\n## Other\n\nOther text.\n',
+    'flows/next.md': '# Next\n\nNext text.\n'
+  }
+  for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content)
+  return dir
+}
+
+const panes = (page: Page) => page.locator('.link-preview')
+
+// Links carry the link role only while reading, so the editor's are found by their rendering.
+const editorLink = (page: Page, name: string) =>
+  page.locator('.editor-component .mu-link').filter({ hasText: new RegExp(`^${name}$`) })
+
+const rest = async(page: Page, name: string): Promise<void> => {
+  await editorLink(page, name).hover()
+}
+
+for (const mode of ['read', 'edit'] as const) {
+  test(`resting on a link opens a reading pane with its section (${mode})`, async() => {
+    test.setTimeout(90000)
+    const dir = writeDocs()
+    const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+      preferences: { language: 'en', defaultOpenMode: mode }
+    })
+    try {
+      await waitForEditor(page)
+      await rest(page, 'the flow')
+      // A passing pointer opens nothing; resting for a second does.
+      await expect(panes(page)).toHaveCount(0)
+      await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
+      const pane = panes(page).first()
+      // The pane matches the page holding the link, and is no taller than its short section.
+      const sizes = await page.evaluate(() => {
+        const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()
+        return { pane: rect('.link-preview'), page: rect('.editor-component .mu-container'), view: window.innerHeight }
+      })
+      expect(Math.abs((sizes.pane?.x ?? 0) - (sizes.page?.x ?? -10))).toBeLessThanOrEqual(1)
+      expect(Math.abs((sizes.pane?.width ?? 0) - (sizes.page?.width ?? -10))).toBeLessThanOrEqual(1)
+      expect(sizes.pane?.bottom ?? sizes.view).toBeLessThan(sizes.view - 100)
+      const body = pane.locator('.link-preview-body')
+      expect(await body.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
+      await expect(pane.locator('.link-preview-header')).toContainText('Prepare')
+      await expect(pane.locator('.link-preview-header')).toContainText('flows/prepare.md#harness-flow')
+      // Just the linked section, down to the next heading at its level.
+      await expect(pane.getByText('Flow text')).toBeVisible()
+      await expect(pane.getByText('Detail text.')).toBeVisible()
+      await expect(pane.getByText('Intro text.')).toBeHidden()
+      // The header names the section, so its heading is left out of the content.
+      await expect(pane.getByRole('heading', { name: 'Harness flow' })).toBeHidden()
+      await expect(pane.getByText('Other text.')).toBeHidden()
+      // The pane replaces the native target tooltip.
+      expect(await editorLink(page, 'the flow').getAttribute('title')).not.toContain('flows/')
+
+      // A link inside the pane stacks another pane.
+      await pane.getByRole('link', { name: 'next', exact: true }).hover()
+      await expect(panes(page)).toHaveCount(2, { timeout: 4000 })
+      await expect(panes(page).nth(1).getByText('Next text.')).toBeVisible()
+
+      // Back in the first pane, the stacked pane closes; leaving both closes the first too.
+      await pane.locator('.link-preview-header').hover()
+      await expect(panes(page)).toHaveCount(1)
+      await page.locator('.editor-component h1').first().hover()
+      await expect(panes(page)).toHaveCount(0)
+
+      // A missing file says so; Escape closes the pane.
+      await rest(page, 'gone')
+      await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
+      await expect(panes(page).first()).toContainText('File not found')
+      await page.keyboard.press('Escape')
+      await expect(panes(page)).toHaveCount(0)
+
+      // A fragment link previews the section of the same document.
+      await rest(page, 'local')
+      await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
+      await expect(panes(page).first().getByText('Local text.')).toBeVisible()
+      await expect(panes(page).first().getByText('Intro')).toHaveCount(0)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+}

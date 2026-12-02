@@ -1063,5 +1063,10 @@
     "viewImage": "Visualizza immagine",
     "copyLink": "Copia indirizzo del link",
     "resumed": "La modalità modifica è attiva. Il salvataggio automatico è ripreso."
+  },
+  "linkPreview": {
+    "label": "Anteprima di {target}",
+    "fileNotFound": "File non trovato",
+    "sectionNotFound": "Sezione non trovata; viene mostrato l'intero file"
   }
 }

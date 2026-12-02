@@ -1,3 +1,9 @@
+## MarkSpec 0.5.0
+
+### Features
+
+- Opened a reading pane with a link's target when the pointer rests on the link for about a second, in Reading Mode and while editing, in the split panes and on Mermaid diagram nodes. The pane shows just the linked section, matches the width of the page, and stacks another pane for a link rested on inside it ([#33](https://github.com/m2ux/markspec/issues/33)).
+
 ## MarkSpec 0.4.0
 
 ### Features

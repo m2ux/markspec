@@ -78,6 +78,7 @@
       </div>
     </div>
     <tab-notifications />
+    <link-preview />
   </div>
 </template>
 
@@ -94,6 +95,7 @@ import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
 import SplitPreview from './splitPreview.vue'
 import PanePreview from './panePreview.vue'
+import LinkPreview from '../linkPreview/index.vue'
 import TabNotifications from './notifications.vue'
 
 defineProps<{

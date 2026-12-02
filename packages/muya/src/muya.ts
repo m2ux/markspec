@@ -23,6 +23,7 @@ import {
     URL_REG,
 } from './config/index';
 import { Editor } from './editor/index';
+import { attachLinkHoverEvents } from './editor/linkHover';
 import { attachReadingEvents, prepareReadingLinks } from './editor/readOnly';
 import EventCenter from './event/index';
 
@@ -211,6 +212,7 @@ export class Muya {
         this.i18n = new I18n(this, this.options.locale);
         this._bindFocusBlurEvents();
         this._cancelReadingLink = attachReadingEvents(this);
+        attachLinkHoverEvents(this);
     }
 
     private _refreshReadingPresentation(): void {

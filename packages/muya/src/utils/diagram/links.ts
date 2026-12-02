@@ -12,9 +12,15 @@ export function findDiagramLink(target: EventTarget | null): Element | null {
     return link && getDiagramLinkHref(link) ? link : null;
 }
 
+/** A diagram link's own tooltip, as its source gave it, without the target added to it. */
+export function getDiagramLinkTooltip(link: Element): string {
+    return link.getAttribute('data-link-tooltip') ?? '';
+}
+
 // Replace Mermaid's body-level tooltip, which only reads a node's `title`
 // attribute, with a native SVG <title> that shows the tooltip and the target.
-export function prepareDiagramLinks(target: HTMLElement): void {
+// A target the host previews is left out, as for text links.
+export function prepareDiagramLinks(target: HTMLElement, previewable?: (href: string) => boolean): void {
     const doc = target.ownerDocument;
     for (const link of target.querySelectorAll('svg a')) {
         const href = getDiagramLinkHref(link);
@@ -25,10 +31,14 @@ export function prepareDiagramLinks(target: HTMLElement): void {
         const tooltip = titled?.getAttribute('title')?.trim();
         titled?.removeAttribute('title');
 
-        const title = doc.createElementNS('http://www.w3.org/2000/svg', 'title');
-        title.textContent = tooltip ? `${tooltip}\n${href}` : href;
+        link.setAttribute('data-link-tooltip', tooltip ?? '');
         link.querySelector(':scope > title')?.remove();
-        link.prepend(title);
+        const text = previewable?.(href) ? tooltip : tooltip ? `${tooltip}\n${href}` : href;
+        if (text) {
+            const title = doc.createElementNS('http://www.w3.org/2000/svg', 'title');
+            title.textContent = text;
+            link.prepend(title);
+        }
 
         // Reading-mode handlers such as Copy Link match `a[href]`. The host
         // resolves the link, so a `target` would only let Chromium open a window.

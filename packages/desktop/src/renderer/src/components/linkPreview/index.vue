@@ -1,0 +1,44 @@
+<template>
+  <teleport to="body">
+    <link-preview-pane
+      v-for="(pane, index) in linkPreviewState.panes"
+      :key="index"
+      :pane="pane"
+      :index="index"
+    />
+  </teleport>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
+import LinkPreviewPane from './linkPreviewPane.vue'
+import { closeLinkPreviews, linkPreviewState } from '@/services/linkPreview'
+
+const insidePreview = (target: EventTarget | null): boolean =>
+  target instanceof Node && !!(target instanceof Element ? target : target.parentElement)?.closest('.link-preview')
+
+const onKeydown = (event: KeyboardEvent): void => {
+  if (event.key === 'Escape' && linkPreviewState.panes.length) {
+    event.preventDefault()
+    event.stopPropagation()
+    closeLinkPreviews()
+  }
+}
+
+// A pane points at its link, so scrolling the document or pressing elsewhere ends the previews.
+const onDismiss = (event: Event): void => {
+  if (linkPreviewState.panes.length && !insidePreview(event.target)) closeLinkPreviews()
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onKeydown, true)
+  document.addEventListener('mousedown', onDismiss, true)
+  document.addEventListener('scroll', onDismiss, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKeydown, true)
+  document.removeEventListener('mousedown', onDismiss, true)
+  document.removeEventListener('scroll', onDismiss, true)
+  closeLinkPreviews()
+})
+</script>
