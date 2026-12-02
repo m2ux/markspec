@@ -1063,5 +1063,10 @@
     "viewImage": "Bild anzeigen",
     "copyLink": "Linkadresse kopieren",
     "resumed": "Der Bearbeitungsmodus ist aktiviert. Das automatische Speichern wurde fortgesetzt."
+  },
+  "linkPreview": {
+    "label": "Vorschau von {target}",
+    "fileNotFound": "Datei nicht gefunden",
+    "sectionNotFound": "Abschnitt nicht gefunden; die ganze Datei wird angezeigt"
   }
 }

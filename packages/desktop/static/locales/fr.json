@@ -1063,5 +1063,10 @@
     "viewImage": "Afficher l’image",
     "copyLink": "Copier l’adresse du lien",
     "resumed": "Le mode édition est activé. L’enregistrement automatique a repris."
+  },
+  "linkPreview": {
+    "label": "Aperçu de {target}",
+    "fileNotFound": "Fichier introuvable",
+    "sectionNotFound": "Section introuvable ; le fichier entier est affiché"
   }
 }

@@ -11,6 +11,7 @@ import { registerI18nHandlers } from './i18n'
 import { registerDialogHandlers } from './dialog'
 import { registerDiagramHandlers } from './diagram'
 import { registerLinkHtmlHandler } from './linkHtml'
+import { registerLinkPreviewHandlers } from './linkPreview'
 import { registerImageClipboardHandlers } from './clipboardImage'
 
 export const registerSandboxIpcHandlers = (fileOperations?: FileOperations): void => {
@@ -27,5 +28,6 @@ export const registerSandboxIpcHandlers = (fileOperations?: FileOperations): voi
   registerDialogHandlers()
   registerDiagramHandlers()
   registerLinkHtmlHandler()
+  registerLinkPreviewHandlers()
   registerImageClipboardHandlers()
 }

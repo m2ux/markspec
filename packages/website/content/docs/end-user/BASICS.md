@@ -99,6 +99,12 @@ Reading Mode allows selection, copying and navigation while preventing document 
 
 Existing documents open in Reading Mode by default. Set `defaultOpenMode` in Preferences → General to `edit` to open them for editing instead; new and untitled documents always open for editing. The [CLI](CLI.md) also accepts `--read-only` for a specific invocation.
 
+### Preview a link
+
+Rest the pointer on a link to a Markdown file, or to a heading in the same document, for about a second to open a reading pane with its target. This works while reading or editing, in the split panes, and on clickable nodes in Mermaid diagrams. The pane shows just the linked section, from its heading down to the next heading at the same level; a link without a `#fragment` shows the file from the start. The header shows the link's title and target, and notes when the file or section is missing. When the fragment names no heading, the pane shows the whole file at the element it names.
+
+Rest on a link inside a pane to open another pane beside it, so you can follow a chain of references. Moving back into an earlier pane closes the panes opened from it, and the panes close shortly after the pointer leaves them all, or when you press <kbd>Escape</kbd>. Clicking a link still follows it. Links to web pages and other files show their target in a tooltip instead.
+
 ### Document statistics
 
 Hover over the title-bar counter to see words, paragraphs, characters, characters including spaces and an approximate language-model token count, along with file creation and modification times when available. With a selection, counts show the selection followed by the whole document. Click the counter to cycle the metric displayed in the title bar.

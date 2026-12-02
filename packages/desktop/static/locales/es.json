@@ -1063,5 +1063,10 @@
     "viewImage": "Ver imagen",
     "copyLink": "Copiar dirección del enlace",
     "resumed": "El modo de edición está activado. Se ha reanudado el guardado automático."
+  },
+  "linkPreview": {
+    "label": "Vista previa de {target}",
+    "fileNotFound": "Archivo no encontrado",
+    "sectionNotFound": "Sección no encontrada; se muestra el archivo completo"
   }
 }

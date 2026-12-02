@@ -1063,5 +1063,10 @@
     "viewImage": "Görseli Görüntüle",
     "copyLink": "Bağlantı Adresini Kopyala",
     "resumed": "Düzenleme Modu açık. Otomatik kaydetme devam ediyor."
+  },
+  "linkPreview": {
+    "label": "{target} önizlemesi",
+    "fileNotFound": "Dosya bulunamadı",
+    "sectionNotFound": "Bölüm bulunamadı; dosyanın tamamı gösteriliyor"
   }
 }

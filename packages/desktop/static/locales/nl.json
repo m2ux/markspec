@@ -1063,5 +1063,10 @@
     "viewImage": "Afbeelding bekijken",
     "copyLink": "Linkadres kopiëren",
     "resumed": "De bewerkingsmodus is ingeschakeld. Automatisch opslaan is hervat."
+  },
+  "linkPreview": {
+    "label": "Voorbeeld van {target}",
+    "fileNotFound": "Bestand niet gevonden",
+    "sectionNotFound": "Sectie niet gevonden; het hele bestand wordt getoond"
   }
 }

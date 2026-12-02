@@ -17,11 +17,11 @@ export function prepareReadingLinks(container: HTMLElement): void {
 interface IHoveredLink { link: HTMLElement; ownTitle: string | null }
 
 // Hovering a link shows where it goes, fragment included, under the link's own title if it has
-// one; diagram links carry their own <title> tooltip. The title is restored when the pointer
+// one, unless the host previews it; diagram links carry their own <title> tooltip. The title is restored when the pointer
 // leaves, so the attribute keeps meaning the link's own title.
-function showLinkTarget(link: HTMLElement): IHoveredLink | null {
+function showLinkTarget(link: HTMLElement, previewable?: (href: string) => boolean): IHoveredLink | null {
     const href = getLinkInfo(link)?.href ?? link.getAttribute('href');
-    if (!href)
+    if (!href || previewable?.(href))
         return null;
     const ownTitle = link.getAttribute('title');
     link.setAttribute('title', ownTitle ? `${ownTitle}\n${href}` : href);
@@ -115,7 +115,7 @@ export function attachReadingEvents(muya: Muya): () => void {
         leaveLink();
         // Diagram links are SVG anchors, which HTML labels inside them can match.
         if (link instanceof HTMLElement)
-            hovered = showLinkTarget(link);
+            hovered = showLinkTarget(link, muya.options.previewableLink);
     });
     // Not limited to reading mode: a title must also be restored when editing starts mid-hover.
     eventCenter.attachDOMEvent(domNode, 'mouseout', (event) => {

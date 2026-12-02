@@ -424,18 +424,19 @@ test('a restored session reopens saved documents in reading mode, whatever mode 
 })
 
 test('hovering a link while reading shows its target, fragment included', async() => {
-  const { app, page } = await launchWithMarkdown('See [the flow](flows/prepare.md#harness-flow "Prepare") and [the graph](graph.md#graph).\n', {
+  // Markdown targets open a reading pane instead; other targets keep the tooltip.
+  const { app, page } = await launchWithMarkdown('See [the guide](https://example.com/guide#install "Install") and [the spec](spec.pdf#page=2).\n', {
     preferences: { defaultOpenMode: 'read' }
   })
   try {
     await expect(page.locator('.mu-read-only')).toBeVisible()
-    const flow = page.getByRole('link', { name: 'the flow' })
-    const graph = page.getByRole('link', { name: 'the graph' })
-    await flow.hover()
-    await expect(flow).toHaveAttribute('title', 'Prepare\nflows/prepare.md#harness-flow')
-    await graph.hover()
-    await expect(graph).toHaveAttribute('title', 'graph.md#graph')
-    await expect(flow).toHaveAttribute('title', 'Prepare')
+    const guide = page.getByRole('link', { name: 'the guide' })
+    const spec = page.getByRole('link', { name: 'the spec' })
+    await guide.hover()
+    await expect(guide).toHaveAttribute('title', 'Install\nhttps://example.com/guide#install')
+    await spec.hover()
+    await expect(spec).toHaveAttribute('title', 'spec.pdf#page=2')
+    await expect(guide).toHaveAttribute('title', 'Install')
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
   }

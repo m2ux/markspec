@@ -1063,5 +1063,10 @@
     "viewImage": "Pokaż obraz",
     "copyLink": "Kopiuj adres linku",
     "resumed": "Tryb edycji jest włączony. Autozapis został wznowiony."
+  },
+  "linkPreview": {
+    "label": "Podgląd {target}",
+    "fileNotFound": "Nie znaleziono pliku",
+    "sectionNotFound": "Nie znaleziono sekcji; wyświetlany jest cały plik"
   }
 }

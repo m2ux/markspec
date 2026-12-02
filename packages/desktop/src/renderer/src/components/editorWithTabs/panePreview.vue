@@ -15,9 +15,10 @@
 <script setup lang="ts">
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { Muya, type ITocItem } from '@muyajs/core'
+import { Muya, type ILinkHover, type ITocItem } from '@muyajs/core'
 import { useEditorStore } from '@/store/editor'
 import { usePaneStore } from '@/store/panes'
+import { hoverLink, isPreviewableHref, leaveLink } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from './previewOptions'
 
@@ -66,8 +67,16 @@ const createPreview = (): void => {
   const element = document.createElement('div')
   host.value.appendChild(element)
   // Keep the engine outside Vue proxies, as the editor does.
-  const muya = markRaw(new Muya(element, { ...renderOptions.value, markdown: file.value?.markdown ?? '' }))
+  const muya = markRaw(new Muya(element, {
+    ...renderOptions.value,
+    previewableLink: isPreviewableHref,
+    markdown: file.value?.markdown ?? ''
+  }))
   muya.init({ focus: false })
+  muya.on('link-hover', (link: ILinkHover) => {
+    hoverLink({ level: -1, pathname: file.value?.pathname ?? null, markdown: () => file.value?.markdown ?? '' }, link)
+  })
+  muya.on('link-hover-end', (link: ILinkHover) => leaveLink(link.element))
   muya.on('format-click', ({ formatType, data }: { formatType: string; data: { href?: string | null } }) => {
     if (formatType === 'link' && data?.href) openLink(data.href)
   })

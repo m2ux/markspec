@@ -1063,5 +1063,10 @@
     "viewImage": "画像を表示",
     "copyLink": "リンクのアドレスをコピー",
     "resumed": "編集モードになりました。自動保存を再開しました。"
+  },
+  "linkPreview": {
+    "label": "{target} のプレビュー",
+    "fileNotFound": "ファイルが見つかりません",
+    "sectionNotFound": "セクションが見つかりません。ファイル全体を表示しています"
   }
 }

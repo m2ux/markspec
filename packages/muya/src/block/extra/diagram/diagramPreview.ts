@@ -118,7 +118,7 @@ class DiagramPreview extends Parent {
                     sequenceTheme,
                 });
                 this._rendered = true;
-                prepareDiagramLinks(this.domNode!);
+                prepareDiagramLinks(this.domNode!, this.muya.options.previewableLink);
                 this._cancelFinalize = finalizeRenderedDiagram(this.domNode!, i18n.t('Diagram'));
             }
             catch (error) {

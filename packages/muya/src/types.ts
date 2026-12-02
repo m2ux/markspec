@@ -83,6 +83,11 @@ export interface IMuyaOptions {
      */
     clipboardText?: () => Promise<string>;
     clipboardWriteText?: (text: string) => Promise<boolean>;
+    /**
+     * Whether the host previews the target of a link with this href when it is hovered. Such
+     * links leave their target out of the native tooltip, which would cover the preview.
+     */
+    previewableLink?: (href: string) => boolean;
     /** Stable document identity, including unsaved tabs, for preserving copied image references. */
     documentId?: () => string;
     /** Called after the copy event commits its text/HTML fallback to the OS clipboard. */
