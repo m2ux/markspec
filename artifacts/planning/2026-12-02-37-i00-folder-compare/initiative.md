@@ -60,6 +60,6 @@ Comparing two versions of a Markdown folder means reading a line diff of raw syn
 
 ## References
 
-- **R1.** [Planning record](https://github.com/m2ux/markspec/tree/engineering/artifacts/planning/2026-12-02-i00-folder-compare) — the confirmed goal, the goal trace, the review, the mock-up and each task's work item.
-- **R2.** **Source.** [Goal](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-02-i00-folder-compare/goal.md) — the six goal clauses the user confirmed, which the criteria answer to.
-- **R3.** [Mock-up](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-02-i00-folder-compare/mockup.svg) — the compare view drawn over the documentation folder.
+- **R1.** [Planning record](https://github.com/m2ux/markspec/tree/engineering/artifacts/planning/2026-12-02-37-i00-folder-compare) — the confirmed goal, the goal trace, the review, the mock-up and each task's work item.
+- **R2.** **Source.** [Goal](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-02-37-i00-folder-compare/goal.md) — the six goal clauses the user confirmed, which the criteria answer to.
+- **R3.** [Mock-up](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-02-37-i00-folder-compare/mockup.svg) — the compare view drawn over the documentation folder.
