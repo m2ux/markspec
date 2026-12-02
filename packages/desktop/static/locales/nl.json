@@ -322,6 +322,7 @@
       "markdownFileCount": "Markdown-bestanden: {count}"
     },
     "splitView": "Bron en voorbeeld",
+    "wysiwyg": "WYSIWYG-bewerking",
     "halves": "In helften splitsen",
     "quarters": "In kwarten splitsen"
   },

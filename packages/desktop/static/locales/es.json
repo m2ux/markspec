@@ -322,6 +322,7 @@
       "markdownFileCount": "Archivos Markdown: {count}"
     },
     "splitView": "Código fuente y vista previa",
+    "wysiwyg": "Edición WYSIWYG",
     "halves": "Dividir en mitades",
     "quarters": "Dividir en cuartos"
   },

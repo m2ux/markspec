@@ -28,7 +28,9 @@ You can hide the tab bar from the title bar or the View menu and use key binding
 
 Use the View menu to switch between the WYSIWYG and source-code editor. The shortcut is <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>S</kbd> on macOS and <kbd>Ctrl</kbd>+<kbd>E</kbd> on Linux and Windows. The realtime preview editor is the default editor with many features. A detailed overview of all features can be found [here](EDITING.md).
 
-The Source and Preview button at the right of the title bar opens the source-code editor beside a rendered, read-only preview that follows your edits and your scrolling. Select Source Code Mode to keep only the source, or Source and Preview again to return to the realtime preview editor. Each window remembers the mode.
+The mode buttons at the right of the title bar show which mode the document is in, with exactly one selected: Reading Mode, WYSIWYG Editing, Source Code Mode, or Source and Preview. Switching Reading Mode or Source Code Mode off returns to WYSIWYG Editing.
+
+The Source and Preview button opens the source-code editor beside a rendered, read-only preview that follows your edits and your scrolling. Select Source Code Mode to keep only the source, or Source and Preview again to return to the realtime preview editor. Each window remembers the mode.
 
 #### Split the window into panes
 
