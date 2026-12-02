@@ -1067,6 +1067,7 @@
   "linkPreview": {
     "label": "{target} 的预览",
     "fileNotFound": "找不到文件",
-    "sectionNotFound": "找不到章节；显示整个文件"
+    "sectionNotFound": "找不到章节；显示整个文件",
+    "open": "打开"
   }
 }

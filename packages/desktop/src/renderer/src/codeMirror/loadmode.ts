@@ -3,9 +3,17 @@
 
 type ModeLoader = () => Promise<unknown>
 
-const codeMirrorMode = import.meta.glob(
-  '../../../../node_modules/codemirror/mode/**/*.js'
-) as Record<string, ModeLoader>
+// The source editor bundles the modes it always uses (markdownMathMode.ts and the XML mode the
+// Markdown mode imports), so they are registered before any is requested. `meta.js` is the mode
+// index, not a mode. Loading any of these on demand never happens and only makes the build warn.
+const codeMirrorMode = import.meta.glob([
+  '../../../../node_modules/codemirror/mode/**/*.js',
+  '!../../../../node_modules/codemirror/mode/meta.js',
+  '!../../../../node_modules/codemirror/mode/markdown/markdown.js',
+  '!../../../../node_modules/codemirror/mode/gfm/gfm.js',
+  '!../../../../node_modules/codemirror/mode/stex/stex.js',
+  '!../../../../node_modules/codemirror/mode/xml/xml.js'
+]) as Record<string, ModeLoader>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CodeMirrorLike = any

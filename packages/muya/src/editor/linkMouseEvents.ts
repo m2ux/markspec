@@ -1,6 +1,7 @@
 import type Format from '../block/base/format';
 import type { Muya } from '../muya';
 import { BLOCK_DOM_PROPERTY, CLASS_NAMES } from '../config';
+import { CODE_LINK_CLASS } from '../inline/renderer/codeLinks';
 import { findContentDOM } from '../selection/dom';
 import { getLinkInfo } from '../utils/getLinkInfo';
 
@@ -164,10 +165,11 @@ export function attachLinkMouseHandlers(muya: Muya): void {
         const wrapper = findLinkWrapper(event.target);
         if (!wrapper) {
             // A link inside a raw HTML block renders into `.mu-html-preview` as
-            // a plain `<a>` (no `mu-raw-html` wrapper), so it is not matched by
-            // LINK_SELECTOR. Emit the jump for it directly.
+            // a plain `<a>` (no `mu-raw-html` wrapper), and a link in a code block
+            // is a plain `<a>` too, so neither is matched by LINK_SELECTOR. Emit
+            // the jump for them directly.
             const previewAnchor = event.target.closest<HTMLAnchorElement>(
-                `.${CLASS_NAMES.MU_HTML_PREVIEW} a[href]`,
+                `.${CLASS_NAMES.MU_HTML_PREVIEW} a[href], a.${CODE_LINK_CLASS}[href]`,
             );
             const previewHref = previewAnchor?.getAttribute('href');
             if (previewAnchor && previewHref) {

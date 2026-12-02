@@ -17,13 +17,14 @@ import {
 } from '@/services/linkPreview'
 
 describe('isPreviewableHref', () => {
-  it('previews fragments and local Markdown files only', () => {
+  it('previews fragments, local Markdown files and web pages', () => {
     expect(isPreviewableHref('#section')).toBe(true)
+    expect(isPreviewableHref('https://example.com/a')).toBe(true)
+    expect(isPreviewableHref('mailto:someone@example.com')).toBe(false)
     expect(isPreviewableHref('flows/prepare.md#harness-flow')).toBe(true)
     expect(isPreviewableHref('<My%20Notes.markdown>')).toBe(true)
     expect(isPreviewableHref('C:/docs/a.md')).toBe(true)
     expect(isPreviewableHref('#')).toBe(false)
-    expect(isPreviewableHref('https://example.com/a.md')).toBe(false)
     expect(isPreviewableHref('image.png')).toBe(false)
   })
 })
@@ -159,9 +160,16 @@ describe('link preview panes', () => {
     expect(linkPreviewState.panes).toHaveLength(1)
   })
 
+  it('opens a card for a web link without reading a file', async() => {
+    hover(-1, element('web'), 'https://example.com/docs')
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    expect(linkPreviewState.panes[0]).toMatchObject({ status: 'external', href: 'https://example.com/docs' })
+    expect(window.electron.ipcRenderer.invoke).not.toHaveBeenCalled()
+  })
+
   it('ignores relative links in an unsaved document and targets it cannot preview', async() => {
     hoverLink({ level: -1, pathname: null, markdown: () => '' }, { href: 'a.md', title: '', element: element('unsaved') })
-    hover(-1, element('web'), 'https://example.com')
+    hover(-1, element('mail'), 'mailto:someone@example.com')
     await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS * 2)
     expect(linkPreviewState.panes).toHaveLength(0)
   })

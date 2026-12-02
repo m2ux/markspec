@@ -57,22 +57,21 @@
   --tableBorderColor: #363839;
 
   --headingColor: rgba(255, 255, 255, 0.8);
-  /* Cadmium Dark with a cool gradient across heading levels: from the theme's
-     accent blue through cyan and teal to sage, each at least 6.7:1 on the
-     editor background. */
-  --h1Color: #74b3fb;
-  --h2Color: #73c5e8;
-  --h3Color: #69c9d3;
-  --h4Color: #6ec4b3;
-  --h5Color: #7fbd99;
-  --h6Color: #9ab983;
+  /* Cadmium Dark with a grey gradient across heading levels, from near-white to mid grey, each
+     at least 7:1 on the editor background. */
+  --h1Color: #ebebeb;
+  --h2Color: #dedede;
+  --h3Color: #d1d1d1;
+  --h4Color: #c4c4c4;
+  --h5Color: #bbbbbb;
+  --h6Color: #b3b3b3;
   --blockquoteTextColor: rgba(255, 255, 255, 0.5);
   --blockquoteBorderColor: #409eff;
   --hrColor: rgba(255, 255, 255, 0.1);
   --linkColor: #409eff;
   --strongColor: rgba(255, 255, 255, 0.8);
   --emColor: #66b1ff;
-  --listMarkerColor: #409eff;
+  --listMarkerColor: var(--editorColor50);
 
   --sideBarColor: rgba(255, 255, 255, 0.6);
   --sideBarIconColor: var(--iconColor);

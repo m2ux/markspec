@@ -1067,6 +1067,7 @@
   "linkPreview": {
     "label": "{target} 的預覽",
     "fileNotFound": "找不到檔案",
-    "sectionNotFound": "找不到章節；顯示整個檔案"
+    "sectionNotFound": "找不到章節；顯示整個檔案",
+    "open": "開啟"
   }
 }

@@ -1067,6 +1067,7 @@
   "linkPreview": {
     "label": "Предпросмотр {target}",
     "fileNotFound": "Файл не найден",
-    "sectionNotFound": "Раздел не найден; показан весь файл"
+    "sectionNotFound": "Раздел не найден; показан весь файл",
+    "open": "Открыть"
   }
 }

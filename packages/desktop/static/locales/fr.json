@@ -1067,6 +1067,7 @@
   "linkPreview": {
     "label": "Aperçu de {target}",
     "fileNotFound": "Fichier introuvable",
-    "sectionNotFound": "Section introuvable ; le fichier entier est affiché"
+    "sectionNotFound": "Section introuvable ; le fichier entier est affiché",
+    "open": "Ouvrir"
   }
 }

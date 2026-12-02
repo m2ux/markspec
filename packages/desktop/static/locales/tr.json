@@ -1067,6 +1067,7 @@
   "linkPreview": {
     "label": "{target} önizlemesi",
     "fileNotFound": "Dosya bulunamadı",
-    "sectionNotFound": "Bölüm bulunamadı; dosyanın tamamı gösteriliyor"
+    "sectionNotFound": "Bölüm bulunamadı; dosyanın tamamı gösteriliyor",
+    "open": "Aç"
   }
 }

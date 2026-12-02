@@ -92,3 +92,52 @@ for (const mode of ['read', 'edit'] as const) {
     }
   })
 }
+
+test('resting on a web link shows a card that opens it, and linked diagram nodes underline on hover', async() => {
+  test.setTimeout(90000)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-link-card-'))
+  fs.writeFileSync(path.join(dir, 'index.md'), [
+    '# Index',
+    '',
+    'Read [the docs](https://www.example.com/docs/start#intro).',
+    '',
+    '```mermaid',
+    'flowchart TD',
+    '    A(Start) --> B(Finish)',
+    '    click A href "https://example.com/start"',
+    '```',
+    ''
+  ].join('\n'))
+  const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+    preferences: { language: 'en', defaultOpenMode: 'read' }
+  })
+  try {
+    await waitForEditor(page)
+    await app.evaluate(({ shell }) => {
+      const opened: string[] = []
+      ;(globalThis as typeof globalThis & { __opened__?: string[] }).__opened__ = opened
+      shell.openExternal = async(url: string) => { opened.push(url) }
+    })
+    await page.getByRole('link', { name: 'the docs' }).hover()
+    const card = page.locator('.link-card')
+    await expect(card).toHaveCount(1, { timeout: 4000 })
+    await expect(card.locator('.link-card-host')).toHaveText('example.com')
+    await card.getByRole('button', { name: 'Open' }).click()
+    await expect(card).toHaveCount(0)
+    await expect.poll(() => app.evaluate(() => (globalThis as typeof globalThis & { __opened__?: string[] }).__opened__))
+      .toEqual(['https://www.example.com/docs/start#intro'])
+
+    const node = page.locator('.mu-diagram-preview a.mu-diagram-link')
+    const decoration = () => node.evaluate((link) => {
+      const label = link.querySelector('foreignObject span, foreignObject p, text')
+      return label ? getComputedStyle(label).textDecorationLine : ''
+    })
+    await page.locator('.editor-component h1').hover()
+    expect(await decoration()).toBe('none')
+    await node.hover()
+    await expect.poll(decoration).toBe('underline')
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
