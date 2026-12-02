@@ -422,3 +422,21 @@ test('a restored session reopens saved documents in reading mode, whatever mode 
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+test('hovering a link while reading shows its target, fragment included', async() => {
+  const { app, page } = await launchWithMarkdown('See [the flow](flows/prepare.md#harness-flow "Prepare") and [the graph](graph.md#graph).\n', {
+    preferences: { defaultOpenMode: 'read' }
+  })
+  try {
+    await expect(page.locator('.mu-read-only')).toBeVisible()
+    const flow = page.getByRole('link', { name: 'the flow' })
+    const graph = page.getByRole('link', { name: 'the graph' })
+    await flow.hover()
+    await expect(flow).toHaveAttribute('title', 'Prepare\nflows/prepare.md#harness-flow')
+    await graph.hover()
+    await expect(graph).toHaveAttribute('title', 'graph.md#graph')
+    await expect(flow).toHaveAttribute('title', 'Prepare')
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+  }
+})

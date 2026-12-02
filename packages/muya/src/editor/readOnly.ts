@@ -13,6 +13,28 @@ export function prepareReadingLinks(container: HTMLElement): void {
     }
 }
 
+// The link a pointer is over while reading, and the title it had before its target was added.
+interface IHoveredLink { link: HTMLElement; ownTitle: string | null }
+
+// Hovering a link shows where it goes, fragment included, under the link's own title if it has
+// one; diagram links carry their own <title> tooltip. The title is restored when the pointer
+// leaves, so the attribute keeps meaning the link's own title.
+function showLinkTarget(link: HTMLElement): IHoveredLink | null {
+    const href = getLinkInfo(link)?.href ?? link.getAttribute('href');
+    if (!href)
+        return null;
+    const ownTitle = link.getAttribute('title');
+    link.setAttribute('title', ownTitle ? `${ownTitle}\n${href}` : href);
+    return { link, ownTitle };
+}
+
+function restoreLinkTitle({ link, ownTitle }: IHoveredLink): void {
+    if (ownTitle === null)
+        link.removeAttribute('title');
+    else
+        link.setAttribute('title', ownTitle);
+}
+
 function getReadingImage(target: Element): HTMLImageElement | null {
     const image = target.closest<HTMLImageElement>('img');
     return image && !image.closest('button, [role="button"], .mu-icon') ? image : null;
@@ -77,6 +99,30 @@ export function attachReadingEvents(muya: Muya): () => void {
         else if (event.key === 'Enter') {
             activate(event);
         }
+    });
+    let hovered: IHoveredLink | null = null;
+    const leaveLink = () => {
+        if (hovered)
+            restoreLinkTitle(hovered);
+        hovered = null;
+    };
+    attach('mouseover', (event) => {
+        const link = event.target instanceof HTMLElement
+            ? event.target.closest<HTMLElement>(`${LINK_SELECTOR}, a[href]`)
+            : null;
+        if (link === hovered?.link)
+            return;
+        leaveLink();
+        // Diagram links are SVG anchors, which HTML labels inside them can match.
+        if (link instanceof HTMLElement)
+            hovered = showLinkTarget(link);
+    });
+    // Not limited to reading mode: a title must also be restored when editing starts mid-hover.
+    eventCenter.attachDOMEvent(domNode, 'mouseout', (event) => {
+        if (!(event instanceof MouseEvent) || !hovered)
+            return;
+        if (!(event.relatedTarget instanceof Node) || !hovered.link.contains(event.relatedTarget))
+            leaveLink();
     });
     attach('contextmenu', (event) => {
         if (!(event.target instanceof Element))
