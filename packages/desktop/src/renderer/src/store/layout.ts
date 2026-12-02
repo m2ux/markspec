@@ -14,6 +14,14 @@ interface LayoutPartial {
 
 const defaultLayout = createDefaultLayout()
 
+export interface SuspendedPanes {
+  arrangement: PaneArrangement
+  documentIds: Array<string | null>
+  focused: number
+  tabPanes: Record<string, number>
+  folderPanes: Record<string, { documentIds: Array<string | null>; focused: number }>
+}
+
 /** CSS pixels; mirrors `--folder-rail-width`. The folder rail is always shown. */
 export const FOLDER_RAIL_WIDTH = 48
 
@@ -42,6 +50,9 @@ export const useLayoutStore = defineStore('layout', () => {
   const focusedPane = ref(0)
   const tabPanes = ref<Record<string, number>>({})
   const folderPanes = ref<Record<string, { documentIds: Array<string | null>; focused: number }>>({})
+  // The pane layout Source and Preview replaced, brought back when it closes. Not saved with the
+  // window, which restores Source and Preview without it.
+  const suspendedPanes = ref<SuspendedPanes | null>(null)
   const sideBarWidth = ref(defaultLayout.sidebar.preferredWidthPx)
   const viewportWidth = ref(window.innerWidth)
   const updateViewport = (): void => {
@@ -141,12 +152,15 @@ export const useLayoutStore = defineStore('layout', () => {
     preferencesStore.SET_MODE({ type: 'sourceCode', checked: state.modes.sourceCode })
     preferencesStore.SET_MODE({ type: 'focus', checked: state.modes.focus })
     preferencesStore.SET_MODE({ type: 'typewriter', checked: state.modes.typewriter })
+    // A restored window replaces any pane layout set aside in this one.
+    suspendedPanes.value = null
     splitPreview.value = state.modes.splitPreview
     paneArrangement.value = state.panes.arrangement
     paneDocumentIds.value = [...state.panes.documentIds]
     focusedPane.value = state.panes.focused
     tabPanes.value = { ...state.panes.tabPanes }
     folderPanes.value = structuredClone(state.panes.folderPanes)
+    suspendedPanes.value = null
     changed = onChange
     initializing = false
   }
@@ -234,6 +248,15 @@ export const useLayoutStore = defineStore('layout', () => {
   // Source and Preview is already a two-way split, so it and the pane layouts exclude each other.
   watch(splitPreview, (enabled) => {
     if (!enabled) return
+    if (paneArrangement.value !== 'single') {
+      suspendedPanes.value = {
+        arrangement: paneArrangement.value,
+        documentIds: [...paneDocumentIds.value],
+        focused: focusedPane.value,
+        tabPanes: { ...tabPanes.value },
+        folderPanes: { ...folderPanes.value }
+      }
+    }
     paneArrangement.value = 'single'
     paneDocumentIds.value = []
     focusedPane.value = 0
@@ -261,6 +284,7 @@ export const useLayoutStore = defineStore('layout', () => {
     focusedPane,
     tabPanes,
     folderPanes,
+    suspendedPanes,
     sideBarWidth,
     effectiveSideBarWidth,
     SET_LAYOUT,

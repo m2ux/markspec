@@ -361,6 +361,92 @@ describe('document panes', () => {
     expect(layout.splitPreview).toBe(false)
   })
 
+  it('brings back the panes Source and Preview replaced when it closes', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('quarters')
+    const b = addTab('/docs/b.md')
+    const c = addTab('/docs/c.md')
+    panes.SHOW_IN_PANE(1, b.id)
+    panes.SHOW_IN_PANE(3, c.id)
+    panes.FOCUS_PANE(1)
+
+    layout.splitPreview = true
+    expect(layout.paneArrangement).toBe('single')
+
+    layout.splitPreview = false
+    expect(layout.paneArrangement).toBe('quarters')
+    expect(layout.paneDocumentIds).toEqual([a.id, b.id, null, c.id])
+    expect(layout.focusedPane).toBe(1)
+    expect(editor.tabsInPane(3).map((tab) => tab.id)).toEqual([c.id])
+  })
+
+  it('drops tabs closed during Source and Preview and keeps its current file in view', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('halves')
+    const b = addTab('/docs/b.md')
+    panes.SHOW_IN_PANE(1, b.id)
+
+    layout.splitPreview = true
+    editor.FORCE_CLOSE_TAB(b)
+    const d = fileAt('/docs/d.md')
+    editor.UPDATE_CURRENT_FILE(d)
+
+    layout.splitPreview = false
+    expect(layout.paneArrangement).toBe('halves')
+    expect(layout.paneDocumentIds).toEqual([a.id, d.id])
+    expect(layout.focusedPane).toBe(1)
+    expect(editor.currentFile?.id).toBe(d.id)
+  })
+
+  it('builds a pane layout chosen from Source and Preview on the panes it replaced', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('halves')
+    const b = addTab('/docs/b.md')
+    panes.SHOW_IN_PANE(1, b.id)
+
+    layout.splitPreview = true
+    panes.SET_ARRANGEMENT('quarters')
+    expect(layout.splitPreview).toBe(false)
+    expect(layout.paneDocumentIds).toEqual([a.id, b.id, null, null])
+  })
+
+  it('keeps the set-aside panes with their folder while Source and Preview is open', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    const panes = usePaneStore()
+    const root = (pathname: string) => ({ key: pathname, pathname, watchToken: pathname, status: 'ready' as const })
+    project.APPLY_ROOTS({ revision: 1, roots: [root('/a'), root('/b')], reason: 'restore' })
+    const b1 = fileAt('/b/one.md')
+    const a1 = fileAt('/a/one.md')
+    editor.UPDATE_CURRENT_FILE(b1)
+    editor.UPDATE_CURRENT_FILE(a1)
+    panes.SET_ARRANGEMENT('halves')
+    const a2 = addTab('/a/two.md')
+    panes.SHOW_IN_PANE(1, a2.id)
+
+    layout.splitPreview = true
+    project.SELECT_ROOT('/b')
+    expect(editor.currentFile?.id).toBe(b1.id)
+    layout.splitPreview = false
+    expect(layout.paneDocumentIds).toEqual([b1.id, null])
+
+    project.SELECT_ROOT('/a')
+    expect(layout.paneDocumentIds).toEqual([a1.id, a2.id])
+  })
+
   it('saves and restores the arrangement with the window layout', () => {
     const layout = useLayoutStore()
     const saved = {
