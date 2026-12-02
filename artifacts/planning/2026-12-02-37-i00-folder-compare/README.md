@@ -37,3 +37,7 @@ It matters because the only way to compare two versions of a Markdown folder tod
 | Resource | Link |
 | --- | --- |
 | Board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
+| Initiative | [I00 Folder Compare](https://github.com/m2ux/markspec/issues/37) |
+| Epic | [I00:E00 Section Diff](https://github.com/m2ux/markspec/issues/38) |
+| Epic | [I00:E01 Change Tree](https://github.com/m2ux/markspec/issues/39) |
+| Epic | [I00:E02 Compare View](https://github.com/m2ux/markspec/issues/40) |
