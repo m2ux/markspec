@@ -25,7 +25,8 @@ export interface LinkPreviewPane {
   /** The page of the document holding the link, which the pane matches in width. */
   pageRect: { left: number; width: number }
   link: Element
-  status: 'ready' | 'missing'
+  // 'external' panes are cards for web links rather than previews of a document.
+  status: 'ready' | 'missing' | 'external'
   pathname: string | null
   /** The fragment to show, without `#` and still URL-encoded; empty for the start of the file. */
   anchor: string
@@ -34,13 +35,16 @@ export interface LinkPreviewPane {
 
 export const linkPreviewState = reactive({ panes: [] as LinkPreviewPane[] })
 
+/** Whether a link points at a web page, which gets a card instead of a document preview. */
+export const isExternalHref = (href: string): boolean => /^https?:\/\/[^/\s]/i.test(href.replace(/^<(.+)>$/, '$1'))
+
 /**
- * Whether a link's target can be previewed: a fragment of the same document, or a local
- * Markdown file. Decided from the href alone, as the editor needs it while rendering.
+ * Whether resting on a link opens a pane: a fragment of the same document, a local Markdown file,
+ * or a web page. Decided from the href alone, as the editor needs it while rendering.
  */
 export const isPreviewableHref = (href: string): boolean => {
   const target = href.replace(/^<(.+)>$/, '$1')
-  if (/^#./.test(target)) return true
+  if (/^#./.test(target) || isExternalHref(target)) return true
   // A URL scheme has two or more letters; a Windows drive letter has one.
   if (/^[a-z][a-z0-9+.-]+:/i.test(target)) return false
   const path = target.split('#')[0]
@@ -95,7 +99,10 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
     markdown: ''
   }
   const target = link.href.replace(/^<(.+)>$/, '$1')
-  if (target.startsWith('#')) {
+  if (isExternalHref(target)) {
+    pane.status = 'external'
+    pane.href = target
+  } else if (target.startsWith('#')) {
     Object.assign(pane, {
       status: 'ready',
       pathname: source.pathname,

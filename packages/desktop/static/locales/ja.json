@@ -1067,6 +1067,7 @@
   "linkPreview": {
     "label": "{target} のプレビュー",
     "fileNotFound": "ファイルが見つかりません",
-    "sectionNotFound": "セクションが見つかりません。ファイル全体を表示しています"
+    "sectionNotFound": "セクションが見つかりません。ファイル全体を表示しています",
+    "open": "開く"
   }
 }

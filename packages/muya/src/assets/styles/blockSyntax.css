@@ -983,6 +983,14 @@ figure.mu-diagram-block .mu-diagram-preview svg.sequence text {
     fill: var(--editor-color);
 }
 
+/* A linked node underlines its label while hovered, as a text link would. Labels are HTML inside
+   a foreignObject or SVG text, depending on the diagram. */
+figure.mu-diagram-block .mu-diagram-preview a.mu-diagram-link:hover foreignObject span,
+figure.mu-diagram-block .mu-diagram-preview a.mu-diagram-link:hover foreignObject p,
+figure.mu-diagram-block .mu-diagram-preview a.mu-diagram-link:hover text {
+    text-decoration: underline;
+}
+
 figure.mu-diagram-block .mu-diagram-preview svg.sequence rect[fill='#fff'],
 figure.mu-diagram-block .mu-diagram-preview svg.sequence path[fill='#fff'] {
     fill: var(--editor-bg-color);

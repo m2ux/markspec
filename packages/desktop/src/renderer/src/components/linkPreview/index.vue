@@ -1,21 +1,31 @@
 <template>
   <teleport to="body">
-    <link-preview-pane
+    <template
       v-for="(pane, index) in linkPreviewState.panes"
       :key="index"
-      :pane="pane"
-      :index="index"
-    />
+    >
+      <link-card
+        v-if="pane.status === 'external'"
+        :pane="pane"
+        :index="index"
+      />
+      <link-preview-pane
+        v-else
+        :pane="pane"
+        :index="index"
+      />
+    </template>
   </teleport>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from 'vue'
 import LinkPreviewPane from './linkPreviewPane.vue'
+import LinkCard from './linkCard.vue'
 import { closeLinkPreviews, linkPreviewState } from '@/services/linkPreview'
 
 const insidePreview = (target: EventTarget | null): boolean =>
-  target instanceof Node && !!(target instanceof Element ? target : target.parentElement)?.closest('.link-preview')
+  target instanceof Node && !!(target instanceof Element ? target : target.parentElement)?.closest('.link-preview, .link-card')
 
 const onKeydown = (event: KeyboardEvent): void => {
   if (event.key === 'Escape' && linkPreviewState.panes.length) {

@@ -1067,6 +1067,7 @@
   "linkPreview": {
     "label": "Voorbeeld van {target}",
     "fileNotFound": "Bestand niet gevonden",
-    "sectionNotFound": "Sectie niet gevonden; het hele bestand wordt getoond"
+    "sectionNotFound": "Sectie niet gevonden; het hele bestand wordt getoond",
+    "open": "Openen"
   }
 }
