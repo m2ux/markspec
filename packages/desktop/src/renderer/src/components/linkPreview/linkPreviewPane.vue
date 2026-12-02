@@ -52,7 +52,6 @@ const props = defineProps<{ pane: LinkPreviewPane; index: number }>()
 // Pixels kept clear between the pane and the window edges or its link.
 const MARGIN = 16
 const GAP = 6
-const MAX_WIDTH = 600
 
 const { t } = useI18n()
 const editorStore = useEditorStore()
@@ -67,21 +66,20 @@ const note = computed(() => {
   return sectionMissing.value ? t('linkPreview.sectionNotFound') : ''
 })
 
-// Below the link, or above it when there is more room there; at most half the window tall.
+// The pane is as wide as the page holding the link and as tall as its section, up to the room
+// on whichever side of the link has more; a taller section scrolls.
 const position = computed(() => {
-  const { anchorRect } = props.pane
-  const width = Math.min(MAX_WIDTH, window.innerWidth - 2 * MARGIN)
-  const maxHeight = Math.round(window.innerHeight / 2)
-  const left = Math.min(Math.max(anchorRect.left, MARGIN), window.innerWidth - width - MARGIN)
-  const below = window.innerHeight - anchorRect.bottom
-  const placeBelow = below >= maxHeight + GAP || below >= anchorRect.top
+  const { anchorRect, pageRect } = props.pane
+  const width = Math.min(pageRect.width, window.innerWidth - 2 * MARGIN)
+  const left = Math.min(Math.max(pageRect.left, MARGIN), window.innerWidth - width - MARGIN)
+  const above = anchorRect.top - GAP - MARGIN
+  const below = window.innerHeight - anchorRect.bottom - GAP - MARGIN
   return {
     left: `${left}px`,
     width: `${width}px`,
-    maxHeight: `${maxHeight}px`,
-    ...(placeBelow
-      ? { top: `${anchorRect.bottom + GAP}px` }
-      : { bottom: `${window.innerHeight - anchorRect.top + GAP}px` })
+    ...(below >= above
+      ? { top: `${anchorRect.bottom + GAP}px`, maxHeight: `${below}px` }
+      : { bottom: `${window.innerHeight - anchorRect.top + GAP}px`, maxHeight: `${above}px` })
   }
 })
 
@@ -182,9 +180,9 @@ onBeforeUnmount(() => preview.value?.destroy())
   overflow: hidden;
   color: var(--editorColor);
   background: var(--editorBgColor);
-  border: 1px solid var(--floatBorderColor);
-  border-radius: 6px;
-  box-shadow: var(--floatShadow);
+  /* The shadow alone sets the pane apart from a page of the same colour. */
+  border-radius: 8px;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
 }
 .link-preview-header {
   display: flex;
@@ -193,7 +191,8 @@ onBeforeUnmount(() => preview.value?.destroy())
   align-items: baseline;
   padding: 6px 12px;
   font-size: 12px;
-  border-bottom: 1px solid var(--floatBorderColor);
+  background: color-mix(in srgb, var(--themeColor) 4%, var(--editorBgColor));
+  border-bottom: 1px solid color-mix(in srgb, var(--themeColor) 14%, var(--editorColor10));
 }
 .link-preview-title {
   font-weight: 600;
@@ -206,7 +205,7 @@ onBeforeUnmount(() => preview.value?.destroy())
   color: var(--themeColor);
 }
 .link-preview-body {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
 }

@@ -40,6 +40,16 @@ for (const mode of ['read', 'edit'] as const) {
       await expect(panes(page)).toHaveCount(0)
       await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
       const pane = panes(page).first()
+      // The pane matches the page holding the link, and is no taller than its short section.
+      const sizes = await page.evaluate(() => {
+        const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()
+        return { pane: rect('.link-preview'), page: rect('.editor-component .mu-container'), view: window.innerHeight }
+      })
+      expect(Math.abs((sizes.pane?.x ?? 0) - (sizes.page?.x ?? -10))).toBeLessThanOrEqual(1)
+      expect(Math.abs((sizes.pane?.width ?? 0) - (sizes.page?.width ?? -10))).toBeLessThanOrEqual(1)
+      expect(sizes.pane?.bottom ?? sizes.view).toBeLessThan(sizes.view - 100)
+      const body = pane.locator('.link-preview-body')
+      expect(await body.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
       await expect(pane.locator('.link-preview-header')).toContainText('Prepare')
       await expect(pane.locator('.link-preview-header')).toContainText('flows/prepare.md#harness-flow')
       // Just the linked section, down to the next heading at its level.
