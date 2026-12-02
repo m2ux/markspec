@@ -26,7 +26,7 @@ The names below match the labels shown in the **Theme** menu. The underlying id 
 | **Ayu Dark**          | Deep, comfortable dark theme                |
 | **Ayu Mirage**        | Softer dark variant of Ayu                  |
 | **Cadmium Dark**      | Clean, minimal dark theme                   |
-| **Cadmium Prism**     | Cadmium Dark with color-graded headings     |
+| **Cadmium Prism**     | Cadmium Dark with grey-graded headings      |
 | **Catppuccin Mocha**  | Rich, warm dark pastel theme                |
 | **cyberdream**        | Neon-accented futuristic dark theme         |
 | **Dracula**           | Popular purple-tinted dark theme            |
