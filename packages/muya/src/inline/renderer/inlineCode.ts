@@ -2,9 +2,9 @@ import type { VNode } from 'snabbdom';
 import type { InlineCodeToken } from '../model/types';
 import type Renderer from './index';
 import type { ISyntaxRenderOptions } from './types';
-import { CODE_LINK_CLASS, CODE_LINK_SYNTAX_CLASS, findCodeLinks } from '../../block/content/codeBlockContent/codeLinks';
 import { CLASS_NAMES } from '../../config';
 import { delimitedRanges } from '../model/ranges';
+import { CODE_LINK_CLASS, CODE_LINK_SYNTAX_CLASS, findCodeLinks } from './codeLinks';
 
 // While the code's markers are hidden, its Markdown links render as links: the link text becomes
 // an anchor and the rest of the link syntax stays in the DOM, hidden. Editing the code shows it raw.

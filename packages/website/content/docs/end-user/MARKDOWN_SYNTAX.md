@@ -452,7 +452,7 @@ Appears like this when viewed in a browser:
 Example text here...
 ```
 
-Links written inside a code block or inline code, such as `[run membership](#run-membership)`, show in MarkSpec as clickable links: only the link text appears, in the link colour, while the rest of the code keeps its highlighting. They follow and preview like any other link. Click into the code while editing to see and edit its raw text; the links return when the cursor leaves it. The file keeps the code exactly as written.
+Links written inside inline code, such as `[run membership](#run-membership)`, show in MarkSpec as clickable links: only the link text appears, in the link colour, while the rest of the code keeps its look. They follow and preview like any other link. Click into the code while editing to see and edit its raw text; the links return when the cursor leaves it. Links inside code blocks stay as written. The file keeps the code exactly as written.
 
 #### Indented code
 
