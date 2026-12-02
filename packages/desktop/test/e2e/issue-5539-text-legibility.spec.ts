@@ -35,6 +35,16 @@ test.describe('Issue #5539 editor text legibility', () => {
     await page.waitForSelector('.editor-component .mu-code-block code.mu-code .mu-content', {
       timeout: 15000
     })
+    // Front matter shows as a table, in body text colour, until its source is opened. Leaving
+    // source mode can already have put the cursor in it.
+    const preview = page.locator('.editor-component .mu-frontmatter-preview')
+    const source = page.locator('.editor-component pre.mu-frontmatter > .mu-code')
+    await expect.poll(async() => (await preview.isVisible()) || (await source.isVisible())).toBe(true)
+    if (await preview.isVisible()) {
+      await preview.hover()
+      await preview.getByRole('button', { name: 'Edit source' }).click()
+    }
+    await expect(source).toBeVisible()
   })
 
   test.afterAll(async() => {
@@ -58,7 +68,7 @@ test.describe('Issue #5539 editor text legibility', () => {
 
       const colors = await readColors()
       expect(colors.math).toBe(expected)
-      expect(colors.frontMatter).toBe(expected)
+      await expect.poll(async() => (await readColors()).frontMatter).toBe(expected)
     })
   }
 })

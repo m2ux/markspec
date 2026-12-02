@@ -81,8 +81,8 @@ Confirm:
 
 - `Pre-release` badge on the release page (RC only)
 - **29 assets**:
-  - **Linux x64** (5): `AppImage`, `deb`, `rpm`, `snap`, `tar.gz`
-  - **Linux arm64** (4): `AppImage`, `deb`, `rpm`, `tar.gz`
+  - **Linux x64** (5): `AppImage`, `deb` (`markspec_<version>_amd64.deb`, package `markspec`), `rpm`, `snap`, `tar.gz`
+  - **Linux arm64** (4): `AppImage`, `deb` (`markspec_<version>_arm64.deb`), `rpm`, `tar.gz`
   - **macOS arm64** (4): `dmg`, `dmg.blockmap`, `zip`, `zip.blockmap`
   - **macOS x64** (4): `dmg`, `dmg.blockmap`, `zip`, `zip.blockmap`
   - **Windows x64** (3): `setup.exe`, `setup.exe.blockmap`, `zip`

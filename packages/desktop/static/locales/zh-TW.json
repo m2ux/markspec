@@ -322,6 +322,7 @@
       "markdownFileCount": "Markdown 檔案：{count}"
     },
     "splitView": "原始碼與預覽",
+    "wysiwyg": "所見即所得編輯",
     "halves": "二分割",
     "quarters": "四分割"
   },

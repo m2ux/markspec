@@ -11,6 +11,7 @@ import type { IBulletListState, IOrderListState, ITableState, ITaskListState, TS
 import type { IMuyaOptions, Nullable } from './types';
 import Format from './block/base/format';
 import { canTurnInto, insertBlockBelowByLabel, insertFrontMatterAtStart, replaceBlockByLabel } from './block/blockTransforms';
+import { isEditingFrontmatterValue } from './block/extra/frontmatter/frontmatterEdit';
 import { setFrontmatterExpanded } from './block/extra/frontmatter/frontmatterPreview';
 import { getHeadingFoldState, revealBlock, setHeadingFoldState } from './block/folding';
 import { canConvertGithubAlert, convertGithubAlert } from './block/githubAlerts';
@@ -24,8 +25,8 @@ import {
 import { Editor } from './editor/index';
 import { attachReadingEvents, prepareReadingLinks } from './editor/readOnly';
 import EventCenter from './event/index';
-import I18n from './i18n/index';
 
+import I18n from './i18n/index';
 import {
     injectSentinels,
     injectStateSentinels,
@@ -318,14 +319,16 @@ export class Muya {
             setHeadingFoldState(this.editor.scrollPage, state);
     }
 
+    // While a front matter value is being edited, the browser's own undo and redo act on its text,
+    // so the document's history is left alone.
     undo() {
-        if (!this.canMutate)
+        if (!this.canMutate || isEditingFrontmatterValue(document.activeElement))
             return;
         this.editor.history.undo();
     }
 
     redo() {
-        if (!this.canMutate)
+        if (!this.canMutate || isEditingFrontmatterValue(document.activeElement))
             return;
         this.editor.history.redo();
     }
@@ -494,6 +497,12 @@ export class Muya {
     }
 
     selectAll() {
+        const { activeElement } = document;
+        // Native Select All would reach the outermost editable element, the whole document.
+        if (isEditingFrontmatterValue(activeElement)) {
+            document.getSelection()?.selectAllChildren(activeElement);
+            return;
+        }
         this.editor.selection.selectAll();
     }
 
@@ -681,8 +690,14 @@ export class Muya {
         return this.editor.selection.getSelectedText();
     }
 
+    /**
+     * Whether the document has keyboard focus. A front matter value being edited in place is a
+     * separate text field, so typing, the clipboard and Select All stay inside it.
+     */
     hasFocus() {
         const { activeElement } = document;
+        if (isEditingFrontmatterValue(activeElement))
+            return false;
 
         return this.domNode === activeElement || this.domNode.contains(activeElement);
     }
@@ -1109,6 +1124,11 @@ export class Muya {
 
         block.text = text.substring(0, start.offset) + imageText + text.substring(end.offset);
         block.setCursor(start.offset + 2, start.offset + 2 + imageAlt.length, true);
+    }
+
+    /** Places the cursor at the start of the document's body, after any front matter. */
+    moveCursorToStart(): void {
+        this.editor.moveCursorToStart();
     }
 
     /**

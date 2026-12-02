@@ -165,4 +165,63 @@ describe('frontmatterPreview', () => {
         muya.setOptions({ frontmatterCollapsed: false });
         expect(headers().every(th => th.getAttribute('aria-expanded') === 'true')).toBe(true);
     });
+
+    describe('editing values in place', () => {
+        const valueCell = (muya: MuyaType, text: string) =>
+            [...preview(muya).querySelectorAll<HTMLElement>('td[data-path]')].find(td => td.textContent === text)!;
+
+        const edit = (cell: HTMLElement, text: string, key = 'Enter') => {
+            cell.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+            cell.focus();
+            cell.textContent = text;
+            cell.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        };
+
+        it('writes an edited value to the front matter as one undoable change', () => {
+            const muya = bootMuya('---\ntitle: One  # kept\ntags:\n  - a\n---\n\nBody\n');
+
+            edit(valueCell(muya, 'One'), 'Two');
+            expect(muya.getMarkdown()).toBe('---\ntitle: Two  # kept\ntags:\n  - a\n---\n\nBody\n');
+            expect(valueCell(muya, 'Two')).toBeTruthy();
+
+            edit(valueCell(muya, 'a'), 'b');
+            expect(muya.getMarkdown()).toBe('---\ntitle: Two  # kept\ntags:\n  - b\n---\n\nBody\n');
+
+            muya.undo();
+            expect(muya.getMarkdown()).toBe('---\ntitle: Two  # kept\ntags:\n  - a\n---\n\nBody\n');
+            expect(valueCell(muya, 'a')).toBeTruthy();
+        });
+
+        it('drops the edit on Escape', () => {
+            const muya = bootMuya('---\ntitle: One\n---\n\nBody\n');
+            const cell = valueCell(muya, 'One');
+
+            edit(cell, 'Two', 'Escape');
+            expect(cell.textContent).toBe('One');
+            expect(muya.getMarkdown()).toBe('---\ntitle: One\n---\n\nBody\n');
+        });
+
+        it('leaves values read-only in reading mode and in JSON front matter', () => {
+            const reading = bootMuya('---\ntitle: One\n---\n\nBody\n');
+            reading.setReadOnly(true);
+            const cell = valueCell(reading, 'One');
+            edit(cell, 'Two');
+            expect(cell.getAttribute('contenteditable')).toBe('false');
+            expect(reading.getMarkdown()).toBe('---\ntitle: One\n---\n\nBody\n');
+
+            const json = bootMuya('{\n"title": "Hello"\n}\n\nBody\n');
+            const jsonCell = valueCell(json, 'Hello');
+            edit(jsonCell, 'Bye');
+            expect(jsonCell.getAttribute('contenteditable')).toBe('false');
+            expect(json.getMarkdown()).toBe('{\n"title": "Hello"\n}\n\nBody\n');
+        });
+
+        it('opens the source from the edit source button', async () => {
+            const muya = bootMuya('---\ntitle: One\n---\n\nBody\n');
+            preview(muya).querySelector<HTMLButtonElement>('.mu-frontmatter-edit-source')!.click();
+            await new Promise(resolve => requestAnimationFrame(resolve));
+
+            expect(muya.domNode.querySelector('pre.mu-frontmatter')!.classList.contains('mu-active')).toBe(true);
+        });
+    });
 });

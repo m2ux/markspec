@@ -322,6 +322,7 @@
       "markdownFileCount": "Markdown 파일: {count}"
     },
     "splitView": "소스 및 미리 보기",
+    "wysiwyg": "WYSIWYG 편집",
     "halves": "2분할",
     "quarters": "4분할"
   },

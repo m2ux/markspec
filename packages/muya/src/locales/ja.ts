@@ -87,6 +87,7 @@ export const ja = {
         'Eliminate': '書式をクリアする',
         // Code block
         'Copy content': '内容をコピーする',
+        'Edit source': 'ソースを編集',
         'Input Language Identifier...': 'プログラム言語IDを入力する...',
         // emojiPicker
         'Smileys & Emotion': '笑顔 & 気持ち',

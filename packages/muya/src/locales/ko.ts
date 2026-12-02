@@ -87,6 +87,7 @@ export const ko = {
         'Eliminate': '서식 지우기',
         // Code block
         'Copy content': '내용 복사',
+        'Edit source': '소스 편집',
         'Input Language Identifier...': '언어 식별자 입력...',
         // emojiPicker
         'Smileys & Emotion': '스마일 & 감정',

@@ -298,8 +298,8 @@
 
 .mu-code-block .mu-code::-webkit-scrollbar {
     display: block;
-    height: 6px;
     width: 3px;
+    height: 6px;
 }
 
 .mu-code-block .mu-content {
@@ -398,6 +398,7 @@ code.mu-code .mu-code-copy:hover {
 .mu-line-numbers-rows > span {
     position: absolute;
     left: 0;
+
     width: 100%;
 
     counter-increment: mu-linenumber;
@@ -768,7 +769,6 @@ li.mu-task-list-item > span.mu-checkbox-checked::before {
 .mu-table-inner tr th::before,
 .mu-table-inner tr td::before {
     position: absolute;
-    inset: 0;
 
     box-sizing: border-box;
     width: calc(100% + 1px);
@@ -778,6 +778,7 @@ li.mu-task-list-item > span.mu-checkbox-checked::before {
 
     content: '';
     pointer-events: none;
+    inset: 0;
 }
 
 .mu-table-inner tr th:first-child,
@@ -1017,15 +1018,16 @@ pre.mu-frontmatter span.mu-codeblock-content:first-of-type:empty::after {
     content: attr(frontMatter);
 }
 
-/* Reading mode swaps parsed front matter for nested tables; unparsed front
-   matter leaves the preview empty and keeps its source visible. */
+/* Parsed front matter is shown as nested tables in reading mode, and while editing whenever the
+   cursor is outside its source; unparsed front matter leaves the preview empty and keeps its
+   source visible. Reading mode never marks a block active. */
 .mu-frontmatter-preview {
     display: none;
 }
 
 /* Themes paint every <pre> as a code block with !important; the tables sit on
    the page like ordinary tables instead. */
-.mu-read-only pre.mu-frontmatter:has(> .mu-frontmatter-preview:not(:empty)) {
+pre.mu-frontmatter:not(.mu-active):has(> .mu-frontmatter-preview:not(:empty)) {
     padding: 0;
 
     color: var(--editor-color);
@@ -1037,17 +1039,56 @@ pre.mu-frontmatter span.mu-codeblock-content:first-of-type:empty::after {
     border: none !important;
 }
 
-.mu-read-only pre.mu-frontmatter:has(> .mu-frontmatter-preview:not(:empty)) > .mu-code {
+pre.mu-frontmatter:not(.mu-active):has(> .mu-frontmatter-preview:not(:empty)) > .mu-code {
     display: none;
 }
 
-.mu-read-only .mu-frontmatter-preview:not(:empty) {
+pre.mu-frontmatter:not(.mu-active) > .mu-frontmatter-preview:not(:empty) {
+    position: relative;
+
     display: block;
 
     /* Collapsed table borders spill half their width outside the table; the
        padding keeps that inside the box so it does not add a scrollbar. */
     padding: 1px;
     overflow-x: auto;
+}
+
+.mu-frontmatter-edit-source {
+    position: absolute;
+    top: 0.4em;
+    right: 0.4em;
+
+    display: none;
+    padding: 0.2em 0.6em;
+
+    color: var(--editor-color-50);
+    font-size: 12px;
+    font-family: inherit;
+
+    background: var(--editor-bg-color, transparent);
+    border: 1px solid var(--editor-color-10);
+    border-radius: 3px;
+
+    cursor: pointer;
+    opacity: 0;
+}
+
+[contenteditable='true'] .mu-frontmatter-preview > .mu-frontmatter-edit-source {
+    display: block;
+}
+
+[contenteditable='true'] .mu-frontmatter-preview:is(:hover, :focus-within) > .mu-frontmatter-edit-source {
+    opacity: 1;
+}
+
+pre.mu-frontmatter .mu-frontmatter-preview td[data-path]:focus {
+    outline: 2px solid var(--theme-color);
+    outline-offset: -2px;
+}
+
+[contenteditable='true'] pre.mu-frontmatter .mu-frontmatter-preview td[data-path] {
+    cursor: text;
 }
 
 pre.mu-frontmatter .mu-frontmatter-preview table {

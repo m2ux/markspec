@@ -324,3 +324,37 @@ test('Source and Preview and the pane layouts replace each other', async() => {
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('closing Source and Preview brings back the panes it replaced', async() => {
+  const dir = writeDocs()
+  const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+    preferences: { language: 'en', defaultOpenMode: 'read' }
+  })
+  const quarters = page.getByRole('button', { name: 'Split into Quarters' })
+  const split = page.getByRole('button', { name: 'Source and Preview' })
+  try {
+    await waitForEditor(page)
+    await waitForMenuReady(app)
+    await quarters.click()
+    await followLink(page, 'Bee')
+    await expect(pane(page, 1).locator('h1')).toContainText('B doc')
+    await pane(page, 1).getByRole('link', { name: 'On to Cee' }).click()
+    await expect(pane(page, 2).locator('h1')).toContainText('C doc')
+    expect(await paneTitles(page)).toEqual(['index.md', 'b.md', 'c.md', ''])
+
+    await split.click()
+    await expect(page.locator('.split-preview')).toBeVisible()
+    await expect(page.locator('.document-pane')).toHaveCount(1)
+
+    await split.click()
+    await expect(page.locator('.split-preview')).toHaveCount(0)
+    await expect(quarters).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.document-pane')).toHaveCount(4)
+    expect(await paneTitles(page)).toEqual(['index.md', 'b.md', 'c.md', ''])
+    await expect(page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '0')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

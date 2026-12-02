@@ -67,6 +67,25 @@ describe('reading mode', () => {
         expect(muya.domNode.getAttribute('aria-label')).toBe(locale.resource.Document);
     });
 
+    it('shows each link target, fragment included, while hovering a link in reading mode', () => {
+        const muya = boot('[Plain](docs/a.md#flow) [Titled](b.md#graph "Next step") <https://example.com/c#auto>', true);
+        const links = [...muya.domNode.querySelectorAll<HTMLElement>('[href]')];
+        const hover = (link: HTMLElement) => {
+            link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+            const title = link.getAttribute('title');
+            link.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: muya.domNode }));
+            return title;
+        };
+
+        expect(links.map(hover)).toEqual(['docs/a.md#flow', 'Next step\nb.md#graph', 'https://example.com/c#auto']);
+        // The attribute keeps the link's own title once the pointer leaves.
+        expect(links.map(link => link.getAttribute('title'))).toEqual([null, 'Next step', null]);
+
+        muya.setReadOnly(false);
+        links[0].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        expect(links[0].getAttribute('title')).toBeNull();
+    });
+
     it('leaves diagram images and links to the diagram preview handler', () => {
         const muya = boot('Paragraph', true);
         const preview = vi.fn();

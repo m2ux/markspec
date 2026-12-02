@@ -28,13 +28,15 @@ You can hide the tab bar from the title bar or the View menu and use key binding
 
 Use the View menu to switch between the WYSIWYG and source-code editor. The shortcut is <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>S</kbd> on macOS and <kbd>Ctrl</kbd>+<kbd>E</kbd> on Linux and Windows. The realtime preview editor is the default editor with many features. A detailed overview of all features can be found [here](EDITING.md).
 
-The Source and Preview button at the right of the title bar opens the source-code editor beside a rendered, read-only preview that follows your edits and your scrolling. Select Source Code Mode to keep only the source, or Source and Preview again to return to the realtime preview editor. Each window remembers the mode.
+The mode buttons at the right of the title bar show which mode the document is in, with exactly one selected: Reading Mode, WYSIWYG Editing, Source Code Mode, or Source and Preview. Switching Reading Mode or Source Code Mode off returns to WYSIWYG Editing.
+
+The Source and Preview button opens the source-code editor beside a rendered, read-only preview that follows your edits and your scrolling. Select Source Code Mode to keep only the source, or Source and Preview again to return to the realtime preview editor. Each window remembers the mode.
 
 #### Split the window into panes
 
 The Split into Halves and Split into Quarters buttons at the right of the title bar show documents side by side, in two panes or a 2×2 grid. Each pane has its own tab bar listing the documents it has shown, and a document's tab moves to whichever pane shows it. The focused pane, whose active tab is underlined in the accent colour, holds the document you edit; the other panes show read-only renders that update as you type. Click a pane's text or one of its tabs to edit that document there. Switching, cycling and closing tabs, including Close Others, Close Saved and Close All, act on that pane's tabs. Drag a tab onto another pane's tab bar to move the document to that pane. Each folder keeps its own panes: selecting another folder in the folder rail sets the panes aside, and selecting the folder again brings them back. A document you open while a pane is empty goes into that pane instead of replacing the one you are editing.
 
-Following a link to a local file opens it in the pane after the one the link is in, so the document you are reading stays in place. With halves, links open in the other half. With quarters, a link in the first pane opens in the second, a link there opens in the third, and so on, wrapping from the fourth pane back to the first, so you can follow a chain of links across the panes. Select the active layout button again to return to one pane. Source and Preview and the pane layouts replace each other, and each window remembers its panes.
+Following a link to a local file opens it in the pane after the one the link is in, so the document you are reading stays in place. With halves, links open in the other half. With quarters, a link in the first pane opens in the second, a link there opens in the third, and so on, wrapping from the fourth pane back to the first, so you can follow a chain of links across the panes. Select the active layout button again to return to one pane. Source and Preview and the pane layouts replace each other: closing Source and Preview brings back the panes it replaced. Each window remembers its panes.
 
 #### Typewriter and focus mode
 

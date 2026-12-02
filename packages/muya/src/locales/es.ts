@@ -87,6 +87,7 @@ export const es = {
         'Eliminate': 'Quitar formato',
         // Code block
         'Copy content': 'Copiar contenido',
+        'Edit source': 'Editar código fuente',
         'Input Language Identifier...': 'Introducir identificador de lenguaje...',
         // emojiPicker
         'Smileys & Emotion': 'Caras y emoción',

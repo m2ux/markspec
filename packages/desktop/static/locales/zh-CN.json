@@ -322,6 +322,7 @@
       "markdownFileCount": "Markdown 文件：{count}"
     },
     "splitView": "源代码和预览",
+    "wysiwyg": "所见即所得编辑",
     "halves": "二分屏",
     "quarters": "四分屏"
   },

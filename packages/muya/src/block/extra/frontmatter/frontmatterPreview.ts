@@ -1,8 +1,11 @@
 import type { Muya } from '../../../muya';
 import type { IFrontmatterMeta, IFrontmatterState, TState } from '../../../state/types';
+import type { FrontmatterPath } from './frontmatterEdit';
+import type Frontmatter from './index';
 import { parse } from 'yaml';
 import logger from '../../../utils/logger';
 import Parent from '../../base/parent';
+import { setYamlScalar } from './frontmatterEdit';
 
 const debug = logger('frontmatterPreview:');
 
@@ -25,6 +28,11 @@ const COLLAPSED_CLASS = 'mu-frontmatter-collapsed';
 
 // Key header → the cell holding that key's value; in nested mappings they sit in different rows.
 const toggleTargets = new WeakMap<Element, HTMLTableCellElement>();
+
+// Cell showing a single value → where that value sits in the front matter.
+const valuePaths = new WeakMap<Element, FrontmatterPath>();
+
+const pathKey = (path: FrontmatterPath) => JSON.stringify(path);
 
 function makeToggle(header: HTMLTableCellElement, valueCell: HTMLTableCellElement, value: unknown) {
     if (!isStructured(value))
@@ -53,32 +61,38 @@ export function setFrontmatterExpanded(root: ParentNode, expanded: boolean) {
         setExpanded(header, expanded);
 }
 
-function cell(tag: 'td' | 'th', value: unknown): HTMLTableCellElement {
+// `path` is given for value cells and left out for key headers.
+function cell(tag: 'td' | 'th', value: unknown, path?: FrontmatterPath): HTMLTableCellElement {
     const node = document.createElement(tag);
-    if (isStructured(value))
-        node.append(renderValue(value, false));
-    else if (value instanceof Date)
+    if (isStructured(value)) {
+        node.append(renderValue(value, false, path ?? []));
+        return node;
+    }
+    if (value instanceof Date)
         node.textContent = value.toISOString();
     else if (value != null)
         node.textContent = String(value);
+    if (path) {
+        valuePaths.set(node, path);
+        node.dataset.path = pathKey(path);
+    }
     return node;
 }
 
 // The root mapping lists keys down the left; nested mappings list keys across
 // the top, so each level alternates direction and deep trees stay compact.
-function renderValue(value: Structured, isRoot: boolean): HTMLTableElement {
+function renderValue(value: Structured, isRoot: boolean, path: FrontmatterPath = []): HTMLTableElement {
     const table = document.createElement('table');
     const body = table.createTBody();
 
     if (Array.isArray(value)) {
-        for (const item of value)
-            body.insertRow().append(cell('td', item));
+        value.forEach((item, index) => body.insertRow().append(cell('td', item, [...path, index])));
     }
     else if (isRoot) {
         for (const [key, item] of Object.entries(value)) {
             const row = body.insertRow();
             const header = cell('th', key);
-            const valueCell = cell('td', item);
+            const valueCell = cell('td', item, [...path, key]);
             makeToggle(header, valueCell, item);
             row.append(header, valueCell);
         }
@@ -89,7 +103,7 @@ function renderValue(value: Structured, isRoot: boolean): HTMLTableElement {
         const row = body.insertRow();
         for (const [key, item] of entries) {
             const header = cell('th', key);
-            const valueCell = cell('td', item);
+            const valueCell = cell('td', item, [...path, key]);
             makeToggle(header, valueCell, item);
             head.append(header);
             row.append(valueCell);
@@ -100,11 +114,14 @@ function renderValue(value: Structured, isRoot: boolean): HTMLTableElement {
 }
 
 /**
- * Reading-mode view of front matter as nested tables. It stays empty when the
- * text does not parse to a mapping or list, and CSS then keeps the source visible.
+ * Front matter shown as nested tables, in reading mode and while the cursor is outside the source.
+ * It stays empty when the text does not parse to a mapping or list, and CSS then keeps the source
+ * visible. While editing YAML, each value cell can be edited in place.
  */
 class FrontmatterPreview extends Parent {
     private _meta: IFrontmatterMeta;
+    // The cell focus is moving to while an edit commits; committing re-renders the tables.
+    private _nextFocusPath: string | undefined;
 
     static override blockName = 'frontmatter-preview';
 
@@ -131,12 +148,69 @@ class FrontmatterPreview extends Parent {
         this.update(text);
     }
 
+    private get _canEdit(): boolean {
+        return !this.muya.isReadOnly && this._meta.lang === 'yaml';
+    }
+
+    private get _frontmatter(): Frontmatter {
+        return this.parent as Frontmatter;
+    }
+
+    // Editability follows the document's mode at the moment a cell is entered.
+    private _prepareCell(target: EventTarget | null): void {
+        const valueCell = target instanceof Element ? target.closest('td[data-path]') : null;
+        if (valueCell instanceof HTMLElement)
+            valueCell.contentEditable = this._canEdit ? 'plaintext-only' : 'false';
+    }
+
+    private _commit(valueCell: HTMLElement, next: EventTarget | null): void {
+        const path = valuePaths.get(valueCell);
+        const input = valueCell.textContent ?? '';
+        if (!path || !this._canEdit || input === valueCell.dataset.value)
+            return;
+        const content = this._frontmatter.lastContentInDescendant();
+        const text = content ? setYamlScalar(content.text, path, input) : null;
+        if (!content || text === null) {
+            valueCell.textContent = valueCell.dataset.value ?? '';
+            return;
+        }
+        this._nextFocusPath = next instanceof HTMLElement && this.domNode!.contains(next)
+            ? next.dataset.path
+            : undefined;
+        this.muya.editor.transact(() => {
+            content.text = text;
+            content.update();
+        }, true);
+        this._nextFocusPath = undefined;
+    }
+
+    /** Places the cursor in the front matter source, which then replaces the tables. */
+    editSource(): void {
+        this._frontmatter.lastContentInDescendant()?.setCursor(0, 0, true);
+    }
+
     private _attachDOMEvents() {
         const domNode = this.domNode!;
         // Focusing on mousedown would scroll the header into view and shift the table under the pointer.
         domNode.addEventListener('mousedown', (event) => {
             if (event.target instanceof Element && event.target.closest('th[aria-expanded]'))
                 event.preventDefault();
+            this._prepareCell(event.target);
+        });
+        domNode.addEventListener('focusin', (event) => {
+            const valueCell = event.target instanceof HTMLElement && event.target.matches('td[data-path]')
+                ? event.target
+                : null;
+            if (valueCell)
+                valueCell.dataset.value = valueCell.textContent ?? '';
+        });
+        domNode.addEventListener('focusout', (event) => {
+            if (event.target instanceof HTMLElement && event.target.matches('td[data-path]'))
+                this._commit(event.target, event.relatedTarget);
+        });
+        domNode.addEventListener('click', (event) => {
+            if (event.target instanceof Element && event.target.closest('.mu-frontmatter-edit-source'))
+                this.editSource();
         });
         domNode.addEventListener('click', (event) => {
             const header = event.target instanceof Element ? event.target.closest('th[aria-expanded]') : null;
@@ -144,6 +218,28 @@ class FrontmatterPreview extends Parent {
                 toggle(header);
         });
         domNode.addEventListener('keydown', (event) => {
+            const valueCell = event.target instanceof HTMLElement && event.target.matches('td[data-path]')
+                ? event.target
+                : null;
+            if (valueCell && valueCell.isContentEditable && !event.isComposing) {
+                // Native Select All reaches past the cell to the whole document.
+                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+                    event.preventDefault();
+                    document.getSelection()?.selectAllChildren(valueCell);
+                    return;
+                }
+                // Enter keeps the edit and Escape drops it; both leave the cell.
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    valueCell.blur();
+                }
+                else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    valueCell.textContent = valueCell.dataset.value ?? '';
+                    valueCell.blur();
+                }
+                return;
+            }
             const header = event.target instanceof Element ? event.target.closest('th[aria-expanded]') : null;
             if (!header || (event.key !== 'Enter' && event.key !== ' '))
                 return;
@@ -158,6 +254,13 @@ class FrontmatterPreview extends Parent {
     }
 
     update(text: string) {
+        // Re-rendering keeps a focused cell, or the one focus was moving to, focused.
+        const active = document.activeElement;
+        const focusedPath = active instanceof HTMLElement && this.domNode!.contains(active)
+            ? active.dataset.path
+            : undefined;
+        const nextFocusPath = this._nextFocusPath;
+        this._nextFocusPath = undefined;
         let value: unknown = null;
         try {
             value = parseFrontmatter(text, this._meta);
@@ -169,9 +272,38 @@ class FrontmatterPreview extends Parent {
         const table = isStructured(value) && Object.keys(value).length > 0
             ? renderValue(value, true)
             : null;
-        this.domNode!.replaceChildren(...(table ? [table] : []));
+        this.domNode!.replaceChildren(...(table ? [table, this._renderEditSourceButton()] : []));
         if (this.muya.options.frontmatterCollapsed)
             setFrontmatterExpanded(this.domNode!, false);
+        if (focusedPath !== undefined)
+            this._refocus(focusedPath);
+        // The click moving focus finishes on the cell this render replaced, so focus follows after it.
+        else if (nextFocusPath !== undefined)
+            setTimeout(() => this._refocus(nextFocusPath));
+    }
+
+    private _renderEditSourceButton(): HTMLButtonElement {
+        const button = document.createElement('button');
+        const label = this.muya.i18n.t('Edit source');
+        button.type = 'button';
+        button.className = 'mu-frontmatter-edit-source';
+        button.textContent = label;
+        button.setAttribute('aria-label', label);
+        return button;
+    }
+
+    private _refocus(path: string): void {
+        const valueCell = [...this.domNode!.querySelectorAll<HTMLElement>('td[data-path]')]
+            .find(node => node.dataset.path === path);
+        if (!valueCell)
+            return;
+        this._prepareCell(valueCell);
+        valueCell.focus();
+        const range = document.createRange();
+        range.selectNodeContents(valueCell);
+        range.collapse(false);
+        document.getSelection()?.removeAllRanges();
+        document.getSelection()?.addRange(range);
     }
 }
 

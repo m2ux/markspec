@@ -87,6 +87,7 @@ export const zhTW = {
         'Eliminate': '清除樣式',
         // Code block
         'Copy content': '複製內容',
+        'Edit source': '編輯原始碼',
         'Input Language Identifier...': '輸入程式語言識別碼...',
         // emojiPicker
         'Smileys & Emotion': '笑臉 & 情緒',

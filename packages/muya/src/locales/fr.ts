@@ -87,6 +87,7 @@ export const fr = {
         'Eliminate': 'Effacer le formatage',
         // Code block
         'Copy content': 'Copier le contenu',
+        'Edit source': 'Modifier la source',
         'Input Language Identifier...': 'Saisir l\'identifiant de langage...',
         // emojiPicker
         'Smileys & Emotion': 'Émoticônes & émotions',

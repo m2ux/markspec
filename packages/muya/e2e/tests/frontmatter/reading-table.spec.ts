@@ -22,7 +22,7 @@ const markdown = [
     'Body',
 ].join('\n');
 
-test('reading mode shows front matter as nested tables and editing shows its source', async ({ page }) => {
+test('front matter shows as nested tables until its source is edited', async ({ page }) => {
     await page.evaluate((content) => {
         window.muya!.setContent(content);
         window.muya!.setReadOnly(true);
@@ -37,7 +37,12 @@ test('reading mode shows front matter as nested tables and editing shows its sou
     await expect(preview.locator(':scope > table > tbody > tr > th')).toHaveText(['prosiform']);
     await expect(preview.getByRole('cell', { name: 'The run uses Claude Code.', exact: true })).toBeVisible();
 
+    // Editing keeps the tables while the cursor is elsewhere; Edit source shows the source.
     await page.evaluate(() => window.muya!.setReadOnly(false));
+    await expect(source).toBeHidden();
+    await expect(preview).toBeVisible();
+    await preview.hover();
+    await preview.getByRole('button', { name: 'Edit source' }).click();
     await expect(source).toBeVisible();
     await expect(preview).toBeHidden();
 });

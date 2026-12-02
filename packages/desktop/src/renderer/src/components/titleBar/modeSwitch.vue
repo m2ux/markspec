@@ -18,6 +18,23 @@
       </button>
     </icon-tooltip>
     <icon-tooltip
+      :content="wysiwygLabel"
+      placement="bottom-end"
+    >
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="wysiwygLabel"
+        :aria-pressed="wysiwygMode"
+        :disabled="!currentFile || currentFile.modeChanging"
+        @click.stop="selectWysiwyg"
+      >
+        <el-icon :size="15">
+          <EditPen />
+        </el-icon>
+      </button>
+    </icon-tooltip>
+    <icon-tooltip
       :content="sourceLabel"
       placement="bottom-end"
     >
@@ -108,7 +125,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { Reading } from '@element-plus/icons-vue'
+import { EditPen, Reading } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
 import { useCommandCenterStore } from '@/store/commandCenter'
@@ -133,6 +150,8 @@ const showingSource = computed(() => sourceCode.value && !reading.value)
 // Source and split are shown as separate modes, though split runs inside source mode.
 const sourceMode = computed(() => showingSource.value && !splitPreview.value)
 const splitMode = computed(() => showingSource.value && splitPreview.value)
+// Exactly one of reading, WYSIWYG, source and split is shown as the current mode.
+const wysiwygMode = computed(() => !reading.value && !sourceCode.value)
 
 const withShortcut = (label: string, commandId: string): string => {
   const accelerator = commandCenter.getAccelerator(commandId)
@@ -142,6 +161,7 @@ const withShortcut = (label: string, commandId: string): string => {
 const readingLabel = computed(() => withShortcut(t('readingMode.title'), 'view.read-only-mode'))
 const sourceLabel = computed(() => withShortcut(t('menu.view.sourceCodeMode'), 'view.source-code-mode'))
 const splitLabel = computed(() => t('titleBar.splitView'))
+const wysiwygLabel = computed(() => t('titleBar.wysiwyg'))
 
 const toggleSourceEntry = (): void => {
   bus.emit('view:toggle-view-entry', 'sourceCode')
@@ -156,6 +176,14 @@ const toggleReading = (): void => {
 const leaveReading = async(): Promise<void> => {
   const file = currentFile.value
   if (file?.readOnly) await editorStore.SET_READ_ONLY(file.id, false)
+}
+
+// Choosing the current mode again keeps it, so one mode always stays selected.
+const selectWysiwyg = async(): Promise<void> => {
+  if (!currentFile.value || wysiwygMode.value) return
+  await leaveReading()
+  splitPreview.value = false
+  if (sourceCode.value) toggleSourceEntry()
 }
 
 // From split view, Source keeps the source and closes the preview.

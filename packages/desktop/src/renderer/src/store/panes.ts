@@ -1,6 +1,6 @@
 import { computed, ref, toRaw, watch } from 'vue'
 import { defineStore, storeToRefs } from 'pinia'
-import { useLayoutStore } from './layout'
+import { useLayoutStore, type SuspendedPanes } from './layout'
 import { useEditorStore } from './editor'
 import { scheduleWindowCheckpoint } from './checkpoint'
 import { useProjectStore } from './project'
@@ -14,6 +14,8 @@ export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 
  */
 export const nextLinkPane = (from: number, count: number): number => (from + 1) % count
 
+type PaneSet = Pick<SuspendedPanes, 'documentIds' | 'focused' | 'folderPanes'>
+
 /** A link fragment a preview pane reveals once it shows the linked document. */
 export interface PaneAnchorRequest {
   pane: number
@@ -26,7 +28,8 @@ export const usePaneStore = defineStore('panes', () => {
   const layout = useLayoutStore()
   const editor = useEditorStore()
   const project = useProjectStore()
-  const { paneArrangement, paneDocumentIds, focusedPane, tabPanes, folderPanes } = storeToRefs(layout)
+  const { paneArrangement, paneDocumentIds, focusedPane, tabPanes, folderPanes, suspendedPanes, splitPreview } =
+    storeToRefs(layout)
   const paneCount = computed(() => PANE_COUNT[paneArrangement.value])
   const isSplit = computed(() => paneCount.value > 1)
   const anchorRequest = ref<PaneAnchorRequest | null>(null)
@@ -42,6 +45,9 @@ export const usePaneStore = defineStore('panes', () => {
 
   function SET_ARRANGEMENT(arrangement: PaneArrangement): void {
     const count = PANE_COUNT[arrangement]
+    // Leaving Source and Preview first brings back its set-aside panes for this arrangement to build on.
+    if (count > 1) splitPreview.value = false
+    else suspendedPanes.value = null
     const current = editor.currentFile?.id ?? null
     if (count === 1) {
       paneDocumentIds.value = []
@@ -125,42 +131,114 @@ export const usePaneStore = defineStore('panes', () => {
     if (pane >= 0 && pane < paneCount.value) targetPane = pane
   }
 
+  const belongsTo = (id: string | null, root: string | undefined): id is string => {
+    const tab = id ? editor.tabs.find((file) => file.id === id) : undefined
+    return !!tab && (project.TAB_ROOT_KEY(tab) ?? undefined) === root
+  }
+
+  // Sets aside the panes shown for folder `previous` and returns the ones folder `key` had.
+  const switchFolderPanes = (
+    shown: PaneSet,
+    count: number,
+    key: string | undefined,
+    previous: string | undefined
+  ): PaneSet => {
+    const saved = { ...shown.folderPanes }
+    if (previous) {
+      saved[previous] = {
+        documentIds: shown.documentIds.map((id) => (belongsTo(id, previous) ? id : null)),
+        focused: shown.focused
+      }
+    }
+    const restored = key ? saved[key] : undefined
+    if (key) delete saved[key]
+    return {
+      folderPanes: saved,
+      documentIds: Array.from({ length: count }, (_, pane) => {
+        const id = restored?.documentIds[pane] ?? null
+        return belongsTo(id, key) ? id : null
+      }),
+      focused: Math.min(restored?.focused ?? 0, count - 1)
+    }
+  }
+
+  // The focused pane holds the current file: focus the pane showing it, or put it in an empty pane.
+  const showCurrentFile = (): void => {
+    const current = editor.currentFile?.id ?? null
+    if (!current) return
+    const shownAt = paneDocumentIds.value.indexOf(current)
+    if (shownAt >= 0) {
+      focusedPane.value = shownAt
+      return
+    }
+    const empty = paneDocumentIds.value[focusedPane.value] === null
+      ? focusedPane.value
+      : paneDocumentIds.value.indexOf(null)
+    const pane = empty >= 0 ? empty : focusedPane.value
+    focusedPane.value = pane
+    setPaneDocument(pane, current)
+  }
+
   // Each folder keeps its own panes: switching folders sets the panes aside and brings back the
   // ones the selected folder had. Runs before the folder's current file is selected.
   watch(
     () => project.activeRoot?.key,
     (key, previous) => {
-      if (!isSplit.value || key === previous) return
-      const belongsTo = (id: string | null, root: string | undefined): id is string => {
-        const tab = id ? editor.tabs.find((file) => file.id === id) : undefined
-        return !!tab && (project.TAB_ROOT_KEY(tab) ?? undefined) === root
-      }
-      const saved = { ...toRaw(folderPanes.value) }
-      if (previous) {
-        saved[previous] = {
-          documentIds: paneDocumentIds.value.map((id) => (belongsTo(id, previous) ? id : null)),
-          focused: focusedPane.value
+      if (key === previous) return
+      const suspended = suspendedPanes.value
+      if (!isSplit.value) {
+        // Panes set aside for Source and Preview follow the folder too.
+        if (suspended) {
+          const raw = toRaw(suspended)
+          suspendedPanes.value = {
+            ...raw,
+            ...switchFolderPanes(raw, PANE_COUNT[raw.arrangement], key, previous)
+          }
         }
+        return
       }
-      const restored = key ? saved[key] : undefined
-      if (key) delete saved[key]
-      folderPanes.value = saved
-      paneDocumentIds.value = Array.from({ length: paneCount.value }, (_, pane) => {
-        const id = restored?.documentIds[pane] ?? null
-        return belongsTo(id, key) ? id : null
-      })
-      focusedPane.value = Math.min(restored?.focused ?? 0, paneCount.value - 1)
+      const next = switchFolderPanes(
+        { documentIds: paneDocumentIds.value, focused: focusedPane.value, folderPanes: toRaw(folderPanes.value) },
+        paneCount.value,
+        key,
+        previous
+      )
+      folderPanes.value = next.folderPanes
+      paneDocumentIds.value = next.documentIds
+      focusedPane.value = next.focused
       // A tab selected from another folder, such as through Quick Open, switches folders after it
       // became current; it joins the restored panes.
-      const current = editor.currentFile?.id ?? null
-      if (belongsTo(current, key) && !paneDocumentIds.value.includes(current)) {
-        const empty = paneDocumentIds.value[focusedPane.value] === null
-          ? focusedPane.value
-          : paneDocumentIds.value.indexOf(null)
-        const pane = empty >= 0 ? empty : focusedPane.value
-        focusedPane.value = pane
-        setPaneDocument(pane, current)
+      if (belongsTo(editor.currentFile?.id ?? null, key)) showCurrentFile()
+    },
+    { flush: 'sync' }
+  )
+
+  // Closing Source and Preview brings back the pane layout it replaced, without the tabs closed
+  // in the meantime and with the current file in view.
+  watch(
+    splitPreview,
+    (enabled) => {
+      const suspended = suspendedPanes.value
+      if (enabled || !suspended) return
+      const saved = structuredClone(toRaw(suspended))
+      suspendedPanes.value = null
+      const count = PANE_COUNT[saved.arrangement]
+      const open = new Set(editor.tabs.map((file) => file.id))
+      const focused = Math.min(saved.focused, count - 1)
+      const assigned: Record<string, number> = {}
+      for (const tab of editor.tabs) {
+        const pane = saved.tabPanes[tab.id]
+        assigned[tab.id] = pane !== undefined && pane < count ? pane : focused
       }
+      paneDocumentIds.value = Array.from({ length: count }, (_, pane) => {
+        const id = saved.documentIds[pane] ?? null
+        return id && open.has(id) ? id : null
+      })
+      focusedPane.value = focused
+      tabPanes.value = assigned
+      folderPanes.value = saved.folderPanes
+      paneArrangement.value = saved.arrangement
+      showCurrentFile()
     },
     { flush: 'sync' }
   )

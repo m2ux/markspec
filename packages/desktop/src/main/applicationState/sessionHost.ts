@@ -197,6 +197,12 @@ export class SessionHost {
     }
   }
 
+  // A reopened saved document starts in Reading Mode when that is the default open mode, whatever
+  // mode it was left in. Recovered documents with unsaved changes keep their mode.
+  private _reopenedReadOnly(saved: boolean): boolean {
+    return saved || this._accessor.preferences.getAll().defaultOpenMode === 'read'
+  }
+
   private async _readDocument(
     pathname: string,
     options: FileOpenOptions = {},
@@ -364,7 +370,7 @@ export class SessionHost {
         plan.files.map((file) => file.location.path),
         [],
         Object.fromEntries(
-          plan.files.map((file) => [file.location.path, { readOnly: file.readOnly }])
+          plan.files.map((file) => [file.location.path, { readOnly: this._reopenedReadOnly(file.readOnly) }])
         )
       )
       prepared.rememberPaths = []
@@ -438,7 +444,7 @@ export class SessionHost {
         try {
           const loaded = await this._readDocument(
             document.resource.location.path,
-            { readOnly: document.readOnly },
+            { readOnly: this._reopenedReadOnly(document.readOnly) },
             document.id
           )
           loaded.document.view = document.view
