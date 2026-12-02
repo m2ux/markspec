@@ -132,6 +132,24 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # A Debian package must be named `markspec`, the name its file starts with, and match its file's
+      # architecture. MarkSpec 0.3.1 and earlier shipped as `marktext`, upstream MarkText's name.
+      - name: Check the Debian package
+        if: matrix.platform == 'linux'
+        env:
+          DEB_ARCH: ${{ matrix.arch == 'x64' && 'amd64' || 'arm64' }}
+        run: |
+          version=$(node -p "require('./packages/desktop/package.json').version")
+          deb="dist/markspec_${version}_${DEB_ARCH}.deb"
+          if [[ ! -f "$deb" ]]; then
+            echo "::error::Expected ${deb}"
+            ls dist
+            exit 1
+          fi
+          dpkg-deb --field "$deb"
+          [[ "$(dpkg-deb --field "$deb" Package)" == markspec ]]
+          [[ "$(dpkg-deb --field "$deb" Architecture)" == "$DEB_ARCH" ]]
+
       # Mac builds are unsigned (no Developer ID); see release notes for the
       # user-side xattr/codesign workaround. Per-arch script: electron-builder's
       # --arm64/--x64 flags are additive over the config's arch list, so
@@ -235,6 +253,13 @@ jobs:
               echo "This release has no Apple silicon build. On Apple silicon Macs, install the x64 build, which runs under Rosetta 2."
               echo ""
             fi
+            echo "## Installing on Ubuntu and Debian"
+            echo "Download the \`.deb\` for your architecture (\`amd64\` for Intel and AMD, \`arm64\` for Arm) and install it with apt:"
+            echo '```'
+            echo "sudo apt install ./markspec_${GITHUB_REF_NAME#v}_amd64.deb"
+            echo '```'
+            echo "The package is called \`markspec\`. It replaces the \`marktext\` package that MarkSpec 0.3.1 and earlier installed, and leaves upstream MarkText alone."
+            echo ""
             echo "## ⚠️ Note for macOS users"
             echo "Builds are unsigned (no Apple Developer ID). After dragging MarkSpec into Applications, clear the quarantine flag once:"
             echo '```'

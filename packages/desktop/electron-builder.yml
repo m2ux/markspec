@@ -203,7 +203,16 @@ linux:
 # repeated here. The last two entries are added: Electron links libasound.so.2
 # and libgbm.so.1, and without them a minimal system installs the package but
 # the app cannot start. Newer GTK pulls in libgbm, Ubuntu 22.04's does not.
+# Debian naming: package `markspec`, file `markspec_<version>_<amd64|arm64>.deb`. MarkSpec 0.3.1 and
+# earlier shipped as package `marktext`, the name upstream MarkText uses. Replacing only those
+# versions upgrades old MarkSpec installs without removing MarkText 0.17 and later.
 deb:
+  packageName: 'markspec'
+  artifactName: 'markspec_${version}_${arch}.${ext}'
+  packageCategory: 'editors'
+  fpm:
+    - '--conflicts=marktext (<< 0.3.2)'
+    - '--replaces=marktext (<< 0.3.2)'
   depends:
     - 'libgtk-3-0'
     - 'libnotify4'
@@ -217,6 +226,9 @@ deb:
     - 'libasound2t64 | libasound2'
     - 'libgbm1'
 rpm:
+  packageName: 'markspec'
+  fpm:
+    - '--replaces=marktext < 0.3.2'
   depends:
     - 'gtk3'
     - 'libnotify'

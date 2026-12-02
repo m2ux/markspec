@@ -60,11 +60,11 @@ MarkSpec keeps MarkText's features, including:
 
 Download the installer for your platform from the [latest release](https://github.com/m2ux/markspec/releases/latest):
 
-| Platform | Files                                                                  |
-| -------- | ---------------------------------------------------------------------- |
-| Linux    | `markspec-linux-*.AppImage`, `.deb`, `.rpm`, `.snap` or `.tar.gz`      |
-| macOS    | `markspec-mac-arm64-*.dmg` (Apple silicon) or `markspec-mac-x64-*.dmg` |
-| Windows  | `markspec-win-x64-*-setup.exe` or `markspec-win-arm64-*-setup.exe`     |
+| Platform | Files                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Linux    | `markspec-linux-*.AppImage`, `.rpm`, `.snap` or `.tar.gz`, or `markspec_*_amd64.deb` / `markspec_*_arm64.deb` for Ubuntu and Debian |
+| macOS    | `markspec-mac-arm64-*.dmg` (Apple silicon) or `markspec-mac-x64-*.dmg`                                                              |
+| Windows  | `markspec-win-x64-*-setup.exe` or `markspec-win-arm64-*-setup.exe`                                                                  |
 
 Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. MarkSpec checks this repository's releases for updates.
 
