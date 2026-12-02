@@ -1,9 +1,10 @@
 import type CodeMirror from 'codemirror'
 import type { KeyboardInputEvent } from 'electron'
-import { expect, test } from '@playwright/test'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { launchWithMarkdown, exitSourceMode, sendIpcToRenderer, typeIntoEditor, toggleReadingMode } from './helpers'
+import { launchElectron, launchWithMarkdown, exitSourceMode, sendIpcToRenderer, typeIntoEditor, toggleReadingMode } from './helpers'
 
 test('clicking rendered diagrams while reading opens the diagram viewer and retains the lock', async() => {
   const markdown =
@@ -385,5 +386,39 @@ test('a profile without a saved open mode opens existing files in reading mode',
     await expect(page.getByRole('button', { name: /^Reading Mode/ })).toHaveAttribute('aria-pressed', 'true')
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+  }
+})
+
+test('a restored session reopens saved documents in reading mode, whatever mode they were left in', async() => {
+  const directory = mkdtempSync(join(tmpdir(), 'mt-reading-restore-'))
+  const profile = join(directory, 'profile')
+  const file = join(directory, 'document.md')
+  const state = () => JSON.parse(readFileSync(join(profile, 'state', 'application-state.json'), 'utf8'))
+  writeFileSync(file, '# Restored\n')
+  const reading = (page: Page) => page.getByRole('button', { name: /^Reading Mode/ })
+  let running: ElectronApplication | null = null
+  try {
+    const first = await launchElectron([file], {
+      userDataDir: profile,
+      preferences: { language: 'en', defaultOpenMode: 'read', startUpAction: 'restoreAll' },
+      suppressErrorDialog: true
+    })
+    running = first.app
+    await expect(reading(first.page)).toHaveAttribute('aria-pressed', 'true')
+    await reading(first.page).click()
+    await expect(reading(first.page)).toHaveAttribute('aria-pressed', 'false')
+    await expect.poll(() => state().session.windows[0].documents[0].readOnly).toBe(false)
+    const closed = first.app.waitForEvent('close')
+    await first.app.evaluate(({ app }) => app.quit()).catch(() => {})
+    await closed
+    running = null
+
+    const reopened = await launchElectron([], { userDataDir: profile, suppressErrorDialog: true })
+    running = reopened.app
+    await expect(reopened.page.locator('.mu-read-only')).toBeVisible()
+    await expect(reading(reopened.page)).toHaveAttribute('aria-pressed', 'true')
+  } finally {
+    if (running) await running.close()
+    rmSync(directory, { recursive: true, force: true })
   }
 })
