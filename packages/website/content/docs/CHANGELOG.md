@@ -1,3 +1,17 @@
+## MarkSpec 0.6.0
+
+### Features
+
+- Rendered Markdown links inside code fences and inline code as links: only the link text shows, in the link colour, and it follows and previews like any other link. Clicking into the code to edit it shows its raw text ([#36](https://github.com/m2ux/markspec/issues/36)).
+- Showed a card with the site's icon and name and an **Open** button when the pointer rests on a web link ([#34](https://github.com/m2ux/markspec/issues/34)).
+- Underlined a linked Mermaid node's label while it is hovered ([#35](https://github.com/m2ux/markspec/issues/35)).
+- Sized the link reading pane to the page and its section, and left out the section heading the header already names ([#33](https://github.com/m2ux/markspec/issues/33)).
+
+### Changes
+
+- Graded Cadmium Prism's headings in grey and drew its list markers in muted grey; Cadmium Dark draws list markers in its heading colour.
+- Set an inline `<pre>` in a paragraph in the code font and size, and coloured bold, italic and escaped text inside links like the link.
+
 ## MarkSpec 0.5.0
 
 ### Features
