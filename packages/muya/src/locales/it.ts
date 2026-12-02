@@ -83,6 +83,7 @@ export const it = {
         'Eliminate': 'Rimuovi formattazione',
         // Code block
         'Copy content': 'Copia contenuto',
+        'Edit source': 'Modifica sorgente',
         'Copied': 'Copiato',
         'Copy failed': 'Copia non riuscita',
         'Document': 'Documento',

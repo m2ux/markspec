@@ -82,6 +82,7 @@ export const nl = {
         'Eliminate': 'Opmaak wissen',
         // Code block
         'Copy content': 'Inhoud kopiëren',
+        'Edit source': 'Bron bewerken',
         'Input Language Identifier...': 'Voer taalidentificatie in...',
         // emojiPicker
         'Smileys & Emotion': 'Smileys & Emotie',

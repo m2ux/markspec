@@ -86,6 +86,11 @@ test.describe('typing over a triple-clicked line (#5389)', () => {
     test('replaces a front-matter line without pulling the body into it', async ({ page }) => {
         await loadMarkdown(page, '---\ntitle: alpha\n---\n\nnext words\n');
         await nextFrames(page);
+        // Front matter shows as a table until its source is opened.
+        const preview = page.locator('pre.mu-frontmatter > .mu-frontmatter-preview');
+        await preview.hover();
+        await preview.getByRole('button', { name: 'Edit source' }).click();
+        await nextFrames(page);
 
         await tripleClickLine(page, 'title: alpha');
         await page.keyboard.type('x');

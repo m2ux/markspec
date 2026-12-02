@@ -1012,10 +1012,12 @@ const handleSelectAll = () => {
     return
   }
 
-  if (editor.value && editor.value.hasFocus()) {
+  const activeElement = document.activeElement as HTMLElement | null
+  // A front matter value being edited in place selects only its own text.
+  const editingInDocument = !!activeElement?.isContentEditable && !!editor.value?.domNode.contains(activeElement)
+  if (editor.value && (editor.value.hasFocus() || editingInDocument)) {
     editor.value.selectAll()
   } else {
-    const activeElement = document.activeElement as HTMLElement | null
     const nodeName = activeElement?.nodeName
     if (nodeName === 'INPUT' || nodeName === 'TEXTAREA') {
       const selectable = activeElement as HTMLInputElement | HTMLTextAreaElement | null

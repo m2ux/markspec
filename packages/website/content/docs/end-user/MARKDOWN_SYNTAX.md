@@ -845,6 +845,8 @@ Which renders to:
 
 Front matter allows you to insert metadata to your markdown document. The front matter block must be written in the first line before everything else, like in the examples below.
 
+MarkSpec shows YAML and JSON front matter as tables, in Reading Mode and while editing. When editing YAML, click a value to change it in place: <kbd>Enter</kbd> keeps the change, <kbd>Escape</kbd> drops it, and moving to another value keeps it too. Comments and layout elsewhere in the front matter are left as they were. To add or remove keys, choose **Edit source** in the table's corner, or move the cursor into the front matter with the arrow keys; the tables return when the cursor leaves it. TOML front matter, and front matter that does not parse, always shows as source.
+
 #### YAML
 
 YAML front matter blocks are identified by an opening and closing `---` line.

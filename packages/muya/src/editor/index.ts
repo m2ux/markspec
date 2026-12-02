@@ -502,8 +502,19 @@ export class Editor {
             return;
         }
 
-        // TODO: the cursor maybe passed by muya options.cursor, and no need to find the first leaf block.
-        const firstLeafBlock = scrollPage?.firstContentInDescendant();
+        this.moveCursorToStart();
+    }
+
+    /**
+     * Places the cursor at the start of the document's body. Front matter shows as tables only
+     * while the cursor is elsewhere, so the body starts after it when anything follows it.
+     */
+    moveCursorToStart(): void {
+        const { scrollPage } = this;
+        const firstBlock = scrollPage?.firstChild;
+        const afterFrontmatter = firstBlock?.blockName === 'frontmatter' ? firstBlock.next : null;
+        const firstLeafBlock = (afterFrontmatter?.isParent() ? afterFrontmatter.firstContentInDescendant() : null)
+            ?? scrollPage?.firstContentInDescendant();
 
         if (firstLeafBlock == null)
             return;
