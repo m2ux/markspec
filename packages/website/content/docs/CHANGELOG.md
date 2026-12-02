@@ -1,3 +1,9 @@
+## MarkSpec 0.6.1
+
+### Changes
+
+- Kept Markdown links inside fenced and indented code blocks as written; only inline code shows them as links ([#36](https://github.com/m2ux/markspec/issues/36)).
+
 ## MarkSpec 0.6.0
 
 ### Features
