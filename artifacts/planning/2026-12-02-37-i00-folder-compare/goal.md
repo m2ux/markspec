@@ -49,3 +49,4 @@ A lane index on board 20 marks the model class a task's delivery session needs.
 | 2026-12-02 | Review finding 1, user guide | Accepted: clause 6, one initiative criterion, and one task with one criterion in the compare-view epic. |
 | 2026-12-02 | Review finding 2, time bound | Accepted: stated as a non-goal; no threshold criterion. |
 | 2026-12-02 | Epic priority | E00 2, E01 2, E02 1, as the dependency check proposed. |
+| 2026-12-02 | Initiative priority | 1, the only ranked initiative on board 20, so it is In Progress with E00 and E01 Ready. |
