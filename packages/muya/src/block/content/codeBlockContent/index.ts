@@ -17,7 +17,6 @@ import prism, { loadedLanguages, transformAliasToOrigin, walkTokens } from '../.
 import { tabText } from '../../../utils/tab';
 import Content from '../../base/content';
 import { ScrollPage } from '../../scrollPage';
-import { findCodeLinks, renderCodeLinks } from './codeLinks';
 
 function checkAutoIndent(text: string, offset: number) {
     const pairStr = text.substring(offset - 1, offset + 1);
@@ -121,12 +120,8 @@ class CodeBlockContent extends Content {
     // Seeded at creation to avoid racing the preview’s initial async render.
     private _lastPreviewText: string;
 
-    // Code blocks show their Markdown links as links; math, HTML, diagram and front matter sources do not.
-    private readonly _showsLinks: boolean;
-
     constructor(muya: Muya, state: CodeContentState) {
         super(muya, state.text);
-        this._showsLinks = state.name === 'code-block';
         this._lastPreviewText = state.text;
         if (hasStateMeta(state))
             this._initialLang = state.meta.lang;
@@ -154,29 +149,6 @@ class CodeBlockContent extends Content {
         this._lastPreviewText = text;
         if (this.outContainer?.attachments?.length)
             (this.outContainer?.attachments?.head as HTMLPreview).update(text);
-    }
-
-    // Links show while the block is read or not being edited; editing shows its raw text.
-    private _rendersLinks(): boolean {
-        return this._showsLinks && (this.muya.isReadOnly || this.muya.editor.activeContentBlock !== this);
-    }
-
-    // Entering the block swaps its links for raw text. The caret stays put: the links kept every
-    // character of the code, so its offsets read from either rendering are the same.
-    override focusHandler(): void {
-        super.focusHandler();
-        if (!this._showsLinks || !findCodeLinks(this.text).length)
-            return;
-        const cursor = this.getCursor();
-        this.update();
-        if (cursor?.start && cursor.end)
-            this.setCursor(cursor.start.offset, cursor.end.offset);
-    }
-
-    override blurHandler(): void {
-        super.blurHandler();
-        if (this._showsLinks && findCodeLinks(this.text).length)
-            this.update();
     }
 
     override update(_cursor?: IRenderCursor, highlights = []) {
@@ -217,8 +189,6 @@ class CodeBlockContent extends Content {
         else {
             replaceIfChanged(domNode, code + trailingBreak);
         }
-        if (this._rendersLinks())
-            renderCodeLinks(domNode, text);
 
         this._updateLineNumbers(text);
         // Re-render the math/diagram/html preview too; undo/redo reaches this

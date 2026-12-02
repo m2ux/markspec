@@ -62,7 +62,7 @@ em.mu-inline-rule {
     color: var(--em-color, inherit);
 }
 
-/* A link in a code block shows only its text; its brackets and target stay in the text, hidden,
+/* A link in inline code shows only its text; its brackets and target stay in the text, hidden,
    so caret offsets still match the code. */
 .mu-code-link-syntax {
     display: none;

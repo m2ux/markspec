@@ -1,7 +1,7 @@
 import type Format from '../block/base/format';
 import type { Muya } from '../muya';
-import { CODE_LINK_CLASS } from '../block/content/codeBlockContent/codeLinks';
 import { BLOCK_DOM_PROPERTY, CLASS_NAMES } from '../config';
+import { CODE_LINK_CLASS } from '../inline/renderer/codeLinks';
 import { findContentDOM } from '../selection/dom';
 import { getLinkInfo } from '../utils/getLinkInfo';
 
