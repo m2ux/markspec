@@ -1,3 +1,14 @@
+## MarkSpec 0.4.0
+
+### Features
+
+- Showed front matter as tables while editing, as in Reading Mode, with YAML values edited in place in their cells; **Edit source** or the arrow keys open the source ([#31](https://github.com/m2ux/markspec/issues/31)).
+- Added a WYSIWYG Editing button to the title bar, so exactly one of Reading, WYSIWYG, Source and Source and Preview is always selected ([#28](https://github.com/m2ux/markspec/issues/28)).
+- Showed a link's target, fragment included, when hovering it in Reading Mode ([#32](https://github.com/m2ux/markspec/issues/32)).
+- Brought back the pane layout when Source and Preview closes ([#27](https://github.com/m2ux/markspec/issues/27)).
+- Reopened saved documents in Reading Mode after a restart when Reading Mode is the default open mode ([#30](https://github.com/m2ux/markspec/issues/30)).
+- Renamed the Linux packages by Debian convention: the `.deb` is package `markspec` in `markspec_<version>_<amd64|arm64>.deb` and replaces the `marktext` package earlier MarkSpec releases installed ([#29](https://github.com/m2ux/markspec/issues/29)).
+
 ## MarkSpec 0.3.1
 
 ### Fixes
