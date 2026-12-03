@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import type { ILinkHover } from '@muyajs/core'
 import { hasMarkdownExtension } from '@shared/markdownExtensions'
-import { localLinkDestination } from '@shared/types/linkPreview'
+import { isConfigFilePath, localLinkDestination, type LinkPreviewDestination } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
 export const OPEN_DELAY_MS = 1000
@@ -14,7 +14,7 @@ export interface LinkPreviewSource {
   level: number
   pathname: string | null
   /** The source document's Markdown, for links to a fragment of it. */
-  markdown: () => string
+  markdown?: () => string
 }
 
 export interface LinkPreviewPane {
@@ -83,9 +83,9 @@ const scheduleTrim = (): void => {
 
 const dirnameOf = (pathname: string | null): string => (pathname ? window.path.dirname(pathname) : '')
 
-const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> => {
+const open = async(source: LinkPreviewSource, link: ILinkHover, kind: LinkPreviewDestination): Promise<void> => {
   const rect = link.element.getBoundingClientRect()
-  const page = (link.element.closest('.mu-container') ?? link.element).getBoundingClientRect()
+  const page = (link.element.closest('.mu-container, .link-preview') ?? link.element).getBoundingClientRect()
   const pane: LinkPreviewPane = {
     id: ++nextId,
     href: link.href,
@@ -99,20 +99,21 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
     content: ''
   }
   const target = link.href.replace(/^<(.+)>$/, '$1')
-  if (isExternalHref(target)) {
+  if (kind === 'link' && isExternalHref(target)) {
     pane.status = 'external'
     pane.href = target
-  } else if (target.startsWith('#')) {
+  } else if (kind === 'link' && target.startsWith('#')) {
     Object.assign(pane, {
       pathname: source.pathname,
       anchor: target.slice(1),
-      content: source.markdown()
+      content: source.markdown?.() ?? ''
     })
   } else {
     const resolved = await window.electron.ipcRenderer.invoke(
       'mt::link-preview::resolve',
       link.href,
-      dirnameOf(source.pathname)
+      dirnameOf(source.pathname),
+      kind
     )
     // The pointer may have moved on while the file was read.
     if (hoveredLink?.link !== link.element || resolved.kind === 'unsupported') return
@@ -131,19 +132,22 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
 }
 
 /** The pointer moved onto a link; its preview opens once the pointer has rested there. */
-export function hoverLink(source: LinkPreviewSource, link: ILinkHover): void {
+export function hoverLink(source: LinkPreviewSource, link: ILinkHover, kind: LinkPreviewDestination = 'link'): void {
   hoveredLink = { level: source.level, link: link.element }
   clearTimeout(openTimer)
   pendingLink = null
   scheduleTrim()
-  if (!replacesLinkTooltip(link.href) && !localLinkDestination(link.href)) return
-  // A relative link in an unsaved document has nothing to resolve against.
-  if (!source.pathname && !link.href.replace(/^<(.+)>$/, '$1').startsWith('#')) return
+  if (kind === 'path') {
+    if (!source.pathname || !isConfigFilePath(link.href)) return
+  } else {
+    if (!replacesLinkTooltip(link.href) && !localLinkDestination(link.href)) return
+    if (!source.pathname && !link.href.replace(/^<(.+)>$/, '$1').startsWith('#')) return
+  }
   if (linkPreviewState.panes[source.level + 1]?.link === link.element) return
   pendingLink = link.element
   openTimer = setTimeout(() => {
     pendingLink = null
-    void open(source, link)
+    void open(source, link, kind)
   }, OPEN_DELAY_MS)
 }
 

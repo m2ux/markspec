@@ -1,9 +1,10 @@
 import { constants } from 'node:fs'
 import { open, stat, type FileHandle } from 'node:fs/promises'
+import path from 'node:path'
 import { buffer } from 'node:stream/consumers'
 import { ipcMain } from 'electron'
 import { isMarkdownFile } from 'common/filesystem/paths'
-import { localLinkDestination, type LinkPreviewTarget } from '@shared/types/linkPreview'
+import { isConfigFilePath, localLinkDestination, type LinkPreviewDestination, type LinkPreviewTarget } from '@shared/types/linkPreview'
 import { resolveLocalLinkTarget } from '../filesystem'
 
 const TEXT_PREVIEW_BYTES = 256 * 1024
@@ -15,11 +16,15 @@ const decodeText = (bytes: Buffer, truncated: boolean): string => {
   return new TextDecoder(encoding, { fatal: true }).decode(bytes, { stream: truncated })
 }
 
-/** Resolves a link written in a document in `dirname` to a local text preview. */
-export const resolveLinkPreview = async(href: string, dirname: string): Promise<LinkPreviewTarget> => {
-  const target = localLinkDestination(href)
+/** Resolves a document link or a literal config path relative to `dirname`. */
+export const resolveLinkPreview = async(
+  href: string, dirname: string, kind: LinkPreviewDestination = 'link'
+): Promise<LinkPreviewTarget> => {
+  const target = kind === 'path' ? (isConfigFilePath(href) ? href : null) : localLinkDestination(href)
   if (!target) return { kind: 'unsupported' }
-  const { pathname, anchor } = resolveLocalLinkTarget(target, dirname)
+  const { pathname, anchor } = kind === 'path'
+    ? { pathname: path.resolve(dirname, target), anchor: '' }
+    : resolveLocalLinkTarget(target, dirname)
   let file: FileHandle | undefined
   try {
     const targetStat = await stat(pathname)
@@ -43,14 +48,14 @@ export const resolveLinkPreview = async(href: string, dirname: string): Promise<
       return { kind: 'unsupported' }
     }
   } catch {
-    return { kind: 'missing', pathname, anchor }
+    return kind === 'path' ? { kind: 'unsupported' } : { kind: 'missing', pathname, anchor }
   } finally {
     await file?.close()
   }
 }
 
 export const registerLinkPreviewHandlers = (): void => {
-  ipcMain.handle('mt::link-preview::resolve', (_event, href: string, dirname: string) =>
-    resolveLinkPreview(href, dirname)
+  ipcMain.handle('mt::link-preview::resolve', (_event, href: string, dirname: string, kind: LinkPreviewDestination) =>
+    resolveLinkPreview(href, dirname, kind)
   )
 }

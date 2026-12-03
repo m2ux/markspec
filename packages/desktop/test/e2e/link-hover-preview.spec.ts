@@ -36,6 +36,50 @@ const rest = async(page: Page, name: string): Promise<void> => {
   await editorLink(page, name).hover()
 }
 
+test('path values in JSON, YAML and TOML open nested file previews', async() => {
+  test.setTimeout(90000)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-config-preview-'))
+  fs.mkdirSync(path.join(dir, 'config', 'workflow'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'index.md'), '# Index\n\n[Settings](config/settings.json)\n')
+  const json = '{\n  "missing": "./absent.md",\n  "./not-a-value.md": ["workflow\\u002fsteps.yaml"]\n}\n'
+  const yaml = '# ./not-a-value.md\nsteps: ./task-file.toml\n'
+  const toml = 'guide = "../Guide #100%20.md"\n'
+  fs.writeFileSync(path.join(dir, 'config', 'settings.json'), json)
+  fs.writeFileSync(path.join(dir, 'config', 'workflow', 'steps.yaml'), yaml)
+  fs.writeFileSync(path.join(dir, 'config', 'workflow', 'task-file.toml'), toml)
+  fs.writeFileSync(path.join(dir, 'config', 'Guide #100%20.md'), '# Guide\n\nNested preview content.\n')
+  const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+    preferences: { language: 'en', defaultOpenMode: 'read' }
+  })
+  try {
+    await waitForEditor(page)
+    await rest(page, 'Settings')
+    const settings = panes(page).first()
+    await expect(settings.locator('code')).toHaveJSProperty('textContent', json)
+    const hoverPath = (index: number, text: string) =>
+      panes(page).nth(index).locator('.link-preview-path').filter({ hasText: text }).hover()
+
+    const missing = settings.locator('.link-preview-path').filter({ hasText: './absent.md' })
+    await missing.hover()
+    // Wait for the delayed check to finish before asserting that it did not open a pane.
+    await page.waitForTimeout(1200)
+    await expect(panes(page)).toHaveCount(1)
+    await expect(settings.locator('.link-preview-path').filter({ hasText: './not-a-value.md' })).toHaveCount(0)
+
+    await hoverPath(0, 'steps.yaml')
+    await expect(panes(page).nth(1).locator('code')).toHaveJSProperty('textContent', yaml)
+    await expect(panes(page).nth(1).locator('.link-preview-path').filter({ hasText: './not-a-value.md' })).toHaveCount(0)
+    await hoverPath(1, './task-file.toml')
+    await expect(panes(page).nth(2).locator('code')).toHaveJSProperty('textContent', toml)
+    await hoverPath(2, '../Guide #100%20.md')
+    await expect(panes(page).nth(3)).toContainText('Nested preview content.')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 for (const mode of ['read', 'edit'] as const) {
   test(`resting on a link opens a reading pane with its section (${mode})`, async() => {
     test.setTimeout(90000)

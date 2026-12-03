@@ -105,6 +105,8 @@ Rest the pointer on a link to a Markdown file, or to a heading in the same docum
 
 Rest on a link inside a pane to open another pane beside it, so you can follow a chain of references. Moving back into an earlier pane closes the panes opened from it, and the panes close shortly after the pointer leaves them all, or when you press <kbd>Escape</kbd>. Clicking a link still follows it.
 
+In a JSON, YAML, or TOML preview, hover over a value that names a local text file to preview that file. Relative paths start from the folder containing the config file.
+
 Resting on a link to a web page shows a card with the site's icon and name and an **Open** button that opens the page in your browser. Links to other kinds of file show their target in a tooltip instead. Linked nodes in Mermaid diagrams underline their label while the pointer is over them.
 
 ### Document statistics

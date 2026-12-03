@@ -95,6 +95,7 @@
     "pathe": "^2.0.3",
     "pinia": "^4.1.0",
     "prismjs": "^1.30.0",
+    "smol-toml": "^1.9.1",
     "snabbdom": "^3.6.4",
     "snabbdom-to-html": "^7.1.0",
     "snapsvg-cjs": "^0.0.6",
@@ -102,7 +103,8 @@
     "vue-i18n": "^11.4.16",
     "vue-router": "^5.4.0",
     "webfontloader": "^1.6.28",
-    "write-file-atomic": "^8.0.0"
+    "write-file-atomic": "^8.0.0",
+    "yaml": "^2.9.1"
   },
   "optionalDependencies": {
     "native-keymap": "^3.3.9"
