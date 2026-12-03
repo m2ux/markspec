@@ -1,5 +1,6 @@
 <template>
   <section
+    ref="paneElement"
     class="link-preview"
     role="dialog"
     :aria-label="t('linkPreview.label', { target: pane.href })"
@@ -45,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Muya, type ILinkHover, type ITocItem } from '@muyajs/core'
 import { useEditorStore } from '@/store/editor'
@@ -61,15 +62,16 @@ import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavi
 import { usePreviewRenderOptions } from '../editorWithTabs/previewOptions'
 import LinkPreviewCode from './linkPreviewCode'
 
-const props = defineProps<{ pane: LinkPreviewPane; index: number }>()
+const props = defineProps<{ pane: LinkPreviewPane; index: number; documentArea: HTMLElement | null }>()
 
-// Pixels kept clear between the pane and the window edges or its link.
+// Pixels kept clear around the preview and between it and its link.
 const MARGIN = 16
 const GAP = 6
 
 const { t } = useI18n()
 const editorStore = useEditorStore()
 const renderOptions = usePreviewRenderOptions()
+const paneElement = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLDivElement | null>(null)
 const host = ref<HTMLDivElement | null>(null)
 const preview = shallowRef<Muya | null>(null)
@@ -80,20 +82,55 @@ const note = computed(() => {
   return props.pane.status === 'markdown' && sectionMissing.value ? t('linkPreview.sectionNotFound') : ''
 })
 
-// The pane is as wide as the page holding the link and as tall as its section, up to the room
-// on whichever side of the link has more; a taller section scrolls.
+const layout = shallowRef({ left: 0, right: window.innerWidth, height: window.innerHeight, width: 0 })
+const anchor = shallowRef(props.pane.anchorRect)
+
+watchEffect((onCleanup) => {
+  const pane = paneElement.value
+  if (!pane) return
+  const area = props.documentArea
+  const clip = area?.parentElement
+  const { link, anchorRect } = props.pane
+  const measure = () => {
+    const documentBounds = area?.getBoundingClientRect()
+    const clipBounds = clip?.getBoundingClientRect()
+    // The editor's minimum width can extend past its visible area.
+    layout.value = {
+      left: Math.max(0, documentBounds?.left ?? 0, clipBounds?.left ?? 0),
+      right: Math.min(window.innerWidth, documentBounds?.right ?? Infinity, clipBounds?.right ?? Infinity),
+      height: window.innerHeight,
+      width: pane.getBoundingClientRect().width
+    }
+    anchor.value = link.isConnected ? link.getBoundingClientRect() : anchorRect
+  }
+  const observer = new ResizeObserver(measure)
+  for (const element of [pane, area, clip, link.closest('.link-preview')]) {
+    if (element) observer.observe(element)
+  }
+  window.addEventListener('resize', measure)
+  measure()
+  onCleanup(() => {
+    observer.disconnect()
+    window.removeEventListener('resize', measure)
+  })
+}, { flush: 'post' })
+
+// Keep the pane reachable from its link when the content fits in a narrow box.
 const position = computed(() => {
-  const { anchorRect, pageRect } = props.pane
-  const width = Math.min(pageRect.width, window.innerWidth - 2 * MARGIN)
-  const left = Math.min(Math.max(pageRect.left, MARGIN), window.innerWidth - width - MARGIN)
+  const anchorRect = anchor.value
+  const bounds = layout.value
+  const maxWidth = Math.max(0, bounds.right - bounds.left - 2 * MARGIN)
+  const width = Math.min(bounds.width || maxWidth, maxWidth)
+  const center = (anchorRect.left + anchorRect.right) / 2
+  const left = Math.min(Math.max(center - width / 2, bounds.left + MARGIN), bounds.right - width - MARGIN)
   const above = anchorRect.top - GAP - MARGIN
-  const below = window.innerHeight - anchorRect.bottom - GAP - MARGIN
+  const below = bounds.height - anchorRect.bottom - GAP - MARGIN
   return {
     left: `${left}px`,
-    width: `${width}px`,
+    '--link-preview-max-width': `${maxWidth}px`,
     ...(below >= above
       ? { top: `${anchorRect.bottom + GAP}px`, maxHeight: `${below}px` }
-      : { bottom: `${window.innerHeight - anchorRect.top + GAP}px`, maxHeight: `${above}px` })
+      : { bottom: `${bounds.height - anchorRect.top + GAP}px`, maxHeight: `${above}px` })
   }
 })
 
@@ -180,7 +217,7 @@ const createPreview = (): void => {
 
 // One rendered preview serves every pane shown at this depth.
 watch(() => props.pane.id, () => {
-  if (scroller.value) scroller.value.scrollTop = 0
+  scroller.value?.scrollTo(0, 0)
   if (props.pane.status !== 'markdown') return
   if (!preview.value) {
     createPreview()
@@ -201,6 +238,8 @@ onBeforeUnmount(() => preview.value?.destroy())
   z-index: 10003;
   display: flex;
   flex-direction: column;
+  width: max-content;
+  max-width: var(--link-preview-max-width);
   box-sizing: border-box;
   overflow: hidden;
   color: var(--editorColor);
@@ -221,6 +260,7 @@ onBeforeUnmount(() => preview.value?.destroy())
 }
 .link-preview-title {
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .link-preview-target {
   color: var(--editorColor50);
@@ -230,13 +270,25 @@ onBeforeUnmount(() => preview.value?.destroy())
   color: var(--themeColor);
 }
 .link-preview-body {
+  --link-preview-markdown-start: 74px;
+  --link-preview-markdown-end: 50px;
   flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior-x: none;
+  background: inherit;
+}
+.link-preview-body::-webkit-scrollbar,
+.link-preview-body::-webkit-scrollbar-corner {
+  background: var(--editorBgColor);
 }
 .link-preview-text {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
   margin: 0;
   padding: 8px 12px;
+  background: inherit;
   font-family: v-bind('renderOptions.codeFontFamily');
   font-size: v-bind('renderOptions.codeFontSize + "px"');
 }
@@ -245,8 +297,16 @@ onBeforeUnmount(() => preview.value?.destroy())
   color: var(--editorColor50);
 }
 .link-preview-body :deep(.mu-container) {
-  padding-top: 8px;
-  padding-bottom: 8px;
+  /* Inline-size containment keeps the editor column from sizing to its contents. */
+  container-type: normal;
+  max-width: none;
+  padding: 8px var(--link-preview-markdown-end) 8px var(--link-preview-markdown-start);
+}
+.link-preview-body :deep(.mu-math > .mu-math-render) {
+  max-width: max(0px, calc(var(--link-preview-max-width) - var(--link-preview-markdown-start) - var(--link-preview-markdown-end)));
+}
+.link-preview-body :deep(.mu-code::-webkit-scrollbar) {
+  background: transparent;
 }
 .link-preview-body :deep(.link-preview-outside) {
   display: none !important;
