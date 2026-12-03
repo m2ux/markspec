@@ -7,6 +7,7 @@
     <div class="container">
       <document-outline />
       <div
+        ref="documentArea"
         class="document-body"
         :class="paneArrangement !== 'single' && `is-${paneArrangement}`"
       >
@@ -78,14 +79,14 @@
       </div>
     </div>
     <tab-notifications />
-    <link-preview />
+    <link-preview :document-area="documentArea" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useLayoutStore } from '@/store/layout'
 import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useEditorStore } from '@/store/editor'
 import { usePaneStore } from '@/store/panes'
@@ -115,6 +116,7 @@ const editorStore = useEditorStore()
 const { currentFile } = storeToRefs(editorStore)
 const paneStore = usePaneStore()
 const { isSplit, paneCount } = storeToRefs(paneStore)
+const documentArea = ref<HTMLDivElement | null>(null)
 
 const otherPanes = computed(() =>
   Array.from({ length: paneCount.value }, (_, pane) => pane).filter((pane) => pane !== focusedPane.value)

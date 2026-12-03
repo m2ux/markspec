@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { expectNoRendererErrors, launchElectron, waitForEditor } from './helpers'
+import { clickMenuById, expectNoRendererErrors, launchElectron, waitForEditor } from './helpers'
 
 const json = '{\n  "name": "<b>sample\u00a0text</b>"\n}\n'
 const yaml = '# Configuration\nname: sample\n'
@@ -37,6 +37,85 @@ const rest = async(page: Page, name: string): Promise<void> => {
   await editorLink(page, name).hover()
 }
 
+test('hover panes fit their content inside the docked side panes', async() => {
+  test.setTimeout(90000)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-preview-width-'))
+  fs.writeFileSync(path.join(dir, 'index.md'), '# Index\n\n[Short](short.md) · [Wide](wide.toml)\n')
+  fs.writeFileSync(path.join(dir, 'short.md'), 'A short note.\n')
+  fs.writeFileSync(
+    path.join(dir, 'wide.toml'),
+    Array.from({ length: 60 }, (_, i) => `item${i} = "${'0123456789'.repeat(35)}"\n`).join('')
+  )
+  const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+    preferences: { language: 'en', defaultOpenMode: 'read', followSystemTheme: false, theme: 'graphite' },
+    windowLayout: { showSideBar: true }
+  })
+  try {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1536, 850))
+    await clickMenuById(app, 'contentsPaneRight')
+    await waitForEditor(page)
+    await expect(page.locator('.side-bar')).toBeVisible()
+    await expect(page.locator('.document-outline.is-expanded.is-right')).toBeVisible()
+
+    const size = () => page.evaluate(() => {
+      const bounds = (selector: string) => {
+        const element = document.querySelector(selector)
+        if (!element) throw new Error(`Missing ${selector}`)
+        const { width, left, right } = element.getBoundingClientRect()
+        return { width, left, right }
+      }
+      return { pane: bounds('.link-preview'), area: bounds('.document-body'), page: bounds('.editor-component .mu-container') }
+    })
+
+    await rest(page, 'Short')
+    await expect(panes(page).first()).toContainText('A short note.')
+    const short = await size()
+    await page.keyboard.press('Escape')
+    await rest(page, 'Wide')
+    const pane = panes(page).first()
+    await expect(pane.locator('.token.property').first()).toBeVisible()
+    const wide = await size()
+
+    const scrolled = await pane.locator('.link-preview-body').evaluate((body) => {
+      body.scrollLeft = body.scrollWidth
+      const pane = body.closest('.link-preview')
+      const text = body.querySelector('.link-preview-text')
+      if (!pane || !text) throw new Error('Missing text preview surface')
+      return {
+        offset: body.scrollLeft,
+        textWidth: text.getBoundingClientRect().width,
+        scrollWidth: body.scrollWidth,
+        surface: getComputedStyle(pane).backgroundColor,
+        track: getComputedStyle(body, '::-webkit-scrollbar').backgroundColor,
+        corner: getComputedStyle(body, '::-webkit-scrollbar-corner').backgroundColor,
+        text: getComputedStyle(text).backgroundColor,
+        horizontalOverscroll: getComputedStyle(body).overscrollBehaviorX
+      }
+    })
+
+    expect(short.pane.width).toBeLessThan(short.page.width)
+    expect(wide.pane.width).toBeGreaterThan(wide.page.width)
+    expect(wide.pane.width).toBeGreaterThanOrEqual(wide.area.width - 34)
+    expect(wide.pane.left).toBeGreaterThanOrEqual(wide.area.left)
+    expect(wide.pane.right).toBeLessThanOrEqual(wide.area.right)
+    expect(scrolled.offset).toBeGreaterThan(0)
+    expect(scrolled.textWidth).toBeGreaterThanOrEqual(scrolled.scrollWidth - 1)
+    expect([scrolled.track, scrolled.corner, scrolled.text]).toEqual(Array(3).fill(scrolled.surface))
+    expect(scrolled.horizontalOverscroll).toBe('none')
+
+    await pane.locator('.link-preview-header').hover()
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1320, 850))
+    await expect.poll(async() => {
+      const { pane, area } = await size()
+      return Math.abs(pane.width - (area.width - 32))
+    }).toBeLessThanOrEqual(1)
+    expect((await size()).pane.width).toBeLessThan(wide.pane.width)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 for (const mode of ['read', 'edit'] as const) {
   test(`resting on a link opens a reading pane with its section (${mode})`, async() => {
     test.setTimeout(90000)
@@ -56,13 +135,12 @@ for (const mode of ['read', 'edit'] as const) {
       await expect(panes(page)).toHaveCount(0)
       await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
       const pane = panes(page).first()
-      // The pane matches the page holding the link, and is no taller than its short section.
+      // A narrow section needs less room than the page holding its link.
       const sizes = await page.evaluate(() => {
         const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect()
         return { pane: rect('.link-preview'), page: rect('.editor-component .mu-container'), view: window.innerHeight }
       })
-      expect(Math.abs((sizes.pane?.x ?? 0) - (sizes.page?.x ?? -10))).toBeLessThanOrEqual(1)
-      expect(Math.abs((sizes.pane?.width ?? 0) - (sizes.page?.width ?? -10))).toBeLessThanOrEqual(1)
+      expect(sizes.pane?.width ?? 0).toBeLessThan(sizes.page?.width ?? 0)
       expect(sizes.pane?.bottom ?? sizes.view).toBeLessThan(sizes.view - 100)
       const body = pane.locator('.link-preview-body')
       expect(await body.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true)
