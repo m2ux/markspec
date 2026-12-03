@@ -2,7 +2,7 @@
 
 > Hotfix record · Created 2026-12-03
 
-MarkSpec previews linked local text files in its existing hover pane.
+MarkSpec previews linked local text files in its hover pane and applies the active theme's syntax colours to JSON, YAML, and TOML.
 
 Readers can inspect a linked configuration or source file without leaving the document.
 

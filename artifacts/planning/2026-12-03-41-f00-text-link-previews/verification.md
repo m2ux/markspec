@@ -13,3 +13,19 @@ Source revision `2d4e4e20bc765e70ec118c51140fe837cd27acef`.
 ## T3. Build and static checks
 
 `pnpm run build:unpack`, `pnpm run typecheck`, `pnpm run lint`, and `git diff --check` passed. ESLint reported existing warnings and zero errors.
+
+## Syntax highlighting
+
+Source revision `45bfcf923941645da577b96f107561f4b202856e`.
+
+### T4. Build and static checks
+
+The unpacked build, typecheck, lint, and whitespace check passed. ESLint reported existing warnings and zero errors.
+
+### T5. Desktop unit tests
+
+The desktop unit suite passed with 1,816 tests and two skips, using the same local dependency allowance.
+
+### T6. Electron syntax previews
+
+All three hover-preview cases passed on private Xvfb. Graphite and One Dark produced their expected syntax colours. The cases exercised JSON, YAML, uppercase `.YML`, and TOML, with literal text preserved. An extensionless Makefile showed plain text. The existing Markdown and web-card checks also passed.

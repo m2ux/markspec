@@ -11,5 +11,18 @@
     "criteria": "AC1: Electron verified literal JSON and YAML in Reading and editing modes. AC2: Resolver tests covered extensionless and unfamiliar filenames, encodings, binary files, directories, and the byte limit. AC3: Electron verified Markdown fragments and nested panes, missing-file feedback, and web cards.",
     "validation": "1,816 desktop unit tests passed with two skips. All three hover-preview Electron cases passed on a private Xvfb display. The unpacked build, typecheck, lint, and whitespace check passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/42",
+    "head": "45bfcf923941645da577b96f107561f4b202856e",
+    "base": "e6b166ce5378a47da43beb2558c3e7c4d0a90438",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-03-41-f00-text-link-previews/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-03T10:10:37Z",
+    "scope": "Reviewed the configuration highlighting change since the previous head, including filename matching, Prism grammar loading, theme selectors, text-node rendering, and cancellation on pane changes.",
+    "criteria": "AC1 through AC3 passed again. AC4 passed in the Electron spec with Graphite and One Dark, including literal markup and preserved nonbreaking spaces.",
+    "validation": "The unpacked build, typecheck, lint, and whitespace check passed. 1,816 desktop unit tests passed with two skips. Three hover-preview Electron cases passed on private Xvfb.",
+    "findings": []
   }
 ]
