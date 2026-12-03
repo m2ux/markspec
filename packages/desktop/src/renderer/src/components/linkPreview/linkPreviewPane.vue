@@ -32,6 +32,8 @@
         class="link-preview-text"
         :pathname="pane.pathname ?? ''"
         :content="pane.content"
+        @path-hover="hoverConfigPath"
+        @path-leave="leaveLink"
       />
       <div
         v-if="pane.truncated"
@@ -183,6 +185,10 @@ const followLink = (href: string): void => {
     data: { href: target },
     dirname: pathname ? window.path.dirname(pathname) : ''
   })
+}
+
+const hoverConfigPath = (href: string, element: Element): void => {
+  hoverLink({ level: props.index, pathname: props.pane.pathname }, { href, title: '', element }, 'path')
 }
 
 const createPreview = (): void => {

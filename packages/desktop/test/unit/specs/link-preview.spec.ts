@@ -33,6 +33,18 @@ describe('resolveLinkPreview', () => {
     })
   })
 
+  it('resolves config paths literally and only previews existing files', async() => {
+    const pathname = path.join(dir, 'flows', 'prepare #100%20.md')
+    fs.writeFileSync(pathname, '# Literal path\n')
+    expect(await resolveLinkPreview('./flows/prepare #100%20.md', dir, 'path')).toEqual({
+      kind: 'markdown', pathname, anchor: '', content: '# Literal path\n'
+    })
+    expect(await resolveLinkPreview(pathname, dir, 'path')).toMatchObject({ kind: 'markdown', pathname })
+    expect(await resolveLinkPreview('ordinary text', dir, 'path')).toEqual({ kind: 'unsupported' })
+    expect(await resolveLinkPreview('./flows', dir, 'path')).toEqual({ kind: 'unsupported' })
+    expect(await resolveLinkPreview('https://example.com/a.md', dir, 'path')).toEqual({ kind: 'unsupported' })
+  })
+
   it.each([
     ['a%20config.json', 'a config.json', '{\n  "name": "test"\n}\n'],
     ['config.yaml', 'config.yaml', '# comment\nsetting: café\n'],

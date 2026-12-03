@@ -8,6 +8,11 @@ export type LinkPreviewTarget =
   | { kind: 'missing'; pathname: string; anchor: string }
   | { kind: 'unsupported' }
 
+export type LinkPreviewDestination = 'link' | 'path'
+
+export const isConfigFilePath = (value: string): boolean =>
+  !!value.trim() && !/[\r\n]/.test(value) && !/^(?![a-z]:[\\/])[a-z][a-z0-9+.-]*:/i.test(value)
+
 export const localLinkDestination = (href: string): string | null => {
   const target = href.replace(/^<(.+)>$/, '$1')
   // A URL scheme has two or more letters; a Windows drive letter has one.
