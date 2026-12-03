@@ -68,6 +68,14 @@ describe('resolveLinkPreview', () => {
     })
   })
 
+  it('previews relative folders with spaces in a parsed Markdown destination', async() => {
+    const pathname = path.join(dir, 'shared files')
+    fs.mkdirSync(pathname)
+    expect(await resolveLinkPreview('../shared files/', path.join(dir, 'flows'))).toEqual({
+      kind: 'folder', pathname, entries: [], truncated: false
+    })
+  })
+
   it('limits large folder previews to 200 entries', async() => {
     const pathname = path.join(dir, 'many')
     fs.mkdirSync(pathname)
@@ -107,7 +115,6 @@ describe('resolveLinkPreview', () => {
     expect(await resolveLinkPreview('https://example.com/a.md', dir)).toEqual({ kind: 'unsupported' })
     expect(await resolveLinkPreview('binary.json', dir)).toEqual({ kind: 'unsupported' })
     expect(await resolveLinkPreview('binary.md', dir)).toEqual({ kind: 'unsupported' })
-    expect(await resolveLinkPreview('has space.md', dir)).toEqual({ kind: 'unsupported' })
   })
 })
 

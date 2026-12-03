@@ -42,9 +42,11 @@ test('folder links and config values preview immediate contents', async() => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-folder-preview-'))
   fs.mkdirSync(path.join(dir, 'project', 'reports'), { recursive: true })
   fs.mkdirSync(path.join(dir, 'empty'))
-  fs.writeFileSync(path.join(dir, 'index.md'), '# Index\n\n[Project](project/) [Empty](empty/) [Settings](settings.yaml)\n')
+  fs.mkdirSync(path.join(dir, 'shared files'))
+  fs.writeFileSync(path.join(dir, 'index.md'), '# Index\n\n[Project](project/) [Empty](empty/) [Settings](settings.yaml)\n\n[Shared files](<./shared files/>)\n')
   fs.writeFileSync(path.join(dir, 'project', 'README.md'), '# Project overview\n')
   fs.writeFileSync(path.join(dir, 'project', 'reports', 'Status #1.md'), '# Status report\n')
+  fs.writeFileSync(path.join(dir, 'shared files', 'Notes.md'), '# Shared notes\n')
   fs.writeFileSync(path.join(dir, 'settings.yaml'), 'folder: ./project\n')
   const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
     preferences: { language: 'en', defaultOpenMode: 'read' }
@@ -68,6 +70,10 @@ test('folder links and config values preview immediate contents', async() => {
     await rest(page, 'Settings')
     await panes(page).first().locator('.link-preview-path').filter({ hasText: './project' }).hover()
     await expect(entries(1)).toHaveText(['reports', 'README.md'])
+
+    await page.keyboard.press('Escape')
+    await rest(page, 'Shared files')
+    await expect(entries(0)).toHaveText(['Notes.md'])
     await expectNoRendererErrors(app)
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
