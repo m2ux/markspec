@@ -1,26 +1,51 @@
-import fs from 'fs-extra'
+import { constants } from 'node:fs'
+import { open, stat, type FileHandle } from 'node:fs/promises'
+import { buffer } from 'node:stream/consumers'
 import { ipcMain } from 'electron'
-import { hasMarkdownExtension, isMarkdownFile } from 'common/filesystem/paths'
-import type { LinkPreviewTarget } from '@shared/types/linkPreview'
+import { isMarkdownFile } from 'common/filesystem/paths'
+import { localLinkDestination, type LinkPreviewTarget } from '@shared/types/linkPreview'
 import { resolveLocalLinkTarget } from '../filesystem'
 
-/**
- * Resolves `href`, written in a document in `dirname`, to the Markdown file clicking it would
- * open. Links clicking hands to the system or refuses are not previewed.
- */
+const TEXT_PREVIEW_BYTES = 256 * 1024
+
+const decodeText = (bytes: Buffer, truncated: boolean): string => {
+  const bom = bytes.length >= 2 ? bytes.readUInt16BE(0) : 0
+  const encoding = bom === 0xfffe ? 'utf-16le' : bom === 0xfeff ? 'utf-16be' : 'utf-8'
+  // Streaming decode drops an incomplete character at the byte limit.
+  return new TextDecoder(encoding, { fatal: true }).decode(bytes, { stream: truncated })
+}
+
+/** Resolves a link written in a document in `dirname` to a local text preview. */
 export const resolveLinkPreview = async(href: string, dirname: string): Promise<LinkPreviewTarget> => {
-  const target = href.replace(/^<(.+)>$/, '$1')
-  // A URL scheme has two or more letters; a Windows drive letter has one.
-  if (/^[a-z][a-z0-9+.-]+:/i.test(target) || (target === href && /\s/.test(href))) {
-    return { kind: 'unsupported' }
-  }
+  const target = localLinkDestination(href)
+  if (!target) return { kind: 'unsupported' }
   const { pathname, anchor } = resolveLocalLinkTarget(target, dirname)
-  if (!pathname || !hasMarkdownExtension(pathname)) return { kind: 'unsupported' }
-  if (!isMarkdownFile(pathname)) return { kind: 'missing', pathname, anchor }
+  let file: FileHandle | undefined
   try {
-    return { kind: 'markdown', pathname, anchor, markdown: await fs.readFile(pathname, 'utf8') }
+    const targetStat = await stat(pathname)
+    if (!targetStat.isFile()) return { kind: 'unsupported' }
+    // A FIFO may be the target, so opening it must never wait for a writer.
+    file = await open(pathname, constants.O_RDONLY | constants.O_NONBLOCK)
+    const openStat = await file.stat()
+    if (!openStat.isFile()) return { kind: 'unsupported' }
+    const markdown = isMarkdownFile(pathname)
+    const bytes = markdown
+      ? await file.readFile()
+      : await buffer(file.createReadStream({ end: TEXT_PREVIEW_BYTES, autoClose: false }))
+    const truncated = !markdown && bytes.length > TEXT_PREVIEW_BYTES
+    try {
+      const content = decodeText(truncated ? bytes.subarray(0, TEXT_PREVIEW_BYTES) : bytes, truncated)
+      // eslint-disable-next-line no-control-regex
+      if (/[\x00-\x08\x0B\x0E-\x1A\x1C-\x1F\x7F]/.test(content)) return { kind: 'unsupported' }
+      if (markdown) return { kind: 'markdown', pathname, anchor, content }
+      return { kind: 'text', pathname, content, truncated }
+    } catch {
+      return { kind: 'unsupported' }
+    }
   } catch {
     return { kind: 'missing', pathname, anchor }
+  } finally {
+    await file?.close()
   }
 }
 

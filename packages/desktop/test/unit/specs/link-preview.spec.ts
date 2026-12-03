@@ -9,23 +9,23 @@ import {
   closeLinkPreviews,
   enterPane,
   hoverLink,
-  isPreviewableHref,
   leaveLink,
   leavePane,
   linkPreviewState,
+  replacesLinkTooltip,
   type LinkPreviewSource
 } from '@/services/linkPreview'
 
-describe('isPreviewableHref', () => {
-  it('previews fragments, local Markdown files and web pages', () => {
-    expect(isPreviewableHref('#section')).toBe(true)
-    expect(isPreviewableHref('https://example.com/a')).toBe(true)
-    expect(isPreviewableHref('mailto:someone@example.com')).toBe(false)
-    expect(isPreviewableHref('flows/prepare.md#harness-flow')).toBe(true)
-    expect(isPreviewableHref('<My%20Notes.markdown>')).toBe(true)
-    expect(isPreviewableHref('C:/docs/a.md')).toBe(true)
-    expect(isPreviewableHref('#')).toBe(false)
-    expect(isPreviewableHref('image.png')).toBe(false)
+describe('replacesLinkTooltip', () => {
+  it('omits the target when the href is enough to identify a preview', () => {
+    expect(replacesLinkTooltip('#section')).toBe(true)
+    expect(replacesLinkTooltip('https://example.com/a')).toBe(true)
+    expect(replacesLinkTooltip('mailto:someone@example.com')).toBe(false)
+    expect(replacesLinkTooltip('flows/prepare.md#harness-flow')).toBe(true)
+    expect(replacesLinkTooltip('<My%20Notes.markdown>')).toBe(true)
+    expect(replacesLinkTooltip('C:/docs/a.md')).toBe(true)
+    expect(replacesLinkTooltip('#')).toBe(false)
+    expect(replacesLinkTooltip('image.png')).toBe(false)
   })
 })
 
@@ -43,14 +43,41 @@ describe('resolveLinkPreview', () => {
       kind: 'markdown',
       pathname: path.join(dir, 'flows', 'prepare.md'),
       anchor: 'harness-flow',
-      markdown: '# Prepare\n'
+      content: '# Prepare\n'
     })
   })
 
-  it('reports a missing Markdown file and refuses other targets', async() => {
+  it.each([
+    ['a%20config.json', 'a config.json', '{\n  "name": "test"\n}\n'],
+    ['config.yaml', 'config.yaml', '# comment\nsetting: café\n'],
+    ['log.custom', 'log.custom', 'log entry\n'],
+    ['Makefile', 'Makefile', 'all:\n\techo ok\n'],
+    ['empty', 'empty', ''],
+    ['one-byte', 'one-byte', 'a'],
+  ])('reads %s as literal text', async(href, filename, content) => {
+    const pathname = path.join(dir, filename)
+    fs.writeFileSync(pathname, content)
+    expect(await resolveLinkPreview(href, dir)).toEqual({ kind: 'text', pathname, content, truncated: false })
+  })
+
+  it('reads BOM-marked UTF-16 and clips long previews at a complete character', async() => {
+    fs.writeFileSync(path.join(dir, 'utf16.log'), '\uFEFF日本語\n', 'utf16le')
+    expect(await resolveLinkPreview('utf16.log', dir)).toMatchObject({ kind: 'text', content: '日本語\n' })
+
+    const prefix = 'a'.repeat(256 * 1024 - 1)
+    fs.writeFileSync(path.join(dir, 'large.log'), `${prefix}é\n`)
+    expect(await resolveLinkPreview('large.log', dir)).toMatchObject({ kind: 'text', content: prefix, truncated: true })
+  })
+
+  it('reports missing local files and refuses binary files, directories and URLs', async() => {
+    fs.writeFileSync(path.join(dir, 'binary.json'), Buffer.from([0x61, 0x00, 0x62]))
+    fs.writeFileSync(path.join(dir, 'binary.md'), Buffer.from([0xff]))
     expect(await resolveLinkPreview('gone.md#x', dir)).toEqual({ kind: 'missing', pathname: path.join(dir, 'gone.md'), anchor: 'x' })
+    expect(await resolveLinkPreview('gone.json', dir)).toMatchObject({ kind: 'missing' })
     expect(await resolveLinkPreview('https://example.com/a.md', dir)).toEqual({ kind: 'unsupported' })
-    expect(await resolveLinkPreview('notes.txt.png', dir)).toEqual({ kind: 'unsupported' })
+    expect(await resolveLinkPreview('binary.json', dir)).toEqual({ kind: 'unsupported' })
+    expect(await resolveLinkPreview('binary.md', dir)).toEqual({ kind: 'unsupported' })
+    expect(await resolveLinkPreview('flows', dir)).toEqual({ kind: 'unsupported' })
     expect(await resolveLinkPreview('has space.md', dir)).toEqual({ kind: 'unsupported' })
   })
 })
@@ -79,7 +106,7 @@ describe('link preview panes', () => {
             kind: 'markdown',
             pathname: path.posix.join(dirname, href.split('#')[0]),
             anchor: href.split('#')[1] ?? '',
-            markdown: `# ${href}\n`
+            content: `# ${href}\n`
           }))
         }
       }
@@ -107,7 +134,7 @@ describe('link preview panes', () => {
       href: 'flows/b.md#step',
       pathname: '/docs/flows/b.md',
       anchor: 'step',
-      status: 'ready'
+      status: 'markdown'
     })
   })
 
@@ -115,7 +142,7 @@ describe('link preview panes', () => {
     const link = element('section')
     hover(-1, link, '#section')
     await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
-    expect(linkPreviewState.panes[0]).toMatchObject({ pathname: '/docs/index.md', anchor: 'section', markdown: '# Top\n\n## Section\n' })
+    expect(linkPreviewState.panes[0]).toMatchObject({ pathname: '/docs/index.md', anchor: 'section', content: '# Top\n\n## Section\n' })
     expect(window.electron.ipcRenderer.invoke).not.toHaveBeenCalled()
   })
 
