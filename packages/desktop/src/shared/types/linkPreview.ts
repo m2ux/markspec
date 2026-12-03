@@ -3,7 +3,14 @@
  * `anchor` is the link's fragment without `#`, still URL-encoded.
  */
 export type LinkPreviewTarget =
-  | { kind: 'markdown'; pathname: string; anchor: string; markdown: string }
+  | { kind: 'markdown'; pathname: string; anchor: string; content: string }
+  | { kind: 'text'; pathname: string; content: string; truncated: boolean }
   | { kind: 'missing'; pathname: string; anchor: string }
-  // External URLs, non-Markdown files and links clicking would refuse.
   | { kind: 'unsupported' }
+
+export const localLinkDestination = (href: string): string | null => {
+  const target = href.replace(/^<(.+)>$/, '$1')
+  // A URL scheme has two or more letters; a Windows drive letter has one.
+  if (!target || target.startsWith('#') || /^[a-z][a-z0-9+.-]+:/i.test(target)) return null
+  return target === href && /\s/.test(href) ? null : target
+}

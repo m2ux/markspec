@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import type { ILinkHover } from '@muyajs/core'
 import { hasMarkdownExtension } from '@shared/markdownExtensions'
+import { localLinkDestination } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
 export const OPEN_DELAY_MS = 1000
@@ -25,12 +26,12 @@ export interface LinkPreviewPane {
   /** The page of the document holding the link, which the pane matches in width. */
   pageRect: { left: number; width: number }
   link: Element
-  // 'external' panes are cards for web links rather than previews of a document.
-  status: 'ready' | 'missing' | 'external'
+  status: 'markdown' | 'text' | 'missing' | 'external'
   pathname: string | null
   /** The fragment to show, without `#` and still URL-encoded; empty for the start of the file. */
   anchor: string
-  markdown: string
+  content: string
+  truncated?: boolean
 }
 
 export const linkPreviewState = reactive({ panes: [] as LinkPreviewPane[] })
@@ -39,14 +40,13 @@ export const linkPreviewState = reactive({ panes: [] as LinkPreviewPane[] })
 export const isExternalHref = (href: string): boolean => /^https?:\/\/[^/\s]/i.test(href.replace(/^<(.+)>$/, '$1'))
 
 /**
- * Whether resting on a link opens a pane: a fragment of the same document, a local Markdown file,
- * or a web page. Decided from the href alone, as the editor needs it while rendering.
+ * Whether the href alone is enough to replace the native target tooltip.
+ * Other local destinations need a file read to determine if they can be previewed.
  */
-export const isPreviewableHref = (href: string): boolean => {
+export const replacesLinkTooltip = (href: string): boolean => {
   const target = href.replace(/^<(.+)>$/, '$1')
   if (/^#./.test(target) || isExternalHref(target)) return true
-  // A URL scheme has two or more letters; a Windows drive letter has one.
-  if (/^[a-z][a-z0-9+.-]+:/i.test(target)) return false
+  if (!localLinkDestination(href)) return false
   const path = target.split('#')[0]
   let decoded = path
   try {
@@ -93,10 +93,10 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
     anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
     pageRect: { left: page.left, width: page.width },
     link: link.element,
-    status: 'ready',
+    status: 'markdown',
     pathname: null,
     anchor: '',
-    markdown: ''
+    content: ''
   }
   const target = link.href.replace(/^<(.+)>$/, '$1')
   if (isExternalHref(target)) {
@@ -104,10 +104,9 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
     pane.href = target
   } else if (target.startsWith('#')) {
     Object.assign(pane, {
-      status: 'ready',
       pathname: source.pathname,
       anchor: target.slice(1),
-      markdown: source.markdown()
+      content: source.markdown()
     })
   } else {
     const resolved = await window.electron.ipcRenderer.invoke(
@@ -117,12 +116,15 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
     )
     // The pointer may have moved on while the file was read.
     if (hoveredLink?.link !== link.element || resolved.kind === 'unsupported') return
-    Object.assign(pane, {
-      status: resolved.kind === 'markdown' ? 'ready' : 'missing',
-      pathname: resolved.pathname,
-      anchor: resolved.anchor,
-      markdown: resolved.kind === 'markdown' ? resolved.markdown : ''
-    })
+    pane.status = resolved.kind
+    pane.pathname = resolved.pathname
+    if (resolved.kind === 'text') {
+      pane.content = resolved.content
+      pane.truncated = resolved.truncated
+    } else {
+      pane.anchor = resolved.anchor
+      if (resolved.kind === 'markdown') pane.content = resolved.content
+    }
   }
   linkPreviewState.panes.splice(source.level + 1, Infinity, pane)
   scheduleTrim()
@@ -134,7 +136,7 @@ export function hoverLink(source: LinkPreviewSource, link: ILinkHover): void {
   clearTimeout(openTimer)
   pendingLink = null
   scheduleTrim()
-  if (!isPreviewableHref(link.href)) return
+  if (!replacesLinkTooltip(link.href) && !localLinkDestination(link.href)) return
   // A relative link in an unsaved document has nothing to resolve against.
   if (!source.pathname && !link.href.replace(/^<(.+)>$/, '$1').startsWith('#')) return
   if (linkPreviewState.panes[source.level + 1]?.link === link.element) return

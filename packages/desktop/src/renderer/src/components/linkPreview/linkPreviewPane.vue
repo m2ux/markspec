@@ -23,9 +23,20 @@
       class="link-preview-body"
     >
       <div
-        v-show="pane.status === 'ready'"
+        v-show="pane.status === 'markdown'"
         ref="host"
       />
+      <pre
+        v-if="pane.status === 'text'"
+        class="link-preview-text"
+        v-text="pane.content"
+      />
+      <div
+        v-if="pane.truncated"
+        class="link-preview-overflow"
+      >
+        …
+      </div>
     </div>
   </section>
 </template>
@@ -39,9 +50,9 @@ import {
   closeLinkPreviews,
   enterPane,
   hoverLink,
-  isPreviewableHref,
   leaveLink,
   leavePane,
+  replacesLinkTooltip,
   type LinkPreviewPane
 } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
@@ -63,7 +74,7 @@ const sectionMissing = ref(false)
 
 const note = computed(() => {
   if (props.pane.status === 'missing') return t('linkPreview.fileNotFound')
-  return sectionMissing.value ? t('linkPreview.sectionNotFound') : ''
+  return props.pane.status === 'markdown' && sectionMissing.value ? t('linkPreview.sectionNotFound') : ''
 })
 
 // The pane is as wide as the page holding the link and as tall as its section, up to the room
@@ -138,22 +149,23 @@ const followLink = (href: string): void => {
 
 const createPreview = (): void => {
   preview.value?.destroy()
-  if (!host.value) return
+  preview.value = null
+  if (!host.value || props.pane.status !== 'markdown') return
   host.value.replaceChildren()
   const element = document.createElement('div')
   host.value.appendChild(element)
   // Keep the engine outside Vue proxies, as the editor does.
   const muya = markRaw(new Muya(element, {
     ...renderOptions.value,
-    previewableLink: isPreviewableHref,
-    markdown: props.pane.markdown
+    previewableLink: replacesLinkTooltip,
+    markdown: props.pane.content
   }))
   muya.init({ focus: false })
   muya.on('format-click', ({ formatType, data }: { formatType: string; data: { href?: string | null } }) => {
     if (formatType === 'link' && data?.href) followLink(data.href)
   })
   muya.on('link-hover', (link: ILinkHover) => {
-    hoverLink({ level: props.index, pathname: props.pane.pathname, markdown: () => props.pane.markdown }, link)
+    hoverLink({ level: props.index, pathname: props.pane.pathname, markdown: () => props.pane.content }, link)
   })
   muya.on('link-hover-end', (link: ILinkHover) => leaveLink(link.element))
   preview.value = muya
@@ -162,7 +174,13 @@ const createPreview = (): void => {
 
 // One rendered preview serves every pane shown at this depth.
 watch(() => props.pane.id, () => {
-  preview.value?.setContent(props.pane.markdown)
+  if (scroller.value) scroller.value.scrollTop = 0
+  if (props.pane.status !== 'markdown') return
+  if (!preview.value) {
+    createPreview()
+    return
+  }
+  preview.value.setContent(props.pane.content)
   void nextTick(showSection)
 })
 watch(renderOptions, createPreview, { deep: true })
@@ -209,6 +227,16 @@ onBeforeUnmount(() => preview.value?.destroy())
   flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
+}
+.link-preview-text {
+  margin: 0;
+  padding: 8px 12px;
+  font-family: v-bind('renderOptions.codeFontFamily');
+  font-size: v-bind('renderOptions.codeFontSize + "px"');
+}
+.link-preview-overflow {
+  padding: 0 12px 8px;
+  color: var(--editorColor50);
 }
 .link-preview-body :deep(.mu-container) {
   padding-top: 8px;

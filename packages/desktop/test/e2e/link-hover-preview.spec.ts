@@ -4,13 +4,18 @@ import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoRendererErrors, launchElectron, waitForEditor } from './helpers'
 
+const json = '{\n  "name": "<b>sample</b>"\n}\n'
+const yaml = '# Configuration\nname: sample\n'
+
 const writeDocs = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-link-preview-'))
   fs.mkdirSync(path.join(dir, 'flows'))
   const files: Record<string, string> = {
-    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#local-part).\n\n## Local part\n\nLocal text.\n',
+    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#local-part) or preview [JSON](config.json) and [YAML](config.yaml).\n\n## Local part\n\nLocal text.\n',
     'flows/prepare.md': '# Prepare\n\nIntro text.\n\n## Harness flow\n\nFlow text, then [next](next.md).\n\n### Detail\n\nDetail text.\n\n## Other\n\nOther text.\n',
-    'flows/next.md': '# Next\n\nNext text.\n'
+    'flows/next.md': '# Next\n\nNext text.\n',
+    'config.json': json,
+    'config.yaml': yaml
   }
   for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content)
   return dir
@@ -85,6 +90,14 @@ for (const mode of ['read', 'edit'] as const) {
       await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
       await expect(panes(page).first().getByText('Local text.')).toBeVisible()
       await expect(panes(page).first().getByText('Intro')).toHaveCount(0)
+
+      for (const [name, content] of [['JSON', json], ['YAML', yaml]]) {
+        await rest(page, name)
+        const text = panes(page).first().locator('pre.link-preview-text')
+        await expect(text).toBeVisible({ timeout: 4000 })
+        await expect(text).toHaveJSProperty('textContent', content)
+        await expect(text.locator('*')).toHaveCount(0)
+      }
       await expectNoRendererErrors(app)
     } finally {
       await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
