@@ -18,7 +18,7 @@ import { storeToRefs } from 'pinia'
 import { Muya, type ILinkHover, type ITocItem } from '@muyajs/core'
 import { useEditorStore } from '@/store/editor'
 import { usePaneStore } from '@/store/panes'
-import { hoverLink, leaveLink, replacesLinkTooltip } from '@/services/linkPreview'
+import { hoverLink, leaveLink } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from './previewOptions'
 
@@ -69,7 +69,6 @@ const createPreview = (): void => {
   // Keep the engine outside Vue proxies, as the editor does.
   const muya = markRaw(new Muya(element, {
     ...renderOptions.value,
-    previewableLink: replacesLinkTooltip,
     markdown: file.value?.markdown ?? ''
   }))
   muya.init({ focus: false })

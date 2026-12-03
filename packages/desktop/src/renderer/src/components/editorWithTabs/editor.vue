@@ -127,7 +127,7 @@ import bus from '@/bus'
 import { DEFAULT_EDITOR_FONT_FAMILY, DEFAULT_CODE_FONT_FAMILY } from '@/config'
 import notice from '@/services/notification'
 import { beforeImageDrop } from '@/services/imageDrop'
-import { hoverLink, leaveLink, replacesLinkTooltip } from '@/services/linkPreview'
+import { hoverLink, leaveLink } from '@/services/linkPreview'
 import Printer from '@/services/printService'
 import { SpellcheckerLanguageCommand } from '@/commands'
 import { SpellChecker } from '@/spellchecker'
@@ -1812,8 +1812,7 @@ onMounted(() => {
     // Clipboard and drag-drop handlers read these callbacks from engine options, separately from ImageEditTool.
     imageAction: muyaImageAction,
     beforeImageDrop,
-    getPathForFile: (file: File) => window.electron.webUtils.getPathForFile(file),
-    previewableLink: replacesLinkTooltip
+    getPathForFile: (file: File) => window.electron.webUtils.getPathForFile(file)
   }
 
   const darkTheme = isDarkThemeId(theme.value)

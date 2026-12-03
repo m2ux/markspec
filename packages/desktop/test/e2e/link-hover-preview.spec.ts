@@ -13,7 +13,7 @@ const writeDocs = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-link-preview-'))
   fs.mkdirSync(path.join(dir, 'flows'))
   const files: Record<string, string> = {
-    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#local-part) or preview [JSON](config.json), [YAML](config.yaml), [YML](config.YML), [TOML](config.toml), or [Makefile](Makefile).\n\n## Local part\n\nLocal text.\n',
+    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#local-part) or preview [JSON](config.json "Configuration"), [YAML](config.yaml), [YML](config.YML), [TOML](config.toml), or [Makefile](Makefile).\n\nDownload the [binary](binary.dat "Archive").\n\n## Local part\n\nLocal text.\n',
     'flows/prepare.md': '# Prepare\n\nIntro text.\n\n## Harness flow\n\nFlow text, then [next](next.md).\n\n### Detail\n\nDetail text.\n\n## Other\n\nOther text.\n',
     'flows/next.md': '# Next\n\nNext text.\n',
     'config.json': json,
@@ -23,6 +23,7 @@ const writeDocs = (): string => {
     Makefile: plain
   }
   for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), content)
+  fs.writeFileSync(path.join(dir, 'binary.dat'), Buffer.from([0xff, 0x00]))
   return dir
 }
 
@@ -51,7 +52,7 @@ for (const mode of ['read', 'edit'] as const) {
     try {
       await waitForEditor(page)
       await rest(page, 'the flow')
-      // A passing pointer opens nothing; resting for a second does.
+      // A passing pointer opens nothing.
       await expect(panes(page)).toHaveCount(0)
       await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
       const pane = panes(page).first()
@@ -75,7 +76,7 @@ for (const mode of ['read', 'edit'] as const) {
       await expect(pane.getByRole('heading', { name: 'Harness flow' })).toBeHidden()
       await expect(pane.getByText('Other text.')).toBeHidden()
       // The pane replaces the native target tooltip.
-      expect(await editorLink(page, 'the flow').getAttribute('title')).not.toContain('flows/')
+      await expect(editorLink(page, 'the flow')).toHaveAttribute('title', '')
 
       // A link inside the pane stacks another pane.
       await pane.getByRole('link', { name: 'next', exact: true }).hover()
@@ -87,6 +88,7 @@ for (const mode of ['read', 'edit'] as const) {
       await expect(panes(page)).toHaveCount(1)
       await page.locator('.editor-component h1').first().hover()
       await expect(panes(page)).toHaveCount(0)
+      await expect(editorLink(page, 'the flow')).toHaveAttribute('title', 'Prepare')
 
       // A missing file says so; Escape closes the pane.
       await rest(page, 'gone')
@@ -113,6 +115,7 @@ for (const mode of ['read', 'edit'] as const) {
         const text = panes(page).first().locator('pre.link-preview-text code')
         await expect(text).toBeVisible({ timeout: 4000 })
         await expect(text).toHaveJSProperty('textContent', content)
+        await expect(editorLink(page, name)).toHaveAttribute('title', '')
         await expect(text.locator('b')).toHaveCount(0)
         if (token) {
           await expect(text.locator(token)).toBeVisible()
@@ -121,6 +124,11 @@ for (const mode of ['read', 'edit'] as const) {
           await expect(text.locator('.token')).toHaveCount(0)
         }
       }
+      await page.locator('.editor-component h1').first().hover()
+      await expect(panes(page)).toHaveCount(0)
+      await rest(page, 'binary')
+      await expect(editorLink(page, 'binary')).toHaveAttribute('title', mode === 'read' ? 'Archive\nbinary.dat' : 'Archive')
+      await expect(panes(page)).toHaveCount(0)
       await expectNoRendererErrors(app)
     } finally {
       await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
@@ -135,12 +143,12 @@ test('resting on a web link shows a card that opens it, and linked diagram nodes
   fs.writeFileSync(path.join(dir, 'index.md'), [
     '# Index',
     '',
-    'Read [the docs](https://www.example.com/docs/start#intro).',
+    'Read [the docs](https://www.example.com/docs/start#intro "Documentation").',
     '',
     '```mermaid',
     'flowchart TD',
     '    A(Start) --> B(Finish)',
-    '    click A href "https://example.com/start"',
+    '    click A href "https://example.com/start" "Start docs"',
     '```',
     ''
   ].join('\n'))
@@ -154,9 +162,11 @@ test('resting on a web link shows a card that opens it, and linked diagram nodes
       ;(globalThis as typeof globalThis & { __opened__?: string[] }).__opened__ = opened
       shell.openExternal = async(url: string) => { opened.push(url) }
     })
-    await page.getByRole('link', { name: 'the docs' }).hover()
+    const webLink = page.getByRole('link', { name: 'the docs' })
+    await webLink.hover()
     const card = page.locator('.link-card')
     await expect(card).toHaveCount(1, { timeout: 4000 })
+    await expect(webLink).toHaveAttribute('title', '')
     await expect(card.locator('.link-card-host')).toHaveText('example.com')
     await card.getByRole('button', { name: 'Open' }).click()
     await expect(card).toHaveCount(0)
@@ -172,6 +182,10 @@ test('resting on a web link shows a card that opens it, and linked diagram nodes
     expect(await decoration()).toBe('none')
     await node.hover()
     await expect.poll(decoration).toBe('underline')
+    await expect(card).toHaveCount(1)
+    await expect(node.locator(':scope > title')).toHaveCount(0)
+    await page.locator('.editor-component h1').hover()
+    await expect(node.locator(':scope > title')).toContainText('https://example.com/start')
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })

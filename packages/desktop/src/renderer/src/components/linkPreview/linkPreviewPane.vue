@@ -53,7 +53,6 @@ import {
   hoverLink,
   leaveLink,
   leavePane,
-  replacesLinkTooltip,
   type LinkPreviewPane
 } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
@@ -159,7 +158,6 @@ const createPreview = (): void => {
   // Keep the engine outside Vue proxies, as the editor does.
   const muya = markRaw(new Muya(element, {
     ...renderOptions.value,
-    previewableLink: replacesLinkTooltip,
     markdown: props.pane.content
   }))
   muya.init({ focus: false })
