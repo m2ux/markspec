@@ -1065,6 +1065,7 @@
     "resumed": "已切換至編輯模式，自動儲存已恢復。"
   },
   "linkPreview": {
+    "emptyFolder": "空資料夾",
     "label": "{target} 的預覽",
     "fileNotFound": "找不到檔案",
     "sectionNotFound": "找不到章節；顯示整個檔案",

@@ -5,7 +5,7 @@ import path from 'path'
 import { Transform } from 'stream'
 import { pipeline } from 'stream/promises'
 import writeFileAtomic from 'write-file-atomic'
-import { isDirectory, isFile, isSymbolicLink } from 'common/filesystem'
+import { isDirectory, isDirectory2, isFile, isSymbolicLink } from 'common/filesystem'
 
 /**
  * Normalize the path into an absolute path and resolves the link target if needed.
@@ -30,7 +30,7 @@ export const normalizeAndResolvePath = (pathname: string): string => {
  * Splits a link destination such as `other.md#setup` into the file path and the
  * fragment. The path is percent-decoded (CommonMark #503, #57) and resolved
  * against `dirname` (`''` for an unsaved document); the anchor is returned as
- * written. A `#` belonging to an existing file name (`C#.md`) stays in the path.
+ * written. A `#` belonging to an existing file or folder name stays in the path.
  * A target that is not valid percent-encoding is used as written (#4749).
  */
 export const resolveLocalLinkTarget = (
@@ -56,7 +56,7 @@ export const resolveLocalLinkTarget = (
 
   const pathname = toPathname(link)
   const hashIndex = link.indexOf('#')
-  if (hashIndex <= 0 || isFile(pathname)) {
+  if (hashIndex <= 0 || isFile(pathname) || isDirectory2(pathname)) {
     return { pathname, anchor: '' }
   }
   return { pathname: toPathname(link.slice(0, hashIndex)), anchor: link.slice(hashIndex + 1) }

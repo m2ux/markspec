@@ -1065,6 +1065,7 @@
     "resumed": "O modo de edição está ativado. O salvamento automático foi retomado."
   },
   "linkPreview": {
+    "emptyFolder": "Pasta vazia",
     "label": "Pré-visualização de {target}",
     "fileNotFound": "Arquivo não encontrado",
     "sectionNotFound": "Seção não encontrada; mostrando o arquivo inteiro",

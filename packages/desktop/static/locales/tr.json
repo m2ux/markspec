@@ -1065,6 +1065,7 @@
     "resumed": "Düzenleme Modu açık. Otomatik kaydetme devam ediyor."
   },
   "linkPreview": {
+    "emptyFolder": "Boş klasör",
     "label": "{target} önizlemesi",
     "fileNotFound": "Dosya bulunamadı",
     "sectionNotFound": "Bölüm bulunamadı; dosyanın tamamı gösteriliyor",

@@ -1,13 +1,39 @@
 import { constants } from 'node:fs'
-import { open, stat, type FileHandle } from 'node:fs/promises'
+import { open, opendir, stat, type FileHandle } from 'node:fs/promises'
 import path from 'node:path'
 import { buffer } from 'node:stream/consumers'
 import { ipcMain } from 'electron'
 import { isMarkdownFile } from 'common/filesystem/paths'
-import { isConfigFilePath, localLinkDestination, type LinkPreviewDestination, type LinkPreviewTarget } from '@shared/types/linkPreview'
+import {
+  isConfigFilePath,
+  localLinkDestination,
+  type FolderPreviewEntry,
+  type LinkPreviewDestination,
+  type LinkPreviewTarget
+} from '@shared/types/linkPreview'
 import { resolveLocalLinkTarget } from '../filesystem'
 
 const TEXT_PREVIEW_BYTES = 256 * 1024
+const FOLDER_PREVIEW_ENTRIES = 200
+
+const readFolderPreview = async(pathname: string): Promise<LinkPreviewTarget> => {
+  const entries: FolderPreviewEntry[] = []
+  let truncated = false
+  try {
+    const directory = await opendir(pathname)
+    for await (const entry of directory) {
+      if (entries.length === FOLDER_PREVIEW_ENTRIES) {
+        truncated = true
+        break
+      }
+      entries.push({ name: entry.name, isDirectory: entry.isDirectory() })
+    }
+  } catch {
+    return { kind: 'unsupported' }
+  }
+  entries.sort((a, b) => Number(b.isDirectory) - Number(a.isDirectory) || a.name.localeCompare(b.name))
+  return { kind: 'folder', pathname, entries, truncated }
+}
 
 const decodeText = (bytes: Buffer, truncated: boolean): string => {
   const bom = bytes.length >= 2 ? bytes.readUInt16BE(0) : 0
@@ -28,6 +54,7 @@ export const resolveLinkPreview = async(
   let file: FileHandle | undefined
   try {
     const targetStat = await stat(pathname)
+    if (targetStat.isDirectory()) return readFolderPreview(path.resolve(pathname))
     if (!targetStat.isFile()) return { kind: 'unsupported' }
     // A FIFO may be the target, so opening it must never wait for a writer.
     file = await open(pathname, constants.O_RDONLY | constants.O_NONBLOCK)

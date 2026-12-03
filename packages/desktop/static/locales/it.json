@@ -1065,6 +1065,7 @@
     "resumed": "La modalità modifica è attiva. Il salvataggio automatico è ripreso."
   },
   "linkPreview": {
+    "emptyFolder": "Cartella vuota",
     "label": "Anteprima di {target}",
     "fileNotFound": "File non trovato",
     "sectionNotFound": "Sezione non trovata; viene mostrato l'intero file",

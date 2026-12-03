@@ -32,8 +32,14 @@
         class="link-preview-text"
         :pathname="pane.pathname ?? ''"
         :content="pane.content"
-        @path-hover="hoverConfigPath"
+        @path-hover="hoverPath"
         @path-leave="leaveLink"
+      />
+      <link-preview-folder
+        v-if="pane.status === 'folder'"
+        :entries="pane.entries"
+        @entry-hover="hoverFolderEntry"
+        @entry-leave="leaveLink"
       />
       <div
         v-if="pane.truncated"
@@ -61,6 +67,7 @@ import {
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from '../editorWithTabs/previewOptions'
 import LinkPreviewCode from './linkPreviewCode'
+import LinkPreviewFolder from './linkPreviewFolder.vue'
 
 const props = defineProps<{ pane: LinkPreviewPane; index: number; documentArea: HTMLElement | null }>()
 
@@ -187,8 +194,13 @@ const followLink = (href: string): void => {
   })
 }
 
-const hoverConfigPath = (href: string, element: Element): void => {
+const hoverPath = (href: string, element: Element): void => {
   hoverLink({ level: props.index, pathname: props.pane.pathname }, { href, title: '', element }, 'path')
+}
+
+const hoverFolderEntry = (name: string, element: Element): void => {
+  const folder = props.pane.pathname
+  if (folder) hoverPath(window.path.join(folder, name), element)
 }
 
 const createPreview = (): void => {

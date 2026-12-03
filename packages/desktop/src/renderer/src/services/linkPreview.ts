@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import type { ILinkHover } from '@muyajs/core'
-import { isConfigFilePath, localLinkDestination, type LinkPreviewDestination } from '@shared/types/linkPreview'
+import { isConfigFilePath, localLinkDestination, type FolderPreviewEntry, type LinkPreviewDestination } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
 export const OPEN_DELAY_MS = 500
@@ -27,11 +27,12 @@ export interface LinkPreviewPane {
   /** Where the link that opened the pane sits on screen, in viewport pixels. */
   anchorRect: { top: number; bottom: number; left: number; right: number }
   link: Element
-  status: 'markdown' | 'text' | 'missing' | 'external'
+  status: 'markdown' | 'text' | 'folder' | 'missing' | 'external'
   pathname: string | null
   /** The fragment to show, without `#` and still URL-encoded; empty for the start of the file. */
   anchor: string
   content: string
+  entries: FolderPreviewEntry[]
   truncated?: boolean
 }
 
@@ -77,7 +78,8 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
     status: 'markdown',
     pathname: null,
     anchor: '',
-    content: ''
+    content: '',
+    entries: []
   }
   const target = link.href.replace(/^<(.+)>$/, '$1')
   if (kind === 'link' && isExternalHref(target)) {
@@ -106,6 +108,9 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
     pane.pathname = resolved.pathname
     if (resolved.kind === 'text') {
       pane.content = resolved.content
+      pane.truncated = resolved.truncated
+    } else if (resolved.kind === 'folder') {
+      pane.entries = resolved.entries
       pane.truncated = resolved.truncated
     } else {
       pane.anchor = resolved.anchor

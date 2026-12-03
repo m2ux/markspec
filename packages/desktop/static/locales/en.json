@@ -1065,6 +1065,7 @@
     "resumed": "Edit Mode is on. Auto-save has resumed."
   },
   "linkPreview": {
+    "emptyFolder": "Empty folder",
     "label": "Preview of {target}",
     "fileNotFound": "File not found",
     "sectionNotFound": "Section not found; showing the whole file",
