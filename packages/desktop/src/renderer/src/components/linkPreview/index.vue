@@ -13,6 +13,7 @@
         v-else
         :pane="pane"
         :index="index"
+        :document-area="documentArea"
       />
     </template>
   </teleport>
@@ -23,6 +24,8 @@ import { onBeforeUnmount, onMounted } from 'vue'
 import LinkPreviewPane from './linkPreviewPane.vue'
 import LinkCard from './linkCard.vue'
 import { closeLinkPreviews, linkPreviewState } from '@/services/linkPreview'
+
+defineProps<{ documentArea: HTMLElement | null }>()
 
 const insidePreview = (target: EventTarget | null): boolean =>
   target instanceof Node && !!(target instanceof Element ? target : target.parentElement)?.closest('.link-preview, .link-card')

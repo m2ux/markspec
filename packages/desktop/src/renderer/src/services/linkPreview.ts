@@ -23,8 +23,6 @@ export interface LinkPreviewPane {
   title: string
   /** Where the link that opened the pane sits on screen, in viewport pixels. */
   anchorRect: { top: number; bottom: number; left: number; right: number }
-  /** The page of the document holding the link, which the pane matches in width. */
-  pageRect: { left: number; width: number }
   link: Element
   status: 'markdown' | 'text' | 'missing' | 'external'
   pathname: string | null
@@ -85,13 +83,11 @@ const dirnameOf = (pathname: string | null): string => (pathname ? window.path.d
 
 const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> => {
   const rect = link.element.getBoundingClientRect()
-  const page = (link.element.closest('.mu-container') ?? link.element).getBoundingClientRect()
   const pane: LinkPreviewPane = {
     id: ++nextId,
     href: link.href,
     title: link.title,
     anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
-    pageRect: { left: page.left, width: page.width },
     link: link.element,
     status: 'markdown',
     pathname: null,
