@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/42",
+    "head": "2d4e4e20bc765e70ec118c51140fe837cd27acef",
+    "base": "e6b166ce5378a47da43beb2558c3e7c4d0a90438",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-03-41-f00-text-link-previews/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-03T09:59:03Z",
+    "scope": "Reviewed the full desktop diff, the typed IPC invocation, local link path resolution, file descriptor cleanup and bounded text reads, Muya hover events, and text and Markdown pane rendering.",
+    "criteria": "AC1: Electron verified literal JSON and YAML in Reading and editing modes. AC2: Resolver tests covered extensionless and unfamiliar filenames, encodings, binary files, directories, and the byte limit. AC3: Electron verified Markdown fragments and nested panes, missing-file feedback, and web cards.",
+    "validation": "1,816 desktop unit tests passed with two skips. All three hover-preview Electron cases passed on a private Xvfb display. The unpacked build, typecheck, lint, and whitespace check passed.",
+    "findings": []
+  }
+]
