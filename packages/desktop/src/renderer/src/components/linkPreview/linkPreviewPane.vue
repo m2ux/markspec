@@ -26,10 +26,11 @@
         v-show="pane.status === 'markdown'"
         ref="host"
       />
-      <pre
+      <link-preview-code
         v-if="pane.status === 'text'"
         class="link-preview-text"
-        v-text="pane.content"
+        :pathname="pane.pathname ?? ''"
+        :content="pane.content"
       />
       <div
         v-if="pane.truncated"
@@ -57,6 +58,7 @@ import {
 } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from '../editorWithTabs/previewOptions'
+import LinkPreviewCode from './linkPreviewCode'
 
 const props = defineProps<{ pane: LinkPreviewPane; index: number }>()
 
