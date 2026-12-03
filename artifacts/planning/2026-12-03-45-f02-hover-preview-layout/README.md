@@ -12,10 +12,12 @@ A short preview takes less room. A wide preview uses the available width between
 | --- | --- |
 | [Hotfix issue body](hotfix.md) | Scope and acceptance criteria |
 | [Verification](verification.md) | Reproduction and observed results |
+| [Revision review](review.json) | Reviewed head and acceptance evidence |
 
 ## Links
 
 | Resource | Link |
 | --- | --- |
 | Hotfix | [MarkSpec #45](https://github.com/m2ux/markspec/issues/45) |
+| Pull request | [MarkSpec #46](https://github.com/m2ux/markspec/pull/46) |
 | Board | [Markdown Management](https://github.com/users/m2ux/projects/20) |

@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/46",
+    "head": "e60faea690fe941d2d9bdf7bc4c1852107bca69b",
+    "base": "75ca609156c5c3fea0dfb9db84254f5cd993fc91",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-03-45-f02-hover-preview-layout/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-03T10:38:23Z",
+    "scope": "Reviewed the full diff, the editor document-area binding, fixed-pane positioning and resize observation, Muya Markdown sizing and math bounds, the scroll surface styles, and all affected hover test paths.",
+    "criteria": "AC1 passed for compact and wide previews between docked side panes and through window resizing. AC2 passed at the horizontal scroll limit with matching pane, content, and scrollbar backgrounds. AC3 passed for Markdown sections, nested panes, and highlighted text.",
+    "validation": "All four focused Electron cases passed on private Xvfb, as did 1,816 desktop unit tests, the production build, typecheck, lint, and whitespace checks.",
+    "findings": []
+  }
+]
