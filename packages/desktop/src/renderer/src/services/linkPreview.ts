@@ -1,10 +1,9 @@
 import { reactive } from 'vue'
 import type { ILinkHover } from '@muyajs/core'
-import { hasMarkdownExtension } from '@shared/markdownExtensions'
 import { localLinkDestination } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
-export const OPEN_DELAY_MS = 1000
+export const OPEN_DELAY_MS = 500
 /** How long panes stay after the pointer leaves them, so it can move between link and pane. */
 export const CLOSE_DELAY_MS = 400
 
@@ -39,37 +38,19 @@ export const linkPreviewState = reactive({ panes: [] as LinkPreviewPane[] })
 /** Whether a link points at a web page, which gets a card instead of a document preview. */
 export const isExternalHref = (href: string): boolean => /^https?:\/\/[^/\s]/i.test(href.replace(/^<(.+)>$/, '$1'))
 
-/**
- * Whether the href alone is enough to replace the native target tooltip.
- * Other local destinations need a file read to determine if they can be previewed.
- */
-export const replacesLinkTooltip = (href: string): boolean => {
-  const target = href.replace(/^<(.+)>$/, '$1')
-  if (/^#./.test(target) || isExternalHref(target)) return true
-  if (!localLinkDestination(href)) return false
-  const path = target.split('#')[0]
-  let decoded = path
-  try {
-    decoded = decodeURIComponent(path)
-  } catch {
-    // Not valid percent-encoding: `%` is a legal filename character.
-  }
-  return hasMarkdownExtension(decoded)
-}
-
 let nextId = 0
 let openTimer: ReturnType<typeof setTimeout> | undefined
 let trimTimer: ReturnType<typeof setTimeout> | undefined
-let pendingLink: Element | null = null
+let pendingLink: ILinkHover | null = null
 // Where the pointer is: over a link in a source, and in which pane (-1 for none).
-let hoveredLink: { level: number; link: Element } | null = null
+let hoveredLink: { level: number; link: ILinkHover } | null = null
 let pointerPane = -1
 
 const panesToKeep = (): number => {
   let keep = pointerPane + 1
   // The link that opened the next pane keeps it open while the pointer rests on it.
   const opened = hoveredLink ? linkPreviewState.panes[hoveredLink.level + 1] : undefined
-  if (hoveredLink && opened?.link === hoveredLink.link) keep = Math.max(keep, hoveredLink.level + 2)
+  if (hoveredLink && opened?.link === hoveredLink.link.element) keep = Math.max(keep, hoveredLink.level + 2)
   return keep
 }
 
@@ -113,9 +94,13 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
       'mt::link-preview::resolve',
       link.href,
       dirnameOf(source.pathname)
-    )
+    ).catch(() => ({ kind: 'unsupported' } as const))
     // The pointer may have moved on while the file was read.
-    if (hoveredLink?.link !== link.element || resolved.kind === 'unsupported') return
+    if (hoveredLink?.link !== link) return
+    if (resolved.kind === 'unsupported') {
+      link.setTooltipVisible(true)
+      return
+    }
     pane.status = resolved.kind
     pane.pathname = resolved.pathname
     if (resolved.kind === 'text') {
@@ -132,28 +117,30 @@ const open = async(source: LinkPreviewSource, link: ILinkHover): Promise<void> =
 
 /** The pointer moved onto a link; its preview opens once the pointer has rested there. */
 export function hoverLink(source: LinkPreviewSource, link: ILinkHover): void {
-  hoveredLink = { level: source.level, link: link.element }
+  hoveredLink = { level: source.level, link }
   clearTimeout(openTimer)
   pendingLink = null
   scheduleTrim()
-  if (!replacesLinkTooltip(link.href) && !localLinkDestination(link.href)) return
+  const fragment = /^#./.test(link.href.replace(/^<(.+)>$/, '$1'))
   // A relative link in an unsaved document has nothing to resolve against.
-  if (!source.pathname && !link.href.replace(/^<(.+)>$/, '$1').startsWith('#')) return
+  if (!fragment && (!source.pathname || (!isExternalHref(link.href) && !localLinkDestination(link.href)))) return
+  link.setTooltipVisible(false)
   if (linkPreviewState.panes[source.level + 1]?.link === link.element) return
-  pendingLink = link.element
+  pendingLink = link
   openTimer = setTimeout(() => {
-    pendingLink = null
-    void open(source, link)
+    void open(source, link).finally(() => {
+      if (pendingLink === link) pendingLink = null
+    })
   }, OPEN_DELAY_MS)
 }
 
 /** The pointer left a link. */
 export function leaveLink(element: Element): void {
-  if (pendingLink === element) {
+  if (pendingLink?.element === element) {
     clearTimeout(openTimer)
     pendingLink = null
   }
-  if (hoveredLink?.link === element) hoveredLink = null
+  if (hoveredLink?.link.element === element) hoveredLink = null
   scheduleTrim()
 }
 
@@ -172,6 +159,7 @@ export function leavePane(index: number): void {
 export function closeLinkPreviews(): void {
   clearTimeout(openTimer)
   clearTimeout(trimTimer)
+  pendingLink?.setTooltipVisible(true)
   pendingLink = null
   hoveredLink = null
   pointerPane = -1
