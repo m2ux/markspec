@@ -33,7 +33,7 @@ describe('resolveLinkPreview', () => {
     })
   })
 
-  it('resolves config paths literally and only previews existing files', async() => {
+  it('resolves config paths literally and only previews existing targets', async() => {
     const pathname = path.join(dir, 'flows', 'prepare #100%20.md')
     fs.writeFileSync(pathname, '# Literal path\n')
     expect(await resolveLinkPreview('./flows/prepare #100%20.md', dir, 'path')).toEqual({
@@ -41,8 +41,40 @@ describe('resolveLinkPreview', () => {
     })
     expect(await resolveLinkPreview(pathname, dir, 'path')).toMatchObject({ kind: 'markdown', pathname })
     expect(await resolveLinkPreview('ordinary text', dir, 'path')).toEqual({ kind: 'unsupported' })
-    expect(await resolveLinkPreview('./flows', dir, 'path')).toEqual({ kind: 'unsupported' })
+    expect(await resolveLinkPreview('./flows', dir, 'path')).toMatchObject({ kind: 'folder', pathname: path.join(dir, 'flows') })
     expect(await resolveLinkPreview('https://example.com/a.md', dir, 'path')).toEqual({ kind: 'unsupported' })
+  })
+
+  it('lists immediate folder entries with directories first and retains a literal hash in the name', async() => {
+    const pathname = path.join(dir, 'project#docs')
+    fs.mkdirSync(path.join(pathname, 'archive'), { recursive: true })
+    fs.mkdirSync(path.join(pathname, 'reports'))
+    fs.writeFileSync(path.join(pathname, 'archive', 'nested.md'), '# Nested')
+    fs.writeFileSync(path.join(pathname, 'a.md'), '# A')
+    fs.writeFileSync(path.join(pathname, 'z.json'), '{}')
+    expect(await resolveLinkPreview('project#docs', dir)).toEqual({
+      kind: 'folder',
+      pathname,
+      entries: [
+        { name: 'archive', isDirectory: true },
+        { name: 'reports', isDirectory: true },
+        { name: 'a.md', isDirectory: false },
+        { name: 'z.json', isDirectory: false }
+      ],
+      truncated: false
+    })
+    expect(await resolveLinkPreview('project%23docs/reports', dir)).toEqual({
+      kind: 'folder', pathname: path.join(pathname, 'reports'), entries: [], truncated: false
+    })
+  })
+
+  it('limits large folder previews to 200 entries', async() => {
+    const pathname = path.join(dir, 'many')
+    fs.mkdirSync(pathname)
+    for (let i = 0; i < 201; i += 1) fs.writeFileSync(path.join(pathname, String(i)), '')
+    const result = await resolveLinkPreview('many/', dir)
+    expect(result).toMatchObject({ kind: 'folder', pathname, truncated: true })
+    if (result.kind === 'folder') expect(result.entries).toHaveLength(200)
   })
 
   it.each([
@@ -67,7 +99,7 @@ describe('resolveLinkPreview', () => {
     expect(await resolveLinkPreview('large.log', dir)).toMatchObject({ kind: 'text', content: prefix, truncated: true })
   })
 
-  it('reports missing local files and refuses binary files, directories and URLs', async() => {
+  it('reports missing local files and refuses binary files and URLs', async() => {
     fs.writeFileSync(path.join(dir, 'binary.json'), Buffer.from([0x61, 0x00, 0x62]))
     fs.writeFileSync(path.join(dir, 'binary.md'), Buffer.from([0xff]))
     expect(await resolveLinkPreview('gone.md#x', dir)).toEqual({ kind: 'missing', pathname: path.join(dir, 'gone.md'), anchor: 'x' })
@@ -75,7 +107,6 @@ describe('resolveLinkPreview', () => {
     expect(await resolveLinkPreview('https://example.com/a.md', dir)).toEqual({ kind: 'unsupported' })
     expect(await resolveLinkPreview('binary.json', dir)).toEqual({ kind: 'unsupported' })
     expect(await resolveLinkPreview('binary.md', dir)).toEqual({ kind: 'unsupported' })
-    expect(await resolveLinkPreview('flows', dir)).toEqual({ kind: 'unsupported' })
     expect(await resolveLinkPreview('has space.md', dir)).toEqual({ kind: 'unsupported' })
   })
 })

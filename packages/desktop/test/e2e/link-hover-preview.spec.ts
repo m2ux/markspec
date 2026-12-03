@@ -37,6 +37,44 @@ const rest = async(page: Page, name: string): Promise<void> => {
   await editorLink(page, name).hover()
 }
 
+test('folder links and config values preview immediate contents', async() => {
+  test.setTimeout(90000)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-folder-preview-'))
+  fs.mkdirSync(path.join(dir, 'project', 'reports'), { recursive: true })
+  fs.mkdirSync(path.join(dir, 'empty'))
+  fs.writeFileSync(path.join(dir, 'index.md'), '# Index\n\n[Project](project/) [Empty](empty/) [Settings](settings.yaml)\n')
+  fs.writeFileSync(path.join(dir, 'project', 'README.md'), '# Project overview\n')
+  fs.writeFileSync(path.join(dir, 'project', 'reports', 'Status #1.md'), '# Status report\n')
+  fs.writeFileSync(path.join(dir, 'settings.yaml'), 'folder: ./project\n')
+  const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+    preferences: { language: 'en', defaultOpenMode: 'read' }
+  })
+  try {
+    await waitForEditor(page)
+    await rest(page, 'Project')
+    const entries = (index: number) => panes(page).nth(index).locator('.folder-preview-entry')
+    await expect(entries(0)).toHaveText(['reports', 'README.md'])
+
+    await entries(0).filter({ hasText: 'reports' }).hover()
+    await expect(entries(1)).toHaveText(['Status #1.md'])
+    await entries(1).filter({ hasText: 'Status #1.md' }).hover()
+    await expect(panes(page).nth(2).getByRole('heading', { name: 'Status report' })).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await rest(page, 'Empty')
+    await expect(panes(page).first()).toContainText('Empty folder')
+
+    await page.keyboard.press('Escape')
+    await rest(page, 'Settings')
+    await panes(page).first().locator('.link-preview-path').filter({ hasText: './project' }).hover()
+    await expect(entries(1)).toHaveText(['reports', 'README.md'])
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('path values in JSON, YAML and TOML open nested file previews', async() => {
   test.setTimeout(90000)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-config-preview-'))

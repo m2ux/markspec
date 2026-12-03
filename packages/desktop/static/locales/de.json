@@ -1065,6 +1065,7 @@
     "resumed": "Der Bearbeitungsmodus ist aktiviert. Das automatische Speichern wurde fortgesetzt."
   },
   "linkPreview": {
+    "emptyFolder": "Leerer Ordner",
     "label": "Vorschau von {target}",
     "fileNotFound": "Datei nicht gefunden",
     "sectionNotFound": "Abschnitt nicht gefunden; die ganze Datei wird angezeigt",
