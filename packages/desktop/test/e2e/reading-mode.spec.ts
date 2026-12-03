@@ -424,8 +424,7 @@ test('a restored session reopens saved documents in reading mode, whatever mode 
 })
 
 test('hovering a link while reading shows its target, fragment included', async() => {
-  // Markdown files and web pages open a pane or card instead; other targets keep the tooltip.
-  const { app, page } = await launchWithMarkdown('See [the guide](mailto:guide@example.com "Install") and [the spec](spec.pdf#page=2).\n', {
+  const { app, page } = await launchWithMarkdown('See [the guide](mailto:guide@example.com "Install") and [the spec](ftp://example.com/spec.pdf#page=2).\n', {
     preferences: { defaultOpenMode: 'read' }
   })
   try {
@@ -435,7 +434,7 @@ test('hovering a link while reading shows its target, fragment included', async(
     await guide.hover()
     await expect(guide).toHaveAttribute('title', 'Install\nmailto:guide@example.com')
     await spec.hover()
-    await expect(spec).toHaveAttribute('title', 'spec.pdf#page=2')
+    await expect(spec).toHaveAttribute('title', 'ftp://example.com/spec.pdf#page=2')
     await expect(guide).toHaveAttribute('title', 'Install')
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})

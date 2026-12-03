@@ -101,13 +101,13 @@ Existing documents open in Reading Mode by default. Set `defaultOpenMode` in Pre
 
 ### Preview a link
 
-Rest the pointer on a link to a Markdown file, or to a heading in the same document, for about a second to open a reading pane with its target. This works while reading or editing, in the split panes, and on clickable nodes in Mermaid diagrams. The pane shows just the linked section, from its heading down to the next heading at the same level; a link without a `#fragment` shows the file from the start. The header shows the link's title and target, and notes when the file or section is missing. When the fragment names no heading, the pane shows the whole file at the element it names.
+Rest the pointer on a local text link or a link to a heading in the same document for about half a second to open a preview. This works while reading or editing, in the split panes, and on clickable nodes in Mermaid diagrams. A Markdown heading link shows its section. A link without a `#fragment` shows the file from the start. The header shows the link's title and target, and notes when the file or section is missing. When a Markdown fragment names no heading, the pane shows the whole file at the element it names.
 
 Rest on a link inside a pane to open another pane beside it, so you can follow a chain of references. Moving back into an earlier pane closes the panes opened from it, and the panes close shortly after the pointer leaves them all, or when you press <kbd>Escape</kbd>. Clicking a link still follows it.
 
 In a JSON, YAML, or TOML preview, hover over a value that names a local text file to preview that file. Relative paths start from the folder containing the config file.
 
-Resting on a link to a web page shows a card with the site's icon and name and an **Open** button that opens the page in your browser. Links to other kinds of file show their target in a tooltip instead. Linked nodes in Mermaid diagrams underline their label while the pointer is over them.
+Resting on a link to a web page shows a card with the site's icon and name and an **Open** button that opens the page in your browser. Preview panes and cards replace native link tooltips. Reading Mode shows a target tooltip for links without a preview. Linked nodes in Mermaid diagrams underline their label while the pointer is over them.
 
 ### Document statistics
 

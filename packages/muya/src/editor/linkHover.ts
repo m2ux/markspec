@@ -9,21 +9,59 @@ export interface ILinkHover {
     /** The link's own title or diagram tooltip, without its target. */
     title: string;
     element: Element;
+    /** Controls the native tooltip for this hover. */
+    setTooltipVisible: (visible: boolean) => void;
 }
 
-function hoveredLink(target: EventTarget | null): ILinkHover | null {
+interface IActiveLinkHover extends ILinkHover {
+    restoreTooltip: () => void;
+}
+
+function setLinkTitle(link: HTMLElement, title: string | null): void {
+    if (title === null)
+        link.removeAttribute('title');
+    else
+        link.setAttribute('title', title);
+}
+
+function hoveredLink(target: EventTarget | null, readOnly: boolean): IActiveLinkHover | null {
     const diagramLink = findDiagramLink(target);
     if (diagramLink) {
         const href = getDiagramLinkHref(diagramLink);
-        return href ? { href, title: getDiagramLinkTooltip(diagramLink), element: diagramLink } : null;
+        if (!href)
+            return null;
+        const tooltip = diagramLink.querySelector(':scope > title');
+        const setTooltipVisible = (visible: boolean) => {
+            if (!tooltip)
+                return;
+            if (visible && !tooltip.parentNode)
+                diagramLink.prepend(tooltip);
+            else if (!visible)
+                tooltip.remove();
+        };
+        return {
+            href,
+            title: getDiagramLinkTooltip(diagramLink),
+            element: diagramLink,
+            setTooltipVisible,
+            restoreTooltip: () => setTooltipVisible(true),
+        };
     }
     const link = target instanceof HTMLElement ? target.closest<HTMLElement>(`${LINK_SELECTOR}, a[href]`) : null;
     if (!(link instanceof HTMLElement))
         return null;
     const href = getLinkInfo(link)?.href ?? link.getAttribute('href');
-    // Reading mode adds the target to a link's title only while it is hovered.
-    const title = (link.getAttribute('title') ?? '').split('\n')[0];
-    return href ? { href, title: title === href ? '' : title, element: link } : null;
+    if (!href)
+        return null;
+    const title = link.getAttribute('title');
+    const tooltip = readOnly ? (title ? `${title}\n${href}` : href) : title;
+    return {
+        href,
+        title: title ?? '',
+        element: link,
+        setTooltipVisible: visible => setLinkTitle(link, visible ? tooltip : ''),
+        restoreTooltip: () => setLinkTitle(link, title),
+    };
 }
 
 /**
@@ -32,21 +70,25 @@ function hoveredLink(target: EventTarget | null): ILinkHover | null {
  */
 export function attachLinkHoverEvents(muya: Muya): void {
     const { domNode, eventCenter } = muya;
-    let current: ILinkHover | null = null;
+    let current: IActiveLinkHover | null = null;
     const leave = () => {
-        if (current)
+        if (current) {
+            current.restoreTooltip();
             eventCenter.emit('link-hover-end', current);
+        }
         current = null;
     };
 
     eventCenter.attachDOMEvent(domNode, 'mouseover', (event) => {
-        const link = hoveredLink(event.target);
+        const link = hoveredLink(event.target, muya.isReadOnly);
         if (link?.element === current?.element)
             return;
         leave();
         current = link;
-        if (current)
+        if (current) {
+            current.setTooltipVisible(true);
             eventCenter.emit('link-hover', current);
+        }
     });
     eventCenter.attachDOMEvent(domNode, 'mouseout', (event) => {
         if (!current || !(event instanceof MouseEvent))

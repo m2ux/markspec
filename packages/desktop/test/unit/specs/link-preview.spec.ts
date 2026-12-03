@@ -12,22 +12,8 @@ import {
   leaveLink,
   leavePane,
   linkPreviewState,
-  replacesLinkTooltip,
   type LinkPreviewSource
 } from '@/services/linkPreview'
-
-describe('replacesLinkTooltip', () => {
-  it('omits the target when the href is enough to identify a preview', () => {
-    expect(replacesLinkTooltip('#section')).toBe(true)
-    expect(replacesLinkTooltip('https://example.com/a')).toBe(true)
-    expect(replacesLinkTooltip('mailto:someone@example.com')).toBe(false)
-    expect(replacesLinkTooltip('flows/prepare.md#harness-flow')).toBe(true)
-    expect(replacesLinkTooltip('<My%20Notes.markdown>')).toBe(true)
-    expect(replacesLinkTooltip('C:/docs/a.md')).toBe(true)
-    expect(replacesLinkTooltip('#')).toBe(false)
-    expect(replacesLinkTooltip('image.png')).toBe(false)
-  })
-})
 
 describe('resolveLinkPreview', () => {
   let dir: string
@@ -106,7 +92,11 @@ describe('link preview panes', () => {
     pathname: '/docs/index.md',
     markdown: () => markdown
   })
-  const hover = (level: number, node: Element, href: string) => hoverLink(source(level), { href, title: '', element: node })
+  const hover = (level: number, node: Element, href: string) => {
+    const setTooltipVisible = vi.fn()
+    hoverLink(source(level), { href, title: '', element: node, setTooltipVisible })
+    return setTooltipVisible
+  }
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -139,8 +129,11 @@ describe('link preview panes', () => {
     expect(linkPreviewState.panes).toHaveLength(0)
 
     const resting = element('resting')
-    hover(-1, resting, 'flows/b.md#step')
-    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    const setTooltipVisible = hover(-1, resting, 'flows/b.md#step')
+    expect(setTooltipVisible).toHaveBeenCalledExactlyOnceWith(false)
+    await vi.advanceTimersByTimeAsync(499)
+    expect(linkPreviewState.panes).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(1)
     expect(linkPreviewState.panes).toHaveLength(1)
     expect(linkPreviewState.panes[0]).toMatchObject({
       href: 'flows/b.md#step',
@@ -148,6 +141,37 @@ describe('link preview panes', () => {
       anchor: 'step',
       status: 'markdown'
     })
+  })
+
+  it('restores the tooltip when the local target cannot be previewed', async() => {
+    vi.mocked(window.electron.ipcRenderer.invoke).mockResolvedValueOnce({ kind: 'unsupported' })
+    const setTooltipVisible = hover(-1, element('binary'), 'binary.dat')
+    expect(setTooltipVisible).toHaveBeenCalledExactlyOnceWith(false)
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    expect(linkPreviewState.panes).toHaveLength(0)
+    expect(setTooltipVisible.mock.calls).toEqual([[false], [true]])
+  })
+
+  it('restores the tooltip when the pending pane is dismissed', async() => {
+    const setTooltipVisible = hover(-1, element('config'), 'config.json')
+    closeLinkPreviews()
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    expect(linkPreviewState.panes).toHaveLength(0)
+    expect(setTooltipVisible.mock.calls).toEqual([[false], [true]])
+  })
+
+  it('ignores a file response from an earlier hover over the same link', async() => {
+    vi.mocked(window.electron.ipcRenderer.invoke).mockImplementationOnce(
+      () => new Promise(resolve => setTimeout(() => resolve({ kind: 'unsupported' }), 100))
+    )
+    const link = element('link')
+    const first = hover(-1, link, 'config.json')
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    leaveLink(link)
+    const second = hover(-1, link, 'config.json')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(first).toHaveBeenCalledExactlyOnceWith(false)
+    expect(second).toHaveBeenCalledExactlyOnceWith(false)
   })
 
   it('previews a fragment link from the document it is in', async() => {
@@ -207,9 +231,14 @@ describe('link preview panes', () => {
   })
 
   it('ignores relative links in an unsaved document and targets it cannot preview', async() => {
-    hoverLink({ level: -1, pathname: null, markdown: () => '' }, { href: 'a.md', title: '', element: element('unsaved') })
-    hover(-1, element('mail'), 'mailto:someone@example.com')
+    const unsaved = vi.fn()
+    hoverLink({ level: -1, pathname: null, markdown: () => '' }, {
+      href: 'a.md', title: '', element: element('unsaved'), setTooltipVisible: unsaved
+    })
+    const mail = hover(-1, element('mail'), 'mailto:someone@example.com')
     await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS * 2)
     expect(linkPreviewState.panes).toHaveLength(0)
+    expect(unsaved).not.toHaveBeenCalled()
+    expect(mail).not.toHaveBeenCalled()
   })
 })
