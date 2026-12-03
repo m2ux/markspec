@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/44",
+    "head": "d7205eb6862b5e47834b1b610edbf571056ad147",
+    "base": "75ca609156c5c3fea0dfb9db84254f5cd993fc91",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-03-43-f01-hover-preview-timing/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-03T10:30:15Z",
+    "scope": "Reviewed the complete diff, Muya text and diagram link hover events, editor and split preview bindings, the native tooltip lifecycle, and the pane timer and dismissal paths.",
+    "criteria": "AC1 passed in fake-timer tests at 499 ms and 500 ms. AC2 and AC3 passed in Electron for rendered Markdown and text previews, web and diagram links, and unsupported link targets.",
+    "validation": "1,818 desktop and 4,991 Muya unit tests passed. All four focused Electron checks passed on private Xvfb. The production build, typecheck, lint, and whitespace checks passed.",
+    "findings": []
+  }
+]
