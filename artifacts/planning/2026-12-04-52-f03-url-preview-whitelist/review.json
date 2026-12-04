@@ -76,5 +76,18 @@
     "criteria": "AC7 passed on a simulated private issue and on the reported private issue. Existing whitelist, fallback, editing, and colour checks also passed.",
     "validation": "Four targeted Electron tests, a live private-issue smoke test, 34 focused unit tests, the unpacked build, typecheck, lint, and whitespace checks passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "c98e463e6380c88a4d9d51ace274600ba97ede2e",
+    "base": "fa67bcf3927a370627fada0425ca767a3bb09af5",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T10:02:28Z",
+    "scope": "Reviewed the common preview container's width, height, and scroll rules and the Electron checks with the file and contents panes on either side.",
+    "criteria": "AC8 passed for short and wide web content with both dock arrangements. The local resize and scroll checks passed.",
+    "validation": "The Electron sizing and public and private web preview checks, unpacked build, typecheck, lint, and whitespace checks passed.",
+    "findings": []
   }
 ]

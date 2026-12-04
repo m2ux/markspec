@@ -31,3 +31,7 @@ The unpacked desktop build, typecheck, lint, and Git whitespace checks passed on
 Revision `49a39ce7775dc0ae88f12d1d30f4fd1ffa3d5184` passed four Electron tests covering public previews, private issue opt-in, and whitelist editing and colours. The private issue fixture confirmed the CLI runs only after opt-in, the pane treats returned text literally, and an unlisted issue produces no CLI call. Focused unit checks covered unavailable accounts, canonical URL matching, and the fixed read-only command.
 
 A live Electron smoke test using the existing GitHub CLI account rendered the reported private issue’s title and body from an isolated MarkSpec profile.
+
+## T5 Web preview sizing
+
+Revision `c98e463e6380c88a4d9d51ace274600ba97ede2e` passed the Electron sizing regression. Short local and web previews stayed compact. Wide previews reached the shared editor width limit without overlapping either dock arrangement. Tall web content scrolled inside the pane. Local preview resizing, the public whitelist preview, and private GitHub opt-in passed on the same build.
