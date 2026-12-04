@@ -43,3 +43,9 @@ Revision `f36d9e444784d06fd249a25b2b78e83fa5f560d5` passed three Electron tests 
 ## T7 General web preview eligibility and sign-in
 
 Revision `d3b466f9fd3efcf18c1ca388736e05ef55298344` passed all nine hover-preview Electron tests and 1,828 desktop unit tests. The Electron fixtures cover public HTML, a direct raster image, text reached through an approved redirect, blocked unlisted redirects, and a protected page reopened after signing in through an isolated window. The sign-in cookie is absent from the main editor session. The reported private GitHub issue and folder still previewed in a live check. The desktop build, typecheck, lint and whitespace checks passed.
+
+## T8 Remote Markdown previews
+
+The nine-scenario Electron regression passed with remote Markdown rendering and GitHub repository-root link coverage. The final app build from `eda1b7803d23ef87c517680e93df04c3239e142f` passed the three web and GitHub scenarios. The tests cover direct Markdown, nested links from HTML and Markdown, heading fragments, private issue formatting, and links from a commit-pinned folder. Embedded image sources stay inert in remote Markdown.
+
+A live check rendered the reported private issue and a Markdown file reached from the reported private folder. The desktop suite passed 1,829 tests, the Muya suite passed 4,991 tests, and lint, typecheck, and whitespace checks passed.

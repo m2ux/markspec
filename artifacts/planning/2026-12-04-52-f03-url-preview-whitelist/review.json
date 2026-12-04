@@ -115,5 +115,18 @@
     "criteria": "AC3 and AC10 passed for allowed and blocked redirects, public HTML, text, and a direct raster image. AC11 passed for a protected site using an isolated cookie session. GitHub issue and folder previews passed.",
     "validation": "Nine Electron tests, 1,828 desktop unit tests, an isolated live GitHub link check, the unpacked build, static checks, and whitespace checks passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "eda1b7803d23ef87c517680e93df04c3239e142f",
+    "base": "fa67bcf3927a370627fada0425ca767a3bb09af5",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T10:45:25Z",
+    "scope": "Reviewed GitHub issue and file lookup, MIME-based Markdown detection, whitelist checks, inline resource isolation, and the shared Markdown pane.",
+    "criteria": "AC7, AC9 and AC12 pass for issue bodies, Markdown files, links from HTML and GitHub folders, and relative links to files and headings.",
+    "validation": "The nine Electron hover-preview scenarios passed, with the three web and GitHub scenarios repeated on the final app build. The desktop and Muya unit suites, build and static checks passed. The reported private issue and a Markdown file reached from its companion folder rendered in a live check.",
+    "findings": []
   }
 ]

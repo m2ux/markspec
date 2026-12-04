@@ -23,6 +23,9 @@ On a whitelisted site’s card, open a separate sign-in window. Its session is s
 **Allow the existing GitHub CLI account for private issues and folders.**
 Offer a GitHub CLI opt-in on whitelisted GitHub issue and commit-pinned folder cards. Use the signed-in account for a read-only issue lookup or folder listing when public HTML is unavailable. General preferences lets readers turn the connection off.
 
+**Render GitHub issues and web Markdown in the local Markdown pane.**
+Display issue bodies and Markdown files with the editor's read-only Markdown styling. Links in web pages, GitHub folders, and Markdown can open nested previews. Resolve relative links against their source URL, including repository-root links in GitHub files. Apply the whitelist to every destination.
+
 ## Acceptance Criteria
 
 - [x] **AC1.** Hovering a listed URL shows readable page content in the link preview pane. Verify with the Electron hover-preview spec.
@@ -36,6 +39,7 @@ Offer a GitHub CLI opt-in on whitelisted GitHub issue and commit-pinned folder c
 - [x] **AC9.** A whitelisted private GitHub folder link pinned to a commit lists that folder’s immediate entries. The preview uses the signed-in GitHub CLI account after opt-in. Verify with the Electron hover-preview spec and link HTML tests.
 - [x] **AC10.** Whitelisted HTML, text and supported raster images preview independently of their site or URL structure. Test content reached through an approved redirect and ensure an unlisted redirect is blocked.
 - [x] **AC11.** Signing in through the preview card opens an isolated browser window. Re-hovering a protected whitelisted URL uses that session and displays its content. Verify with the Electron site sign-in test.
+- [x] **AC12.** Whitelisted GitHub issues and Markdown files render in the local Markdown pane. Web links and GitHub folder entries reach nested Markdown, and relative links reach other files and headings within the whitelist. Verify with the Electron hover-preview spec.
 
 ## References
 
