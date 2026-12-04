@@ -76,6 +76,12 @@ test('only whitelisted pages show web content in hover previews', async() => {
     } else if (request.url === '/text') {
       response.setHeader('Content-Type', 'text/plain; charset=utf-8')
       response.end('Plain text preview')
+    } else if (request.url === '/docs/guide.md') {
+      response.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      response.end('# Remote Markdown\n\n**Formatted text**\n\n[Next page](next#details)\n')
+    } else if (request.url === '/docs/next') {
+      response.setHeader('Content-Type', 'text/markdown')
+      response.end('# Next\n\n## Details\n\nRemote section content.\n\n## Other\n\nHidden section text.')
     } else if (request.url === '/pixel.png') {
       response.setHeader('Content-Type', 'image/png')
       response.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jSPsAAAAASUVORK5CYII=', 'base64'))
@@ -83,7 +89,7 @@ test('only whitelisted pages show web content in hover previews', async() => {
       response.writeHead(404).end()
     } else {
       response.end('<main><h1>Web guide</h1><p>Read the <strong>instructions</strong>.</p>' +
-        '<img src="/asset"><a href="/another">Another page</a></main>')
+        '<img src="/asset"><a href="/another">Another page</a><a href="docs/guide.md">Read Markdown</a></main>')
     }
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -115,8 +121,17 @@ test('only whitelisted pages show web content in hover previews', async() => {
       await expect(preview.getByRole('heading', { name: 'Web guide' })).toBeVisible()
       await expect(preview).toContainText('Read the instructions.')
       await expect(preview).toContainText('Another page')
-      await expect(preview.locator('img, a')).toHaveCount(0)
+      await expect(preview.locator('img')).toHaveCount(0)
+      await expect(preview.getByRole('link', { name: 'Another page' })).toHaveAttribute('href', `${origin}/another`)
       await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
+      await preview.getByRole('link', { name: 'Read Markdown' }).hover()
+      const markdown = panes(page).nth(1)
+      await expect(markdown.getByRole('heading', { name: 'Remote Markdown' })).toBeVisible()
+      await expect(markdown.locator('strong')).toHaveText('Formatted text')
+      await markdown.getByRole('link', { name: 'Next page' }).hover()
+      const section = panes(page).nth(2)
+      await expect(section.getByText('Remote section content.')).toBeVisible()
+      await expect(section.getByText('Hidden section text.')).toBeHidden()
 
       await hover('Nested')
       await expect(preview.getByRole('heading', { name: 'Web guide' })).toBeVisible()
@@ -131,7 +146,8 @@ test('only whitelisted pages show web content in hover previews', async() => {
       await hover('Image')
       await expect.poll(() => preview.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
       expect(requests.filter(url => url !== '/favicon.ico')).toEqual([
-        '/guide', '/docs/nested/page?v=1', '/redirect', '/missing', '/approved-redirect', '/text', '/pixel.png'
+        '/guide', '/docs/guide.md', '/docs/next', '/docs/nested/page?v=1', '/redirect', '/missing',
+        '/approved-redirect', '/text', '/pixel.png'
       ])
       await expectNoRendererErrors(app)
     } finally {
@@ -212,16 +228,24 @@ test('whitelisted private GitHub issues and folders preview after opting in to G
   const issue = 'https://github.com/preview-fixture/private/issues/49'
   const commit = 'a'.repeat(40)
   const folder = `https://github.com/preview-fixture/private/tree/${commit}/skills`
+  const file = `https://github.com/preview-fixture/private/blob/${commit}/skills/README.md`
   const contents = 'repos/preview-fixture/private/contents/skills'
   const outside = 'https://github.com/preview-fixture/other/issues/49'
   fs.writeFileSync(path.join(directory, 'gh'), `#!/usr/bin/env node
 const fs = require('node:fs')
 fs.writeFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)))
-console.log(JSON.stringify(process.argv.at(-1) === ${JSON.stringify(`${contents}?ref=${commit}`)} ? [{
+const endpoint = process.argv.at(-1)
+if (endpoint === ${JSON.stringify(`${contents}/README.md?ref=${commit}`)}) {
+  console.log(JSON.stringify({
+    html_url: ${JSON.stringify(file)}, path: 'skills/README.md', type: 'file',
+    encoding: 'base64', content: Buffer.from('# Folder guide\\n\\n**Markdown file**\\n\\n[From repository root](/skills/README.md#folder-guide)').toString('base64')
+  }))
+} else console.log(JSON.stringify(endpoint === ${JSON.stringify(`${contents}?ref=${commit}`)} ? [{
   name: 'README.md', path: 'skills/README.md', type: 'file',
   url: ${JSON.stringify(`https://api.github.com/${contents}/README.md?ref=${commit}`)}
 }] : {
-  html_url: ${JSON.stringify(issue)}, title: 'Private issue title', body: 'Read-only <img src="asset"> text.'
+  html_url: ${JSON.stringify(issue)}, title: 'Private issue title',
+  body: ${JSON.stringify(`## Issue details\n\n**Read-only** <img src="asset"> text.\n\n![Remote badge](https://preview-fixture.example/asset.png)\n\n[Read the guide](../blob/${commit}/skills/README.md)`)}
 }))
 `, { mode: 0o755 })
   try {
@@ -231,7 +255,10 @@ console.log(JSON.stringify(process.argv.at(-1) === ${JSON.stringify(`${contents}
       suppressErrorDialog: true
     })
     try {
-      await mockWebResponses(app, { [issue]: { status: 404 }, [folder]: { status: 404 } })
+      await mockWebResponses(app, {
+        [issue]: { status: 404 }, [folder]: { status: 404 },
+        'https://api.github.com/repos/preview-fixture/private/issues/49': { status: 404 }
+      })
       const connect = page.getByRole('button', { name: 'Use GitHub CLI account' })
       const card = page.locator('.link-card')
       await page.getByRole('link', { name: 'Private issue', exact: true }).hover()
@@ -239,9 +266,12 @@ console.log(JSON.stringify(process.argv.at(-1) === ${JSON.stringify(`${contents}
       expect(fs.existsSync(calls)).toBe(false)
       await connect.click()
       const preview = panes(page).first()
-      await expect(preview.getByRole('heading', { name: 'Private issue title' })).toBeVisible()
-      await expect(preview).toContainText('Read-only <img src="asset"> text.')
-      await expect(preview.locator('img')).toHaveCount(0)
+      await expect(preview.locator('.link-preview-title')).toHaveText('Private issue title')
+      await expect(preview.getByRole('heading', { name: 'Issue details' })).toBeVisible()
+      await expect(preview.locator('strong')).toHaveText('Read-only')
+      await expect(preview).toContainText('<img src="asset"> text.')
+      await expect(preview).toContainText('Remote badge')
+      await expect(preview.locator('p img')).toHaveCount(0)
       expect(JSON.parse(fs.readFileSync(calls, 'utf8'))).toEqual([
         'api', '--hostname', 'github.com', '--method', 'GET', 'repos/preview-fixture/private/issues/49'
       ])
@@ -250,6 +280,12 @@ console.log(JSON.stringify(process.argv.at(-1) === ${JSON.stringify(`${contents}
         return preferences.useGitHubCliForPreviews
       })).toBe(true)
 
+      await preview.getByRole('link', { name: 'Read the guide' }).hover()
+      const guide = panes(page).nth(1)
+      await expect(guide.getByRole('heading', { name: 'Folder guide' })).toBeVisible()
+      await guide.getByRole('link', { name: 'From repository root' }).hover()
+      await expect(panes(page).nth(2).locator('strong')).toHaveText('Markdown file')
+
       await page.keyboard.press('Escape')
       await page.getByRole('link', { name: 'Private folder', exact: true }).hover()
       await expect(preview.getByRole('listitem')).toHaveText('README.md')
@@ -257,6 +293,8 @@ console.log(JSON.stringify(process.argv.at(-1) === ${JSON.stringify(`${contents}
       expect(JSON.parse(fs.readFileSync(calls, 'utf8'))).toEqual([
         'api', '--hostname', 'github.com', '--method', 'GET', `${contents}?ref=${commit}`
       ])
+      await preview.getByRole('link', { name: 'README.md' }).hover()
+      await expect(panes(page).nth(1).locator('strong')).toHaveText('Markdown file')
 
       fs.unlinkSync(calls)
       await page.keyboard.press('Escape')

@@ -1,12 +1,15 @@
 import { net, type Session } from 'electron'
 import { webPreviewUrl, type WebPreview } from '@shared/types/linkPreview'
+import { hasMarkdownExtension } from '@shared/markdownExtensions'
 
 const TIMEOUT_MS = 3000
 const MAX_BYTES = 1024 * 1024
 const MAX_REDIRECTS = 5
 
-const previewKind = (mediaType: string): 'html' | 'text' | 'image' | null => {
+const previewKind = (mediaType: string, url: URL): 'html' | 'markdown' | 'text' | 'image' | null => {
   if (mediaType === 'text/html' || mediaType === 'application/xhtml+xml') return 'html'
+  if (mediaType === 'text/markdown' || mediaType === 'text/x-markdown' ||
+    (mediaType === 'text/plain' || mediaType === 'application/octet-stream') && hasMarkdownExtension(url.pathname)) return 'markdown'
   if (/^(?:text\/|application\/(?:[\w.-]+\+)?(?:json|xml)$)/.test(mediaType)) return 'text'
   if (/^image\/(?:png|jpeg|gif|webp|avif|bmp)$/.test(mediaType)) return 'image'
   return null
@@ -45,7 +48,7 @@ export function fetchWebContent(
     request.on('response', response => {
       const header = response.headers['content-type']
       const mediaType = String(header ?? '').split(';', 1)[0].trim().toLowerCase()
-      const kind = previewKind(mediaType)
+      const kind = previewKind(mediaType, destination)
       if (response.statusCode !== 200 || !kind) {
         stop()
         return
@@ -59,7 +62,11 @@ export function fetchWebContent(
           return truncated ? null : { kind, src: `data:${mediaType};base64,${data.toString('base64')}` }
         }
         const text = data.toString('utf8')
-        return kind === 'html' ? { kind, html: text, truncated } : { kind, text, truncated }
+        if (kind === 'html') return { kind, html: text, url: destination.href, truncated }
+        if (kind === 'markdown') {
+          return text.includes('\0') ? null : { kind, markdown: text, url: destination.href, truncated }
+        }
+        return { kind, text, truncated }
       }
       response.on('data', (chunk: Buffer) => {
         const remaining = MAX_BYTES - bytes

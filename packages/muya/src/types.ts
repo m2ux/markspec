@@ -53,6 +53,8 @@ export interface IMuyaOptions {
     softNewlineAsSpace: boolean;
     autoMoveCheckedToEnd: boolean;
     disableHtml: boolean;
+    /** Render Markdown without loading embedded resources or running diagram renderers. */
+    renderEmbeddedContent?: boolean;
     locale: {
         name: string;
         resource: {

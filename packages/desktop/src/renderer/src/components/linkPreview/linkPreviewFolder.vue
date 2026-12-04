@@ -20,7 +20,12 @@
         :name="entry.name"
         aria-hidden="true"
       />
-      <span>{{ entry.name }}</span>
+      <a
+        v-if="entry.href"
+        :href="entry.href"
+        @click.prevent="emit('entry-click', entry.href)"
+      >{{ entry.name }}</a>
+      <span v-else>{{ entry.name }}</span>
     </li>
   </ul>
   <p
@@ -41,6 +46,7 @@ defineProps<{ entries: FolderPreviewEntry[] }>()
 const emit = defineEmits<{
   'entry-hover': [name: string, element: HTMLElement]
   'entry-leave': [element: HTMLElement]
+  'entry-click': [href: string]
 }>()
 const { t } = useI18n()
 </script>

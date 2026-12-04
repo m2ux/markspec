@@ -29,6 +29,7 @@ interface IMarkdownToStateOptions {
     multilineBlockquote?: boolean;
     githubAlerts?: boolean;
     fancyLists?: boolean;
+    renderEmbeddedContent?: boolean;
 };
 
 const DEFAULT_OPTIONS = {
@@ -487,7 +488,7 @@ export class MarkdownToState {
         }
 
         const diagramType = diagramTypeOfLang(lang);
-        if (diagramType)
+        if (diagramType && this._options.renderEmbeddedContent !== false)
             return createDiagramState(diagramType, value);
 
         // walkTokens adds 'fenced', which marked's declared codeBlockStyle type omits.

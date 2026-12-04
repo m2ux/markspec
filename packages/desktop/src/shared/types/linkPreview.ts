@@ -1,6 +1,7 @@
 export interface FolderPreviewEntry {
   name: string
   isDirectory: boolean
+  href?: string
 }
 
 export const FOLDER_PREVIEW_ENTRIES = 200
@@ -19,10 +20,10 @@ export type LinkPreviewTarget =
 export type LinkPreviewDestination = 'link' | 'path'
 
 export type WebPreview =
-  | { kind: 'html'; html: string; truncated?: boolean }
+  | { kind: 'html'; html: string; url: string; truncated?: boolean }
+  | { kind: 'markdown'; markdown: string; url: string; repositoryRoot?: string; title?: string; truncated?: boolean }
   | { kind: 'text'; text: string; truncated: boolean }
   | { kind: 'image'; src: string }
-  | { kind: 'github-issue'; title: string; body: string }
   | { kind: 'github-folder'; entries: FolderPreviewEntry[]; truncated: boolean }
   | { kind: 'github-cli'; enabled: boolean }
   | { kind: 'site-sign-in' }
@@ -34,6 +35,14 @@ export const webPreviewUrl = (href: string): URL | null => {
   if (!url || url.username || url.password) return null
   url.hash = ''
   return url
+}
+
+export const resolveWebPreviewLink = (href: string, base: string, repositoryRoot?: string): URL | null => {
+  const target = href.replace(/^<(.+)>$/, '$1').trim()
+  if (!target) return null
+  const fromRepositoryRoot = repositoryRoot && /^\/(?![/\\])/.test(target)
+  const url = fromRepositoryRoot ? URL.parse(`.${target}`, repositoryRoot) : URL.parse(target, base)
+  return url && webPreviewUrl(url.href) ? url : null
 }
 
 export const webPreviewRule = (entry: string): { url: URL; wildcard: boolean } | null => {

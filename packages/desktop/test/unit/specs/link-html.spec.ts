@@ -54,10 +54,9 @@ describe('link HTML transport', () => {
     }
     expect(fetchWeb).not.toHaveBeenCalled()
 
-    fetchWeb.mockResolvedValueOnce({ kind: 'html', html: '<main>Guide content</main>' })
-    expect(await handler({}, 'https://EXAMPLE.com:443/guide?v=1#start')).toEqual({
-      kind: 'html', html: '<main>Guide content</main>'
-    })
+    const preview = { kind: 'html' as const, html: '<main>Guide content</main>', url: address }
+    fetchWeb.mockResolvedValueOnce(preview)
+    expect(await handler({}, 'https://EXAMPLE.com:443/guide?v=1#start')).toEqual(preview)
     expect(fetchWeb).toHaveBeenCalledExactlyOnceWith(new URL(address), expect.any(Function), undefined)
   })
 
@@ -77,20 +76,22 @@ describe('link HTML transport', () => {
     }
     expect(fetchWeb).not.toHaveBeenCalled()
 
-    const preview = '<main>Guide content</main>'
+    const html = '<main>Guide content</main>'
     for (const href of [
       'https://example.com/docs', 'https://example.com/docs/', 'https://example.com/docs/nested/a?v=1#start'
     ]) {
-      fetchWeb.mockResolvedValueOnce({ kind: 'html', html: preview })
-      expect(await handler({}, href)).toEqual({ kind: 'html', html: preview })
+      const preview = { kind: 'html' as const, html, url: href.split('#')[0] }
+      fetchWeb.mockResolvedValueOnce(preview)
+      expect(await handler({}, href)).toEqual(preview)
     }
     expect(fetchWeb).toHaveBeenLastCalledWith(new URL('https://example.com/docs/nested/a?v=1'), expect.any(Function), undefined)
 
     whitelist = ['https://*.example.com/*', 'https://example.com/do*/page', 'https://example.com/docs?q=/*']
     expect(await handler({}, 'https://example.com/docs?q=/page')).toBeNull()
     whitelist = ['https://example.com/*']
-    fetchWeb.mockResolvedValueOnce({ kind: 'html', html: preview })
-    expect(await handler({}, 'https://example.com/')).toEqual({ kind: 'html', html: preview })
+    const preview = { kind: 'html' as const, html, url: 'https://example.com/' }
+    fetchWeb.mockResolvedValueOnce(preview)
+    expect(await handler({}, preview.url)).toEqual(preview)
   })
 
   it('uses GitHub CLI only after opt-in and for a whitelisted GitHub issue', async() => {
@@ -115,7 +116,7 @@ describe('link HTML transport', () => {
       stdout: JSON.stringify({ html_url: issue, title: 'Issue title', body: 'Issue body' })
     })
     expect(await handler({}, issue + '?view=compact')).toEqual({
-      kind: 'github-issue', title: 'Issue title', body: 'Issue body'
+      kind: 'markdown', url: issue, title: 'Issue title', markdown: 'Issue body'
     })
     expect(execGitHubCli).toHaveBeenCalledExactlyOnceWith('gh', [
       'api', '--hostname', 'github.com', '--method', 'GET', 'repos/example/private-repo/issues/49'
@@ -160,7 +161,10 @@ describe('link HTML transport', () => {
     })
     expect(await handler({}, folder + '/#start')).toEqual({
       kind: 'github-folder', truncated: false,
-      entries: [{ name: 'docs', isDirectory: true }, { name: 'README #1.md', isDirectory: false }]
+      entries: [
+        { name: 'docs', isDirectory: true, href: `${folder}/docs` },
+        { name: 'README #1.md', isDirectory: false, href: `${folder.replace('/tree/', '/blob/')}/README%20%231.md` }
+      ]
     })
     expect(execGitHubCli).toHaveBeenCalledExactlyOnceWith('gh', [
       'api', '--hostname', 'github.com', '--method', 'GET', `${endpoint}?ref=${commit}`
@@ -170,6 +174,34 @@ describe('link HTML transport', () => {
     wrongCommit.url = wrongCommit.url.replace(commit, 'b'.repeat(40))
     execGitHubCli.mockResolvedValueOnce({ stdout: JSON.stringify([wrongCommit]) })
     expect(await handler({}, folder)).toEqual({ kind: 'github-cli', enabled: true })
+  })
+
+  it('uses the public GitHub API for whitelisted issues and Markdown files without a CLI opt-in', async() => {
+    handle.mockClear()
+    execGitHubCli.mockReset()
+    const base = 'https://github.com/example/public-repo'
+    const issue = `${base}/issues/23`
+    const file = `${base}/blob/main/docs/guide.md`
+    registerLinkHtmlHandler(() => [`${base}/*`], () => false)
+    const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
+    fetchWeb.mockResolvedValueOnce({
+      kind: 'text', text: JSON.stringify({ html_url: issue, title: 'Heading', body: '**Issue body**' }), truncated: false
+    })
+    expect(await handler({}, issue)).toEqual({ kind: 'markdown', title: 'Heading', markdown: '**Issue body**', url: issue })
+    fetchWeb.mockResolvedValueOnce({
+      kind: 'text', truncated: false, text: JSON.stringify({
+        html_url: file, path: 'docs/guide.md', type: 'file', encoding: 'base64',
+        content: Buffer.from('# The guide').toString('base64')
+      })
+    })
+    expect(await handler({}, file)).toEqual({
+      kind: 'markdown', markdown: '# The guide', url: file, repositoryRoot: `${base}/blob/main/`
+    })
+    expect(fetchWeb).toHaveBeenLastCalledWith(
+      new URL('https://api.github.com/repos/example/public-repo/contents/docs/guide.md?ref=main'),
+      expect.any(Function)
+    )
+    expect(execGitHubCli).not.toHaveBeenCalled()
   })
 
   it('opens a site sign-in window only for a whitelisted HTTPS URL', async() => {

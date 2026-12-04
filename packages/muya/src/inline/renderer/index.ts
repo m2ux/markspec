@@ -105,6 +105,12 @@ class Renderer {
     // eslint-disable-next-line complexity
     renderToken(opts: IContainerRenderOptions): (VNode | string)[] {
         const { token } = opts;
+        if (this.environment.renderEmbeddedContent === false) {
+            if (token.type === 'html_tag')
+                return [token.raw];
+            if (token.type === 'image' || token.type === 'reference_image')
+                return [token.attrs.alt ?? ''];
+        }
         switch (token.type) {
             case 'backlash':
                 return backlash.call(this, { ...opts, token });
