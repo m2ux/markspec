@@ -141,5 +141,18 @@
     "criteria": "AC9 and AC12 pass for folder links with the theme's row colour and nested Markdown hover previews.",
     "validation": "Two folder-focused Electron tests, the isolated build, lint, typecheck, and whitespace checks passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "662f01c03280bf9774467ae19c3c66145d9302ba",
+    "base": "fa67bcf3927a370627fada0425ca767a3bb09af5",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T10:58:04Z",
+    "scope": "Reviewed the title-bar action and pane state changes in the existing preview hotfix. The applied pane rotation patch matches its standalone commit.",
+    "criteria": "AC13 and AC14 pass for halves, a full four-pane cycle, tab groups, focus, empty positions, and folder isolation. The preview and whitelist checks pass on the same build.",
+    "validation": "All 22 targeted Electron tests and 1,830 desktop unit tests passed. The build, locale validation, lint, typecheck and whitespace checks passed.",
+    "findings": []
   }
 ]

@@ -53,3 +53,9 @@ A live check rendered the reported private issue and a Markdown file reached fro
 ## T9 Folder link styling
 
 Revision `77dbe975f4607178e1b8bac23eefa64c01f4065f` passed the private GitHub and local folder Electron tests. The GitHub file link inherits the folder row colour, uses plain text decoration, and still opens its Markdown preview on hover. The isolated build, lint, typecheck, and whitespace checks passed.
+
+## T10 Pane rotation and preview integration
+
+The combined build at `662f01c03280bf9774467ae19c3c66145d9302ba` includes the preview updates and title-bar pane rotation. The rotation check exercised the two-pane swap and a complete four-click cycle through the quarters. The unit test verified that empty positions, tab groups, and focus follow the rotation in the active folder and that other folders keep their assignments. The desktop unit suite passed 1,830 tests. The build, validation of 14 locales, typecheck, lint, and whitespace checks passed.
+
+All 22 Electron scenarios passed on the combined build, covering hover previews, local and GitHub folder links, Markdown navigation, sign-in, split layouts, title-bar modes, and the whitelist settings.
