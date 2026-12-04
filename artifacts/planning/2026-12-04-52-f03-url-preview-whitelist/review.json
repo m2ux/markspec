@@ -37,5 +37,18 @@
     "criteria": "AC4 supports editing a saved whitelist entry in place. A validated replacement persists in its original position. Invalid or cancelled edits preserve the previous value. The hover regressions cover AC1 through AC3 and AC5.",
     "validation": "The full Electron settings and hover-preview suites, 109 focused unit tests, the unpacked build, typecheck, lint, and whitespace checks passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "5a07340abb28d74e850861a5ee88dc1f62ae2e73",
+    "base": "f13e6d5da9465146f6cf1754183130b3ca5c94c6",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T05:31:29Z",
+    "scope": "Reviewed the theme delta since 46f51112. Checked the scoped bindings for the tag field surface, border, input text, tag text and fills, focus, and removal hover against the Settings colour variables.",
+    "criteria": "AC6 passed through a live switch from Light to Dracula. The Settings tests verified that open, edit, and removal use the whitelist field after the styling change.",
+    "validation": "Two focused Electron Settings tests, the unpacked build, typecheck, lint, and whitespace checks passed on the theme revision. Earlier evidence covers the existing preview behavior.",
+    "findings": []
   }
 ]

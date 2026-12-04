@@ -1,8 +1,12 @@
 # Verification
 
+Tested theme revision `5a07340abb28d74e850861a5ee88dc1f62ae2e73` against `develop`.
+
 Tested edit revision `46f5111283719defe14edcbbb4a7bb15de9122f8`, wildcard revision `44483add3d8e4fcc6a15a982ccf6d26577449160`, and initial revision `320a35dffffce4c48883c3aa09b37e6c89396bd9` against `develop`.
 
 ## T1 Electron hover previews and settings
+
+The theme revision passed the two whitelist Settings tests. The field background and border, input text, and saved tags matched the file-tree rule field in Light and Dracula. The inline editor retained the dark tag’s text colour and transparent background.
 
 The edit revision passed the full Settings and hover-preview suites. Clicking a saved wildcard focused its existing value. An invalid replacement showed a validation error, and Escape retained the saved wildcard. Enter persisted a valid replacement in the same position and kept the other URL. Reopening Settings showed the replacement, and removing it kept the other URL.
 
@@ -18,4 +22,4 @@ The initial revision’s full desktop unit run reached 1,818 passes, five skips,
 
 ## T3 Build and static checks
 
-The unpacked desktop build, typecheck, lint, and Git whitespace checks passed on the wildcard and edit revisions. The build validated all 14 locales.
+The unpacked desktop build, typecheck, lint, and Git whitespace checks passed on the wildcard, edit, and theme revisions. The builds validated all 14 locales.

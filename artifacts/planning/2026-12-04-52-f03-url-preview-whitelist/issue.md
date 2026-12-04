@@ -24,6 +24,7 @@ Show read-only page content in the existing pane. The existing card serves URLs 
 - [x] **AC3.** The preview request omits credentials and follows no redirects. Rendered content loads no page resources or scripts. Verify with link HTML tests and the Electron hover-preview spec.
 - [x] **AC4.** Users can add, edit, and remove exact URLs and path wildcards in General preferences. Valid edits persist, and cancelled or invalid edits retain the saved entry. Verify with the Electron preferences-window spec.
 - [x] **AC5.** A wildcard covers its base page and subpaths on the same origin. Verify with the Electron hover-preview spec and link HTML tests.
+- [x] **AC6.** The whitelist field, saved entries, and inline editor use the active Settings colours. Verify with the Electron preferences-window spec.
 
 ## References
 
