@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "URL 미리 보기 허용 목록",
-        "notes": "전체 HTTP 또는 HTTPS URL을 입력한 후 Enter 키를 누르세요. 각 항목은 해당 페이지와 모든 프래그먼트의 미리 보기를 허용합니다.",
+        "notes": "전체 HTTP 또는 HTTPS URL을 입력한 후 Enter 키를 누르세요. 끝에 /*를 붙이면 기준 페이지와 모든 하위 페이지를 허용합니다.",
         "invalidUrl": "사용자 이름이나 비밀번호가 없는 전체 HTTP 또는 HTTPS URL을 입력하세요.",
         "saveError": "URL 미리 보기 허용 목록을 저장할 수 없습니다."
       },

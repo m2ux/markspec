@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "Positivliste für URL-Vorschauen",
-        "notes": "Gib eine vollständige HTTP- oder HTTPS-URL ein und drücke die Eingabetaste. Jeder Eintrag ermöglicht die Vorschau einer Seite einschließlich aller ihrer Fragmente.",
+        "notes": "Gib eine vollständige HTTP- oder HTTPS-URL ein und drücke die Eingabetaste. Hänge /* an, um die Basisseite und alle Unterseiten zuzulassen.",
         "invalidUrl": "Gib eine vollständige HTTP- oder HTTPS-URL ohne Benutzernamen oder Passwort ein.",
         "saveError": "Die Positivliste für URL-Vorschauen konnte nicht gespeichert werden."
       },

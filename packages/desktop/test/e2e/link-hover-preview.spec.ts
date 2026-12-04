@@ -59,12 +59,12 @@ test('only whitelisted pages show web content in hover previews', async() => {
     if (!address || typeof address === 'string') throw new Error('Missing test server port')
     const origin = `http://127.0.0.1:${address.port}`
     const { app, page } = await launchWithMarkdown(
-      `# Index\n\n[Guide](${origin}/guide#start "Docs") [Other](${origin}/other) ` +
+      `# Index\n\n[Guide](${origin}/guide#start "Docs") [Nested](${origin}/docs/nested/page?v=1) [Other](${origin}/docs-other) ` +
       `[Redirect](${origin}/redirect) [Missing](${origin}/missing)\n`,
       {
         preferences: {
           language: 'en', defaultOpenMode: 'read',
-          urlPreviewWhitelist: [`${origin}/guide`, `${origin}/redirect`, `${origin}/missing`]
+          urlPreviewWhitelist: [`${origin}/guide`, `${origin}/docs/*`, `${origin}/redirect`, `${origin}/missing`]
         },
         suppressErrorDialog: true
       }
@@ -82,12 +82,15 @@ test('only whitelisted pages show web content in hover previews', async() => {
       await expect(preview.locator('img, a')).toHaveCount(0)
       await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
 
+      await hover('Nested')
+      await expect(preview.getByRole('heading', { name: 'Web guide' })).toBeVisible()
+
       for (const name of ['Other', 'Redirect', 'Missing']) {
         await hover(name)
         await expect(page.locator('.link-card').getByRole('button', { name: 'Open' })).toBeVisible()
         await expect(panes(page)).toHaveCount(0)
       }
-      expect(requests.filter((url) => url !== '/favicon.ico')).toEqual(['/guide', '/redirect', '/missing'])
+      expect(requests.filter((url) => url !== '/favicon.ico')).toEqual(['/guide', '/docs/nested/page?v=1', '/redirect', '/missing'])
       await expectNoRendererErrors(app)
     } finally {
       await app.close()

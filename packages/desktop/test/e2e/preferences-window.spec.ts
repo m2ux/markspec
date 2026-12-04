@@ -309,7 +309,7 @@ test('file-tree rule tags retain glob commas when adding and reopening settings'
   }
 })
 
-test('web preview whitelist adds and removes individual URLs in General preferences', async() => {
+test('web preview whitelist saves exact URLs and path wildcards in General preferences', async() => {
   const { app, page } = await launchWithMarkdown('# Web previews\n', {
     preferences: { language: 'en' }, suppressErrorDialog: true
   })
@@ -317,20 +317,24 @@ test('web preview whitelist adds and removes individual URLs in General preferen
     let settings = await openSettings(app, page)
     const label = en.preferences.general.webPreviews.whitelist
     const address = 'https://example.com/guide?a=1,2'
+    const wildcard = 'https://example.com/docs/*'
     const input = settings.getByRole('textbox', { name: label, exact: true })
-    await input.fill('example.com')
+    await input.fill('https://*.example.com/')
     await input.press('Enter')
     await expect(settings.locator('#setting-urlPreviewWhitelist [role="alert"]')).toBeVisible()
     await input.fill(address)
     await input.press('Enter')
     await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address])
+    await input.fill(wildcard)
+    await input.press('Enter')
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address, wildcard])
 
     await closeSettings(app, settings)
     settings = await openSettings(app, page)
     const list = settings.locator('#setting-urlPreviewWhitelist')
-    await expect(list.locator('.el-tag__content')).toHaveText(address)
-    await list.locator('.el-tag__close').click()
-    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([])
+    await expect(list.locator('.el-tag__content')).toHaveText([address, wildcard])
+    await list.locator('.el-tag__close').last().click()
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address])
     await expectNoRendererErrors(app)
   } finally {
     await app.close()

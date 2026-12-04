@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "Elenco degli URL consentiti per l’anteprima",
-        "notes": "Inserisci un URL HTTP o HTTPS completo e premi Invio. Ogni voce abilita l’anteprima di una pagina, inclusi tutti i suoi frammenti.",
+        "notes": "Inserisci un URL HTTP o HTTPS completo e premi Invio. Aggiungi /* alla fine per consentire la pagina di base e tutte le sue sottopagine.",
         "invalidUrl": "Inserisci un URL HTTP o HTTPS completo senza nome utente o password.",
         "saveError": "Impossibile salvare l’elenco degli URL consentiti."
       },

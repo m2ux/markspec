@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "URL プレビューの許可リスト",
-        "notes": "完全な HTTP または HTTPS の URL を入力して Enter キーを押します。各項目で 1 ページとそのすべてのフラグメントのプレビューが有効になります。",
+        "notes": "完全な HTTP または HTTPS の URL を入力して Enter キーを押します。末尾に /* を付けると、そのページと配下のすべてのページが許可されます。",
         "invalidUrl": "ユーザー名やパスワードを含まない完全な HTTP または HTTPS の URL を入力してください。",
         "saveError": "URL プレビューの許可リストを保存できませんでした。"
       },

@@ -43,6 +43,40 @@ describe('link HTML transport', () => {
     })
   })
 
+  it('confines a wildcard to its origin and path', async() => {
+    let whitelist = ['https://example.com/docs/*']
+    handle.mockClear()
+    fetchImpl.mockClear()
+    registerLinkHtmlHandler(() => whitelist)
+    const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
+
+    for (const href of [
+      'https://example.com/docs-other/page', 'https://example.com/docs/../outside',
+      'https://example.com/other', 'http://example.com/docs/page', 'https://www.example.com/docs/page',
+      'https://example.com.evil.test/docs/page', 'https://example.com:8000/docs/page'
+    ]) {
+      expect(await handler({}, href)).toBe('')
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+
+    const preview = '<main>Guide content</main>'
+    for (const href of [
+      'https://example.com/docs', 'https://example.com/docs/', 'https://example.com/docs/nested/a?v=1#start'
+    ]) {
+      fetchImpl.mockResolvedValueOnce(htmlResponse(preview))
+      expect(await handler({}, href)).toBe(preview)
+    }
+    expect(fetchImpl).toHaveBeenLastCalledWith('https://example.com/docs/nested/a?v=1', {
+      signal: expect.any(AbortSignal), credentials: 'omit', redirect: 'error'
+    })
+
+    whitelist = ['https://*.example.com/*', 'https://example.com/do*/page', 'https://example.com/docs?q=/*']
+    expect(await handler({}, 'https://example.com/docs?q=/page')).toBe('')
+    whitelist = ['https://example.com/*']
+    fetchImpl.mockResolvedValueOnce(htmlResponse(preview))
+    expect(await handler({}, 'https://example.com/')).toBe(preview)
+  })
+
   it.each(['file:///etc/passwd', 'javascript:alert(1)', 'data:text/html,test', 'invalid'])('rejects %s', async(url) => {
     const fetcher = vi.fn()
     expect(await fetchLinkHtml(url, fetcher)).toBe('')

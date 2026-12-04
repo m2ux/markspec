@@ -16,13 +16,31 @@ export type LinkPreviewTarget =
 
 export type LinkPreviewDestination = 'link' | 'path'
 
-export const webPreviewUrl = (href: string): string | null => {
+export const webPreviewUrl = (href: string): URL | null => {
   const address = href.trim()
   if (!/^https?:\/\//i.test(address) || /\s/.test(address)) return null
   const url = URL.parse(address)
   if (!url || url.username || url.password) return null
   url.hash = ''
-  return url.href
+  return url
+}
+
+export const webPreviewRule = (entry: string): { url: URL; wildcard: boolean } | null => {
+  const address = entry.trim()
+  const wildcard = address.endsWith('/*')
+  const base = wildcard ? address.slice(0, -1) : address
+  if (base.includes('*') || (wildcard && /[?#]/.test(base))) return null
+  const url = webPreviewUrl(base)
+  return url ? { url, wildcard } : null
+}
+
+export const matchesWebPreviewRule = (url: URL, entry: string): boolean => {
+  const rule = webPreviewRule(entry)
+  if (!rule) return false
+  if (!rule.wildcard) return url.href === rule.url.href
+  const basePath = rule.url.pathname
+  return url.origin === rule.url.origin &&
+    (url.pathname === basePath.slice(0, -1) || url.pathname.startsWith(basePath))
 }
 
 export const isConfigFilePath = (value: string): boolean =>

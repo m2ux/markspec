@@ -250,7 +250,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import RecoverySettings from './recoverySettings.vue'
 import ExcludePatterns from './excludePatterns.vue'
 import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
-import { webPreviewUrl } from '@shared/types/linkPreview'
+import { webPreviewRule } from '@shared/types/linkPreview'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { usePreferencesStore } from '@/store/preferences'
@@ -300,7 +300,7 @@ const saveWhitelist = async(value: string[] | undefined): Promise<void> => {
   const list = [...(value ?? [])]
   const addedUrl = list.at(-1)
   whitelistError.value = ''
-  if (addedUrl && list.length > persistedPreferences.value.urlPreviewWhitelist.length && !webPreviewUrl(addedUrl)) {
+  if (addedUrl && list.length > persistedPreferences.value.urlPreviewWhitelist.length && !webPreviewRule(addedUrl)) {
     whitelistError.value = 'preferences.general.webPreviews.invalidUrl'
     return
   }

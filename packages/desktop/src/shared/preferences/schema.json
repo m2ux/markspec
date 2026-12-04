@@ -77,7 +77,7 @@
     "default": "read"
   },
   "urlPreviewWhitelist": {
-    "description": "General--HTTP(S) page URLs enabled for hover previews.",
+    "description": "General--HTTP(S) page URLs and path wildcards enabled for hover previews.",
     "type": "array",
     "items": { "type": "string" },
     "default": []
