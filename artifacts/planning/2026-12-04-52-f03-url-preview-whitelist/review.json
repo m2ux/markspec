@@ -128,5 +128,18 @@
     "criteria": "AC7, AC9 and AC12 pass for issue bodies, Markdown files, links from HTML and GitHub folders, and relative links to files and headings.",
     "validation": "The nine Electron hover-preview scenarios passed, with the three web and GitHub scenarios repeated on the final app build. The desktop and Muya unit suites, build and static checks passed. The reported private issue and a Markdown file reached from its companion folder rendered in a live check.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "77dbe975f4607178e1b8bac23eefa64c01f4065f",
+    "base": "fa67bcf3927a370627fada0425ca767a3bb09af5",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T10:47:25Z",
+    "scope": "Reviewed the scoped folder link styling and the existing click and hover handlers.",
+    "criteria": "AC9 and AC12 pass for folder links with the theme's row colour and nested Markdown hover previews.",
+    "validation": "Two folder-focused Electron tests, the isolated build, lint, typecheck, and whitespace checks passed.",
+    "findings": []
   }
 ]

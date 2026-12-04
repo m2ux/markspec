@@ -49,3 +49,7 @@ Revision `d3b466f9fd3efcf18c1ca388736e05ef55298344` passed all nine hover-previe
 The nine-scenario Electron regression passed with remote Markdown rendering and GitHub repository-root link coverage. The final app build from `eda1b7803d23ef87c517680e93df04c3239e142f` passed the three web and GitHub scenarios. The tests cover direct Markdown, nested links from HTML and Markdown, heading fragments, private issue formatting, and links from a commit-pinned folder. Embedded image sources stay inert in remote Markdown.
 
 A live check rendered the reported private issue and a Markdown file reached from the reported private folder. The desktop suite passed 1,829 tests, the Muya suite passed 4,991 tests, and lint, typecheck, and whitespace checks passed.
+
+## T9 Folder link styling
+
+Revision `77dbe975f4607178e1b8bac23eefa64c01f4065f` passed the private GitHub and local folder Electron tests. The GitHub file link inherits the folder row colour, uses plain text decoration, and still opens its Markdown preview on hover. The isolated build, lint, typecheck, and whitespace checks passed.
