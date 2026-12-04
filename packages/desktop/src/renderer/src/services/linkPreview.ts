@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import DOMPurify from 'dompurify'
 import type { ILinkHover } from '@muyajs/core'
-import { isConfigFilePath, localLinkDestination, type FolderPreviewEntry, type LinkPreviewDestination } from '@shared/types/linkPreview'
+import { isConfigFilePath, localLinkDestination, type FolderPreviewEntry, type LinkPreviewDestination, type WebPreview } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
 export const OPEN_DELAY_MS = 500
@@ -35,6 +35,7 @@ export interface LinkPreviewPane {
   content: string
   entries: FolderPreviewEntry[]
   webContent?: DocumentFragment | Element
+  githubCli?: 'connect' | 'unavailable'
   truncated?: boolean
 }
 
@@ -69,6 +70,55 @@ const scheduleTrim = (): void => {
 
 const dirnameOf = (pathname: string | null): string => (pathname ? window.path.dirname(pathname) : '')
 
+const showWebPreview = (pane: LinkPreviewPane, preview: WebPreview | null): void => {
+  if (!preview) return
+  if (preview.kind === 'github-cli') {
+    pane.githubCli = preview.enabled ? 'unavailable' : 'connect'
+    return
+  }
+  let content: DocumentFragment | Element
+  if (preview.kind === 'github-issue') {
+    content = document.createDocumentFragment()
+    const heading = document.createElement('h1')
+    heading.textContent = preview.title
+    const body = document.createElement('pre')
+    body.textContent = preview.body
+    content.append(heading, body)
+  } else {
+    const page = DOMPurify.sanitize(preview.html, {
+      ALLOWED_TAGS: [
+        'main', 'article', 'section', 'div', 'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'blockquote', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'strong', 'b', 'em', 'i', 'pre', 'code',
+        'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'
+      ],
+      ALLOWED_ATTR: [],
+      ALLOW_ARIA_ATTR: false,
+      ALLOW_DATA_ATTR: false,
+      RETURN_DOM_FRAGMENT: true
+    })
+    content = page.querySelector('main') ?? page.querySelector('article') ?? page
+  }
+  if (content.textContent?.trim()) {
+    pane.status = 'web'
+    pane.webContent = content
+  }
+}
+
+const fetchWebPreview = (href: string): Promise<WebPreview | null> =>
+  window.electron.ipcRenderer.invoke('mt::link-preview::fetch-web', href).catch(() => null)
+
+export async function connectGitHubPreview(pane: LinkPreviewPane): Promise<void> {
+  const result = await window.electron.ipcRenderer.invoke('mt::preferences::update', {
+    useGitHubCliForPreviews: true
+  }).catch(() => null)
+  if (result?.status !== 'persisted') {
+    pane.githubCli = 'unavailable'
+    return
+  }
+  if (!linkPreviewState.panes.some(openPane => openPane.id === pane.id)) return
+  showWebPreview(pane, await fetchWebPreview(pane.href))
+}
+
 const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPreviewDestination): Promise<void> => {
   const rect = link.element.getBoundingClientRect()
   const pane: LinkPreviewPane = {
@@ -87,26 +137,9 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
   if (kind === 'link' && isExternalHref(target)) {
     pane.status = 'external'
     pane.href = target
-    const html = await window.electron.ipcRenderer.invoke('mt::link-preview::fetch-web', target).catch(() => '')
+    const preview = await fetchWebPreview(target)
     if (hoveredLink?.link !== link) return
-    if (html) {
-      const page = DOMPurify.sanitize(html, {
-        ALLOWED_TAGS: [
-          'main', 'article', 'section', 'div', 'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-          'blockquote', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'strong', 'b', 'em', 'i', 'pre', 'code',
-          'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'
-        ],
-        ALLOWED_ATTR: [],
-        ALLOW_ARIA_ATTR: false,
-        ALLOW_DATA_ATTR: false,
-        RETURN_DOM_FRAGMENT: true
-      })
-      const content = page.querySelector('main') ?? page.querySelector('article') ?? page
-      if (content.textContent?.trim()) {
-        pane.status = 'web'
-        pane.webContent = content
-      }
-    }
+    showWebPreview(pane, preview)
   } else if (kind === 'link' && target.startsWith('#')) {
     Object.assign(pane, {
       pathname: source.pathname,

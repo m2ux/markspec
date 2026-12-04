@@ -89,6 +89,14 @@
         </p>
       </template>
     </setting-row>
+    <bool
+      v-if="show('webPreviews') && persistedPreferences"
+      id="setting-useGitHubCliForPreviews"
+      :description="preferenceLabel('useGitHubCliForPreviews')"
+      :notes="preferenceNotes('useGitHubCliForPreviews')"
+      :bool="persistedPreferences.useGitHubCliForPreviews"
+      :on-change="saveGitHubCli"
+    />
     <compound v-if="show('save')">
       <template #head>
         <h6 class="title">
@@ -317,6 +325,9 @@ const acceptPreferences = (preferences: UserPreferences): void => {
 const updateRecoveryPreferences = (patch: Partial<RecoveryPreferences>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
 const updateExcludePatterns = (patch: Pick<UserPreferences, 'treePathExcludePatterns'>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
 const chooseRecoveryDirectory = () => window.electron.ipcRenderer.invoke('mt::preferences::choose-directory')
+const saveGitHubCli = (value: boolean): void => {
+  void window.electron.ipcRenderer.invoke('mt::preferences::update', { useGitHubCliForPreviews: value })
+}
 let stopPreferences: (() => void) | undefined
 onUnmounted(() => stopPreferences?.())
 

@@ -1,8 +1,12 @@
 import { ipcMain, net } from 'electron'
-import { matchesWebPreviewRule, webPreviewUrl } from '@shared/types/linkPreview'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { matchesWebPreviewRule, webPreviewUrl, type WebPreview } from '@shared/types/linkPreview'
+import { resolveCommand } from '../utils/resolveCommand'
 
 const TIMEOUT_MS = 1500
 const MAX_BYTES = 1024 * 1024
+const run = promisify(execFile)
 
 type FetchLinkHtml = (url: string, init: RequestInit) => Promise<Response>
 
@@ -56,11 +60,52 @@ export const fetchLinkHtml = async(
   }
 }
 
-export const registerLinkHtmlHandler = (readWhitelist: () => readonly string[]): void => {
+const gitHubIssuePath = (url: URL): string | undefined => {
+  if (url.origin !== 'https://github.com') return
+  return /^\/[\da-z][\da-z-]*\/[\da-z_.-]+\/issues\/[1-9]\d*(?=\/?$)/i.exec(url.pathname)?.[0]
+}
+
+const fetchGitHubIssue = async(issuePath: string): Promise<WebPreview | null> => {
+  try {
+    const cli = await resolveCommand('gh')
+    if (!cli) return null
+    const env: NodeJS.ProcessEnv = { ...process.env, GH_PROMPT_DISABLED: '1' }
+    delete env.GH_TOKEN
+    delete env.GITHUB_TOKEN
+    delete env.GH_DEBUG
+    const { stdout } = await run(cli, [
+      'api', '--hostname', 'github.com', '--method', 'GET', `repos${issuePath}`
+    ], { env, timeout: 5000, maxBuffer: MAX_BYTES, windowsHide: true })
+    const { title, body, html_url } = JSON.parse(stdout)
+    const canonicalUrl = typeof html_url === 'string' ? webPreviewUrl(html_url) : null
+    if (!canonicalUrl || gitHubIssuePath(canonicalUrl)?.toLowerCase() !== issuePath.toLowerCase()) return null
+    return typeof title === 'string' && title.trim()
+      ? { kind: 'github-issue', title, body: typeof body === 'string' ? body : '' }
+      : null
+  } catch {
+    return null
+  }
+}
+
+export const registerLinkHtmlHandler = (
+  readWhitelist: () => readonly string[], useGitHubCli: () => boolean
+): void => {
   ipcMain.handle('mt::link::fetch-html', (_event, url: string) => fetchLinkHtml(url, net.fetch))
-  ipcMain.handle('mt::link-preview::fetch-web', (_event, href: string) => {
+  ipcMain.handle('mt::link-preview::fetch-web', async(_event, href: string): Promise<WebPreview | null> => {
     const url = typeof href === 'string' ? webPreviewUrl(href) : null
-    if (!url || !readWhitelist().some((entry) => matchesWebPreviewRule(url, entry))) return ''
-    return fetchLinkHtml(url.href, net.fetch, 'error')
+    if (!url) return null
+    const isAllowed = () => readWhitelist().some(entry => matchesWebPreviewRule(url, entry))
+    if (!isAllowed()) return null
+    const html = await fetchLinkHtml(url.href, net.fetch, 'error')
+    if (!isAllowed()) return null
+    if (html) return { kind: 'html', html }
+    const issue = gitHubIssuePath(url)
+    if (!issue) return null
+    const enabled = useGitHubCli()
+    if (!enabled) return { kind: 'github-cli', enabled }
+    const preview = await fetchGitHubIssue(issue)
+    return useGitHubCli() && isAllowed()
+      ? preview ?? { kind: 'github-cli', enabled }
+      : null
   })
 }

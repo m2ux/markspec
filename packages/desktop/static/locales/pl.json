@@ -443,6 +443,7 @@
     },
     "general": {
       "webPreviews": {
+        "githubCliNote": "Używa konta zalogowanego w GitHub CLI do podglądu zgłoszeń, których adresy URL są na liście dozwolonych.",
         "whitelist": "Lista adresów URL z włączonym podglądem",
         "notes": "Wpisz pełny adres URL HTTP lub HTTPS i naciśnij Enter. Dodaj /* na końcu, aby zezwolić na stronę bazową i wszystkie jej podstrony. Kliknij zapisany wpis, aby go edytować. Naciśnij Enter, aby zapisać, lub Esc, aby anulować.",
         "invalidUrl": "Wpisz pełny adres URL HTTP lub HTTPS bez nazwy użytkownika ani hasła.",
@@ -1071,6 +1072,8 @@
     "resumed": "Tryb edycji jest włączony. Autozapis został wznowiony."
   },
   "linkPreview": {
+    "useGitHubCli": "Użyj konta GitHub CLI",
+    "githubCliUnavailable": "GitHub CLI nie mógł odczytać tego zgłoszenia. Zaloguj się poleceniem gh auth login i sprawdź dostęp do repozytorium.",
     "emptyFolder": "Pusty folder",
     "label": "Podgląd {target}",
     "fileNotFound": "Nie znaleziono pliku",

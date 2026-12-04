@@ -443,6 +443,7 @@
     },
     "general": {
       "webPreviews": {
+        "githubCliNote": "Gebruik het aangemelde GitHub CLI-account om issues met een toegestane URL te bekijken.",
         "whitelist": "Toegestane URL’s voor voorbeelden",
         "notes": "Voer een volledige HTTP- of HTTPS-URL in en druk op Enter. Voeg /* toe aan het einde om de basispagina en alle onderliggende pagina’s toe te staan. Klik op een opgeslagen vermelding om deze te bewerken. Druk op Enter om op te slaan of op Esc om te annuleren.",
         "invalidUrl": "Voer een volledige HTTP- of HTTPS-URL in zonder gebruikersnaam of wachtwoord.",
@@ -1071,6 +1072,8 @@
     "resumed": "De bewerkingsmodus is ingeschakeld. Automatisch opslaan is hervat."
   },
   "linkPreview": {
+    "useGitHubCli": "GitHub CLI-account gebruiken",
+    "githubCliUnavailable": "GitHub CLI kon dit issue niet lezen. Meld je aan met gh auth login en controleer de toegang tot de repository.",
     "emptyFolder": "Lege map",
     "label": "Voorbeeld van {target}",
     "fileNotFound": "Bestand niet gevonden",

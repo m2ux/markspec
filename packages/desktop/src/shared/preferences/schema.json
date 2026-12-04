@@ -82,6 +82,11 @@
     "items": { "type": "string" },
     "default": []
   },
+  "useGitHubCliForPreviews": {
+    "description": "General--Use the signed-in GitHub CLI account for whitelisted GitHub issue previews.",
+    "type": "boolean",
+    "default": false
+  },
   "startUpAction": {
     "description": "General--The action after MarkText startup, open the last opened folder, open the specified folder or blank page",
     "enum": ["folder", "openLastFolder", "blank", "restoreAll", "restoreLastWindow"],

@@ -16,6 +16,11 @@ export type LinkPreviewTarget =
 
 export type LinkPreviewDestination = 'link' | 'path'
 
+export type WebPreview =
+  | { kind: 'html'; html: string }
+  | { kind: 'github-issue'; title: string; body: string }
+  | { kind: 'github-cli'; enabled: boolean }
+
 export const webPreviewUrl = (href: string): URL | null => {
   const address = href.trim()
   if (!/^https?:\/\//i.test(address) || /\s/.test(address)) return null

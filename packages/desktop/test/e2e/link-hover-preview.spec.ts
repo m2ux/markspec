@@ -101,6 +101,65 @@ test('only whitelisted pages show web content in hover previews', async() => {
   }
 })
 
+test('a whitelisted private issue previews after opting in to GitHub CLI', async() => {
+  test.skip(process.platform === 'win32', 'The test uses an executable script for GitHub CLI')
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-github-cli-'))
+  const calls = path.join(directory, 'calls.json')
+  const issue = 'https://github.com/preview-fixture/private/issues/49'
+  const outside = 'https://github.com/preview-fixture/other/issues/49'
+  fs.writeFileSync(path.join(directory, 'gh'), `#!/usr/bin/env node
+const fs = require('node:fs')
+fs.writeFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)))
+console.log(JSON.stringify({
+  html_url: ${JSON.stringify(issue)}, title: 'Private issue title', body: 'Read-only <img src="asset"> text.'
+}))
+`, { mode: 0o755 })
+  try {
+    const { app, page } = await launchWithMarkdown(`# Links\n\n[Private issue](${issue}) [Outside whitelist](${outside})\n`, {
+      preferences: { language: 'en', defaultOpenMode: 'read', urlPreviewWhitelist: ['https://github.com/preview-fixture/private/*'] },
+      env: { PATH: `${directory}${path.delimiter}${process.env.PATH ?? ''}` },
+      suppressErrorDialog: true
+    })
+    try {
+      await app.evaluate(({ net }, issue) => {
+        const fetch = net.fetch
+        net.fetch = (href, options) => href === issue
+          ? Promise.resolve(new Response('Not found', { status: 404 }))
+          : fetch(href, options)
+      }, issue)
+      const connect = page.getByRole('button', { name: 'Use GitHub CLI account' })
+      const card = page.locator('.link-card')
+      await page.getByRole('link', { name: 'Private issue', exact: true }).hover()
+      await expect(connect).toBeVisible()
+      expect(fs.existsSync(calls)).toBe(false)
+      await connect.click()
+      const preview = panes(page).first()
+      await expect(preview.getByRole('heading', { name: 'Private issue title' })).toBeVisible()
+      await expect(preview).toContainText('Read-only <img src="asset"> text.')
+      await expect(preview.locator('img')).toHaveCount(0)
+      expect(JSON.parse(fs.readFileSync(calls, 'utf8'))).toEqual([
+        'api', '--hostname', 'github.com', '--method', 'GET', 'repos/preview-fixture/private/issues/49'
+      ])
+      await expect.poll(() => page.evaluate(async() => {
+        const preferences = await window.electron.ipcRenderer.invoke('mt::preferences::get')
+        return preferences.useGitHubCliForPreviews
+      })).toBe(true)
+
+      fs.unlinkSync(calls)
+      await page.keyboard.press('Escape')
+      await page.getByRole('link', { name: 'Outside whitelist' }).hover()
+      await expect(card).toBeVisible()
+      await expect(connect).toHaveCount(0)
+      expect(fs.existsSync(calls)).toBe(false)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test('folder links and config values preview immediate contents', async() => {
   test.setTimeout(90000)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-folder-preview-'))

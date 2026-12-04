@@ -30,6 +30,7 @@ export interface UserPreferences extends RecoveryPreferences {
   autoSave: boolean
   autoSaveDelay: number
   urlPreviewWhitelist: string[]
+  useGitHubCliForPreviews: boolean
   titleBarStyle: 'custom' | 'native'
   openFilesInNewWindow: boolean
   openFolderInNewWindow: boolean

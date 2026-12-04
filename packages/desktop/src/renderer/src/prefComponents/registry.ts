@@ -25,6 +25,11 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "label": "preferences.general.webPreviews.whitelist",
     "notes": "preferences.general.webPreviews.notes"
   },
+  "useGitHubCliForPreviews": {
+    "category": "general",
+    "label": "linkPreview.useGitHubCli",
+    "notes": "preferences.general.webPreviews.githubCliNote"
+  },
   "autoSave": {
     "category": "files",
     "label": "preferences.general.autoSave.description"

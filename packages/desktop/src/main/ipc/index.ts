@@ -15,7 +15,7 @@ import { registerLinkPreviewHandlers } from './linkPreview'
 import { registerImageClipboardHandlers } from './clipboardImage'
 
 export const registerSandboxIpcHandlers = (
-  fileOperations: FileOperations, readPreviewWhitelist: () => readonly string[]
+  fileOperations: FileOperations, readPreviewWhitelist: () => readonly string[], useGitHubCli: () => boolean
 ): void => {
   registerBootInfo()
   registerFsHandlers(fileOperations)
@@ -29,7 +29,7 @@ export const registerSandboxIpcHandlers = (
   registerI18nHandlers()
   registerDialogHandlers()
   registerDiagramHandlers()
-  registerLinkHtmlHandler(readPreviewWhitelist)
+  registerLinkHtmlHandler(readPreviewWhitelist, useGitHubCli)
   registerLinkPreviewHandlers()
   registerImageClipboardHandlers()
 }

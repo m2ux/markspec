@@ -443,6 +443,7 @@
     },
     "general": {
       "webPreviews": {
+        "githubCliNote": "Usa la cuenta activa en GitHub CLI para previsualizar incidencias cuyas URL estén en la lista de permitidas.",
         "whitelist": "Lista de URL permitidas para la vista previa",
         "notes": "Introduce una URL HTTP o HTTPS completa y pulsa Intro. Añade /* al final para permitir la página base y todas sus subpáginas. Haz clic en una entrada guardada para editarla. Pulsa Intro para guardar o Esc para cancelar.",
         "invalidUrl": "Introduce una URL HTTP o HTTPS completa sin nombre de usuario ni contraseña.",
@@ -1071,6 +1072,8 @@
     "resumed": "El modo de edición está activado. Se ha reanudado el guardado automático."
   },
   "linkPreview": {
+    "useGitHubCli": "Usar la cuenta de GitHub CLI",
+    "githubCliUnavailable": "GitHub CLI no pudo leer esta incidencia. Inicia sesión con gh auth login y comprueba el acceso al repositorio.",
     "emptyFolder": "Carpeta vacía",
     "label": "Vista previa de {target}",
     "fileNotFound": "Archivo no encontrado",

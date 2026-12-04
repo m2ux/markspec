@@ -443,6 +443,7 @@
     },
     "general": {
       "webPreviews": {
+        "githubCliNote": "Utilise le compte connecté à GitHub CLI pour prévisualiser les tickets dont les URL sont autorisées.",
         "whitelist": "Liste des URL autorisées pour l’aperçu",
         "notes": "Saisissez une URL HTTP ou HTTPS complète et appuyez sur Entrée. Ajoutez /* à la fin pour autoriser la page de base et toutes ses sous-pages. Cliquez sur une entrée enregistrée pour la modifier. Appuyez sur Entrée pour enregistrer ou sur Échap pour annuler.",
         "invalidUrl": "Saisissez une URL HTTP ou HTTPS complète sans nom d’utilisateur ni mot de passe.",
@@ -1071,6 +1072,8 @@
     "resumed": "Le mode édition est activé. L’enregistrement automatique a repris."
   },
   "linkPreview": {
+    "useGitHubCli": "Utiliser le compte GitHub CLI",
+    "githubCliUnavailable": "GitHub CLI n’a pas pu lire ce ticket. Connectez-vous avec gh auth login et vérifiez l’accès au dépôt.",
     "emptyFolder": "Dossier vide",
     "label": "Aperçu de {target}",
     "fileNotFound": "Fichier introuvable",

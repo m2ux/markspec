@@ -443,6 +443,7 @@
     },
     "general": {
       "webPreviews": {
+        "githubCliNote": "使用已登入的 GitHub CLI 帳號預覽網址在允許清單中的議題。",
         "whitelist": "網址預覽允許清單",
         "notes": "輸入完整的 HTTP 或 HTTPS 網址，然後按 Enter 鍵。在結尾加上 /* 即可允許預覽該網頁及其下的所有網頁。 按一下已儲存的項目即可編輯。按 Enter 鍵儲存，按 Esc 鍵取消。",
         "invalidUrl": "請輸入不含使用者名稱或密碼的完整 HTTP 或 HTTPS 網址。",
@@ -1071,6 +1072,8 @@
     "resumed": "已切換至編輯模式，自動儲存已恢復。"
   },
   "linkPreview": {
+    "useGitHubCli": "使用 GitHub CLI 帳號",
+    "githubCliUnavailable": "GitHub CLI 無法讀取此議題。請使用 gh auth login 登入並確認儲存庫的存取權限。",
     "emptyFolder": "空資料夾",
     "label": "{target} 的預覽",
     "fileNotFound": "找不到檔案",

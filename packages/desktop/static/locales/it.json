@@ -443,6 +443,7 @@
     },
     "general": {
       "webPreviews": {
+        "githubCliNote": "Usa l’account connesso a GitHub CLI per visualizzare le anteprime delle issue con URL consentiti.",
         "whitelist": "Elenco degli URL consentiti per l’anteprima",
         "notes": "Inserisci un URL HTTP o HTTPS completo e premi Invio. Aggiungi /* alla fine per consentire la pagina di base e tutte le sue sottopagine. Fai clic su una voce salvata per modificarla. Premi Invio per salvare o Esc per annullare.",
         "invalidUrl": "Inserisci un URL HTTP o HTTPS completo senza nome utente o password.",
@@ -1071,6 +1072,8 @@
     "resumed": "La modalità modifica è attiva. Il salvataggio automatico è ripreso."
   },
   "linkPreview": {
+    "useGitHubCli": "Usa l’account GitHub CLI",
+    "githubCliUnavailable": "GitHub CLI non è riuscito a leggere questa issue. Accedi con gh auth login e verifica l’accesso al repository.",
     "emptyFolder": "Cartella vuota",
     "label": "Anteprima di {target}",
     "fileNotFound": "File non trovato",

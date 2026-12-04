@@ -443,6 +443,7 @@
     },
     "general": {
       "webPreviews": {
+        "githubCliNote": "Verwendet das angemeldete GitHub-CLI-Konto für Vorschauen von Issues auf der Positivliste.",
         "whitelist": "Positivliste für URL-Vorschauen",
         "notes": "Gib eine vollständige HTTP- oder HTTPS-URL ein und drücke die Eingabetaste. Hänge /* an, um die Basisseite und alle Unterseiten zuzulassen. Klicke auf einen gespeicherten Eintrag, um ihn zu bearbeiten. Drücke die Eingabetaste zum Speichern oder Esc zum Abbrechen.",
         "invalidUrl": "Gib eine vollständige HTTP- oder HTTPS-URL ohne Benutzernamen oder Passwort ein.",
@@ -1071,6 +1072,8 @@
     "resumed": "Der Bearbeitungsmodus ist aktiviert. Das automatische Speichern wurde fortgesetzt."
   },
   "linkPreview": {
+    "useGitHubCli": "GitHub-CLI-Konto verwenden",
+    "githubCliUnavailable": "Die GitHub CLI konnte dieses Issue nicht lesen. Melde dich mit gh auth login an und prüfe den Repository-Zugriff.",
     "emptyFolder": "Leerer Ordner",
     "label": "Vorschau von {target}",
     "fileNotFound": "Datei nicht gefunden",
