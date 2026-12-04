@@ -29,6 +29,8 @@ export const usePaneStore = defineStore('panes', () => {
     storeToRefs(layout)
   const paneCount = computed(() => PANE_COUNT[paneArrangement.value])
   const isSplit = computed(() => paneCount.value > 1)
+  // A preview keeps its scroll container when its pane moves to another grid cell.
+  const paneViewKeys = ref(Array.from({ length: PANE_COUNT.quarters }, (_, index) => index))
   const anchorRequest = ref<PaneAnchorRequest | null>(null)
   // The pane the next current file goes to, overriding the empty-pane rule once.
   let targetPane: number | null = null
@@ -79,8 +81,11 @@ export const usePaneStore = defineStore('panes', () => {
     if (!isSplit.value) return
     const count = paneCount.value
     const documents: Array<string | null> = Array.from({ length: count }, () => null)
+    const viewKeys = [...paneViewKeys.value]
     for (const [pane, id] of paneDocumentIds.value.entries()) {
-      documents[nextPaneIndex(pane, count)] = id
+      const destination = nextPaneIndex(pane, count)
+      documents[destination] = id
+      viewKeys[destination] = paneViewKeys.value[pane]
     }
     const assigned = { ...tabPanes.value }
     for (const tab of editor.folderTabs) {
@@ -88,6 +93,7 @@ export const usePaneStore = defineStore('panes', () => {
     }
     tabPanes.value = assigned
     paneDocumentIds.value = documents
+    paneViewKeys.value = viewKeys
     focusedPane.value = nextPaneIndex(focusedPane.value, count)
   }
 
@@ -328,6 +334,7 @@ export const usePaneStore = defineStore('panes', () => {
   return {
     paneCount,
     isSplit,
+    paneViewKeys,
     anchorRequest,
     SET_ARRANGEMENT,
     ROTATE_PANES,

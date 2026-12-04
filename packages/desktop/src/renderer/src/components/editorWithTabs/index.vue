@@ -53,7 +53,7 @@
         <template v-if="isSplit">
           <div
             v-for="pane in otherPanes"
-            :key="pane"
+            :key="paneViewKeys[pane]"
             class="document-pane"
             :style="paneArea(pane)"
             :data-pane="pane"
@@ -115,7 +115,7 @@ const { effectiveSideBarWidth, splitPreview, paneArrangement, paneDocumentIds, f
 const editorStore = useEditorStore()
 const { currentFile } = storeToRefs(editorStore)
 const paneStore = usePaneStore()
-const { isSplit, paneCount } = storeToRefs(paneStore)
+const { isSplit, paneCount, paneViewKeys } = storeToRefs(paneStore)
 const documentArea = ref<HTMLDivElement | null>(null)
 
 const otherPanes = computed(() =>
