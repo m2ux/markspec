@@ -513,6 +513,58 @@ test('hover panes fit their content inside the docked side panes', async() => {
   }
 })
 
+test('a large Mermaid hover preview fills the available width and scrolls vertically', async() => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-preview-diagram-'))
+  const indexPath = path.join(dir, 'index.md')
+  fs.writeFileSync(indexPath, [
+    '# Index', '', '```mermaid', 'flowchart TD', 'A[Open large chart]',
+    'click A href "./chart.md#graph"', '```', ''
+  ].join('\n'))
+  const branches = Array.from({ length: 10 }, (_, i) => `Start --> B${i}[Review branch ${i + 1}]`)
+  const steps = Array.from({ length: 20 }, (_, i) => `S${i}[Review step ${i + 1}]`)
+  fs.writeFileSync(path.join(dir, 'chart.md'), [
+    '## Graph', '', '```mermaid', 'flowchart TD', ...branches,
+    ['Start', ...steps, 'Finish'].join(' --> '), '```', ''
+  ].join('\n'))
+  const { app, page } = await launchElectron([indexPath], {
+    preferences: { defaultOpenMode: 'read' }, suppressErrorDialog: true
+  })
+  try {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 850))
+    await page.locator('.editor-component .mu-diagram-preview a.mu-diagram-link').hover()
+    const pane = panes(page).first()
+    const chart = pane.locator('.mu-diagram-preview > svg')
+    await expect(chart).toBeVisible()
+    const measure = () => pane.evaluate((element) => {
+      const body = element.querySelector('.link-preview-body')
+      const svg = body?.querySelector('.mu-diagram-preview > svg')
+      const area = document.querySelector('.document-body')
+      if (!body || !svg || !area) throw new Error('Missing Mermaid preview layout')
+      const preview = element.getBoundingClientRect()
+      const bounds = area.getBoundingClientRect()
+      return {
+        paneWidth: preview.width,
+        areaWidth: bounds.width,
+        chartWidth: svg.getBoundingClientRect().width,
+        bodyWidth: body.clientWidth,
+        verticalOverflow: body.scrollHeight - body.clientHeight,
+        horizontalOverflow: body.scrollWidth - body.clientWidth
+      }
+    })
+    await expect.poll(async() => {
+      const { paneWidth, areaWidth } = await measure()
+      return Math.abs(paneWidth - (areaWidth - 32))
+    }).toBeLessThanOrEqual(1)
+    const size = await measure()
+    expect(size.chartWidth).toBeGreaterThan(size.bodyWidth * 0.85)
+    expect(size.verticalOverflow).toBeGreaterThan(0)
+    expect(size.horizontalOverflow).toBeLessThanOrEqual(1)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('pressing a link cancels its pending hover preview and releasing follows it', async() => {
   const dir = writeDocs()
   const { app, page } = await launchElectron([path.join(dir, 'index.md')], {

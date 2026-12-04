@@ -117,6 +117,14 @@ class DiagramPreview extends Parent {
                     plantumlServer,
                     sequenceTheme,
                 });
+                if (type === 'mermaid') {
+                    const svg = this.domNode!.querySelector<SVGSVGElement>(':scope > svg[width="100%"]');
+                    if (svg?.style.maxWidth.endsWith('px')) {
+                        // A numeric width lets shrink-to-fit panes measure the diagram before layout.
+                        svg.setAttribute('width', svg.style.maxWidth);
+                        svg.style.removeProperty('max-width');
+                    }
+                }
                 this._rendered = true;
                 prepareDiagramLinks(this.domNode!);
                 this._cancelFinalize = finalizeRenderedDiagram(this.domNode!, i18n.t('Diagram'));
