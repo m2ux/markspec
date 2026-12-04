@@ -1,3 +1,18 @@
+## MarkSpec 0.7.0
+
+### Features
+
+- Preview local text files, folders, and paths in JSON, YAML, and TOML values. Config URLs use the same web previews as Markdown links ([#41](https://github.com/m2ux/markspec/issues/41), [#47](https://github.com/m2ux/markspec/issues/47), [#49](https://github.com/m2ux/markspec/issues/49), [#58](https://github.com/m2ux/markspec/issues/58)).
+- Show whitelisted websites, remote Markdown, and GitHub folders in hover previews ([#52](https://github.com/m2ux/markspec/issues/52)).
+- Rotate split panes from the title bar. Each file's tabs, focus, and scroll position move with its pane ([#56](https://github.com/m2ux/markspec/issues/56), [#58](https://github.com/m2ux/markspec/issues/58)).
+- Watch visible workspace directories on demand ([#54](https://github.com/m2ux/markspec/issues/54)).
+
+### Fixes
+
+- Preview relative folder links whose paths contain spaces ([#51](https://github.com/m2ux/markspec/pull/51)).
+- Wait one second for a hover preview, cancel the pending preview on a link press, and move open previews with their links when the document scrolls ([#43](https://github.com/m2ux/markspec/issues/43), [#58](https://github.com/m2ux/markspec/issues/58)).
+- Fit hover panes within the editor, give oversized Mermaid previews the available width, and keep plain Mermaid clicks inline in Reading Mode ([#45](https://github.com/m2ux/markspec/issues/45), [#58](https://github.com/m2ux/markspec/issues/58)).
+
 ## MarkSpec 0.6.1
 
 ### Changes
