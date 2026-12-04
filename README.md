@@ -21,33 +21,32 @@ Agentic development runs on Markdown: agent guides, skills, rules, specs, prompt
 
 ## What's different from MarkText
 
-**Working with agent files**
+### Read and compare documents
 
-- **Token estimates.** The document statistics show approximate language-model tokens for the document and for each folder from the current selection up to the workspace folder.
-- **Source and preview side by side.** A live, read-only preview beside the source, rendered exactly as the editor renders it.
-- **Reading Mode by default.** Existing files open for reading, so a file you open to check is not changed by accident.
-- **GitHub alerts everywhere.** `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` and `[!CAUTION]` render with their usual icons and colours, including inside list items, where procedures usually put them.
+- **Reading Mode on open.** Existing documents open in Reading Mode by default. Switch between Reading Mode, WYSIWYG Editing, Source Code Mode, and Source and Preview from the title bar.
+- **Source and Preview.** Edit Markdown beside a live, read-only render. Close the split to restore the editor mode and pane layout you had open.
+- **Halves and Quarters.** Compare up to four documents. Follow a local link into the next pane, or rotate the panes while keeping each pane's tabs, focus, and scroll position.
 
-**Workspace**
+### Preview links without leaving the document
 
-- **Folder rail.** One icon per open folder, each with its own file list and tab set. Switch between repositories without mixing their tabs.
-- **Tab bar on by default**, with a title-bar toggle. The separate Opened Files list is gone.
-- **Collapsible file pane and contents pane**, each on the left or right.
-- **Title bar controls** for the sidebar, tab bar, back and forward, Reading Mode, source mode and split view, with the document statistics beside them.
-- **Halves and Quarters panes** that show documents side by side; a link opens in the pane after the one it is in, so you can follow a chain of links across the panes.
+- **Local files and folders.** Hover over a link to read a Markdown heading's section, inspect a linked text file, or browse a folder's immediate contents. Follow nested previews across Markdown links and linked Mermaid nodes.
+- **Configuration files.** JSON, YAML, and TOML previews use syntax highlighting. Hover over path or URL values to preview their targets from the configuration file.
+- **Web links.** See a site card on hover, with richer previews for allowlisted URLs, including remote Markdown and GitHub folders.
 
-**Reading and source editing**
+### Work across folders
 
-- Front matter shown as tables in Reading Mode, with collapsible keys.
-- Page width presets, and source mode that uses the full width with smaller margins.
-- Zoom in Reading Mode and source mode.
-- The Cadmium Prism theme, with colour-graded headings.
+- **Folder rail.** Each workspace folder keeps its own file list, tabs, and pane layout. The title bar toggles the tab bar, and the file pane watches visible directories for changes on demand.
 
-The full list, with the reasoning behind each change, is in the [issue tracker](https://github.com/m2ux/markspec/issues?q=is%3Aissue).
+### Write and edit agent files
 
-## Everything from MarkText
+- **Document and folder token estimates.** Check the approximate language-model tokens in a selection, document, or folder tree, including unsaved edits in open tabs.
+- **Editable front matter tables.** View YAML and JSON front matter as tables in Reading Mode and while editing. Edit YAML values in place, or open the source to change the structure.
+- **Markdown rendering.** GitHub alerts are enabled by default and render inside list items. Markdown links inside inline code are clickable.
+- **Reading and source controls.** Choose a page width, zoom in Reading or Source Code Mode, and use the full-width source editor. Cadmium Prism uses grey-graded headings.
 
-MarkSpec keeps MarkText's features, including:
+See the [user guide](packages/website/content/docs/end-user/BASICS.md) for pane and preview controls, or the [changelog](packages/website/content/docs/CHANGELOG.md) for changes by release.
+
+## Core editing features
 
 - Realtime preview (WYSIWYG) editing in a distraction-free interface.
 - [CommonMark](https://spec.commonmark.org) and [GitHub Flavored Markdown](https://github.github.com/gfm/), with selective [Pandoc Markdown](https://pandoc.org/MANUAL.html#pandocs-markdown) support.
@@ -63,7 +62,7 @@ Download the installer for your platform from the [latest release](https://githu
 | Platform | Files                                                                                                                               |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Linux    | `markspec-linux-*.AppImage`, `.rpm`, `.snap` or `.tar.gz`, or `markspec_*_amd64.deb` / `markspec_*_arm64.deb` for Ubuntu and Debian |
-| macOS    | `markspec-mac-arm64-*.dmg` (Apple silicon) or `markspec-mac-x64-*.dmg`                                                              |
+| macOS    | `markspec-mac-arm64-*.dmg` when available, or `markspec-mac-x64-*.dmg` for Intel Macs and Apple silicon with Rosetta 2              |
 | Windows  | `markspec-win-x64-*-setup.exe` or `markspec-win-arm64-*-setup.exe`                                                                  |
 
 Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. MarkSpec checks this repository's releases for updates.
