@@ -9,6 +9,7 @@ test('split view shows the source beside a live, read-only preview', async() => 
   })
   const split = page.getByRole('button', { name: 'Source and Preview' })
   const source = page.getByRole('button', { name: /^Source Code Mode/ })
+  const wysiwyg = page.getByRole('button', { name: 'WYSIWYG Editing' })
   const code = page.locator('.source-code .CodeMirror')
   const preview = page.locator('.split-preview')
   try {
@@ -37,19 +38,25 @@ test('split view shows the source beside a live, read-only preview', async() => 
     await expect.poll(() => JSON.parse(readFileSync(path.join(userData, 'state', 'application-state.json'), 'utf8'))
       .session.windows[0].layout.modes.splitPreview).toBe(true)
 
-    // Source from split keeps the source and closes the preview.
+    await split.click()
+    await expect(preview).toHaveCount(0)
+    await expect(wysiwyg).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.mu-editor h2')).toContainText('Added live')
+
+    // Selecting Source closes the preview and keeps the source editor.
+    await split.click()
+    await expect(preview).toBeVisible()
     await source.click()
     await expect(preview).toHaveCount(0)
     await expect(code).toBeVisible()
     await expect(source).toHaveAttribute('aria-pressed', 'true')
 
-    // Split again, then Split off returns to the WYSIWYG editor.
     await split.click()
     await expect(preview).toBeVisible()
     await split.click()
     await expect(preview).toHaveCount(0)
-    await expect(code).toHaveCount(0)
-    await expect(page.locator('.mu-editor h2')).toContainText('Added live')
+    await expect(source).toHaveAttribute('aria-pressed', 'true')
+    await expect(code).toBeVisible()
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
   }
