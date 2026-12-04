@@ -1,3 +1,9 @@
+## MarkSpec 0.7.1
+
+### Fixes
+
+- Restore Reading Mode, Source Code Mode, or WYSIWYG Editing when closing Source and Preview, based on the mode selected when it opened ([#61](https://github.com/m2ux/markspec/issues/61)).
+
 ## MarkSpec 0.7.0
 
 ### Features
