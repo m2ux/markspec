@@ -20,3 +20,4 @@ Viewport positions follow the source link during document scrolling and follow t
 | Resource | Link |
 | --- | --- |
 | Hotfix issue | [MarkSpec #58](https://github.com/m2ux/markspec/issues/58) |
+| Draft pull request | [MarkSpec #59](https://github.com/m2ux/markspec/pull/59) |
