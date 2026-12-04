@@ -83,11 +83,11 @@ export interface PaneLayoutState {
   folderPanes: Record<string, { documentIds: Array<DocumentId | null>; focused: number }>
 }
 
-/** Folder folding owned by one workspace root. */
+/** Expanded folders owned by one workspace root. */
 export interface RootViewState {
   rootId: RootId
   // Relative to this root; an empty string identifies the root itself.
-  collapsedPaths: string[]
+  expandedPaths: string[]
 }
 
 /** Assigns a document outside every root to the folder whose tab set holds it. */
@@ -375,14 +375,14 @@ export type LoadResult<T> =
 export interface PersistenceLimits {
   recentWorkspaces: number
   filesPerRecentWorkspace: number
-  collapsedPathsPerRoot: number
+  expandedPathsPerRoot: number
   collapsedOutlineKeysPerDocument: number
 }
 
 export const STATE_LIMITS: PersistenceLimits = {
   recentWorkspaces: 50,
   filesPerRecentWorkspace: 100,
-  collapsedPathsPerRoot: 2000,
+  expandedPathsPerRoot: 2000,
   collapsedOutlineKeysPerDocument: 2000
 }
 

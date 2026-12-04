@@ -29,12 +29,25 @@ export interface ProjectRootsSnapshot {
 export interface ProjectTreeEvent {
   rootKey: string
   watchToken: string
+  directory: string
+  directoryToken: string
   type: 'add' | 'unlink' | 'addDir' | 'unlinkDir' | 'change'
   change: FileChangeDetail
+}
+
+export type ProjectDirectorySnapshot = Pick<ProjectTreeEvent, 'rootKey' | 'watchToken' | 'directory' | 'directoryToken'> & {
+  entries: FileChangeDetail[]
+}
+
+export interface ProjectWatchRequest {
+  rootKey: string
+  watchToken: string
+  directories: Array<{ pathname: string; token: string }>
 }
 
 export interface ProjectRootWatch {
   rootKey: string
   watchToken: string
+  directoryToken: string
   onStatus: (status: 'ready' | 'unavailable', error?: string) => void
 }

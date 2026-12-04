@@ -474,7 +474,7 @@ test('workspace folds are applied again as folders are rebuilt after restart', a
       showSideBar: true,
       rightColumn: 'files'
     })
-    const fold = () =>
+    const expand = () =>
       first.page.evaluate(() => {
         const root = document.querySelector('#app') as Element & {
           __vue_app__: {
@@ -498,16 +498,16 @@ test('workspace folds are applied again as folders are rebuilt after restart', a
         const project = root.__vue_app__.config.globalProperties.$pinia._s.get('project')!
         const folder = project.roots[0]?.tree.folders.find((folder) => folder.name === 'notes')
         if (!folder) return false
-        project.SET_FOLDER_COLLAPSED(folder, true)
+        project.SET_FOLDER_COLLAPSED(folder, false)
         return true
       })
-    await expect.poll(fold).toBe(true)
+    await expect.poll(expand).toBe(true)
     const statePath = join(directory, 'state', 'application-state.json')
     await expect
       .poll(
         () =>
           JSON.parse(readFileSync(statePath, 'utf8')).session.windows[0].projectView.roots[0]
-            ?.collapsedPaths
+            ?.expandedPaths
       )
       .toContain('notes')
     await stop(first.app)
@@ -543,7 +543,7 @@ test('workspace folds are applied again as folders are rebuilt after restart', a
             ?.roots[0]?.tree.folders.find((folder) => folder.name === 'notes')?.isCollapsed
         })
       )
-      .toBe(true)
+      .toBe(false)
     await expectNoRendererErrors(restored.app)
   } finally {
     if (running) await stop(running)

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
+import type { ProjectWatchRequest } from '@shared/types/project'
 import * as win32 from '@jsr/std__path/windows'
 import { createPlatformPath } from 'common/filesystem/platformPath'
 
@@ -10,6 +12,7 @@ import { createPlatformPath } from 'common/filesystem/platformPath'
 // `toNativePath`, `isPathWithinRoot` folding) are redundant and can be dropped.
 
 const ipcListeners = new Map<string, (...args: unknown[]) => void>()
+const ipcSend = vi.fn()
 const win = globalThis as unknown as { window: Record<string, unknown> }
 win.window = win.window ?? {}
 win.window.marktext = { env: { windowId: 1 } }
@@ -43,7 +46,7 @@ win.window.electron = {
     on: (channel: string, callback: (...args: unknown[]) => void) => {
       ipcListeners.set(channel, callback)
     },
-    send: () => {},
+    send: ipcSend,
     invoke: () => Promise.resolve(false)
   }
 }
@@ -141,6 +144,9 @@ describe('path consistency with a native win32 window.path (#5683)', () => {
     const restoredTree = makeTree()
     store.APPLY_ROOTS({ revision: 1, roots: [{ key: restoredTree.pathname, pathname: restoredTree.pathname, watchToken: 'root', status: 'ready' }], reason: 'restore' })
     store.roots[0].tree = restoredTree
+    store.START_WATCHING_TREE()
+    await nextTick()
+    const request = ipcSend.mock.calls.find(([channel]) => channel === 'mt::project-watch-directories')?.[1] as ProjectWatchRequest
     store.createCache = { dirname: ROOT, type: 'file' }
 
     await store.CREATE_FILE_DIRECTORY('note')
@@ -153,6 +159,8 @@ describe('path consistency with a native win32 window.path (#5683)', () => {
     handler!({}, {
       rootKey: store.roots[0].key,
       watchToken: store.roots[0].watchToken,
+      directory: ROOT,
+      directoryToken: request.directories[0].token,
       type: 'add',
       change: { pathname: nativeNew, isMarkdown: true, data: { markdown: '# note' } }
     })

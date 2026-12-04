@@ -40,6 +40,18 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
     await expect(roots()).toHaveCount(1)
     await expect(page.locator('.root-status')).toHaveCount(0)
 
+    const nested = page.locator('.project-tree .folder-name').filter({ hasText: 'nested' })
+    const treeFile = (name: string) =>
+      page.locator('.project-tree .side-bar-file').filter({ hasText: name })
+    await nested.click()
+    await expect(treeFile('deep.md')).toBeVisible()
+    await nested.click()
+    await expect(treeFile('deep.md')).toBeHidden()
+    fs.renameSync(path.join(directories[0], 'nested', 'deep.md'), path.join(directories[0], 'nested', 'renamed.md'))
+    await nested.click()
+    await expect(treeFile('renamed.md')).toBeVisible()
+    await expect(treeFile('deep.md')).toHaveCount(0)
+
     const choose = async(directory: string) => {
       await app!.evaluate(({ dialog }, selected) => {
         dialog.showOpenDialog = async() => ({ canceled: false, filePaths: [selected] })
@@ -51,6 +63,11 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
     await expect(roots()).toHaveCount(2)
     await expect(page.locator('.root-status')).toHaveCount(0)
     await expectNoRendererErrors(app)
+    fs.writeFileSync(path.join(directories[0], 'while-inactive.md'), '# Added while inactive')
+    await roots().nth(0).click()
+    await expect(treeFile('while-inactive.md')).toBeVisible()
+    await expect(treeFile('renamed.md')).toBeVisible()
+    await roots().nth(1).click()
     expect(app.windows().filter((window) => window.url() === page.url())).toHaveLength(1)
     await expect(roots().nth(0)).toHaveAttribute('aria-label', 'notes — ' + path.dirname(directories[0]))
     await expect(roots().nth(1)).toHaveAttribute('aria-label', 'notes — ' + path.dirname(directories[1]))

@@ -3,12 +3,18 @@ import os from 'os'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectRoots, containsPath } from 'main_renderer/windows/projectRoots'
+import type { ProjectRoot } from '@shared/types/project'
 
 describe('window project roots (#2222)', () => {
   let directory: string
   let a: string
   let b: string
-  const effects = { publish: vi.fn(), watch: vi.fn(), unwatch: vi.fn(), remember: vi.fn() }
+  const closeWatch = vi.fn()
+  const effects = {
+    publish: vi.fn(),
+    watch: vi.fn((_root: ProjectRoot, _directory: string, _token: string) => closeWatch),
+    remember: vi.fn()
+  }
   let project: ProjectRoots
 
   beforeEach(() => {
@@ -25,17 +31,37 @@ describe('window project roots (#2222)', () => {
 
   afterEach(() => fs.rmSync(directory, { recursive: true, force: true }))
 
-  it('appends independently and publishes the root before starting its watcher', () => {
+  const watchDirectories = (pathname: string, directories = [pathname]) => {
+    const root = project.roots.find(root => root.pathname === pathname)
+    if (!root) throw new Error('Missing fixture root')
+    project.syncWatches({
+      rootKey: root.key, watchToken: root.watchToken,
+      directories: directories.map(pathname => ({ pathname, token: pathname }))
+    })
+  }
+
+  it('appends roots without watching them until selected', () => {
     project.add(a)
     project.add(b)
     expect(project.roots.map((root) => root.pathname)).toEqual([a, b])
-    expect(effects.unwatch).not.toHaveBeenCalled()
-    expect(effects.publish.mock.invocationCallOrder[0]).toBeLessThan(
-      effects.watch.mock.invocationCallOrder[0]
-    )
+    expect(effects.watch).not.toHaveBeenCalled()
     const otherWindow = new ProjectRoots({ ...effects })
     otherWindow.add(b)
     expect(project.roots).toHaveLength(2)
+  })
+
+  it('switches one active root and releases collapsed directory watches', () => {
+    const child = path.join(a, 'child')
+    fs.mkdirSync(child)
+    project.add(a)
+    project.add(b)
+    watchDirectories(a, [a, child, b])
+    expect(effects.watch.mock.calls.map(([, directory]) => directory)).toEqual([a, child])
+    watchDirectories(a)
+    expect(closeWatch).toHaveBeenCalledTimes(1)
+    watchDirectories(b)
+    expect(closeWatch).toHaveBeenCalledTimes(2)
+    expect(effects.watch.mock.calls.map(([, directory]) => directory)).toEqual([a, child, b])
   })
 
   it('deduplicates aliases and rejects nested roots without changing the list', () => {
@@ -53,42 +79,44 @@ describe('window project roots (#2222)', () => {
   it('validates replacement before unloading the existing roots', () => {
     project.add(a)
     project.add(b)
+    watchDirectories(a)
     expect(() => project.add(path.join(directory, 'missing'), true)).toThrow()
     expect(project.roots).toHaveLength(2)
-    expect(effects.unwatch).not.toHaveBeenCalled()
+    expect(closeWatch).not.toHaveBeenCalled()
     project.add(b, true)
     expect(project.roots.map((root) => root.pathname)).toEqual([b])
-    expect(effects.unwatch).toHaveBeenCalledTimes(2)
+    expect(closeWatch).toHaveBeenCalledOnce()
   })
 
   it('removes only its target and ignores a removed watcher after readding the same path', () => {
     project.add(a)
     project.add(b)
     const old = { ...project.roots[0] }
+    watchDirectories(a)
     expect(project.remove(old.key)).toBe(true)
     expect(project.roots.map((root) => root.pathname)).toEqual([b])
-    expect(effects.unwatch).toHaveBeenCalledWith(expect.objectContaining({ pathname: a }))
+    expect(closeWatch).toHaveBeenCalledOnce()
     project.add(a)
     project.setStatus(old.key, old.watchToken, 'unavailable', 'stale')
-    expect(project.roots[1].status).toBe('loading')
+    expect(project.roots[1].status).toBe('ready')
     expect(project.roots[1].watchToken).not.toBe(old.watchToken)
   })
 
-  it('restores unavailable roots without remembering them and starts listeners only after the handshake', () => {
+  it('restores accessible and unavailable roots without starting background watches', () => {
     const missing = path.join(directory, 'missing')
     project.restore([
       { pathname: a },
       { pathname: missing }
     ])
-    expect(project.roots.map((root) => root.status)).toEqual(['loading', 'unavailable'])
+    expect(project.roots.map((root) => root.status)).toEqual(['ready', 'unavailable'])
     expect(effects.watch).not.toHaveBeenCalled()
     expect(effects.remember).not.toHaveBeenCalled()
-    project.startRestored()
+    watchDirectories(a)
     expect(effects.watch).toHaveBeenCalledTimes(1)
     fs.mkdirSync(missing)
     project.retry(project.roots[1].key)
-    expect(project.roots[1].status).toBe('loading')
-    expect(effects.watch).toHaveBeenCalledTimes(2)
+    expect(project.roots[1].status).toBe('ready')
+    expect(effects.watch).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a failed watcher removable instead of leaving the root loading forever', () => {
@@ -96,10 +124,9 @@ describe('window project roots (#2222)', () => {
       throw new Error('watch failed')
     })
     project.add(a)
+    watchDirectories(a)
     expect(project.roots[0].status).toBe('unavailable')
     expect(project.remove(project.roots[0].key)).toBe(true)
     expect(project.roots).toHaveLength(0)
   })
-
-
 })
