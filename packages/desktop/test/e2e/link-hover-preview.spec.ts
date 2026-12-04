@@ -565,6 +565,44 @@ test('a large Mermaid hover preview fills the available width and scrolls vertic
   }
 })
 
+test('scrolling the document moves the preview window and keeps its contents in place', async() => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-preview-scroll-'))
+  const indexPath = path.join(dir, 'index.md')
+  fs.writeFileSync(indexPath, [
+    '# Index', ...Array(5).fill('Before the link'), '[Preview](preview.md)', ...Array(40).fill('After the link')
+  ].join('\n\n'))
+  fs.writeFileSync(path.join(dir, 'preview.md'), Array(40).fill('Preview content').join('\n\n'))
+  const { app, page } = await launchElectron([indexPath], { preferences: { defaultOpenMode: 'read' } })
+  try {
+    const link = editorLink(page, 'Preview')
+    await link.hover()
+    const pane = panes(page).first()
+    const body = pane.locator('.link-preview-body')
+    await expect(body).toContainText('Preview content')
+    await body.evaluate(element => { element.scrollTop = 90 })
+
+    const measure = async() => {
+      const [source, preview] = await Promise.all([link.boundingBox(), pane.boundingBox()])
+      if (!source || !preview) throw new Error('Missing preview or source link')
+      return { linkTop: source.y, paneTop: preview.y, innerScroll: await body.evaluate(element => element.scrollTop) }
+    }
+    const before = await measure()
+    expect(before.innerScroll).toBeGreaterThan(0)
+    await page.mouse.wheel(0, 120)
+    await expect.poll(async() => (await measure()).linkTop).toBeLessThan(before.linkTop - 50)
+    await page.waitForTimeout(600)
+
+    const after = await measure()
+    expect(after.paneTop - before.paneTop).toBeCloseTo(after.linkTop - before.linkTop, 0)
+    expect(after.innerScroll).toBe(before.innerScroll)
+    await page.mouse.move(1, 1)
+    await expect(panes(page)).toHaveCount(0)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('pressing a link cancels its pending hover preview and releasing follows it', async() => {
   const dir = writeDocs()
   const { app, page } = await launchElectron([path.join(dir, 'index.md')], {

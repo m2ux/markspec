@@ -105,7 +105,7 @@ Existing documents open in Reading Mode by default. Set `defaultOpenMode` in Pre
 
 Rest the pointer on a local text link or a link to a heading in the same document for one second to open a preview. This works while reading or editing, in the split panes, and on clickable nodes in Mermaid diagrams. A Markdown heading link shows its section. A link without a `#fragment` shows the file from the start. The header shows the link's title and target, and notes when the file or section is missing. When a Markdown fragment names no heading, the pane shows the whole file at the element it names.
 
-Rest on a link inside a pane to open another pane beside it, so you can follow a chain of references. Moving back into an earlier pane closes the panes opened from it, and the panes close shortly after the pointer leaves them all, or when you press <kbd>Escape</kbd>. Clicking a link still follows it.
+Rest on a link inside a pane to open another pane beside it, so you can follow a chain of references. The panes move with their source links when you scroll the document. Moving back into an earlier pane closes the panes opened from it. Move the pointer away to dismiss the panes after a short delay, or press <kbd>Escape</kbd> to dismiss them immediately. Clicking a link still follows it.
 
 Links to folders show their immediate contents, up to 200 entries. Hover over a subfolder or text file in the list to open its preview.
 

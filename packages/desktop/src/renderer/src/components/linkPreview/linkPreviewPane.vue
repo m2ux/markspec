@@ -116,10 +116,8 @@ const note = computed(() => {
 const layout = shallowRef({ left: 0, right: window.innerWidth, height: window.innerHeight, width: 0 })
 const anchor = shallowRef(props.pane.anchorRect)
 
-watchEffect((onCleanup) => {
-  const pane = paneElement.value
+watch([paneElement, () => props.documentArea, () => props.pane.id], ([pane, area], _, onCleanup) => {
   if (!pane) return
-  const area = props.documentArea
   const clip = area?.parentElement
   const { link, anchorRect } = props.pane
   const measure = () => {
@@ -132,7 +130,13 @@ watchEffect((onCleanup) => {
       height: window.innerHeight,
       width: pane.getBoundingClientRect().width
     }
-    anchor.value = link.isConnected ? link.getBoundingClientRect() : anchorRect
+    if (link.isConnected) {
+      const { x, y } = props.pane.pageOffset
+      const { left, right, top, bottom } = link.getBoundingClientRect()
+      anchor.value = { left: left - x, right: right - x, top: top - y, bottom: bottom - y }
+    } else {
+      anchor.value = anchorRect
+    }
   }
   const observer = new ResizeObserver(measure)
   for (const element of [pane, area, clip, link.closest('.link-preview')]) {
