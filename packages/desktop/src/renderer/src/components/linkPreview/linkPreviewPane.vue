@@ -15,7 +15,7 @@
       >{{ pane.title }}</span>
       <span class="link-preview-target">{{ pane.href }}</span>
       <button
-        v-if="pane.status === 'web'"
+        v-if="pane.status === 'web' || pane.status === 'github-folder'"
         type="button"
         class="link-preview-open"
         @click="followLink(pane.href)"
@@ -44,7 +44,7 @@
         @path-leave="leaveLink"
       />
       <link-preview-folder
-        v-if="pane.status === 'folder'"
+        v-if="pane.status === 'folder' || pane.status === 'github-folder'"
         :entries="pane.entries"
         @entry-hover="hoverFolderEntry"
         @entry-leave="leaveLink"

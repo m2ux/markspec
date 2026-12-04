@@ -443,7 +443,7 @@
     },
     "general": {
       "webPreviews": {
-        "githubCliNote": "URL’si izin listesinde olan kayıtları önizlemek için GitHub CLI’da oturum açılan hesabı kullanır.",
+        "githubCliNote": "İzin verilen kayıtları ve belirli bir commit’teki klasörleri önizlemek için GitHub CLI’da oturum açılan hesabı kullanır.",
         "whitelist": "URL önizleme izin listesi",
         "notes": "Tam bir HTTP veya HTTPS URL’si girip Enter tuşuna basın. Temel sayfaya ve tüm alt sayfalarına izin vermek için sonuna /* ekleyin. Düzenlemek için kayıtlı bir girdiye tıklayın. Kaydetmek için Enter, iptal etmek için Esc tuşuna basın.",
         "invalidUrl": "Kullanıcı adı veya parola içermeyen tam bir HTTP veya HTTPS URL’si girin.",
@@ -1073,7 +1073,7 @@
   },
   "linkPreview": {
     "useGitHubCli": "GitHub CLI hesabını kullan",
-    "githubCliUnavailable": "GitHub CLI bu kaydı okuyamadı. gh auth login ile oturum açıp depoya erişiminizi kontrol edin.",
+    "githubCliUnavailable": "GitHub CLI bu içeriği okuyamadı. gh auth login ile oturum açıp depoya erişiminizi kontrol edin.",
     "emptyFolder": "Boş klasör",
     "label": "{target} önizlemesi",
     "fileNotFound": "Dosya bulunamadı",

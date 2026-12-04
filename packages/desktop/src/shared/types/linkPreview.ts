@@ -3,6 +3,8 @@ export interface FolderPreviewEntry {
   isDirectory: boolean
 }
 
+export const FOLDER_PREVIEW_ENTRIES = 200
+
 /**
  * What a hovered link points at, resolved as clicking it would resolve it.
  * `anchor` is the link's fragment without `#`, still URL-encoded.
@@ -19,6 +21,7 @@ export type LinkPreviewDestination = 'link' | 'path'
 export type WebPreview =
   | { kind: 'html'; html: string }
   | { kind: 'github-issue'; title: string; body: string }
+  | { kind: 'github-folder'; entries: FolderPreviewEntry[]; truncated: boolean }
   | { kind: 'github-cli'; enabled: boolean }
 
 export const webPreviewUrl = (href: string): URL | null => {

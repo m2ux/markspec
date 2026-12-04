@@ -133,6 +133,50 @@ describe('link HTML transport', () => {
     expect(await handler({}, issue)).toEqual({ kind: 'github-cli', enabled: true })
   })
 
+  it('lists only the entries of the whitelisted GitHub folder at the linked commit', async() => {
+    const commit = 'a'.repeat(40)
+    const folder = `https://github.com/example/private-repo/tree/${commit}/two%20words`
+    const endpoint = 'repos/example/private-repo/contents/two%20words'
+    const entry = (name: string, type: string) => ({
+      name, type, path: `two words/${name}`,
+      url: `https://api.github.com/${endpoint}/${encodeURIComponent(name)}?ref=${commit}`
+    })
+    handle.mockClear()
+    execGitHubCli.mockReset()
+    let enabled = false
+    registerLinkHtmlHandler(() => ['https://github.com/example/private-repo/*'], () => enabled)
+    const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
+    const missing = () => htmlResponse('missing', { status: 404 })
+    fetchImpl.mockResolvedValueOnce(missing())
+    expect(await handler({}, folder)).toEqual({ kind: 'github-cli', enabled: false })
+    expect(execGitHubCli).not.toHaveBeenCalled()
+
+    enabled = true
+    fetchImpl.mockResolvedValueOnce(missing()).mockResolvedValueOnce(missing())
+    expect(await handler({}, folder.replace('private-repo', 'outside'))).toBeNull()
+    expect(await handler({}, folder + '/a%2fb')).toBeNull()
+    expect(await handler({}, folder.replace('/tree/', '/blob/'))).toBeNull()
+    expect(execGitHubCli).not.toHaveBeenCalled()
+
+    fetchImpl.mockResolvedValueOnce(missing())
+    execGitHubCli.mockResolvedValueOnce({
+      stdout: JSON.stringify([entry('README #1.md', 'file'), entry('docs', 'dir')])
+    })
+    expect(await handler({}, folder + '/#start')).toEqual({
+      kind: 'github-folder', truncated: false,
+      entries: [{ name: 'docs', isDirectory: true }, { name: 'README #1.md', isDirectory: false }]
+    })
+    expect(execGitHubCli).toHaveBeenCalledExactlyOnceWith('gh', [
+      'api', '--hostname', 'github.com', '--method', 'GET', `${endpoint}?ref=${commit}`
+    ], expect.objectContaining({ timeout: 5000 }))
+
+    fetchImpl.mockResolvedValueOnce(missing())
+    const wrongCommit = entry('README.md', 'file')
+    wrongCommit.url = wrongCommit.url.replace(commit, 'b'.repeat(40))
+    execGitHubCli.mockResolvedValueOnce({ stdout: JSON.stringify([wrongCommit]) })
+    expect(await handler({}, folder)).toEqual({ kind: 'github-cli', enabled: true })
+  })
+
   it.each(['file:///etc/passwd', 'javascript:alert(1)', 'data:text/html,test', 'invalid'])('rejects %s', async(url) => {
     const fetcher = vi.fn()
     expect(await fetchLinkHtml(url, fetcher)).toBe('')

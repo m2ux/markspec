@@ -444,7 +444,7 @@
     "general": {
       "title": "General",
       "webPreviews": {
-        "githubCliNote": "Use the signed-in GitHub CLI account to preview issues whose URLs are on the whitelist.",
+        "githubCliNote": "Use the signed-in GitHub CLI account to preview whitelisted issues and commit-pinned folders.",
         "whitelist": "URL preview whitelist",
         "notes": "Enter a full HTTP or HTTPS URL and press Enter. Add /* at the end to allow the base page and all pages beneath it. Click a saved entry to edit it. Press Enter to save or Esc to cancel.",
         "invalidUrl": "Enter a full HTTP or HTTPS URL without a username or password.",
@@ -1073,7 +1073,7 @@
   },
   "linkPreview": {
     "useGitHubCli": "Use GitHub CLI account",
-    "githubCliUnavailable": "GitHub CLI could not read this issue. Sign in with gh auth login and check repository access.",
+    "githubCliUnavailable": "GitHub CLI could not read this content. Sign in with gh auth login and check repository access.",
     "emptyFolder": "Empty folder",
     "label": "Preview of {target}",
     "fileNotFound": "File not found",

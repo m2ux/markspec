@@ -443,7 +443,7 @@
     },
     "general": {
       "webPreviews": {
-        "githubCliNote": "Usa a conta conectada ao GitHub CLI para pré-visualizar issues cujos URLs estão na lista de permissões.",
+        "githubCliNote": "Usa a conta conectada ao GitHub CLI para pré-visualizar issues e pastas de um commit específico com URLs permitidos.",
         "whitelist": "Lista de URLs permitidos para pré-visualização",
         "notes": "Insira um URL HTTP ou HTTPS completo e pressione Enter. Adicione /* no final para permitir a página base e todas as suas subpáginas. Clique em uma entrada salva para editá-la. Pressione Enter para salvar ou Esc para cancelar.",
         "invalidUrl": "Insira um URL HTTP ou HTTPS completo sem nome de usuário ou senha.",
@@ -1073,7 +1073,7 @@
   },
   "linkPreview": {
     "useGitHubCli": "Usar a conta do GitHub CLI",
-    "githubCliUnavailable": "O GitHub CLI não conseguiu ler esta issue. Entre com gh auth login e verifique o acesso ao repositório.",
+    "githubCliUnavailable": "O GitHub CLI não conseguiu ler este conteúdo. Entre com gh auth login e verifique o acesso ao repositório.",
     "emptyFolder": "Pasta vazia",
     "label": "Pré-visualização de {target}",
     "fileNotFound": "Arquivo não encontrado",

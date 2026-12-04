@@ -1,7 +1,7 @@
 import { ipcMain, net } from 'electron'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { matchesWebPreviewRule, webPreviewUrl, type WebPreview } from '@shared/types/linkPreview'
+import { FOLDER_PREVIEW_ENTRIES, matchesWebPreviewRule, webPreviewUrl, type FolderPreviewEntry, type WebPreview } from '@shared/types/linkPreview'
 import { resolveCommand } from '../utils/resolveCommand'
 
 const TIMEOUT_MS = 1500
@@ -65,7 +65,7 @@ const gitHubIssuePath = (url: URL): string | undefined => {
   return /^\/[\da-z][\da-z-]*\/[\da-z_.-]+\/issues\/[1-9]\d*(?=\/?$)/i.exec(url.pathname)?.[0]
 }
 
-const fetchGitHubIssue = async(issuePath: string): Promise<WebPreview | null> => {
+const getGitHubJson = async(endpoint: string): Promise<unknown> => {
   try {
     const cli = await resolveCommand('gh')
     if (!cli) return null
@@ -74,17 +74,70 @@ const fetchGitHubIssue = async(issuePath: string): Promise<WebPreview | null> =>
     delete env.GITHUB_TOKEN
     delete env.GH_DEBUG
     const { stdout } = await run(cli, [
-      'api', '--hostname', 'github.com', '--method', 'GET', `repos${issuePath}`
+      'api', '--hostname', 'github.com', '--method', 'GET', endpoint
     ], { env, timeout: 5000, maxBuffer: MAX_BYTES, windowsHide: true })
-    const { title, body, html_url } = JSON.parse(stdout)
-    const canonicalUrl = typeof html_url === 'string' ? webPreviewUrl(html_url) : null
-    if (!canonicalUrl || gitHubIssuePath(canonicalUrl)?.toLowerCase() !== issuePath.toLowerCase()) return null
-    return typeof title === 'string' && title.trim()
-      ? { kind: 'github-issue', title, body: typeof body === 'string' ? body : '' }
-      : null
+    return JSON.parse(stdout)
   } catch {
     return null
   }
+}
+
+const fetchGitHubIssue = async(issuePath: string): Promise<WebPreview | null> => {
+  const issue = await getGitHubJson(`repos${issuePath}`)
+  if (!issue || typeof issue !== 'object') return null
+  const { title, body, html_url } = issue as Record<string, unknown>
+  const canonicalUrl = typeof html_url === 'string' ? webPreviewUrl(html_url) : null
+  if (!canonicalUrl || gitHubIssuePath(canonicalUrl)?.toLowerCase() !== issuePath.toLowerCase()) return null
+  return typeof title === 'string' && title.trim()
+    ? { kind: 'github-issue', title, body: typeof body === 'string' ? body : '' }
+    : null
+}
+
+interface GitHubFolder {
+  repository: string
+  commit: string
+  segments: string[]
+}
+
+const gitHubFolderPath = (url: URL): GitHubFolder | null => {
+  if (url.origin !== 'https://github.com') return null
+  const match = /^\/([\da-z][\da-z-]*\/[\da-z_.-]+)\/tree\/([a-f\d]{40})(?:\/(.*?))?\/?$/i.exec(url.pathname)
+  if (!match) return null
+  const [, repository, commit, pathname] = match
+  try {
+    const segments = pathname ? pathname.split('/').map(segment => decodeURIComponent(segment)) : []
+    if (segments.some(segment => !segment || segment === '.' || segment === '..' || /[/\\]/.test(segment))) return null
+    return { repository, commit: commit.toLowerCase(), segments }
+  } catch {
+    return null
+  }
+}
+
+const fetchGitHubFolder = async({ repository, commit, segments }: GitHubFolder): Promise<WebPreview | null> => {
+  const prefix = `/repos/${repository}/contents/`
+  const directory = segments.length ? `${segments.join('/')}/` : ''
+  const endpoint = prefix.slice(1) + segments.map(segment => encodeURIComponent(segment)).join('/')
+  const listing = await getGitHubJson(`${endpoint}?ref=${commit}`)
+  if (!Array.isArray(listing)) return null
+
+  const entries: FolderPreviewEntry[] = []
+  try {
+    for (const entry of listing) {
+      const canonical = typeof entry?.url === 'string' ? URL.parse(entry.url) : null
+      if (!canonical || canonical.origin !== 'https://api.github.com' ||
+        canonical.searchParams.get('ref')?.toLowerCase() !== commit ||
+        canonical.pathname.slice(0, prefix.length).toLowerCase() !== prefix.toLowerCase()) return null
+      const { name, type } = entry
+      if (typeof name !== 'string' || !name || name.includes('/') ||
+        entry.path !== directory + name ||
+        decodeURIComponent(canonical.pathname.slice(prefix.length)) !== entry.path) return null
+      entries.push({ name, isDirectory: type === 'dir' })
+    }
+  } catch {
+    return null
+  }
+  entries.sort((a, b) => Number(b.isDirectory) - Number(a.isDirectory) || a.name.localeCompare(b.name))
+  return { kind: 'github-folder', entries: entries.slice(0, FOLDER_PREVIEW_ENTRIES), truncated: entries.length > FOLDER_PREVIEW_ENTRIES }
 }
 
 export const registerLinkHtmlHandler = (
@@ -100,10 +153,12 @@ export const registerLinkHtmlHandler = (
     if (!isAllowed()) return null
     if (html) return { kind: 'html', html }
     const issue = gitHubIssuePath(url)
-    if (!issue) return null
+    const folder = gitHubFolderPath(url)
+    const loadPreview = issue ? () => fetchGitHubIssue(issue) : folder ? () => fetchGitHubFolder(folder) : null
+    if (!loadPreview) return null
     const enabled = useGitHubCli()
     if (!enabled) return { kind: 'github-cli', enabled }
-    const preview = await fetchGitHubIssue(issue)
+    const preview = await loadPreview()
     return useGitHubCli() && isAllowed()
       ? preview ?? { kind: 'github-cli', enabled }
       : null

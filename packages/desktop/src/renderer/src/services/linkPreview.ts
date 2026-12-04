@@ -28,7 +28,7 @@ export interface LinkPreviewPane {
   /** Where the link that opened the pane sits on screen, in viewport pixels. */
   anchorRect: { top: number; bottom: number; left: number; right: number }
   link: Element
-  status: 'markdown' | 'text' | 'folder' | 'missing' | 'external' | 'web'
+  status: 'markdown' | 'text' | 'folder' | 'missing' | 'external' | 'web' | 'github-folder'
   pathname: string | null
   /** The fragment to show, without `#` and still URL-encoded; empty for the start of the file. */
   anchor: string
@@ -74,6 +74,12 @@ const showWebPreview = (pane: LinkPreviewPane, preview: WebPreview | null): void
   if (!preview) return
   if (preview.kind === 'github-cli') {
     pane.githubCli = preview.enabled ? 'unavailable' : 'connect'
+    return
+  }
+  if (preview.kind === 'github-folder') {
+    pane.status = 'github-folder'
+    pane.entries = preview.entries
+    pane.truncated = preview.truncated
     return
   }
   let content: DocumentFragment | Element

@@ -443,7 +443,7 @@
     },
     "general": {
       "webPreviews": {
-        "githubCliNote": "GitHub CLI でログイン中のアカウントを使って、許可リストにある URL の Issue をプレビューします。",
+        "githubCliNote": "GitHub CLI でログイン中のアカウントを使って、許可リストにある Issue や特定のコミットのフォルダーをプレビューします。",
         "whitelist": "URL プレビューの許可リスト",
         "notes": "完全な HTTP または HTTPS の URL を入力して Enter キーを押します。末尾に /* を付けると、そのページと配下のすべてのページが許可されます。 保存済みの項目をクリックして編集します。Enter キーで保存し、Esc キーで取り消します。",
         "invalidUrl": "ユーザー名やパスワードを含まない完全な HTTP または HTTPS の URL を入力してください。",
@@ -1073,7 +1073,7 @@
   },
   "linkPreview": {
     "useGitHubCli": "GitHub CLI のアカウントを使う",
-    "githubCliUnavailable": "GitHub CLI でこの Issue を読み込めませんでした。gh auth login でログインし、リポジトリへのアクセスを確認してください。",
+    "githubCliUnavailable": "GitHub CLI でこのコンテンツを読み込めませんでした。gh auth login でログインし、リポジトリへのアクセスを確認してください。",
     "emptyFolder": "空のフォルダー",
     "label": "{target} のプレビュー",
     "fileNotFound": "ファイルが見つかりません",

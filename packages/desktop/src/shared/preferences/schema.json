@@ -83,7 +83,7 @@
     "default": []
   },
   "useGitHubCliForPreviews": {
-    "description": "General--Use the signed-in GitHub CLI account for whitelisted GitHub issue previews.",
+    "description": "General--Use the signed-in GitHub CLI account for whitelisted GitHub issues and commit-pinned folders.",
     "type": "boolean",
     "default": false
   },
