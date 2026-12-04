@@ -244,18 +244,36 @@ test('path values in JSON, YAML and TOML open nested file previews', async() => 
 
 test('hover panes fit their content inside the docked side panes', async() => {
   test.setTimeout(90000)
+  const web = 'https://preview-fixture.example'
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-preview-width-'))
-  fs.writeFileSync(path.join(dir, 'index.md'), '# Index\n\n[Short](short.md) · [Wide](wide.toml)\n')
+  fs.writeFileSync(path.join(dir, 'index.md'),
+    `# Index\n\n[Short](short.md) · [Wide](wide.toml) · [Short web](${web}/short) · [Wide web](${web}/wide)\n`)
   fs.writeFileSync(path.join(dir, 'short.md'), 'A short note.\n')
   fs.writeFileSync(
     path.join(dir, 'wide.toml'),
     Array.from({ length: 60 }, (_, i) => `item${i} = "${'0123456789'.repeat(35)}"\n`).join('')
   )
   const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
-    preferences: { language: 'en', defaultOpenMode: 'read', followSystemTheme: false, theme: 'graphite' },
-    windowLayout: { showSideBar: true }
+    preferences: {
+      language: 'en', defaultOpenMode: 'read', followSystemTheme: false, theme: 'graphite',
+      urlPreviewWhitelist: [`${web}/*`]
+    },
+    windowLayout: { showSideBar: true },
+    suppressErrorDialog: true
   })
   try {
+    await app.evaluate(({ net }, web) => {
+      const fetch = net.fetch
+      net.fetch = (href, options) => {
+        const html = href === `${web}/short`
+          ? '<main><p>A short web note.</p></main>'
+          : href === `${web}/wide`
+            ? '<main><pre>' + ('Wide web line '.repeat(40) + '\n').repeat(60) + '</pre></main>'
+            : null
+        return html ? Promise.resolve(new Response(html, { headers: { 'content-type': 'text/html' } }))
+          : fetch(href, options)
+      }
+    }, web)
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1536, 850))
     await clickMenuById(app, 'contentsPaneRight')
     await waitForEditor(page)
@@ -315,6 +333,32 @@ test('hover panes fit their content inside the docked side panes', async() => {
       return Math.abs(pane.width - (area.width - 32))
     }).toBeLessThanOrEqual(1)
     expect((await size()).pane.width).toBeLessThan(wide.pane.width)
+
+    await page.keyboard.press('Escape')
+    await rest(page, 'Short web')
+    await expect(pane).toContainText('A short web note.')
+    const shortWeb = await size()
+    expect(shortWeb.pane.width).toBeLessThan(shortWeb.page.width)
+    for (const contentsSide of ['right', 'left']) {
+      await page.keyboard.press('Escape')
+      if (contentsSide === 'left') {
+        await clickMenuById(app, 'filePaneRight')
+        await clickMenuById(app, 'contentsPaneLeft')
+        await expect(page.locator('.side-bar.is-right')).toBeVisible()
+        await expect(page.locator('.document-outline.is-expanded:not(.is-right)')).toBeVisible()
+      }
+      await rest(page, 'Wide web')
+      await expect(pane.locator('.link-preview-web')).toBeVisible()
+      await expect.poll(async() => {
+        const { pane, area } = await size()
+        return Math.abs(pane.width - (area.width - 32))
+      }).toBeLessThanOrEqual(1)
+      const wideWeb = await size()
+      expect(wideWeb.pane.left).toBeGreaterThanOrEqual(wideWeb.area.left)
+      expect(wideWeb.pane.right).toBeLessThanOrEqual(wideWeb.area.right)
+      expect(await pane.locator('.link-preview-body').evaluate(body => body.scrollHeight > body.clientHeight)).toBe(true)
+    }
+    await expectNoRendererErrors(app)
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })

@@ -328,8 +328,6 @@ onBeforeUnmount(() => preview.value?.destroy())
   font-size: v-bind('renderOptions.codeFontSize + "px"');
 }
 .link-preview-web {
-  box-sizing: border-box;
-  width: min(60ch, var(--link-preview-max-width));
   padding: 8px 12px;
   overflow-wrap: anywhere;
 }
