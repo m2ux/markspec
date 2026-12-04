@@ -25,3 +25,9 @@ The initial revision’s full desktop unit run reached 1,818 passes, five skips,
 ## T3 Build and static checks
 
 The unpacked desktop build, typecheck, lint, and Git whitespace checks passed on the wildcard, edit, and theme revisions. The builds validated all 14 locales.
+
+## T4 Private GitHub issue previews
+
+Revision `49a39ce7775dc0ae88f12d1d30f4fd1ffa3d5184` passed four Electron tests covering public previews, private issue opt-in, and whitelist editing and colours. The private issue fixture confirmed the CLI runs only after opt-in, the pane treats returned text literally, and an unlisted issue produces no CLI call. Focused unit checks covered unavailable accounts, canonical URL matching, and the fixed read-only command.
+
+A live Electron smoke test using the existing GitHub CLI account rendered the reported private issue’s title and body from an isolated MarkSpec profile.

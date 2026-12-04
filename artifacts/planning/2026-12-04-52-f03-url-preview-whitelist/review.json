@@ -63,5 +63,18 @@
     "criteria": "The Electron preview and settings checks cover AC1 through AC6, and workspace tests cover root switching and refreshing collapsed or inactive folders.",
     "validation": "Seven Electron scenarios and 71 focused unit tests passed. The unpacked build, typecheck, lint, whitespace checks, and isolated development startup passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "49a39ce7775dc0ae88f12d1d30f4fd1ffa3d5184",
+    "base": "fa67bcf3927a370627fada0425ca767a3bb09af5",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T09:40:16Z",
+    "scope": "Reviewed GitHub CLI opt-in and preference persistence, URL and canonical issue validation, bounded read-only CLI calls, and text rendering in the hover pane.",
+    "criteria": "AC7 passed on a simulated private issue and on the reported private issue. Existing whitelist, fallback, editing, and colour checks also passed.",
+    "validation": "Four targeted Electron tests, a live private-issue smoke test, 34 focused unit tests, the unpacked build, typecheck, lint, and whitespace checks passed.",
+    "findings": []
   }
 ]

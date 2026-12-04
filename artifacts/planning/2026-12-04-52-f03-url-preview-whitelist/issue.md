@@ -15,16 +15,20 @@ The whitelist in General preferences starts empty. A full HTTP(S) address enable
 Click a saved entry to edit it in place. Enter saves a valid replacement, and Escape cancels the edit.
 
 **Render the whitelisted page in the hover pane.**
-Show read-only page content in the existing pane. The existing card serves URLs outside the whitelist and pages that cannot be previewed. Fetch matched pages without session credentials or redirects.
+Show read-only page content in the existing pane. The existing card serves URLs outside the whitelist and pages that cannot be previewed. Fetch public HTML without session credentials or redirects.
+
+**Allow the existing GitHub CLI account for private issues.**
+Offer a GitHub CLI opt-in on a whitelisted GitHub issue card. Use the signed-in account for a read-only issue lookup when public HTML is unavailable. General preferences lets readers turn the connection off.
 
 ## Acceptance Criteria
 
 - [x] **AC1.** Hovering a listed URL shows readable page content in the link preview pane. Verify with the Electron hover-preview spec.
 - [x] **AC2.** An empty list, a URL outside the list’s exact addresses and wildcard paths, and an unavailable listed page all show the existing card. Verify with the Electron hover-preview spec and link HTML tests.
-- [x] **AC3.** The preview request omits credentials and follows no redirects. Rendered content loads no page resources or scripts. Verify with link HTML tests and the Electron hover-preview spec.
+- [x] **AC3.** Public HTML requests omit credentials and follow no redirects. Rendered content loads no page resources or scripts. Verify with link HTML tests and the Electron hover-preview spec.
 - [x] **AC4.** Users can add, edit, and remove exact URLs and path wildcards in General preferences. Valid edits persist, and cancelled or invalid edits retain the saved entry. Verify with the Electron preferences-window spec.
 - [x] **AC5.** A wildcard covers its base page and subpaths on the same origin. Verify with the Electron hover-preview spec and link HTML tests.
 - [x] **AC6.** The whitelist field, saved entries, and inline editor use the active Settings colours. Verify with the Electron preferences-window spec.
+- [x] **AC7.** After opting in to the GitHub CLI account, a whitelisted private GitHub issue shows its title and body. Unlisted URLs and issues the account cannot read show cards. Verify with the Electron hover-preview spec and link HTML tests.
 
 ## References
 
