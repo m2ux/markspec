@@ -442,6 +442,12 @@
       "keybindings": "Atalhos de teclado"
     },
     "general": {
+      "webPreviews": {
+        "whitelist": "Lista de URLs permitidos para pré-visualização",
+        "notes": "Insira um URL HTTP ou HTTPS completo e pressione Enter. Cada entrada ativa a pré-visualização de uma página, incluindo todos os seus fragmentos.",
+        "invalidUrl": "Insira um URL HTTP ou HTTPS completo sem nome de usuário ou senha.",
+        "saveError": "Não foi possível salvar a lista de URLs permitidos."
+      },
       "title": "Geral",
       "autoSave": {
         "title": "Salvamento Automático",

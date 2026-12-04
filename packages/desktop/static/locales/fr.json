@@ -442,6 +442,12 @@
       "keybindings": "Raccourcis clavier"
     },
     "general": {
+      "webPreviews": {
+        "whitelist": "Liste des URL autorisées pour l’aperçu",
+        "notes": "Saisissez une URL HTTP ou HTTPS complète et appuyez sur Entrée. Chaque entrée autorise l’aperçu d’une page, y compris tous ses fragments.",
+        "invalidUrl": "Saisissez une URL HTTP ou HTTPS complète sans nom d’utilisateur ni mot de passe.",
+        "saveError": "Impossible d’enregistrer la liste des URL autorisées."
+      },
       "title": "Général",
       "autoSave": {
         "title": "Enregistrement automatique",

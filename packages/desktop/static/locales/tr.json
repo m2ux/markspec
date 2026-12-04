@@ -442,6 +442,12 @@
       "keybindings": "Klavye kısayolları"
     },
     "general": {
+      "webPreviews": {
+        "whitelist": "URL önizleme izin listesi",
+        "notes": "Tam bir HTTP veya HTTPS URL’si girip Enter tuşuna basın. Her girdi, tüm parçalarıyla birlikte bir sayfanın önizlemesini etkinleştirir.",
+        "invalidUrl": "Kullanıcı adı veya parola içermeyen tam bir HTTP veya HTTPS URL’si girin.",
+        "saveError": "URL önizleme izin listesi kaydedilemedi."
+      },
       "title": "Genel",
       "autoSave": {
         "title": "Otomatik Kaydet",

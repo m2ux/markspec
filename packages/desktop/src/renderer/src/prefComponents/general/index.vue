@@ -39,6 +39,30 @@
         />
       </template>
     </compound>
+    <setting-row
+      v-if="show('webPreviews') && persistedPreferences"
+      id="setting-urlPreviewWhitelist"
+      :description="preferenceLabel('urlPreviewWhitelist')"
+      :notes="preferenceNotes('urlPreviewWhitelist')"
+      wide
+    >
+      <template #default="{ descriptionId }">
+        <el-input-tag
+          :model-value="persistedPreferences.urlPreviewWhitelist"
+          :aria-label="preferenceLabel('urlPreviewWhitelist')"
+          :aria-describedby="descriptionId"
+          :disabled="savingWhitelist"
+          @update:model-value="saveWhitelist"
+        />
+        <p
+          v-if="whitelistError"
+          class="notes"
+          role="alert"
+        >
+          {{ t(whitelistError) }}
+        </p>
+      </template>
+    </setting-row>
     <compound v-if="show('save')">
       <template #head>
         <h6 class="title">
@@ -162,11 +186,11 @@
         />
 
         <exclude-patterns
-          v-if="recoveryPreferences"
+          v-if="persistedPreferences"
           id="setting-treePathExcludePatterns"
-          :value="recoveryPreferences.treePathExcludePatterns"
+          :value="persistedPreferences.treePathExcludePatterns"
           :update="updateExcludePatterns"
-          @persisted="acceptRecoveryPreferences"
+          @persisted="acceptPreferences"
         />
 
         <cur-select
@@ -187,11 +211,11 @@
     </compound>
 
     <recovery-settings
-      v-if="show('recovery') && recoveryPreferences"
-      :value="recoveryPreferences"
+      v-if="show('recovery') && persistedPreferences"
+      :value="persistedPreferences"
       :update="updateRecoveryPreferences"
       :choose-directory="chooseRecoveryDirectory"
-      @persisted="acceptRecoveryPreferences"
+      @persisted="acceptPreferences"
     />
     <!-- Keep status readable independently of the disabled conversion switch. -->
     <compound v-if="show('pandoc')">
@@ -226,6 +250,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import RecoverySettings from './recoverySettings.vue'
 import ExcludePatterns from './excludePatterns.vue'
 import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
+import { webPreviewUrl } from '@shared/types/linkPreview'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { usePreferencesStore } from '@/store/preferences'
@@ -236,6 +261,7 @@ import type { CommandDetectionState } from '../common/types'
 import Range from '../common/range/index.vue'
 import CurSelect from '../common/select/index.vue'
 import Bool from '../common/bool/index.vue'
+import SettingRow from '../common/settingRow.vue'
 import { pandocSwitchState } from './pandoc'
 import type { PandocCommandInfo } from '@shared/types/pandoc'
 import { isMac } from '@/util'
@@ -256,16 +282,42 @@ const show = (group: string): boolean => props.groups.includes('all') || props.g
 
 const { t } = useI18n()
 const preferenceStore = usePreferencesStore()
-const recoveryPreferences = ref<UserPreferences | null>(null)
-const acceptRecoveryPreferences = (preferences: UserPreferences): void => {
-  recoveryPreferences.value = preferences
+const persistedPreferences = ref<UserPreferences | null>(null)
+const acceptPreferences = (preferences: UserPreferences): void => {
+  persistedPreferences.value = preferences
   preferenceStore.SET_USER_PREFERENCE({ ...preferences })
 }
 const updateRecoveryPreferences = (patch: Partial<RecoveryPreferences>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
 const updateExcludePatterns = (patch: Pick<UserPreferences, 'treePathExcludePatterns'>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
 const chooseRecoveryDirectory = () => window.electron.ipcRenderer.invoke('mt::preferences::choose-directory')
-let stopRecoveryPreferences: (() => void) | undefined
-onUnmounted(() => stopRecoveryPreferences?.())
+let stopPreferences: (() => void) | undefined
+onUnmounted(() => stopPreferences?.())
+
+const savingWhitelist = ref(false)
+const whitelistError = ref('')
+const saveWhitelist = async(value: string[] | undefined): Promise<void> => {
+  if (savingWhitelist.value || !persistedPreferences.value) return
+  const list = [...(value ?? [])]
+  const addedUrl = list.at(-1)
+  whitelistError.value = ''
+  if (addedUrl && list.length > persistedPreferences.value.urlPreviewWhitelist.length && !webPreviewUrl(addedUrl)) {
+    whitelistError.value = 'preferences.general.webPreviews.invalidUrl'
+    return
+  }
+  savingWhitelist.value = true
+  try {
+    const result = await window.electron.ipcRenderer.invoke('mt::preferences::update', { urlPreviewWhitelist: list })
+    if (result.status === 'persisted') {
+      acceptPreferences(result.preferences)
+    } else {
+      whitelistError.value = 'preferences.general.webPreviews.saveError'
+    }
+  } catch {
+    whitelistError.value = 'preferences.general.webPreviews.saveError'
+  } finally {
+    savingWhitelist.value = false
+  }
+}
 
 const {
   defaultOpenMode,
@@ -322,9 +374,9 @@ const probePandoc = async (): Promise<void> => {
 }
 
 onMounted(async () => {
-  if (show('recovery') || show('navigation')) {
-    acceptRecoveryPreferences(await window.electron.ipcRenderer.invoke('mt::preferences::get'))
-    stopRecoveryPreferences = window.electron.ipcRenderer.on('mt::preferences::changed', (_event, preferences) => acceptRecoveryPreferences(preferences))
+  if (show('recovery') || show('navigation') || show('webPreviews')) {
+    acceptPreferences(await window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    stopPreferences = window.electron.ipcRenderer.on('mt::preferences::changed', (_event, preferences) => acceptPreferences(preferences))
   }
   if (show('pandoc')) await probePandoc()
 })

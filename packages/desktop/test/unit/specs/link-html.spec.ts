@@ -9,12 +9,37 @@ const htmlResponse = (body: string, init: ResponseInit = {}) =>
 
 describe('link HTML transport', () => {
   it('returns HTML through a registered IPC handler without sending session cookies', async() => {
-    registerLinkHtmlHandler()
+    registerLinkHtmlHandler(() => [])
     const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link::fetch-html')?.[1]
     fetchImpl.mockResolvedValueOnce(htmlResponse('<title>Example &amp; title</title>'))
     expect(await handler({}, 'https://example.com')).toBe('<title>Example &amp; title</title>')
     expect(fetchImpl).toHaveBeenCalledWith('https://example.com', {
-      signal: expect.any(AbortSignal), credentials: 'omit'
+      signal: expect.any(AbortSignal), credentials: 'omit', redirect: 'follow'
+    })
+  })
+
+  it('fetches only whitelisted web pages and uses the current preferences', async() => {
+    let whitelist: string[] = []
+    handle.mockClear()
+    registerLinkHtmlHandler(() => whitelist)
+    const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
+    const address = 'https://example.com/guide?v=1'
+    fetchImpl.mockClear()
+    expect(await handler({}, address)).toBe('')
+    whitelist = [address, 'file:///tmp/file', 'https://secret@example.com/guide']
+    for (const href of [
+      'https://example.com/guide?v=2', 'https://example.com/guide/next?v=1',
+      'https://other.example.com/guide?v=1', 'http://example.com/guide?v=1',
+      'https://example.com:8000/guide?v=1', 'file:///tmp/file', 'https://secret@example.com/guide'
+    ]) {
+      expect(await handler({}, href)).toBe('')
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+
+    fetchImpl.mockResolvedValueOnce(htmlResponse('<main>Guide content</main>'))
+    expect(await handler({}, 'https://EXAMPLE.com:443/guide?v=1#start')).toBe('<main>Guide content</main>')
+    expect(fetchImpl).toHaveBeenCalledExactlyOnceWith(address, {
+      signal: expect.any(AbortSignal), credentials: 'omit', redirect: 'error'
     })
   })
 

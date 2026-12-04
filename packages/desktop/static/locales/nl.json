@@ -442,6 +442,12 @@
       "keybindings": "Sneltoetsen"
     },
     "general": {
+      "webPreviews": {
+        "whitelist": "Toegestane URL’s voor voorbeelden",
+        "notes": "Voer een volledige HTTP- of HTTPS-URL in en druk op Enter. Elke vermelding staat een voorbeeld toe voor één pagina, inclusief alle fragmenten.",
+        "invalidUrl": "Voer een volledige HTTP- of HTTPS-URL in zonder gebruikersnaam of wachtwoord.",
+        "saveError": "De lijst met toegestane URL’s kon niet worden opgeslagen."
+      },
       "title": "Algemeen",
       "autoSave": {
         "title": "Automatisch opslaan",

@@ -442,6 +442,12 @@
       "keybindings": "キーボードショートカット"
     },
     "general": {
+      "webPreviews": {
+        "whitelist": "URL プレビューの許可リスト",
+        "notes": "完全な HTTP または HTTPS の URL を入力して Enter キーを押します。各項目で 1 ページとそのすべてのフラグメントのプレビューが有効になります。",
+        "invalidUrl": "ユーザー名やパスワードを含まない完全な HTTP または HTTPS の URL を入力してください。",
+        "saveError": "URL プレビューの許可リストを保存できませんでした。"
+      },
       "title": "全般",
       "autoSave": {
         "title": "自動保存",

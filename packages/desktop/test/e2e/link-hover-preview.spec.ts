@@ -1,8 +1,9 @@
 import fs from 'node:fs'
+import { createServer } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { clickMenuById, expectNoRendererErrors, launchElectron, waitForEditor } from './helpers'
+import { clickMenuById, expectNoRendererErrors, launchElectron, launchWithMarkdown, waitForEditor } from './helpers'
 
 const json = '{\n  "name": "<b>sample\u00a0text</b>"\n}\n'
 const yaml = '# Configuration\nname: sample\n'
@@ -36,6 +37,66 @@ const editorLink = (page: Page, name: string) =>
 const rest = async(page: Page, name: string): Promise<void> => {
   await editorLink(page, name).hover()
 }
+
+test('only whitelisted pages show web content in hover previews', async() => {
+  test.setTimeout(90000)
+  const requests: string[] = []
+  const server = createServer((request, response) => {
+    requests.push(request.url ?? '')
+    response.setHeader('Content-Type', 'text/html; charset=utf-8')
+    if (request.url === '/redirect') {
+      response.writeHead(302, { Location: '/redirect-target' }).end()
+    } else if (request.url === '/missing') {
+      response.writeHead(404).end()
+    } else {
+      response.end('<main><h1>Web guide</h1><p>Read the <strong>instructions</strong>.</p>' +
+        '<img src="/asset"><a href="/another">Another page</a></main>')
+    }
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('Missing test server port')
+    const origin = `http://127.0.0.1:${address.port}`
+    const { app, page } = await launchWithMarkdown(
+      `# Index\n\n[Guide](${origin}/guide#start "Docs") [Other](${origin}/other) ` +
+      `[Redirect](${origin}/redirect) [Missing](${origin}/missing)\n`,
+      {
+        preferences: {
+          language: 'en', defaultOpenMode: 'read',
+          urlPreviewWhitelist: [`${origin}/guide`, `${origin}/redirect`, `${origin}/missing`]
+        },
+        suppressErrorDialog: true
+      }
+    )
+    try {
+      const hover = async(name: string) => {
+        await page.keyboard.press('Escape')
+        await page.getByRole('link', { name, exact: true }).hover()
+      }
+      await hover('Guide')
+      const preview = panes(page).first()
+      await expect(preview.getByRole('heading', { name: 'Web guide' })).toBeVisible()
+      await expect(preview).toContainText('Read the instructions.')
+      await expect(preview).toContainText('Another page')
+      await expect(preview.locator('img, a')).toHaveCount(0)
+      await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
+
+      for (const name of ['Other', 'Redirect', 'Missing']) {
+        await hover(name)
+        await expect(page.locator('.link-card').getByRole('button', { name: 'Open' })).toBeVisible()
+        await expect(panes(page)).toHaveCount(0)
+      }
+      expect(requests.filter((url) => url !== '/favicon.ico')).toEqual(['/guide', '/redirect', '/missing'])
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    server.closeAllConnections()
+    await new Promise<void>(resolve => server.close(() => resolve()))
+  }
+})
 
 test('folder links and config values preview immediate contents', async() => {
   test.setTimeout(90000)

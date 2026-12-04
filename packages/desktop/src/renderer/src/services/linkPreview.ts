@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import DOMPurify from 'dompurify'
 import type { ILinkHover } from '@muyajs/core'
 import { isConfigFilePath, localLinkDestination, type FolderPreviewEntry, type LinkPreviewDestination } from '@shared/types/linkPreview'
 
@@ -27,18 +28,19 @@ export interface LinkPreviewPane {
   /** Where the link that opened the pane sits on screen, in viewport pixels. */
   anchorRect: { top: number; bottom: number; left: number; right: number }
   link: Element
-  status: 'markdown' | 'text' | 'folder' | 'missing' | 'external'
+  status: 'markdown' | 'text' | 'folder' | 'missing' | 'external' | 'web'
   pathname: string | null
   /** The fragment to show, without `#` and still URL-encoded; empty for the start of the file. */
   anchor: string
   content: string
   entries: FolderPreviewEntry[]
+  webContent?: DocumentFragment | Element
   truncated?: boolean
 }
 
 export const linkPreviewState = reactive({ panes: [] as LinkPreviewPane[] })
 
-/** Whether a link points at a web page, which gets a card instead of a document preview. */
+/** Whether a link targets a web page. */
 export const isExternalHref = (href: string): boolean => /^https?:\/\/[^/\s]/i.test(href.replace(/^<(.+)>$/, '$1'))
 
 let nextId = 0
@@ -85,6 +87,26 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
   if (kind === 'link' && isExternalHref(target)) {
     pane.status = 'external'
     pane.href = target
+    const html = await window.electron.ipcRenderer.invoke('mt::link-preview::fetch-web', target).catch(() => '')
+    if (hoveredLink?.link !== link) return
+    if (html) {
+      const page = DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: [
+          'main', 'article', 'section', 'div', 'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+          'blockquote', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'strong', 'b', 'em', 'i', 'pre', 'code',
+          'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'
+        ],
+        ALLOWED_ATTR: [],
+        ALLOW_ARIA_ATTR: false,
+        ALLOW_DATA_ATTR: false,
+        RETURN_DOM_FRAGMENT: true
+      })
+      const content = page.querySelector('main') ?? page.querySelector('article') ?? page
+      if (content.textContent?.trim()) {
+        pane.status = 'web'
+        pane.webContent = content
+      }
+    }
   } else if (kind === 'link' && target.startsWith('#')) {
     Object.assign(pane, {
       pathname: source.pathname,

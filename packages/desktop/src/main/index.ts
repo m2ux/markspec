@@ -89,7 +89,7 @@ registerSandboxIpcHandlers({
       return host.moveResource(editor.sessionStateId, src, dest, write)
     return write()
   }
-})
+}, () => accessor.preferences.getItem<string[]>('urlPreviewWhitelist'))
 
 electronApp.setAppUserModelId('com.github.m2ux.markspec')
 

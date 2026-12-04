@@ -442,6 +442,12 @@
       "keybindings": "Skróty klawiszowe"
     },
     "general": {
+      "webPreviews": {
+        "whitelist": "Lista adresów URL z włączonym podglądem",
+        "notes": "Wpisz pełny adres URL HTTP lub HTTPS i naciśnij Enter. Każdy wpis włącza podgląd jednej strony wraz ze wszystkimi jej fragmentami.",
+        "invalidUrl": "Wpisz pełny adres URL HTTP lub HTTPS bez nazwy użytkownika ani hasła.",
+        "saveError": "Nie udało się zapisać listy adresów URL z włączonym podglądem."
+      },
       "title": "Ogólne",
       "autoSave": {
         "title": "Autozapis",

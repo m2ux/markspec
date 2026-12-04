@@ -14,6 +14,14 @@
         class="link-preview-title"
       >{{ pane.title }}</span>
       <span class="link-preview-target">{{ pane.href }}</span>
+      <button
+        v-if="pane.status === 'web'"
+        type="button"
+        class="link-preview-open"
+        @click="followLink(pane.href)"
+      >
+        {{ t('linkPreview.open') }}
+      </button>
       <span
         v-if="note"
         class="link-preview-note"
@@ -40,6 +48,11 @@
         :entries="pane.entries"
         @entry-hover="hoverFolderEntry"
         @entry-leave="leaveLink"
+      />
+      <div
+        v-if="pane.status === 'web'"
+        ref="webHost"
+        class="link-preview-web"
       />
       <div
         v-if="pane.truncated"
@@ -81,8 +94,14 @@ const renderOptions = usePreviewRenderOptions()
 const paneElement = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLDivElement | null>(null)
 const host = ref<HTMLDivElement | null>(null)
+const webHost = ref<HTMLDivElement | null>(null)
 const preview = shallowRef<Muya | null>(null)
 const sectionMissing = ref(false)
+
+watchEffect(() => {
+  const content = props.pane.webContent
+  if (webHost.value && content) webHost.value.replaceChildren(content.cloneNode(true))
+}, { flush: 'post' })
 
 const note = computed(() => {
   if (props.pane.status === 'missing') return t('linkPreview.fileNotFound')
@@ -281,6 +300,10 @@ onBeforeUnmount(() => preview.value?.destroy())
 .link-preview-note {
   color: var(--themeColor);
 }
+.link-preview-open {
+  margin-left: auto;
+  color: var(--themeColor);
+}
 .link-preview-body {
   --link-preview-markdown-start: 74px;
   --link-preview-markdown-end: 50px;
@@ -303,6 +326,15 @@ onBeforeUnmount(() => preview.value?.destroy())
   background: inherit;
   font-family: v-bind('renderOptions.codeFontFamily');
   font-size: v-bind('renderOptions.codeFontSize + "px"');
+}
+.link-preview-web {
+  box-sizing: border-box;
+  width: min(60ch, var(--link-preview-max-width));
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.link-preview-web :deep(pre) {
+  white-space: pre-wrap;
 }
 .link-preview-overflow {
   padding: 0 12px 8px;

@@ -75,6 +75,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::fs::path-exists': { args: [path: string]; ret: boolean }
   'mt::fs::read-file': { args: [path: string, encoding?: string]; ret: string | Uint8Array }
   'mt::link-preview::resolve': { args: [href: string, dirname: string, kind: LinkPreviewDestination]; ret: LinkPreviewTarget }
+  'mt::link-preview::fetch-web': { args: [href: string]; ret: string }
   'mt::fs::readdir': { args: [path: string]; ret: string[] }
   'mt::fs::stat': { args: [path: string]; ret: SerializedStat }
   'mt::fs::unlink': { args: [path: string]; ret: void }

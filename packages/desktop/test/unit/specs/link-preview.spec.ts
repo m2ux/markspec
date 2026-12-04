@@ -255,10 +255,13 @@ describe('link preview panes', () => {
   })
 
   it('opens a card for a web link without reading a file', async() => {
+    vi.mocked(window.electron.ipcRenderer.invoke).mockResolvedValueOnce('')
     hover(-1, element('web'), 'https://example.com/docs')
     await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
     expect(linkPreviewState.panes[0]).toMatchObject({ status: 'external', href: 'https://example.com/docs' })
-    expect(window.electron.ipcRenderer.invoke).not.toHaveBeenCalled()
+    expect(window.electron.ipcRenderer.invoke).toHaveBeenCalledExactlyOnceWith(
+      'mt::link-preview::fetch-web', 'https://example.com/docs'
+    )
   })
 
   it('ignores relative links in an unsaved document and targets it cannot preview', async() => {

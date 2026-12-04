@@ -1,11 +1,14 @@
 import { ipcMain, net } from 'electron'
+import { webPreviewUrl } from '@shared/types/linkPreview'
 
 const TIMEOUT_MS = 1500
 const MAX_BYTES = 1024 * 1024
 
 type FetchLinkHtml = (url: string, init: RequestInit) => Promise<Response>
 
-export const fetchLinkHtml = async(url: string, fetchImpl: FetchLinkHtml): Promise<string> => {
+export const fetchLinkHtml = async(
+  url: string, fetchImpl: FetchLinkHtml, redirect: RequestRedirect = 'follow'
+): Promise<string> => {
   let parsed: URL
   try {
     parsed = new URL(url)
@@ -19,7 +22,8 @@ export const fetchLinkHtml = async(url: string, fetchImpl: FetchLinkHtml): Promi
   try {
     const response = await fetchImpl(url, {
       signal: controller.signal,
-      credentials: 'omit'
+      credentials: 'omit',
+      redirect
     })
     if (
       response.status !== 200 ||
@@ -52,6 +56,11 @@ export const fetchLinkHtml = async(url: string, fetchImpl: FetchLinkHtml): Promi
   }
 }
 
-export const registerLinkHtmlHandler = (): void => {
+export const registerLinkHtmlHandler = (readWhitelist: () => readonly string[]): void => {
   ipcMain.handle('mt::link::fetch-html', (_event, url: string) => fetchLinkHtml(url, net.fetch))
+  ipcMain.handle('mt::link-preview::fetch-web', (_event, href: string) => {
+    const url = typeof href === 'string' ? webPreviewUrl(href) : null
+    if (!url || !readWhitelist().some((entry) => webPreviewUrl(entry) === url)) return ''
+    return fetchLinkHtml(url, net.fetch, 'error')
+  })
 }

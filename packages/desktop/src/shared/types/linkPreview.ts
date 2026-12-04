@@ -16,6 +16,15 @@ export type LinkPreviewTarget =
 
 export type LinkPreviewDestination = 'link' | 'path'
 
+export const webPreviewUrl = (href: string): string | null => {
+  const address = href.trim()
+  if (!/^https?:\/\//i.test(address) || /\s/.test(address)) return null
+  const url = URL.parse(address)
+  if (!url || url.username || url.password) return null
+  url.hash = ''
+  return url.href
+}
+
 export const isConfigFilePath = (value: string): boolean =>
   !!value.trim() && !/[\r\n]/.test(value) && !/^(?![a-z]:[\\/])[a-z][a-z0-9+.-]*:/i.test(value)
 

@@ -20,6 +20,11 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "label": "readingMode.defaultMode",
     "notes": "readingMode.defaultNote"
   },
+  "urlPreviewWhitelist": {
+    "category": "general",
+    "label": "preferences.general.webPreviews.whitelist",
+    "notes": "preferences.general.webPreviews.notes"
+  },
   "autoSave": {
     "category": "files",
     "label": "preferences.general.autoSave.description"

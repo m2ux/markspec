@@ -309,6 +309,34 @@ test('file-tree rule tags retain glob commas when adding and reopening settings'
   }
 })
 
+test('web preview whitelist adds and removes individual URLs in General preferences', async() => {
+  const { app, page } = await launchWithMarkdown('# Web previews\n', {
+    preferences: { language: 'en' }, suppressErrorDialog: true
+  })
+  try {
+    let settings = await openSettings(app, page)
+    const label = en.preferences.general.webPreviews.whitelist
+    const address = 'https://example.com/guide?a=1,2'
+    const input = settings.getByRole('textbox', { name: label, exact: true })
+    await input.fill('example.com')
+    await input.press('Enter')
+    await expect(settings.locator('#setting-urlPreviewWhitelist [role="alert"]')).toBeVisible()
+    await input.fill(address)
+    await input.press('Enter')
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address])
+
+    await closeSettings(app, settings)
+    settings = await openSettings(app, page)
+    const list = settings.locator('#setting-urlPreviewWhitelist')
+    await expect(list.locator('.el-tag__content')).toHaveText(address)
+    await list.locator('.el-tag__close').click()
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([])
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('actual settings clicks persist autosave and language and update the editor', async() => {
   const { app, page, filePath } = await launchWithMarkdown('# Before\n', {
     preferences: { language: 'en', autoSave: false, autoSaveDelay: 1000 },

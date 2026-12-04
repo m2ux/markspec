@@ -442,6 +442,12 @@
       "keybindings": "Tastenkürzel"
     },
     "general": {
+      "webPreviews": {
+        "whitelist": "Positivliste für URL-Vorschauen",
+        "notes": "Gib eine vollständige HTTP- oder HTTPS-URL ein und drücke die Eingabetaste. Jeder Eintrag ermöglicht die Vorschau einer Seite einschließlich aller ihrer Fragmente.",
+        "invalidUrl": "Gib eine vollständige HTTP- oder HTTPS-URL ohne Benutzernamen oder Passwort ein.",
+        "saveError": "Die Positivliste für URL-Vorschauen konnte nicht gespeichert werden."
+      },
       "title": "Allgemein",
       "autoSave": {
         "title": "Automatisches Speichern",
