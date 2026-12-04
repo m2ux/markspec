@@ -24,5 +24,18 @@
     "criteria": "AC1 and AC2 show previews only for applicable pages and cards for other links. AC3 keeps preview requests credential-free and rejects redirects. AC4 saves exact URLs and path wildcards in General preferences. AC5 matches a base page and its descendants within one origin.",
     "validation": "Two focused Electron tests and 109 focused unit tests passed on this revision. The desktop build, typecheck, lint and whitespace checks passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "46f5111283719defe14edcbbb4a7bb15de9122f8",
+    "base": "f13e6d5da9465146f6cf1754183130b3ca5c94c6",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T05:28:48Z",
+    "scope": "Reviewed click-to-edit since 44483add. Checked focus and keyboard handling through the input tag slot, the shared URL validation and preference write, cancellation and concurrent change handling, and the settings guidance.",
+    "criteria": "AC4 supports editing a saved whitelist entry in place. A validated replacement persists in its original position. Invalid or cancelled edits preserve the previous value. The hover regressions cover AC1 through AC3 and AC5.",
+    "validation": "The full Electron settings and hover-preview suites, 109 focused unit tests, the unpacked build, typecheck, lint, and whitespace checks passed.",
+    "findings": []
   }
 ]
