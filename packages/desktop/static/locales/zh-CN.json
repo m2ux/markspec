@@ -1072,6 +1072,7 @@
     "resumed": "已切换到编辑模式，自动保存已恢复。"
   },
   "linkPreview": {
+    "signInForPreview": "登录以预览",
     "useGitHubCli": "使用 GitHub CLI 账户",
     "githubCliUnavailable": "GitHub CLI 无法读取此内容。请使用 gh auth login 登录并检查仓库访问权限。",
     "emptyFolder": "空文件夹",

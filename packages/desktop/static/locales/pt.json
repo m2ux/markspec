@@ -1072,6 +1072,7 @@
     "resumed": "O modo de edição está ativado. O salvamento automático foi retomado."
   },
   "linkPreview": {
+    "signInForPreview": "Entrar para pré-visualizar",
     "useGitHubCli": "Usar a conta do GitHub CLI",
     "githubCliUnavailable": "O GitHub CLI não conseguiu ler este conteúdo. Entre com gh auth login e verifique o acesso ao repositório.",
     "emptyFolder": "Pasta vazia",

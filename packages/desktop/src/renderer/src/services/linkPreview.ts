@@ -36,6 +36,7 @@ export interface LinkPreviewPane {
   entries: FolderPreviewEntry[]
   webContent?: DocumentFragment | Element
   githubCli?: 'connect' | 'unavailable'
+  siteSignIn?: boolean
   truncated?: boolean
 }
 
@@ -72,8 +73,13 @@ const dirnameOf = (pathname: string | null): string => (pathname ? window.path.d
 
 const showWebPreview = (pane: LinkPreviewPane, preview: WebPreview | null): void => {
   if (!preview) return
+  if (preview.kind === 'site-sign-in') {
+    pane.siteSignIn = true
+    return
+  }
   if (preview.kind === 'github-cli') {
     pane.githubCli = preview.enabled ? 'unavailable' : 'connect'
+    pane.siteSignIn = true
     return
   }
   if (preview.kind === 'github-folder') {
@@ -83,7 +89,17 @@ const showWebPreview = (pane: LinkPreviewPane, preview: WebPreview | null): void
     return
   }
   let content: DocumentFragment | Element
-  if (preview.kind === 'github-issue') {
+  if (preview.kind === 'image') {
+    const image = document.createElement('img')
+    image.src = preview.src
+    image.alt = ''
+    pane.status = 'web'
+    pane.webContent = image
+    return
+  } else if (preview.kind === 'text') {
+    content = document.createElement('pre')
+    content.textContent = preview.text
+  } else if (preview.kind === 'github-issue') {
     content = document.createDocumentFragment()
     const heading = document.createElement('h1')
     heading.textContent = preview.title
@@ -102,11 +118,14 @@ const showWebPreview = (pane: LinkPreviewPane, preview: WebPreview | null): void
       ALLOW_DATA_ATTR: false,
       RETURN_DOM_FRAGMENT: true
     })
-    content = page.querySelector('main') ?? page.querySelector('article') ?? page
+    content = [page.querySelector('main'), page.querySelector('article')].find(section =>
+      section?.textContent?.trim()
+    ) ?? page
   }
   if (content.textContent?.trim()) {
     pane.status = 'web'
     pane.webContent = content
+    if (preview.kind === 'html' || preview.kind === 'text') pane.truncated = preview.truncated
   }
 }
 

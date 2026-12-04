@@ -1,10 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fetchLinkHtml, registerLinkHtmlHandler } from 'main_renderer/ipc/linkHtml'
+import type { WebPreview } from '@shared/types/linkPreview'
 
-const { handle, fetchImpl, execGitHubCli } = vi.hoisted(() => ({
-  handle: vi.fn(), fetchImpl: vi.fn(), execGitHubCli: vi.fn()
+const { handle, fetchImpl, fetchWeb, execGitHubCli, openSignIn } = vi.hoisted(() => ({
+  handle: vi.fn(), fetchImpl: vi.fn(), fetchWeb: vi.fn<() => Promise<WebPreview | null>>().mockResolvedValue(null),
+  execGitHubCli: vi.fn(), openSignIn: vi.fn()
 }))
-vi.mock('electron', () => ({ ipcMain: { handle }, net: { fetch: fetchImpl } }))
+vi.mock('electron', () => ({
+  ipcMain: { handle }, net: { fetch: fetchImpl }, BrowserWindow: { fromWebContents: () => ({}) }
+}))
+vi.mock('main_renderer/ipc/webPreview', () => ({ fetchWebContent: fetchWeb }))
+vi.mock('main_renderer/ipc/previewSignIn', () => ({
+  canSignInForPreview: (url: URL) => url.protocol === 'https:',
+  openPreviewSignIn: openSignIn,
+  previewSession: () => undefined
+}))
 vi.mock('node:child_process', () => ({
   execFile: Object.assign(() => {}, { [Symbol.for('nodejs.util.promisify.custom')]: execGitHubCli })
 }))
@@ -32,7 +42,7 @@ describe('link HTML transport', () => {
     registerLinkHtmlHandler(() => whitelist, () => false)
     const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
     const address = 'https://example.com/guide?v=1'
-    fetchImpl.mockClear()
+    fetchWeb.mockClear()
     expect(await handler({}, address)).toBeNull()
     whitelist = [address, 'file:///tmp/file', 'https://secret@example.com/guide']
     for (const href of [
@@ -42,21 +52,19 @@ describe('link HTML transport', () => {
     ]) {
       expect(await handler({}, href)).toBeNull()
     }
-    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(fetchWeb).not.toHaveBeenCalled()
 
-    fetchImpl.mockResolvedValueOnce(htmlResponse('<main>Guide content</main>'))
+    fetchWeb.mockResolvedValueOnce({ kind: 'html', html: '<main>Guide content</main>' })
     expect(await handler({}, 'https://EXAMPLE.com:443/guide?v=1#start')).toEqual({
       kind: 'html', html: '<main>Guide content</main>'
     })
-    expect(fetchImpl).toHaveBeenCalledExactlyOnceWith(address, {
-      signal: expect.any(AbortSignal), credentials: 'omit', redirect: 'error'
-    })
+    expect(fetchWeb).toHaveBeenCalledExactlyOnceWith(new URL(address), expect.any(Function), undefined)
   })
 
   it('confines a wildcard to its origin and path', async() => {
     let whitelist = ['https://example.com/docs/*']
     handle.mockClear()
-    fetchImpl.mockClear()
+    fetchWeb.mockClear()
     registerLinkHtmlHandler(() => whitelist, () => false)
     const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
 
@@ -67,23 +75,21 @@ describe('link HTML transport', () => {
     ]) {
       expect(await handler({}, href)).toBeNull()
     }
-    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(fetchWeb).not.toHaveBeenCalled()
 
     const preview = '<main>Guide content</main>'
     for (const href of [
       'https://example.com/docs', 'https://example.com/docs/', 'https://example.com/docs/nested/a?v=1#start'
     ]) {
-      fetchImpl.mockResolvedValueOnce(htmlResponse(preview))
+      fetchWeb.mockResolvedValueOnce({ kind: 'html', html: preview })
       expect(await handler({}, href)).toEqual({ kind: 'html', html: preview })
     }
-    expect(fetchImpl).toHaveBeenLastCalledWith('https://example.com/docs/nested/a?v=1', {
-      signal: expect.any(AbortSignal), credentials: 'omit', redirect: 'error'
-    })
+    expect(fetchWeb).toHaveBeenLastCalledWith(new URL('https://example.com/docs/nested/a?v=1'), expect.any(Function), undefined)
 
     whitelist = ['https://*.example.com/*', 'https://example.com/do*/page', 'https://example.com/docs?q=/*']
     expect(await handler({}, 'https://example.com/docs?q=/page')).toBeNull()
     whitelist = ['https://example.com/*']
-    fetchImpl.mockResolvedValueOnce(htmlResponse(preview))
+    fetchWeb.mockResolvedValueOnce({ kind: 'html', html: preview })
     expect(await handler({}, 'https://example.com/')).toEqual({ kind: 'html', html: preview })
   })
 
@@ -96,19 +102,15 @@ describe('link HTML transport', () => {
       'https://github.com/example/private-repo/*', 'https://example.com/*'
     ], () => enabled)
     const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
-    const missing = () => htmlResponse('missing', { status: 404 })
-    fetchImpl.mockResolvedValueOnce(missing())
     expect(await handler({}, issue)).toEqual({ kind: 'github-cli', enabled: false })
     expect(execGitHubCli).not.toHaveBeenCalled()
 
     enabled = true
-    fetchImpl.mockResolvedValueOnce(missing()).mockResolvedValueOnce(missing())
     expect(await handler({}, 'https://github.com/example/other-repo/issues/49')).toBeNull()
-    expect(await handler({}, 'https://example.com/example/private-repo/issues/49')).toBeNull()
-    expect(await handler({}, 'https://github.com/example/private-repo/issues/%34%39')).toBeNull()
+    expect(await handler({}, 'https://example.com/example/private-repo/issues/49')).toEqual({ kind: 'site-sign-in' })
+    expect(await handler({}, 'https://github.com/example/private-repo/issues/%34%39')).toEqual({ kind: 'site-sign-in' })
     expect(execGitHubCli).not.toHaveBeenCalled()
 
-    fetchImpl.mockResolvedValueOnce(missing())
     execGitHubCli.mockResolvedValueOnce({
       stdout: JSON.stringify({ html_url: issue, title: 'Issue title', body: 'Issue body' })
     })
@@ -122,13 +124,11 @@ describe('link HTML transport', () => {
     expect(env).not.toHaveProperty('GH_TOKEN')
     expect(env).not.toHaveProperty('GITHUB_TOKEN')
 
-    fetchImpl.mockResolvedValueOnce(missing())
     execGitHubCli.mockResolvedValueOnce({
       stdout: JSON.stringify({ html_url: 'https://github.com/example/other-repo/issues/49', title: 'Other issue' })
     })
     expect(await handler({}, issue)).toEqual({ kind: 'github-cli', enabled: true })
 
-    fetchImpl.mockResolvedValueOnce(missing())
     execGitHubCli.mockRejectedValueOnce(new Error('Not signed in'))
     expect(await handler({}, issue)).toEqual({ kind: 'github-cli', enabled: true })
   })
@@ -146,19 +146,15 @@ describe('link HTML transport', () => {
     let enabled = false
     registerLinkHtmlHandler(() => ['https://github.com/example/private-repo/*'], () => enabled)
     const handler = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::fetch-web')?.[1]
-    const missing = () => htmlResponse('missing', { status: 404 })
-    fetchImpl.mockResolvedValueOnce(missing())
     expect(await handler({}, folder)).toEqual({ kind: 'github-cli', enabled: false })
     expect(execGitHubCli).not.toHaveBeenCalled()
 
     enabled = true
-    fetchImpl.mockResolvedValueOnce(missing()).mockResolvedValueOnce(missing())
     expect(await handler({}, folder.replace('private-repo', 'outside'))).toBeNull()
-    expect(await handler({}, folder + '/a%2fb')).toBeNull()
-    expect(await handler({}, folder.replace('/tree/', '/blob/'))).toBeNull()
+    expect(await handler({}, folder + '/a%2fb')).toEqual({ kind: 'site-sign-in' })
+    expect(await handler({}, folder.replace('/tree/', '/blob/'))).toEqual({ kind: 'site-sign-in' })
     expect(execGitHubCli).not.toHaveBeenCalled()
 
-    fetchImpl.mockResolvedValueOnce(missing())
     execGitHubCli.mockResolvedValueOnce({
       stdout: JSON.stringify([entry('README #1.md', 'file'), entry('docs', 'dir')])
     })
@@ -170,11 +166,23 @@ describe('link HTML transport', () => {
       'api', '--hostname', 'github.com', '--method', 'GET', `${endpoint}?ref=${commit}`
     ], expect.objectContaining({ timeout: 5000 }))
 
-    fetchImpl.mockResolvedValueOnce(missing())
     const wrongCommit = entry('README.md', 'file')
     wrongCommit.url = wrongCommit.url.replace(commit, 'b'.repeat(40))
     execGitHubCli.mockResolvedValueOnce({ stdout: JSON.stringify([wrongCommit]) })
     expect(await handler({}, folder)).toEqual({ kind: 'github-cli', enabled: true })
+  })
+
+  it('opens a site sign-in window only for a whitelisted HTTPS URL', async() => {
+    const allowed = 'https://example.com/private'
+    handle.mockClear()
+    openSignIn.mockClear()
+    registerLinkHtmlHandler(() => [allowed], () => false)
+    const signIn = handle.mock.calls.find(([channel]) => channel === 'mt::link-preview::sign-in')?.[1]
+    expect(signIn({}, 'https://example.com/other')).toBe(false)
+    expect(signIn({}, 'file:///private')).toBe(false)
+    expect(openSignIn).not.toHaveBeenCalled()
+    expect(signIn({}, allowed)).toBe(true)
+    expect(openSignIn).toHaveBeenCalledExactlyOnceWith(new URL(allowed), {})
   })
 
   it.each(['file:///etc/passwd', 'javascript:alert(1)', 'data:text/html,test', 'invalid'])('rejects %s', async(url) => {

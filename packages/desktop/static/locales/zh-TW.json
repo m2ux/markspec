@@ -1072,6 +1072,7 @@
     "resumed": "已切換至編輯模式，自動儲存已恢復。"
   },
   "linkPreview": {
+    "signInForPreview": "登入以預覽",
     "useGitHubCli": "使用 GitHub CLI 帳號",
     "githubCliUnavailable": "GitHub CLI 無法讀取此內容。請使用 gh auth login 登入並確認儲存庫的存取權限。",
     "emptyFolder": "空資料夾",

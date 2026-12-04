@@ -1072,6 +1072,7 @@
     "resumed": "Edit Mode is on. Auto-save has resumed."
   },
   "linkPreview": {
+    "signInForPreview": "Sign in for preview",
     "useGitHubCli": "Use GitHub CLI account",
     "githubCliUnavailable": "GitHub CLI could not read this content. Sign in with gh auth login and check repository access.",
     "emptyFolder": "Empty folder",

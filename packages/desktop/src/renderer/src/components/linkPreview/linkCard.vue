@@ -41,6 +41,14 @@
       {{ t('linkPreview.useGitHubCli') }}
     </button>
     <button
+      v-if="pane.siteSignIn"
+      type="button"
+      class="link-card-open"
+      @click="signIn"
+    >
+      {{ t('linkPreview.signInForPreview') }}
+    </button>
+    <button
       type="button"
       class="link-card-open"
       @click="openLink"
@@ -104,6 +112,12 @@ const openLink = (): void => {
   const { href } = props.pane
   closeLinkPreviews()
   void window.electron.shell.openExternal(href)
+}
+
+const signIn = (): void => {
+  void window.electron.ipcRenderer.invoke('mt::link-preview::sign-in', props.pane.href)
+    .then(opened => { if (opened) closeLinkPreviews() })
+    .catch(() => {})
 }
 
 const connectGitHub = async(): Promise<void> => {

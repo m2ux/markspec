@@ -1,8 +1,10 @@
-import { ipcMain, net } from 'electron'
+import { BrowserWindow, ipcMain, net } from 'electron'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { FOLDER_PREVIEW_ENTRIES, matchesWebPreviewRule, webPreviewUrl, type FolderPreviewEntry, type WebPreview } from '@shared/types/linkPreview'
 import { resolveCommand } from '../utils/resolveCommand'
+import { canSignInForPreview, openPreviewSignIn, previewSession } from './previewSignIn'
+import { fetchWebContent } from './webPreview'
 
 const TIMEOUT_MS = 1500
 const MAX_BYTES = 1024 * 1024
@@ -143,23 +145,29 @@ const fetchGitHubFolder = async({ repository, commit, segments }: GitHubFolder):
 export const registerLinkHtmlHandler = (
   readWhitelist: () => readonly string[], useGitHubCli: () => boolean
 ): void => {
+  const isAllowed = (url: URL) => readWhitelist().some(entry => matchesWebPreviewRule(url, entry))
+  ipcMain.handle('mt::link-preview::sign-in', (event, href: string) => {
+    const url = typeof href === 'string' ? webPreviewUrl(href) : null
+    const parent = BrowserWindow.fromWebContents(event.sender)
+    if (!parent || !url || !canSignInForPreview(url) || !isAllowed(url)) return false
+    openPreviewSignIn(url, parent)
+    return true
+  })
   ipcMain.handle('mt::link::fetch-html', (_event, url: string) => fetchLinkHtml(url, net.fetch))
   ipcMain.handle('mt::link-preview::fetch-web', async(_event, href: string): Promise<WebPreview | null> => {
     const url = typeof href === 'string' ? webPreviewUrl(href) : null
-    if (!url) return null
-    const isAllowed = () => readWhitelist().some(entry => matchesWebPreviewRule(url, entry))
-    if (!isAllowed()) return null
-    const html = await fetchLinkHtml(url.href, net.fetch, 'error')
-    if (!isAllowed()) return null
-    if (html) return { kind: 'html', html }
+    if (!url || !isAllowed(url)) return null
+    const web = await fetchWebContent(url, isAllowed, previewSession(url.origin))
+    if (!isAllowed(url)) return null
+    if (web) return web
     const issue = gitHubIssuePath(url)
     const folder = gitHubFolderPath(url)
     const loadPreview = issue ? () => fetchGitHubIssue(issue) : folder ? () => fetchGitHubFolder(folder) : null
-    if (!loadPreview) return null
+    if (!loadPreview) return canSignInForPreview(url) ? { kind: 'site-sign-in' } : null
     const enabled = useGitHubCli()
     if (!enabled) return { kind: 'github-cli', enabled }
     const preview = await loadPreview()
-    return useGitHubCli() && isAllowed()
+    return useGitHubCli() && isAllowed(url)
       ? preview ?? { kind: 'github-cli', enabled }
       : null
   })

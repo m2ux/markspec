@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import type { ElectronApplication } from 'playwright'
 import { clickMenuById, expectNoRendererErrors, launchElectron, launchWithMarkdown, waitForEditor } from './helpers'
 
 const json = '{\n  "name": "<b>sample\u00a0text</b>"\n}\n'
@@ -38,6 +39,30 @@ const rest = async(page: Page, name: string): Promise<void> => {
   await editorLink(page, name).hover()
 }
 
+const mockWebResponses = (
+  app: ElectronApplication, responses: Record<string, { status: number; html?: string }>
+): Promise<void> => app.evaluate(({ net }, responses) => {
+  const { EventEmitter } = process.getBuiltinModule('node:events')
+  const request = net.request
+  net.request = (options) => {
+    const fixture = responses[typeof options === 'string' ? options : options.url ?? '']
+    if (!fixture) return request(options)
+    const client = new EventEmitter()
+    return Object.assign(client, {
+      end: () => queueMicrotask(() => {
+        const response = Object.assign(new EventEmitter(), {
+          statusCode: fixture.status, headers: { 'content-type': 'text/html' }
+        })
+        client.emit('response', response)
+        if (fixture.html) response.emit('data', Buffer.from(fixture.html))
+        response.emit('end')
+        client.emit('close')
+      }),
+      abort: () => {}
+    }) as Electron.ClientRequest
+  }
+}, responses)
+
 test('only whitelisted pages show web content in hover previews', async() => {
   test.setTimeout(90000)
   const requests: string[] = []
@@ -46,6 +71,14 @@ test('only whitelisted pages show web content in hover previews', async() => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8')
     if (request.url === '/redirect') {
       response.writeHead(302, { Location: '/redirect-target' }).end()
+    } else if (request.url === '/approved-redirect') {
+      response.writeHead(302, { Location: '/text' }).end()
+    } else if (request.url === '/text') {
+      response.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      response.end('Plain text preview')
+    } else if (request.url === '/pixel.png') {
+      response.setHeader('Content-Type', 'image/png')
+      response.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jSPsAAAAASUVORK5CYII=', 'base64'))
     } else if (request.url === '/missing') {
       response.writeHead(404).end()
     } else {
@@ -60,11 +93,14 @@ test('only whitelisted pages show web content in hover previews', async() => {
     const origin = `http://127.0.0.1:${address.port}`
     const { app, page } = await launchWithMarkdown(
       `# Index\n\n[Guide](${origin}/guide#start "Docs") [Nested](${origin}/docs/nested/page?v=1) [Other](${origin}/docs-other) ` +
-      `[Redirect](${origin}/redirect) [Missing](${origin}/missing)\n`,
+      `[Redirect](${origin}/redirect) [Missing](${origin}/missing) [Text redirect](${origin}/approved-redirect) [Image](${origin}/pixel.png)\n`,
       {
         preferences: {
           language: 'en', defaultOpenMode: 'read',
-          urlPreviewWhitelist: [`${origin}/guide`, `${origin}/docs/*`, `${origin}/redirect`, `${origin}/missing`]
+          urlPreviewWhitelist: [
+            `${origin}/guide`, `${origin}/docs/*`, `${origin}/redirect`, `${origin}/missing`,
+            `${origin}/approved-redirect`, `${origin}/text`, `${origin}/pixel.png`
+          ]
         },
         suppressErrorDialog: true
       }
@@ -90,7 +126,75 @@ test('only whitelisted pages show web content in hover previews', async() => {
         await expect(page.locator('.link-card').getByRole('button', { name: 'Open' })).toBeVisible()
         await expect(panes(page)).toHaveCount(0)
       }
-      expect(requests.filter((url) => url !== '/favicon.ico')).toEqual(['/guide', '/docs/nested/page?v=1', '/redirect', '/missing'])
+      await hover('Text redirect')
+      await expect(preview).toContainText('Plain text preview')
+      await hover('Image')
+      await expect.poll(() => preview.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
+      expect(requests.filter(url => url !== '/favicon.ico')).toEqual([
+        '/guide', '/docs/nested/page?v=1', '/redirect', '/missing', '/approved-redirect', '/text', '/pixel.png'
+      ])
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    server.closeAllConnections()
+    await new Promise<void>(resolve => server.close(() => resolve()))
+  }
+})
+
+test('a whitelisted site previews after signing in through its isolated window', async() => {
+  const requests: string[] = []
+  const server = createServer((request, response) => {
+    requests.push(request.url ?? '')
+    response.setHeader('Content-Type', 'text/html')
+    if (request.url === '/favicon.ico') {
+      response.writeHead(404).end()
+    } else if (request.url === '/login' && request.method === 'POST') {
+      response.writeHead(303, { 'Set-Cookie': 'preview=yes; HttpOnly; Path=/', Location: '/private' }).end()
+    } else if (request.url === '/login') {
+      response.end('<form method="POST" action="/login"><button>Sign in</button></form>')
+    } else if (request.url === '/private' && request.headers.cookie?.includes('preview=yes')) {
+      response.end('<main><h1>Private site content</h1></main>')
+    } else {
+      response.writeHead(302, { Location: '/login' }).end()
+    }
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const address = server.address()
+    if (typeof address !== 'object' || !address) throw new Error('Missing fixture address')
+    const origin = `http://127.0.0.1:${address.port}`
+    const { app, page } = await launchWithMarkdown(`# Index\n\n[Private](${origin}/private) [Other](${origin}/other)\n`, {
+      preferences: { language: 'en', defaultOpenMode: 'read', urlPreviewWhitelist: [`${origin}/private`] },
+      suppressErrorDialog: true
+    })
+    try {
+      const signIn = page.getByRole('button', { name: 'Sign in for preview' })
+      await page.getByRole('link', { name: 'Private', exact: true }).hover()
+      await expect(signIn).toBeVisible()
+      expect(requests).not.toContain('/login')
+      const opening = app.waitForEvent('window')
+      await signIn.click()
+      const browser = await opening
+      await browser.getByRole('button', { name: 'Sign in', exact: true }).click()
+      await expect(browser.getByRole('heading', { name: 'Private site content' })).toBeVisible()
+      expect(await app.evaluate(({ BrowserWindow }, url) =>
+        BrowserWindow.getAllWindows().find(win => win.webContents.getURL() === url)?.getTitle(),
+      `${origin}/private`)).toBe(origin)
+      expect(await browser.evaluate(() => typeof window.electron)).toBe('undefined')
+      await browser.close()
+
+      await page.getByRole('link', { name: 'Private', exact: true }).hover()
+      await expect(panes(page).first().getByRole('heading', { name: 'Private site content' })).toBeVisible()
+      expect(await app.evaluate(async({ session }, url) =>
+        (await session.defaultSession.cookies.get({ url, name: 'preview' })).length, origin
+      )).toBe(0)
+      await page.keyboard.press('Escape')
+      await page.getByRole('link', { name: 'Other', exact: true }).hover()
+      await expect(page.locator('.link-card')).toBeVisible()
+      await expect(signIn).toHaveCount(0)
+      expect(requests).not.toContain('/other')
       await expectNoRendererErrors(app)
     } finally {
       await app.close()
@@ -127,12 +231,7 @@ console.log(JSON.stringify(process.argv.at(-1) === ${JSON.stringify(`${contents}
       suppressErrorDialog: true
     })
     try {
-      await app.evaluate(({ net }, urls) => {
-        const fetch = net.fetch
-        net.fetch = (href, options) => typeof href === 'string' && urls.includes(href)
-          ? Promise.resolve(new Response('Not found', { status: 404 }))
-          : fetch(href, options)
-      }, [issue, folder])
+      await mockWebResponses(app, { [issue]: { status: 404 }, [folder]: { status: 404 } })
       const connect = page.getByRole('button', { name: 'Use GitHub CLI account' })
       const card = page.locator('.link-card')
       await page.getByRole('link', { name: 'Private issue', exact: true }).hover()
@@ -276,18 +375,10 @@ test('hover panes fit their content inside the docked side panes', async() => {
     suppressErrorDialog: true
   })
   try {
-    await app.evaluate(({ net }, web) => {
-      const fetch = net.fetch
-      net.fetch = (href, options) => {
-        const html = href === `${web}/short`
-          ? '<main><p>A short web note.</p></main>'
-          : href === `${web}/wide`
-            ? '<main><pre>' + ('Wide web line '.repeat(40) + '\n').repeat(60) + '</pre></main>'
-            : null
-        return html ? Promise.resolve(new Response(html, { headers: { 'content-type': 'text/html' } }))
-          : fetch(href, options)
-      }
-    }, web)
+    await mockWebResponses(app, {
+      [`${web}/short`]: { status: 200, html: '<main><p>A short web note.</p></main>' },
+      [`${web}/wide`]: { status: 200, html: '<main><pre>' + ('Wide web line '.repeat(40) + '\n').repeat(60) + '</pre></main>' }
+    })
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1536, 850))
     await clickMenuById(app, 'contentsPaneRight')
     await waitForEditor(page)

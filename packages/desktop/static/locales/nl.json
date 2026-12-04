@@ -1072,6 +1072,7 @@
     "resumed": "De bewerkingsmodus is ingeschakeld. Automatisch opslaan is hervat."
   },
   "linkPreview": {
+    "signInForPreview": "Aanmelden voor voorbeeld",
     "useGitHubCli": "GitHub CLI-account gebruiken",
     "githubCliUnavailable": "GitHub CLI kon deze inhoud niet lezen. Meld je aan met gh auth login en controleer de toegang tot de repository.",
     "emptyFolder": "Lege map",

@@ -1072,6 +1072,7 @@
     "resumed": "Tryb edycji jest włączony. Autozapis został wznowiony."
   },
   "linkPreview": {
+    "signInForPreview": "Zaloguj się, aby zobaczyć podgląd",
     "useGitHubCli": "Użyj konta GitHub CLI",
     "githubCliUnavailable": "GitHub CLI nie mógł odczytać tej zawartości. Zaloguj się poleceniem gh auth login i sprawdź dostęp do repozytorium.",
     "emptyFolder": "Pusty folder",

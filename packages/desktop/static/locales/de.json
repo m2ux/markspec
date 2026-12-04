@@ -1072,6 +1072,7 @@
     "resumed": "Der Bearbeitungsmodus ist aktiviert. Das automatische Speichern wurde fortgesetzt."
   },
   "linkPreview": {
+    "signInForPreview": "Für Vorschau anmelden",
     "useGitHubCli": "GitHub-CLI-Konto verwenden",
     "githubCliUnavailable": "Die GitHub CLI konnte diesen Inhalt nicht lesen. Melde dich mit gh auth login an und prüfe den Repository-Zugriff.",
     "emptyFolder": "Leerer Ordner",

@@ -1072,6 +1072,7 @@
     "resumed": "Le mode édition est activé. L’enregistrement automatique a repris."
   },
   "linkPreview": {
+    "signInForPreview": "Se connecter pour prévisualiser",
     "useGitHubCli": "Utiliser le compte GitHub CLI",
     "githubCliUnavailable": "GitHub CLI n’a pas pu lire ce contenu. Connectez-vous avec gh auth login et vérifiez l’accès au dépôt.",
     "emptyFolder": "Dossier vide",

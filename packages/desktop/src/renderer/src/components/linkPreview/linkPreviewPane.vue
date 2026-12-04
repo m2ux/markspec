@@ -334,6 +334,10 @@ onBeforeUnmount(() => preview.value?.destroy())
 .link-preview-web :deep(pre) {
   white-space: pre-wrap;
 }
+.link-preview-web :deep(img) {
+  display: block;
+  max-width: 100%;
+}
 .link-preview-overflow {
   padding: 0 12px 8px;
   color: var(--editorColor50);

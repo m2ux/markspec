@@ -1072,6 +1072,7 @@
     "resumed": "편집 모드가 켜졌습니다. 자동 저장이 재개되었습니다."
   },
   "linkPreview": {
+    "signInForPreview": "미리 보려면 로그인",
     "useGitHubCli": "GitHub CLI 계정 사용",
     "githubCliUnavailable": "GitHub CLI에서 이 콘텐츠를 읽을 수 없습니다. gh auth login으로 로그인하고 저장소 접근 권한을 확인하세요.",
     "emptyFolder": "빈 폴더",

@@ -1072,6 +1072,7 @@
     "resumed": "Режим редактирования включён. Автосохранение возобновлено."
   },
   "linkPreview": {
+    "signInForPreview": "Войти для просмотра",
     "useGitHubCli": "Использовать аккаунт GitHub CLI",
     "githubCliUnavailable": "GitHub CLI не удалось прочитать это содержимое. Войдите с помощью gh auth login и проверьте доступ к репозиторию.",
     "emptyFolder": "Пустая папка",

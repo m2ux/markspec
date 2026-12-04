@@ -1072,6 +1072,7 @@
     "resumed": "La modalità modifica è attiva. Il salvataggio automatico è ripreso."
   },
   "linkPreview": {
+    "signInForPreview": "Accedi per l’anteprima",
     "useGitHubCli": "Usa l’account GitHub CLI",
     "githubCliUnavailable": "GitHub CLI non è riuscito a leggere questo contenuto. Accedi con gh auth login e verifica l’accesso al repository.",
     "emptyFolder": "Cartella vuota",

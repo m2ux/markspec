@@ -19,10 +19,13 @@ export type LinkPreviewTarget =
 export type LinkPreviewDestination = 'link' | 'path'
 
 export type WebPreview =
-  | { kind: 'html'; html: string }
+  | { kind: 'html'; html: string; truncated?: boolean }
+  | { kind: 'text'; text: string; truncated: boolean }
+  | { kind: 'image'; src: string }
   | { kind: 'github-issue'; title: string; body: string }
   | { kind: 'github-folder'; entries: FolderPreviewEntry[]; truncated: boolean }
   | { kind: 'github-cli'; enabled: boolean }
+  | { kind: 'site-sign-in' }
 
 export const webPreviewUrl = (href: string): URL | null => {
   const address = href.trim()

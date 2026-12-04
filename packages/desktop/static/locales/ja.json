@@ -1072,6 +1072,7 @@
     "resumed": "編集モードになりました。自動保存を再開しました。"
   },
   "linkPreview": {
+    "signInForPreview": "プレビューのためにログイン",
     "useGitHubCli": "GitHub CLI のアカウントを使う",
     "githubCliUnavailable": "GitHub CLI でこのコンテンツを読み込めませんでした。gh auth login でログインし、リポジトリへのアクセスを確認してください。",
     "emptyFolder": "空のフォルダー",
