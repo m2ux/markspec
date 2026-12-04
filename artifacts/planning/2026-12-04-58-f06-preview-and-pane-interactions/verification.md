@@ -25,3 +25,7 @@ The same run checked the existing whitelist and nested local config path behavio
 ## T3 Static checks and build
 
 Desktop typecheck, unpacked production build, and Git whitespace checks passed. ESLint reported zero errors and 155 warnings.
+
+## Release verification
+
+The v0.7.0 build at `3ce061481311c910f39933b862bc40575262a3be` passed all nine F06 Electron checks plus the folder preview regression from PR #51. On that revision, 1,832 desktop unit tests passed with two skipped. All 24 Muya diagram-preview unit tests passed. Issue #58 closed with all six criteria verified and its board card marked Done.
