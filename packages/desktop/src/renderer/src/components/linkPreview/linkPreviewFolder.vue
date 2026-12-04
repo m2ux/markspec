@@ -69,6 +69,10 @@ const { t } = useI18n()
 .folder-preview-entry:hover {
   background: var(--editorColor04);
 }
+.folder-preview-entry > a {
+  color: inherit;
+  text-decoration: none;
+}
 .folder-preview-icon {
   flex: none;
   width: 16px;

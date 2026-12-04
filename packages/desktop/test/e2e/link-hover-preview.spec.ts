@@ -288,12 +288,17 @@ if (endpoint === ${JSON.stringify(`${contents}/README.md?ref=${commit}`)}) {
 
       await page.keyboard.press('Escape')
       await page.getByRole('link', { name: 'Private folder', exact: true }).hover()
-      await expect(preview.getByRole('listitem')).toHaveText('README.md')
+      const row = preview.getByRole('listitem')
+      await expect(row).toHaveText('README.md')
+      const fileLink = row.getByRole('link', { name: 'README.md' })
+      const rowColor = await row.evaluate(element => getComputedStyle(element).color)
+      await expect(fileLink).toHaveCSS('color', rowColor)
+      await expect(fileLink).toHaveCSS('text-decoration-line', 'none')
       await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
       expect(JSON.parse(fs.readFileSync(calls, 'utf8'))).toEqual([
         'api', '--hostname', 'github.com', '--method', 'GET', `${contents}?ref=${commit}`
       ])
-      await preview.getByRole('link', { name: 'README.md' }).hover()
+      await fileLink.hover()
       await expect(panes(page).nth(1).locator('strong')).toHaveText('Markdown file')
 
       fs.unlinkSync(calls)
