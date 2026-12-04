@@ -100,7 +100,7 @@ export const rememberWindowContext = (
     STATE_LIMITS.filesPerRecentWorkspace
   )
   const maxWorkspaces = limit(options.limits?.recentWorkspaces, STATE_LIMITS.recentWorkspaces)
-  const maxPaths = limit(options.limits?.collapsedPathsPerRoot, STATE_LIMITS.collapsedPathsPerRoot)
+  const maxPaths = limit(options.limits?.expandedPathsPerRoot, STATE_LIMITS.expandedPathsPerRoot)
   const maxOutline = limit(
     options.limits?.collapsedOutlineKeysPerDocument,
     STATE_LIMITS.collapsedOutlineKeysPerDocument
@@ -123,7 +123,7 @@ export const rememberWindowContext = (
         .filter((root) => rootIds.has(root.rootId))
         .map((root) => ({
           rootId: root.rootId,
-          collapsedPaths: [...new Set(root.collapsedPaths)]
+          expandedPaths: [...new Set(root.expandedPaths)]
             .filter(
               (path) =>
                 !/^(?:[/\\]|[a-zA-Z]:[/\\])/.test(path) && !path.split(/[/\\]/).includes('..')

@@ -166,7 +166,7 @@ const projectView = (value: unknown): WindowSnapshot['projectView'] => {
       object(value) && Array.isArray(value.roots)
         ? value.roots.flatMap((entry) =>
           object(entry) && hash(entry.rootId)
-            ? [{ rootId: entry.rootId, collapsedPaths: relativePaths(entry.collapsedPaths) }]
+            ? [{ rootId: entry.rootId, expandedPaths: relativePaths(entry.expandedPaths) }]
             : []
         )
         : []

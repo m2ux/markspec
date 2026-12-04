@@ -1,7 +1,8 @@
 import path from 'path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import type { ProjectRoot, ProjectRootsSnapshot } from '@shared/types/project'
+import { nextTick } from 'vue'
+import type { ProjectRoot, ProjectRootsSnapshot, ProjectWatchRequest } from '@shared/types/project'
 
 vi.hoisted(() => {
   Object.assign(window, { path: { sep: '/' } })
@@ -16,6 +17,11 @@ vi.mock('@/store/checkpoint', () => ({
 import { useProjectStore } from '@/store/project'
 
 const listeners = new Map<string, (event: unknown, payload: unknown) => void>()
+const currentScope = () => {
+  const request = vi.mocked(window.electron.ipcRenderer.send).mock.lastCall?.[1] as ProjectWatchRequest
+  const { pathname: directory, token: directoryToken } = request.directories[0]
+  return { rootKey: request.rootKey, watchToken: request.watchToken, directory, directoryToken }
+}
 const root = (pathname: string, watchToken = pathname): ProjectRoot => ({
   key: pathname,
   pathname,
@@ -65,10 +71,13 @@ describe('multi-root renderer state (#2222)', () => {
     expect(store.roots.map((item) => item.pathname)).toEqual(['/b'])
   })
 
-  it('routes tree events by root and rejects events from replaced listeners', () => {
+  it('ignores events outside the current subscription and rejects events after reopening a root', async() => {
     const store = useProjectStore()
     store.APPLY_ROOTS(snapshot(1, [root('/a'), root('/b')]))
     store.LISTEN_FOR_UPDATE_PROJECT()
+    store.START_WATCHING_TREE()
+    await nextTick()
+    const scopeA = currentScope()
     const event = listeners.get('mt::update-object-tree')!
     const change = {
       pathname: '/b/doc.md',
@@ -77,11 +86,19 @@ describe('multi-root renderer state (#2222)', () => {
       isFile: true,
       isDirectory: false
     }
-    event({}, { rootKey: '/a', watchToken: '/a', type: 'add', change })
-    event({}, { rootKey: '/b', watchToken: 'obsolete', type: 'add', change })
+    event({}, { ...scopeA, rootKey: '/b', watchToken: '/b', directory: '/b', type: 'add', change })
     expect(store.roots[0].tree.files).toHaveLength(0)
     expect(store.roots[1].tree.files).toHaveLength(0)
-    event({}, { rootKey: '/b', watchToken: '/b', type: 'add', change })
+    store.SELECT_ROOT('/b')
+    await nextTick()
+    const scopeB = currentScope()
+    store.SELECT_ROOT('/a')
+    await nextTick()
+    store.SELECT_ROOT('/b')
+    await nextTick()
+    event({}, { ...scopeB, type: 'add', change })
+    expect(store.roots[1].tree.files).toHaveLength(0)
+    event({}, { ...currentScope(), type: 'add', change })
     expect(store.roots[1].tree.files[0].pathname).toBe('/b/doc.md')
   })
 
@@ -96,22 +113,24 @@ describe('multi-root renderer state (#2222)', () => {
     expect(store.GET_DEFAULT_DIRECTORY()).toBe('/a')
   })
 
-  it('restores folded descendants without resetting them on ready, and keeps roots expanded', () => {
+  it('restores expanded descendants and leaves other descendants collapsed', async() => {
     const store = useProjectStore()
     store.APPLY_ROOTS(snapshot(1, [{ ...root('/a'), status: 'loading' }], 'restore'))
-    store.RESTORE_PROJECT_VIEW(workspace('/a'), { roots: [{ rootId: '/a', collapsedPaths: ['', 'closed'] }] })
+    store.RESTORE_PROJECT_VIEW(workspace('/a'), { roots: [{ rootId: '/a', expandedPaths: ['', 'open'] }] })
     store.LISTEN_FOR_UPDATE_PROJECT()
+    store.START_WATCHING_TREE()
+    await nextTick()
     const event = listeners.get('mt::update-object-tree')!
     for (const name of ['closed', 'open']) {
       event(
         {},
-        { rootKey: '/a', watchToken: '/a', type: 'addDir', change: { pathname: `/a/${name}` } }
+        { ...currentScope(), type: 'addDir', change: { pathname: `/a/${name}` } }
       )
     }
     store.APPLY_ROOTS(snapshot(2, [root('/a')], 'status'))
     expect(store.roots[0].tree.isCollapsed).toBe(false)
     expect(store.roots[0].tree.folders.map((folder) => folder.isCollapsed)).toEqual([true, false])
-    expect(store.CAPTURE_PROJECT_VIEW(workspace('/a')).roots[0].collapsedPaths).toEqual(['closed'])
+    expect(store.CAPTURE_PROJECT_VIEW(workspace('/a')).roots[0].expandedPaths).toEqual(['open'])
   })
 
   it('labels same-name roots distinctly and keeps unavailable-root fold data', () => {
@@ -124,10 +143,10 @@ describe('multi-root renderer state (#2222)', () => {
       )
     )
     store.RESTORE_PROJECT_VIEW(workspace('/work/notes', '/home/notes'), {
-      roots: [{ rootId: '/home/notes', collapsedPaths: ['lost-child'] }]
+      roots: [{ rootId: '/home/notes', expandedPaths: ['lost-child'] }]
     })
     expect(store.FILE_LABEL('/work/notes/a.md')).toBe('a.md')
     expect(store.FILE_LABEL('/home/notes/a.md')).toContain('/home')
-    expect(store.CAPTURE_PROJECT_VIEW(workspace('/work/notes', '/home/notes')).roots[1].collapsedPaths).toContain('lost-child')
+    expect(store.CAPTURE_PROJECT_VIEW(workspace('/work/notes', '/home/notes')).roots[1].expandedPaths).toContain('lost-child')
   })
 })

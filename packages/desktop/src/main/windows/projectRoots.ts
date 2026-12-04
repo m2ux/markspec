@@ -1,14 +1,13 @@
 import fs from 'fs'
 import path from 'path'
 import { randomUUID } from 'crypto'
-import type { ProjectRoot, ProjectRootsSnapshot } from '@shared/types/project'
+import type { ProjectRoot, ProjectRootsSnapshot, ProjectWatchRequest } from '@shared/types/project'
 import { containsPath } from 'common/filesystem/paths'
 export { containsPath } from 'common/filesystem/paths'
 
 interface RootEffects {
   publish: (snapshot: ProjectRootsSnapshot) => void
-  watch: (root: ProjectRoot) => void
-  unwatch: (root: ProjectRoot) => void
+  watch: (root: ProjectRoot, directory: string, token: string) => () => void
   remember: (pathname: string) => void
 }
 
@@ -46,7 +45,7 @@ const resolveRoot = (pathname: string): string => {
 export class ProjectRoots {
   roots: ProjectRoot[] = []
   private _revision = 0
-  private _restoredTokens = new Set<string>()
+  private _directoryWatches = new Map<string, { rootKey: string; token: string; close: () => void }>()
 
   constructor(private _effects: RootEffects) {}
 
@@ -63,11 +62,38 @@ export class ProjectRoots {
     })
   }
 
-  private _watch(root: ProjectRoot): void {
-    try {
-      this._effects.watch(root)
-    } catch (error) {
-      this.setStatus(root.key, root.watchToken, 'unavailable', String(error))
+  syncWatches(request: ProjectWatchRequest | null): void {
+    const root = this.roots.find(root =>
+      root.key === request?.rootKey && root.watchToken === request.watchToken && root.status !== 'unavailable'
+    )
+    const requested = new Map<string, string>()
+    if (root && request && Array.isArray(request.directories)) {
+      for (const { pathname, token } of request.directories) {
+        if (typeof pathname === 'string' && typeof token === 'string' && containsPath(root.pathname, pathname)) {
+          requested.set(pathname, token)
+        }
+      }
+    }
+    for (const [pathname, existing] of this._directoryWatches) {
+      if (existing.rootKey === root?.key && requested.get(pathname) === existing.token) {
+        requested.delete(pathname)
+      } else {
+        existing.close()
+        this._directoryWatches.delete(pathname)
+      }
+    }
+    if (!root) return
+    for (const [pathname, token] of requested) {
+      try {
+        if (!containsPath(root.key, fs.realpathSync(pathname))) throw new Error('Folder is outside the workspace root')
+        const close = this._effects.watch(root, pathname, token)
+        this._directoryWatches.set(pathname, { rootKey: root.key, token, close })
+      } catch (error) {
+        if (pathname === root.pathname) {
+          this.setStatus(root.key, root.watchToken, 'unavailable', String(error))
+          break
+        }
+      }
     }
   }
 
@@ -90,20 +116,19 @@ export class ProjectRoots {
       key: resolved,
       pathname: path.resolve(pathname),
       watchToken: randomUUID(),
-      status: 'loading'
+      status: 'ready'
     }
     if (replace) this.clear()
     this.roots.push(root)
     this._effects.remember(root.pathname)
     this._publish(replace ? 'replace' : 'add', root.key)
-    this._watch(root)
   }
 
   remove(key: string): boolean {
     const root = this.roots.find((root) => root.key === key)
     if (!root) return false
     this.roots = this.roots.filter((entry) => entry.key !== key)
-    this._effects.unwatch(root)
+    this._closeRootWatches(root.key)
     this._publish('remove', key)
     return true
   }
@@ -111,15 +136,14 @@ export class ProjectRoots {
   retry(key: string): boolean {
     const root = this.roots.find((root) => root.key === key)
     if (!root) return false
-    this._effects.unwatch(root)
+    this._closeRootWatches(root.key)
     root.watchToken = randomUUID()
     try {
       const resolved = resolveRoot(root.pathname)
       if (path.relative(root.key, resolved) !== '') throw new Error('Folder location changed')
-      root.status = 'loading'
+      root.status = 'ready'
       delete root.error
       this._publish('status', key)
-      this._watch(root)
     } catch (error) {
       this.setStatus(key, root.watchToken, 'unavailable', String(error))
     }
@@ -129,8 +153,10 @@ export class ProjectRoots {
   setStatus(key: string, token: string, status: ProjectRoot['status'], error?: string): void {
     const root = this.roots.find((root) => root.key === key && root.watchToken === token)
     if (!root) return
+    if (status === root.status && error === root.error) return
     root.status = status
     root.error = error
+    if (status === 'unavailable') this._closeRootWatches(key)
     this._publish('status', key)
   }
 
@@ -151,25 +177,24 @@ export class ProjectRoots {
         key,
         pathname,
         watchToken: randomUUID(),
-        status: error ? 'unavailable' : 'loading',
+        status: error ? 'unavailable' : 'ready',
         error
       })
     }
-    this._restoredTokens = new Set(
-      this.roots.filter((root) => root.status === 'loading').map((root) => root.watchToken)
-    )
     this._publish('restore')
   }
 
-  startRestored(): void {
-    for (const root of this.roots) {
-      if (this._restoredTokens.delete(root.watchToken)) this._watch(root)
+  private _closeRootWatches(key: string): void {
+    for (const [directory, watcher] of this._directoryWatches) {
+      if (watcher.rootKey !== key) continue
+      watcher.close()
+      this._directoryWatches.delete(directory)
     }
   }
 
   clear(): void {
-    for (const root of this.roots) this._effects.unwatch(root)
+    for (const watcher of this._directoryWatches.values()) watcher.close()
+    this._directoryWatches.clear()
     this.roots = []
-    this._restoredTokens.clear()
   }
 }

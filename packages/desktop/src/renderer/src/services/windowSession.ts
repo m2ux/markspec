@@ -253,7 +253,7 @@ class WindowSession {
       this._project.restoringSession = restoring
       this._initializing = false
       window.electron.ipcRenderer.send('mt::window-initialized')
-      window.electron.ipcRenderer.send('mt::project-renderer-ready')
+      this._project.START_WATCHING_TREE()
       for (const payload of this._pendingOpens.splice(0)) this._openDocument(payload)
       this._schedule()
       return
@@ -295,7 +295,7 @@ class WindowSession {
     if (active) this._editor.UPDATE_CURRENT_FILE(active)
     this._main.SET_INITIALIZED()
     window.electron.ipcRenderer.send('mt::window-initialized')
-    window.electron.ipcRenderer.send('mt::project-renderer-ready')
+    this._project.START_WATCHING_TREE()
     this._layout.DISPATCH_LAYOUT_MENU_ITEMS()
     this._preferences.DISPATCH_EDITOR_VIEW_STATE({
       sourceCode: this._preferences.sourceCode,

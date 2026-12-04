@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.hoisted(() => {
+await vi.hoisted(async() => {
+  const { posix } = await import('node:path')
   const w = globalThis as unknown as {
     window?: {
       marktext?: { env?: { windowId?: number } }
@@ -30,7 +31,7 @@ vi.hoisted(() => {
     basename: (p) => p.split('/').pop() ?? p,
     dirname,
     isAbsolute: (p) => p.startsWith('/'),
-    relative: (from, to) => to.slice(from.length + 1)
+    relative: posix.relative
   }
   w.window.fileUtils ??= {
     hasMarkdownExtension: (n) => n.endsWith('.md'),
@@ -163,18 +164,16 @@ describe('expandAncestors', () => {
     expect(folderNamed(tree.folders, '/project/a').folders).toHaveLength(1)
   })
 
-  it('returns null for untracked paths', () => {
+  it('returns null for paths outside the tree', () => {
     expect(expandAncestors(createTree(), '/elsewhere/file.md')).toBe(null)
-    expect(expandAncestors(createTree(), '/project/a/missing/file.md')).toBe(null)
-    expect(expandAncestors(createTree(), '/project/a/b/other.md')).toBe(null)
   })
 
-  it('leaves the folders alone when the file is not tracked', () => {
+  it('expands the loaded prefix while the remaining path is being discovered', () => {
     const tree = createTree()
 
-    expandAncestors(tree, '/project/a/b/other.md')
+    expect(expandAncestors(tree, '/project/a/missing/file.md')?.map(f => f.pathname)).toEqual(['/project/a'])
 
-    expect(folderNamed(tree.folders, '/project/a').isCollapsed).toBe(true)
+    expect(folderNamed(tree.folders, '/project/a').isCollapsed).toBe(false)
     expect(
       folderNamed(folderNamed(tree.folders, '/project/a').folders, '/project/a/b').isCollapsed
     ).toBe(true)

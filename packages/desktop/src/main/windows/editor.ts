@@ -38,15 +38,18 @@ class EditorWindow extends BaseWindow {
 
     this.projectRoots = new ProjectRoots({
       publish: snapshot => this.browserWindow?.webContents.send('mt::project-roots-changed', snapshot),
-      watch: root => {
+      watch: (root, directory, directoryToken) => {
         const { key, watchToken } = root
-        ipcMain.emit('watcher-watch-directory', this.browserWindow, root.pathname, {
+        ipcMain.emit('watcher-watch-directory', this.browserWindow, directory, {
           rootKey: key,
           watchToken,
-          onStatus: (status: 'ready' | 'unavailable', error?: string) => this.projectRoots.setStatus(key, watchToken, status, error)
+          directoryToken,
+          onStatus: (status: 'ready' | 'unavailable', error?: string) => {
+            if (directory === root.pathname) this.projectRoots.setStatus(key, watchToken, status, error)
+          }
         })
+        return () => ipcMain.emit('watcher-unwatch-directory', this.browserWindow, directory)
       },
-      unwatch: root => ipcMain.emit('watcher-unwatch-directory', this.browserWindow, root.pathname),
       remember: pathname => {
         this._accessor.menu.addRecentlyUsedDocument(pathname)
       }
