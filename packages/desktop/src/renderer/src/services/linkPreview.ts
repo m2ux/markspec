@@ -4,7 +4,7 @@ import type { ILinkHover } from '@muyajs/core'
 import { isConfigFilePath, localLinkDestination, resolveWebPreviewLink, type FolderPreviewEntry, type LinkPreviewDestination, type WebPreview } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
-export const OPEN_DELAY_MS = 500
+export const OPEN_DELAY_MS = 1000
 /** How long panes stay after the pointer leaves them, so it can move between link and pane. */
 export const CLOSE_DELAY_MS = 400
 
@@ -177,7 +177,7 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
     pane.status = 'external'
     pane.href = target
     const preview = await fetchWebPreview(target)
-    if (hoveredLink?.link !== link) return
+    if (pendingLink !== link) return
     showWebPreview(pane, preview)
   } else if (kind === 'link' && target.startsWith('#')) {
     Object.assign(pane, {
@@ -194,8 +194,7 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
       dirnameOf(source.pathname),
       kind
     ).catch(() => ({ kind: 'unsupported' } as const))
-    // The pointer may have moved on while the file was read.
-    if (hoveredLink?.link !== link) return
+    if (pendingLink !== link) return
     if (resolved.kind === 'unsupported') {
       link.setTooltipVisible?.(true)
       return
@@ -271,11 +270,15 @@ export function leavePane(index: number): void {
   scheduleTrim()
 }
 
-export function closeLinkPreviews(): void {
+export function cancelPendingLinkPreview(): void {
   clearTimeout(openTimer)
-  clearTimeout(trimTimer)
   pendingLink?.setTooltipVisible?.(true)
   pendingLink = null
+}
+
+export function closeLinkPreviews(): void {
+  cancelPendingLinkPreview()
+  clearTimeout(trimTimer)
   hoveredLink = null
   pointerPane = -1
   linkPreviewState.panes.splice(0)

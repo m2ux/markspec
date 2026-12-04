@@ -513,6 +513,28 @@ test('hover panes fit their content inside the docked side panes', async() => {
   }
 })
 
+test('pressing a link cancels its pending hover preview and releasing follows it', async() => {
+  const dir = writeDocs()
+  const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+    preferences: { defaultOpenMode: 'read' }
+  })
+  try {
+    await waitForEditor(page)
+    await page.clock.install()
+    await rest(page, 'the flow')
+    await page.clock.fastForward(750)
+    await expect(panes(page)).toHaveCount(0)
+    await page.mouse.down()
+    await page.clock.fastForward(1000)
+    await expect(panes(page)).toHaveCount(0)
+    await page.mouse.up()
+    await expect(page.locator('.editor-component')).toContainText('Intro text.')
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 for (const mode of ['read', 'edit'] as const) {
   test(`resting on a link opens a reading pane with its section (${mode})`, async() => {
     test.setTimeout(90000)

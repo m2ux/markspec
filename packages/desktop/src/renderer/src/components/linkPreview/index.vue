@@ -23,7 +23,7 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import LinkPreviewPane from './linkPreviewPane.vue'
 import LinkCard from './linkCard.vue'
-import { closeLinkPreviews, linkPreviewState } from '@/services/linkPreview'
+import { cancelPendingLinkPreview, closeLinkPreviews, linkPreviewState } from '@/services/linkPreview'
 
 defineProps<{ documentArea: HTMLElement | null }>()
 
@@ -38,20 +38,25 @@ const onKeydown = (event: KeyboardEvent): void => {
   }
 }
 
-// A pane points at its link, so scrolling the document or pressing elsewhere ends the previews.
-const onDismiss = (event: Event): void => {
+const onPointerDown = (event: PointerEvent): void => {
+  if (insidePreview(event.target)) cancelPendingLinkPreview()
+  else closeLinkPreviews()
+}
+
+// Scrolling the document moves the link that anchors the pane.
+const onScroll = (event: Event): void => {
   if (linkPreviewState.panes.length && !insidePreview(event.target)) closeLinkPreviews()
 }
 
 onMounted(() => {
   document.addEventListener('keydown', onKeydown, true)
-  document.addEventListener('mousedown', onDismiss, true)
-  document.addEventListener('scroll', onDismiss, true)
+  document.addEventListener('pointerdown', onPointerDown, true)
+  document.addEventListener('scroll', onScroll, true)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown, true)
-  document.removeEventListener('mousedown', onDismiss, true)
-  document.removeEventListener('scroll', onDismiss, true)
+  document.removeEventListener('pointerdown', onPointerDown, true)
+  document.removeEventListener('scroll', onScroll, true)
   closeLinkPreviews()
 })
 </script>
