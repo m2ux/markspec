@@ -118,6 +118,23 @@
         </svg>
       </button>
     </icon-tooltip>
+    <icon-tooltip
+      v-if="paneStore.isSplit"
+      :content="t('titleBar.rotatePanes')"
+      placement="bottom-end"
+    >
+      <button
+        type="button"
+        class="title-bar-button"
+        :aria-label="t('titleBar.rotatePanes')"
+        :disabled="!currentFile || currentFile.modeChanging"
+        @click.stop="paneStore.ROTATE_PANES()"
+      >
+        <el-icon :size="15">
+          <Switch />
+        </el-icon>
+      </button>
+    </icon-tooltip>
   </div>
 </template>
 
@@ -125,7 +142,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { EditPen, Reading } from '@element-plus/icons-vue'
+import { EditPen, Reading, Switch } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
 import { useCommandCenterStore } from '@/store/commandCenter'
