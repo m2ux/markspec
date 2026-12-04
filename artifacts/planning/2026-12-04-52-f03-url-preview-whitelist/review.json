@@ -50,5 +50,18 @@
     "criteria": "AC6 passed through a live switch from Light to Dracula. The Settings tests verified that open, edit, and removal use the whitelist field after the styling change.",
     "validation": "Two focused Electron Settings tests, the unpacked build, typecheck, lint, and whitespace checks passed on the theme revision. Earlier evidence covers the existing preview behavior.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "a0619f01f94ff311b3c3f4cc92cf2e9c3fb31f3f",
+    "base": "fa67bcf3927a370627fada0425ca767a3bb09af5",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T08:05:28Z",
+    "scope": "Reviewed the URL preview diff against develop with on-demand folder watches. Checked that the shared IPC map exposes both paths and verified the preview, settings, and sidebar behaviors in the combined build.",
+    "criteria": "The Electron preview and settings checks cover AC1 through AC6, and workspace tests cover root switching and refreshing collapsed or inactive folders.",
+    "validation": "Seven Electron scenarios and 71 focused unit tests passed. The unpacked build, typecheck, lint, whitespace checks, and isolated development startup passed.",
+    "findings": []
   }
 ]

@@ -1,5 +1,7 @@
 # Verification
 
+The worktree revision `a0619f01f94ff311b3c3f4cc92cf2e9c3fb31f3f` was verified against `develop` at `fa67bcf3`, which includes [on-demand folder watches](https://github.com/m2ux/markspec/pull/55). Seven Electron tests covered whitelist previews, editing and colours, folder switching, and sidebar refresh. All 71 focused unit tests passed. The unpacked build, typecheck, lint, whitespace checks, and isolated dev startup passed.
+
 Tested theme revision `5a07340abb28d74e850861a5ee88dc1f62ae2e73` against `develop`.
 
 Tested edit revision `46f5111283719defe14edcbbb4a7bb15de9122f8`, wildcard revision `44483add3d8e4fcc6a15a982ccf6d26577449160`, and initial revision `320a35dffffce4c48883c3aa09b37e6c89396bd9` against `develop`.
