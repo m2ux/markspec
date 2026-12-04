@@ -324,7 +324,8 @@
     "splitView": "源代码和预览",
     "wysiwyg": "所见即所得编辑",
     "halves": "二分屏",
-    "quarters": "四分屏"
+    "quarters": "四分屏",
+    "rotatePanes": "轮换窗格位置"
   },
   "commandPalette": {
     "placeholder": "输入要执行的命令",

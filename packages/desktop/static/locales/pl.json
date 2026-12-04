@@ -324,7 +324,8 @@
     "splitView": "Źródło i podgląd",
     "wysiwyg": "Edycja WYSIWYG",
     "halves": "Podziel na połowy",
-    "quarters": "Podziel na ćwiartki"
+    "quarters": "Podziel na ćwiartki",
+    "rotatePanes": "Przesuń panele cyklicznie"
   },
   "commandPalette": {
     "placeholder": "Wpisz polecenie do wykonania",

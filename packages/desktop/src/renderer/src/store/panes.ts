@@ -8,11 +8,8 @@ import type { PaneArrangement } from '@shared/types/applicationState'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
 
-/**
- * A link opens in the pane after the one it was clicked in, wrapping from the last pane to the
- * first, so following links from pane to pane walks through every pane in order.
- */
-export const nextLinkPane = (from: number, count: number): number => (from + 1) % count
+/** Advances one pane index, wrapping from the last pane to the first. */
+export const nextPaneIndex = (from: number, count: number): number => (from + 1) % count
 
 type PaneSet = Pick<SuspendedPanes, 'documentIds' | 'focused' | 'folderPanes'>
 
@@ -75,7 +72,23 @@ export const usePaneStore = defineStore('panes', () => {
 
   /** The pane a link clicked in `from` opens in, or undefined when the window has one pane. */
   function linkTargetPane(from: number = focusedPane.value): number | undefined {
-    return isSplit.value ? nextLinkPane(from, paneCount.value) : undefined
+    return isSplit.value ? nextPaneIndex(from, paneCount.value) : undefined
+  }
+
+  function ROTATE_PANES(): void {
+    if (!isSplit.value) return
+    const count = paneCount.value
+    const documents: Array<string | null> = Array.from({ length: count }, () => null)
+    for (const [pane, id] of paneDocumentIds.value.entries()) {
+      documents[nextPaneIndex(pane, count)] = id
+    }
+    const assigned = { ...tabPanes.value }
+    for (const tab of editor.folderTabs) {
+      assigned[tab.id] = nextPaneIndex(assigned[tab.id] ?? 0, count)
+    }
+    tabPanes.value = assigned
+    paneDocumentIds.value = documents
+    focusedPane.value = nextPaneIndex(focusedPane.value, count)
   }
 
   /** Shows an open tab in a pane, moving it to that pane's tab bar. In the focused pane that makes it the current file. */
@@ -317,6 +330,7 @@ export const usePaneStore = defineStore('panes', () => {
     isSplit,
     anchorRequest,
     SET_ARRANGEMENT,
+    ROTATE_PANES,
     linkTargetPane,
     SHOW_IN_PANE,
     FOCUS_PANE,

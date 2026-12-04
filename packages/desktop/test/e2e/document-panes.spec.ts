@@ -106,6 +106,54 @@ test('split panes open each followed link in the next pane', async() => {
   }
 })
 
+test('the title-bar button rotates pane contents, tab bars and focus', async() => {
+  const dir = writeDocs()
+  const { app, page } = await launchElectron([path.join(dir, 'index.md'), path.join(dir, 'b.md')], {
+    preferences: { language: 'en', defaultOpenMode: 'read' },
+    suppressErrorDialog: true
+  })
+  const rotate = page.getByRole('button', { name: 'Rotate Panes' })
+  const focused = page.locator('.document-pane.is-focused')
+  const bar = (index: number) => pane(page, index).locator('.tabs-container > li')
+  try {
+    await waitForEditor(page)
+    await expect(rotate).toHaveCount(0)
+    await page.locator('.tabs-container > li:visible').filter({ hasText: 'index.md' }).click()
+    await page.getByRole('button', { name: 'Split into Halves' }).click()
+    await followLink(page, 'Cee')
+    await expect(pane(page, 1).locator(ACTIVE_TAB)).toHaveText('c.md')
+
+    await rotate.click()
+    await expect.poll(() => paneTitles(page)).toEqual(['c.md', 'index.md'])
+    await expect(focused).toHaveAttribute('data-pane', '1')
+    await expect(bar(1)).toHaveText(['index.md', 'b.md'])
+    await expect(pane(page, 1).locator('.mu-editor h1')).toContainText('Index')
+    await rotate.click()
+    await expect.poll(() => paneTitles(page)).toEqual(['index.md', 'c.md'])
+
+    await page.getByRole('button', { name: 'Split into Quarters' }).click()
+    await followLink(page, 'Bee')
+    await pane(page, 1).getByRole('link', { name: 'On to Cee' }).click()
+    await pane(page, 2).getByRole('link', { name: 'On to Dee' }).click()
+    await expect.poll(() => paneTitles(page)).toEqual(['index.md', 'b.md', 'c.md', 'd.md'])
+
+    for (const [step, expected] of [
+      ['d.md', 'index.md', 'b.md', 'c.md'],
+      ['c.md', 'd.md', 'index.md', 'b.md'],
+      ['b.md', 'c.md', 'd.md', 'index.md'],
+      ['index.md', 'b.md', 'c.md', 'd.md']
+    ].entries()) {
+      await rotate.click()
+      await expect.poll(() => paneTitles(page)).toEqual(expected)
+      await expect(focused).toHaveAttribute('data-pane', String((step + 1) % 4))
+    }
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('a document opened while a pane is empty fills that pane', async() => {
   const dir = writeDocs()
   const { app, page } = await launchElectron([path.join(dir, 'index.md')], { preferences: { language: 'en' } })
