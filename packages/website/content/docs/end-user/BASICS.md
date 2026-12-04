@@ -30,7 +30,7 @@ Use the View menu to switch between the WYSIWYG and source-code editor. The shor
 
 The mode buttons at the right of the title bar show which mode the document is in, with exactly one selected: Reading Mode, WYSIWYG Editing, Source Code Mode, or Source and Preview. Switching Reading Mode or Source Code Mode off returns to WYSIWYG Editing.
 
-The Source and Preview button opens the source-code editor beside a rendered, read-only preview that follows your edits and your scrolling. Select Source Code Mode to keep only the source, or Source and Preview again to return to the realtime preview editor. Each window remembers the mode.
+The Source and Preview button opens the source-code editor beside a rendered, read-only preview that follows your edits and your scrolling. Select Source Code Mode to keep only the source, or Source and Preview again to return to the mode you had selected when you opened it. Each window remembers the mode.
 
 #### Split the window into panes
 

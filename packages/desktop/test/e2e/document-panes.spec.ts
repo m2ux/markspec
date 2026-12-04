@@ -370,6 +370,7 @@ test('Source and Preview and the pane layouts replace each other', async() => {
   const { app, page } = await launchElectron([path.join(dir, 'index.md')], { preferences: { language: 'en' } })
   const halves = page.getByRole('button', { name: 'Split into Halves' })
   const split = page.getByRole('button', { name: 'Source and Preview' })
+  const source = page.getByRole('button', { name: /^Source Code Mode/ })
   try {
     await waitForEditor(page)
     await split.click()
@@ -384,6 +385,14 @@ test('Source and Preview and the pane layouts replace each other', async() => {
     await expect(page.locator('.split-preview')).toBeVisible()
     await expect(page.locator('.document-pane')).toHaveCount(1)
     await expect(halves).toHaveAttribute('aria-pressed', 'false')
+
+    await source.click()
+    await split.click()
+    await expect(page.locator('.split-preview')).toBeVisible()
+    await halves.click()
+    await expect(page.locator('.split-preview')).toHaveCount(0)
+    await expect(source).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.document-pane')).toHaveCount(2)
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })
@@ -397,6 +406,7 @@ test('closing Source and Preview brings back the panes it replaced', async() => 
   })
   const quarters = page.getByRole('button', { name: 'Split into Quarters' })
   const split = page.getByRole('button', { name: 'Source and Preview' })
+  const reading = page.getByRole('button', { name: /^Reading Mode/ })
   try {
     await waitForEditor(page)
     await waitForMenuReady(app)
@@ -406,6 +416,7 @@ test('closing Source and Preview brings back the panes it replaced', async() => 
     await pane(page, 1).getByRole('link', { name: 'On to Cee' }).click()
     await expect(pane(page, 2).locator('h1')).toContainText('C doc')
     expect(await paneTitles(page)).toEqual(['index.md', 'b.md', 'c.md', ''])
+    await expect(reading).toHaveAttribute('aria-pressed', 'true')
 
     await split.click()
     await expect(page.locator('.split-preview')).toBeVisible()
@@ -413,6 +424,7 @@ test('closing Source and Preview brings back the panes it replaced', async() => 
 
     await split.click()
     await expect(page.locator('.split-preview')).toHaveCount(0)
+    await expect(reading).toHaveAttribute('aria-pressed', 'true')
     await expect(quarters).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.document-pane')).toHaveCount(4)
     expect(await paneTitles(page)).toEqual(['index.md', 'b.md', 'c.md', ''])

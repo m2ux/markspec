@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { EditPen, Reading, Switch } from '@element-plus/icons-vue'
@@ -160,6 +160,11 @@ const commandCenter = useCommandCenterStore()
 const layoutStore = useLayoutStore()
 const { splitPreview, paneArrangement } = storeToRefs(layoutStore)
 const paneStore = usePaneStore()
+let modeBeforeSplit: { sourceCode: boolean; readingTabId?: string } | undefined
+
+watch(splitPreview, (enabled) => {
+  if (!enabled) modeBeforeSplit = undefined
+}, { flush: 'sync' })
 
 const reading = computed(() => !!currentFile.value?.readOnly)
 // Source mode stays switched on while reading, but the document is not shown as source.
@@ -218,32 +223,37 @@ const toggleSource = async(): Promise<void> => {
   }
 }
 
-// Leaving split view returns to the WYSIWYG editor.
-const toggleSplit = async(): Promise<void> => {
-  if (!currentFile.value) return
-  const wasSplit = splitMode.value
-  await leaveReading()
-  if (wasSplit) {
-    splitPreview.value = false
-    if (sourceCode.value) toggleSourceEntry()
-  } else {
-    splitPreview.value = true
-    if (!sourceCode.value) toggleSourceEntry()
-  }
+const leaveSplit = async(): Promise<void> => {
+  const mode = modeBeforeSplit
+  splitPreview.value = false
+  if (sourceCode.value && !mode?.sourceCode) toggleSourceEntry()
+  if (mode?.readingTabId) await editorStore.SET_READ_ONLY(mode.readingTabId, true)
 }
 
-// Choosing the active arrangement again returns to one pane. Leaving Source and Preview for a
-// pane layout returns to the WYSIWYG editor, as switching split view off does.
-const toggleArrangement = (arrangement: PaneArrangement): void => {
+const toggleSplit = async(): Promise<void> => {
+  const file = currentFile.value
+  if (!file) return
+  if (splitMode.value) {
+    await leaveSplit()
+    return
+  }
+
+  const previousMode = { sourceCode: sourceCode.value, readingTabId: file.readOnly ? file.id : undefined }
+  await leaveReading()
+  if (currentFile.value?.id !== file.id || file.readOnly) return
+  modeBeforeSplit = previousMode
+  splitPreview.value = true
+  if (!sourceCode.value) toggleSourceEntry()
+}
+
+// Choosing the active arrangement again returns to one pane.
+const toggleArrangement = async(arrangement: PaneArrangement): Promise<void> => {
   if (!currentFile.value) return
   if (paneArrangement.value === arrangement) {
     paneStore.SET_ARRANGEMENT('single')
     return
   }
-  if (splitMode.value) {
-    splitPreview.value = false
-    toggleSourceEntry()
-  }
+  if (splitMode.value) await leaveSplit()
   paneStore.SET_ARRANGEMENT(arrangement)
 }
 </script>
