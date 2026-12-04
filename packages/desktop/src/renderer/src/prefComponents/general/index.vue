@@ -452,6 +452,25 @@ const onSelectChange = (type: keyof PreferencesState, value: unknown): void => {
 </script>
 
 <style scoped>
+#setting-urlPreviewWhitelist :deep(.el-input-tag) {
+  --el-fill-color-blank: transparent;
+  --el-fill-color-light: var(--editorColor04);
+  --el-border-color: var(--editorColor10);
+  --el-border-color-hover: var(--editorColor30);
+  --el-disabled-border-color: var(--editorColor10);
+  --el-color-primary: var(--themeColor);
+  --el-text-color-regular: var(--editorColor);
+  --el-text-color-placeholder: var(--editorColor30);
+}
+#setting-urlPreviewWhitelist :deep(.el-tag) {
+  --el-tag-bg-color: var(--editorColor04);
+  --el-tag-border-color: var(--editorColor10);
+  --el-tag-text-color: var(--editorColor);
+  --el-tag-hover-color: var(--floatHoverColor);
+}
+#setting-urlPreviewWhitelist :deep(.el-tag__close:hover) {
+  color: var(--editorColor);
+}
 .whitelist-entry-button,
 .whitelist-entry-input {
   max-inline-size: 100%;

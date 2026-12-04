@@ -362,6 +362,54 @@ test('web preview whitelist adds, edits and removes exact URLs and path wildcard
   }
 })
 
+test('the whitelist field and editable tags follow the Settings colour scheme', async() => {
+  const rule = 'https://example.com/docs/*'
+  const { app, page } = await launchWithMarkdown('# Web preview colours\n', {
+    preferences: {
+      language: 'en', theme: 'light', followSystemTheme: false,
+      urlPreviewWhitelist: [rule], treePathExcludePatterns: ['drafts/**']
+    },
+    suppressErrorDialog: true
+  })
+  try {
+    const settings = await openSettings(app, page)
+    const whitelist = '#setting-urlPreviewWhitelist'
+    const colours = (selector: string) => settings.locator(selector).evaluate((row) => {
+      const field = row.querySelector('.el-input-tag')
+      const tag = row.querySelector('.el-tag')
+      const input = row.querySelector('.el-input-tag__input')
+      if (!field || !tag || !input) throw new Error('Missing Settings tag field')
+      return {
+        fieldBackground: getComputedStyle(field).backgroundColor,
+        fieldBorder: getComputedStyle(field).boxShadow,
+        inputText: getComputedStyle(input).color,
+        tagBackground: getComputedStyle(tag).backgroundColor,
+        tagText: getComputedStyle(tag).color
+      }
+    })
+
+    await expect(settings.locator(whitelist).getByRole('button', { name: rule, exact: true })).toBeVisible()
+    const light = await colours('.exclude-patterns')
+    expect(await colours(whitelist)).toEqual(light)
+
+    await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
+    await settings.locator('#setting-theme .selected-theme').click()
+    await settings.getByRole('button', { name: 'Dracula', exact: true }).click()
+    await settings.getByRole('button', { name: 'General', exact: true }).click()
+    await expect.poll(async() => (await colours('.exclude-patterns')).tagText).not.toBe(light.tagText)
+    const dark = await colours('.exclude-patterns')
+    await expect.poll(() => colours(whitelist)).toEqual(dark)
+
+    await settings.locator(whitelist).getByRole('button', { name: rule, exact: true }).click()
+    const editor = settings.locator(whitelist).getByRole('textbox', { name: 'Edit', exact: true })
+    await expect(editor).toHaveCSS('color', dark.tagText)
+    await expect(editor).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('actual settings clicks persist autosave and language and update the editor', async() => {
   const { app, page, filePath } = await launchWithMarkdown('# Before\n', {
     preferences: { language: 'en', autoSave: false, autoSaveDelay: 1000 },
