@@ -4,7 +4,7 @@ import type { ILinkHover } from '@muyajs/core'
 import { isConfigFilePath, localLinkDestination, resolveWebPreviewLink, type FolderPreviewEntry, type LinkPreviewDestination, type WebPreview } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
-export const OPEN_DELAY_MS = 500
+export const OPEN_DELAY_MS = 1000
 /** How long panes stay after the pointer leaves them, so it can move between link and pane. */
 export const CLOSE_DELAY_MS = 400
 
@@ -29,6 +29,7 @@ export interface LinkPreviewPane {
   title: string
   /** Where the link that opened the pane sits on screen, in viewport pixels. */
   anchorRect: { top: number; bottom: number; left: number; right: number }
+  pageOffset: { x: number; y: number }
   link: Element
   status: 'markdown' | 'text' | 'folder' | 'missing' | 'external' | 'web' | 'github-folder'
   pathname: string | null
@@ -54,20 +55,32 @@ let openTimer: ReturnType<typeof setTimeout> | undefined
 let trimTimer: ReturnType<typeof setTimeout> | undefined
 let pendingLink: PreviewHover | null = null
 // Where the pointer is: over a link in a source, and in which pane (-1 for none).
-let hoveredLink: { level: number; link: PreviewHover } | null = null
+let hoveredLink: { source: LinkPreviewSource; link: PreviewHover; kind: LinkPreviewDestination } | null = null
 let pointerPane = -1
+let pageScroll = { x: 0, y: 0 }
+let followingScroll = false
+
+const scrollPosition = (link: Element) => {
+  let x = 0
+  let y = 0
+  for (let ancestor = link.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    x += ancestor.scrollLeft
+    y += ancestor.scrollTop
+  }
+  return { x, y }
+}
 
 const panesToKeep = (): number => {
   let keep = pointerPane + 1
   // The link that opened the next pane keeps it open while the pointer rests on it.
-  const opened = hoveredLink ? linkPreviewState.panes[hoveredLink.level + 1] : undefined
-  if (hoveredLink && opened?.link === hoveredLink.link.element) keep = Math.max(keep, hoveredLink.level + 2)
+  const opened = hoveredLink ? linkPreviewState.panes[hoveredLink.source.level + 1] : undefined
+  if (hoveredLink && opened?.link === hoveredLink.link.element) keep = Math.max(keep, hoveredLink.source.level + 2)
   return keep
 }
 
 const scheduleTrim = (): void => {
   clearTimeout(trimTimer)
-  if (panesToKeep() >= linkPreviewState.panes.length) return
+  if (followingScroll || panesToKeep() >= linkPreviewState.panes.length) return
   trimTimer = setTimeout(() => {
     linkPreviewState.panes.splice(panesToKeep())
   }, CLOSE_DELAY_MS)
@@ -165,6 +178,7 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
     href: link.href,
     title: link.title,
     anchorRect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+    pageOffset: { x: 0, y: 0 },
     link: link.element,
     status: 'markdown',
     pathname: null,
@@ -177,7 +191,7 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
     pane.status = 'external'
     pane.href = target
     const preview = await fetchWebPreview(target)
-    if (hoveredLink?.link !== link) return
+    if (pendingLink !== link) return
     showWebPreview(pane, preview)
   } else if (kind === 'link' && target.startsWith('#')) {
     Object.assign(pane, {
@@ -194,8 +208,7 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
       dirnameOf(source.pathname),
       kind
     ).catch(() => ({ kind: 'unsupported' } as const))
-    // The pointer may have moved on while the file was read.
-    if (hoveredLink?.link !== link) return
+    if (pendingLink !== link) return
     if (resolved.kind === 'unsupported') {
       link.setTooltipVisible?.(true)
       return
@@ -213,6 +226,8 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
       if (resolved.kind === 'markdown') pane.content = resolved.content
     }
   }
+  if (source.level === -1) pageScroll = scrollPosition(link.element)
+  pane.anchorRect = link.element.getBoundingClientRect()
   linkPreviewState.panes.splice(source.level + 1, Infinity, pane)
   scheduleTrim()
 }
@@ -228,10 +243,11 @@ export function hoverLink(source: LinkPreviewSource, link: PreviewHover, kind: L
     }
     link = { ...link, href: target.href }
   }
-  hoveredLink = { level: source.level, link }
+  hoveredLink = { source, link, kind }
   clearTimeout(openTimer)
   pendingLink = null
   scheduleTrim()
+  if (followingScroll) return
   const fragment = kind === 'link' && /^#./.test(link.href.replace(/^<(.+)>$/, '$1'))
   if (!fragment) {
     const candidate = kind === 'path'
@@ -271,12 +287,43 @@ export function leavePane(index: number): void {
   scheduleTrim()
 }
 
-export function closeLinkPreviews(): void {
-  clearTimeout(openTimer)
+export function followLinkPreviewScroll(event: Event): void {
+  const root = linkPreviewState.panes[0]
+  if (!root || !(event.target instanceof Node) || !event.target.contains(root.link)) return
+  const position = scrollPosition(root.link)
+  const x = pageScroll.x - position.x
+  const y = pageScroll.y - position.y
+  if (x === 0 && y === 0) return
+  pageScroll = position
+
+  // Scrolling moves links under a stationary pointer and can fire hover-out events.
+  followingScroll = true
   clearTimeout(trimTimer)
+  cancelPendingLinkPreview()
+  for (const pane of linkPreviewState.panes) {
+    pane.pageOffset.x += x
+    pane.pageOffset.y += y
+  }
+}
+
+export function resumeLinkPreviewHover(event: PointerEvent): void {
+  if (!followingScroll || (!event.movementX && !event.movementY)) return
+  followingScroll = false
+  if (hoveredLink) hoverLink(hoveredLink.source, hoveredLink.link, hoveredLink.kind)
+  else scheduleTrim()
+}
+
+export function cancelPendingLinkPreview(): void {
+  clearTimeout(openTimer)
   pendingLink?.setTooltipVisible?.(true)
   pendingLink = null
+}
+
+export function closeLinkPreviews(): void {
+  cancelPendingLinkPreview()
+  clearTimeout(trimTimer)
   hoveredLink = null
   pointerPane = -1
+  followingScroll = false
   linkPreviewState.panes.splice(0)
 }

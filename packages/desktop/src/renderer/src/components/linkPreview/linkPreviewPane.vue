@@ -40,8 +40,8 @@
         class="link-preview-text"
         :pathname="pane.pathname ?? ''"
         :content="pane.content"
-        @path-hover="hoverPath"
-        @path-leave="leaveLink"
+        @value-hover="hoverDestination"
+        @value-leave="leaveLink"
       />
       <link-preview-folder
         v-if="pane.status === 'folder' || pane.status === 'github-folder'"
@@ -83,7 +83,7 @@ import {
 } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from '../editorWithTabs/previewOptions'
-import { resolveWebPreviewLink } from '@shared/types/linkPreview'
+import { resolveWebPreviewLink, type LinkPreviewDestination } from '@shared/types/linkPreview'
 import LinkPreviewCode from './linkPreviewCode'
 import LinkPreviewFolder from './linkPreviewFolder.vue'
 
@@ -116,10 +116,8 @@ const note = computed(() => {
 const layout = shallowRef({ left: 0, right: window.innerWidth, height: window.innerHeight, width: 0 })
 const anchor = shallowRef(props.pane.anchorRect)
 
-watchEffect((onCleanup) => {
-  const pane = paneElement.value
+watch([paneElement, () => props.documentArea, () => props.pane.id], ([pane, area], _, onCleanup) => {
   if (!pane) return
-  const area = props.documentArea
   const clip = area?.parentElement
   const { link, anchorRect } = props.pane
   const measure = () => {
@@ -132,7 +130,13 @@ watchEffect((onCleanup) => {
       height: window.innerHeight,
       width: pane.getBoundingClientRect().width
     }
-    anchor.value = link.isConnected ? link.getBoundingClientRect() : anchorRect
+    if (link.isConnected) {
+      const { x, y } = props.pane.pageOffset
+      const { left, right, top, bottom } = link.getBoundingClientRect()
+      anchor.value = { left: left - x, right: right - x, top: top - y, bottom: bottom - y }
+    } else {
+      anchor.value = anchorRect
+    }
   }
   const observer = new ResizeObserver(measure)
   for (const element of [pane, area, clip, link.closest('.link-preview')]) {
@@ -262,15 +266,15 @@ const followWebLink = (event: MouseEvent): void => {
   followLink(element.href)
 }
 
-const hoverPath = (href: string, element: Element): void => {
-  hoverLink({ level: props.index, pathname: props.pane.pathname }, { href, title: '', element }, 'path')
+const hoverDestination = (href: string, element: Element, kind: LinkPreviewDestination): void => {
+  hoverLink(previewSource(), { href, title: '', element }, kind)
 }
 
 const hoverFolderEntry = (name: string, element: Element): void => {
   const folder = props.pane.pathname
-  if (folder) hoverPath(window.path.join(folder, name), element)
+  if (folder) hoverDestination(window.path.join(folder, name), element, 'path')
   const href = props.pane.entries.find(entry => entry.name === name)?.href
-  if (href) hoverLink(previewSource(), { href, element, title: '' })
+  if (href) hoverDestination(href, element, 'link')
 }
 
 const createPreview = (): void => {

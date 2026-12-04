@@ -1,20 +1,26 @@
 import { parse as parseToml } from 'smol-toml'
 import { isScalar, parseAllDocuments, visit } from 'yaml'
 import type prism from '@muyajs/core/utils/prism/index'
-import { isConfigFilePath } from '@shared/types/linkPreview'
+import { isConfigFilePath, webPreviewUrl, type LinkPreviewDestination } from '@shared/types/linkPreview'
 
 export type SyntaxToken = ReturnType<typeof prism.tokenize>[number]
 
-export interface ConfigPathValue {
+export interface ConfigPreviewValue {
   start: number
   end: number
   value: string
+  kind: LinkPreviewDestination
 }
 
-export const configPathValues = (language: string, source: string, tokens: SyntaxToken[]): ConfigPathValue[] => {
-  const paths: ConfigPathValue[] = []
+export const configPreviewValues = (language: string, source: string, tokens: SyntaxToken[]): ConfigPreviewValue[] => {
+  const values: ConfigPreviewValue[] = []
   const add = (value: unknown, start: number, end: number): void => {
-    if (typeof value === 'string' && isConfigFilePath(value)) paths.push({ start, end, value })
+    if (typeof value !== 'string') return
+    if (webPreviewUrl(value)) {
+      values.push({ start, end, value: value.trim(), kind: 'link' })
+    } else if (isConfigFilePath(value)) {
+      values.push({ start, end, value, kind: 'path' })
+    }
   }
   if (language === 'yaml') {
     for (const document of parseAllDocuments(source)) {
@@ -25,7 +31,7 @@ export const configPathValues = (language: string, source: string, tokens: Synta
         }
       })
     }
-    return paths.sort((a, b) => a.start - b.start)
+    return values.sort((a, b) => a.start - b.start)
   }
 
   let start = 0
@@ -42,5 +48,5 @@ export const configPathValues = (language: string, source: string, tokens: Synta
     }
     start = end
   }
-  return paths
+  return values
 }

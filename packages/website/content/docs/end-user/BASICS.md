@@ -36,7 +36,7 @@ The Source and Preview button opens the source-code editor beside a rendered, re
 
 The Split into Halves and Split into Quarters buttons at the right of the title bar show documents side by side, in two panes or a 2×2 grid. Each pane has its own tab bar listing the documents it has shown, and a document's tab moves to whichever pane shows it. The focused pane, whose active tab is underlined in the accent colour, holds the document you edit; the other panes show read-only renders that update as you type. Click a pane's text or one of its tabs to edit that document there. Switching, cycling and closing tabs, including Close Others, Close Saved and Close All, act on that pane's tabs. Drag a tab onto another pane's tab bar to move the document to that pane. Each folder keeps its own panes: selecting another folder in the folder rail sets the panes aside, and selecting the folder again brings them back. A document you open while a pane is empty goes into that pane instead of replacing the one you are editing.
 
-Use Rotate Panes in the title bar to swap the two halves or move each quarter to the next position, wrapping the fourth to the first. The tab bars and focus move with their panes.
+Use Rotate Panes in the title bar to swap the two halves or move each quarter to the next position, wrapping the fourth to the first. Tab bars, focus and scroll positions move with their panes.
 
 Following a link to a local file opens it in the pane after the one the link is in, so the document you are reading stays in place. With halves, links open in the other half. With quarters, a link in the first pane opens in the second, a link there opens in the third, and so on, wrapping from the fourth pane back to the first, so you can follow a chain of links across the panes. Select the active layout button again to return to one pane. Source and Preview and the pane layouts replace each other: closing Source and Preview brings back the panes it replaced. Each window remembers its panes.
 
@@ -103,13 +103,13 @@ Existing documents open in Reading Mode by default. Set `defaultOpenMode` in Pre
 
 ### Preview a link
 
-Rest the pointer on a local text link or a link to a heading in the same document for about half a second to open a preview. This works while reading or editing, in the split panes, and on clickable nodes in Mermaid diagrams. A Markdown heading link shows its section. A link without a `#fragment` shows the file from the start. The header shows the link's title and target, and notes when the file or section is missing. When a Markdown fragment names no heading, the pane shows the whole file at the element it names.
+Rest the pointer on a local text link or a link to a heading in the same document for one second to open a preview. This works while reading or editing, in the split panes, and on clickable nodes in Mermaid diagrams. A Markdown heading link shows its section. A link without a `#fragment` shows the file from the start. The header shows the link's title and target, and notes when the file or section is missing. When a Markdown fragment names no heading, the pane shows the whole file at the element it names.
 
-Rest on a link inside a pane to open another pane beside it, so you can follow a chain of references. Moving back into an earlier pane closes the panes opened from it, and the panes close shortly after the pointer leaves them all, or when you press <kbd>Escape</kbd>. Clicking a link still follows it.
+Rest on a link inside a pane to open another pane beside it, so you can follow a chain of references. The panes move with their source links when you scroll the document. Moving back into an earlier pane closes the panes opened from it. Move the pointer away to dismiss the panes after a short delay, or press <kbd>Escape</kbd> to dismiss them immediately. Clicking a link still follows it.
 
 Links to folders show their immediate contents, up to 200 entries. Hover over a subfolder or text file in the list to open its preview.
 
-In a JSON, YAML, or TOML preview, hover over a value that names a local text file or folder to preview it. Relative paths start from the folder containing the config file.
+In a JSON, YAML, or TOML preview, hover over a value that names a local text file or folder to preview it. Relative paths start from the folder containing the config file. HTTP and HTTPS URLs use the same web previews and whitelist as Markdown links.
 
 Resting on a link to a web page shows a card with the site's icon and name and an **Open** button that opens the page in your browser. Preview panes and cards replace native link tooltips. Reading Mode shows a target tooltip for links without a preview. Linked nodes in Mermaid diagrams underline their label while the pointer is over them.
 

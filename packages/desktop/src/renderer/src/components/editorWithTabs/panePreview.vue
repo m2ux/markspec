@@ -127,6 +127,13 @@ watch(() => props.documentId, () => {
   render()
   if (scroller.value) scroller.value.scrollTop = 0
 })
+watch(() => props.pane, () => {
+  const container = scroller.value
+  if (!container) return
+  // Moving a preview's DOM node can reset the scroll offsets even when the document stays mounted.
+  const { scrollLeft, scrollTop } = container
+  void nextTick(() => container.scrollTo(scrollLeft, scrollTop))
+}, { flush: 'sync' })
 watch(renderOptions, createPreview, { deep: true })
 watch(
   anchorRequest,

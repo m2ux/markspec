@@ -6,6 +6,7 @@ import { resolveLinkPreview } from 'main_renderer/ipc/linkPreview'
 import {
   CLOSE_DELAY_MS,
   OPEN_DELAY_MS,
+  cancelPendingLinkPreview,
   closeLinkPreviews,
   enterPane,
   hoverLink,
@@ -162,7 +163,7 @@ describe('link preview panes', () => {
     const resting = element('resting')
     const setTooltipVisible = hover(-1, resting, 'flows/b.md#step')
     expect(setTooltipVisible).toHaveBeenCalledExactlyOnceWith(false)
-    await vi.advanceTimersByTimeAsync(499)
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS - 1)
     expect(linkPreviewState.panes).toHaveLength(0)
     await vi.advanceTimersByTimeAsync(1)
     expect(linkPreviewState.panes).toHaveLength(1)
@@ -189,6 +190,22 @@ describe('link preview panes', () => {
     await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
     expect(linkPreviewState.panes).toHaveLength(0)
     expect(setTooltipVisible.mock.calls).toEqual([[false], [true]])
+  })
+
+  it('keeps the parent pane open when an in-flight nested preview is cancelled', async() => {
+    hover(-1, element('parent'), 'a.md')
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    enterPane(0)
+
+    vi.mocked(window.electron.ipcRenderer.invoke).mockImplementationOnce(
+      () => new Promise(resolve => setTimeout(() => resolve({ kind: 'missing', pathname: '/docs/b.md', anchor: '' }), 100))
+    )
+    hover(0, element('nested'), 'b.md')
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    cancelPendingLinkPreview()
+    await vi.advanceTimersByTimeAsync(100)
+
+    expect(linkPreviewState.panes.map(pane => pane.href)).toEqual(['a.md'])
   })
 
   it('ignores a file response from an earlier hover over the same link', async() => {

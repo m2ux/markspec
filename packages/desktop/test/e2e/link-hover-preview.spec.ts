@@ -398,6 +398,52 @@ test('path values in JSON, YAML and TOML open nested file previews', async() => 
   }
 })
 
+test('URLs in JSON, YAML and TOML use the web preview and its whitelist', async() => {
+  const web = 'https://config-preview.example'
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-config-urls-'))
+  const index = path.join(dir, 'index.md')
+  fs.writeFileSync(index, '[JSON](settings.json) · [YAML](settings.yaml) · [TOML](settings.toml)\n')
+  fs.writeFileSync(path.join(dir, 'settings.json'),
+    JSON.stringify({ endpoint: `${web}/docs/json#details`, outside: `${web}/private` }, null, 2).replaceAll('/', '\\/'))
+  fs.writeFileSync(path.join(dir, 'settings.yaml'), `endpoint: ${web}/docs/yaml\n`)
+  fs.writeFileSync(path.join(dir, 'settings.toml'), `endpoint = '${web}/docs/toml'\n`)
+  const { app, page } = await launchElectron([index], {
+    preferences: { language: 'en', defaultOpenMode: 'read', urlPreviewWhitelist: [`${web}/docs/*`] },
+    suppressErrorDialog: true
+  })
+  try {
+    await mockWebResponses(app, {
+      [`${web}/docs/json`]: { status: 200, html: '<main><p id="details">JSON endpoint</p></main>' },
+      [`${web}/docs/yaml`]: { status: 200, html: '<main><p>YAML endpoint</p></main>' },
+      [`${web}/docs/toml`]: { status: 200, html: '<main><p>TOML endpoint</p></main>' },
+      [`${web}/private`]: { status: 200, html: '<main><p>Blocked content</p></main>' }
+    })
+    for (const name of ['JSON', 'YAML', 'TOML']) {
+      await page.keyboard.press('Escape')
+      await rest(page, name)
+      const urls = panes(page).first().locator('.link-preview-url')
+      await expect(urls).toHaveCount(name === 'JSON' ? 2 : 1)
+      await urls.first().hover()
+      const preview = panes(page).nth(1)
+      await expect(preview).toContainText(`${name} endpoint`)
+      await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
+
+      if (name === 'JSON') {
+        await expect(preview.locator('.link-preview-target')).toHaveText(`${web}/docs/json#details`)
+        await panes(page).first().locator('.link-preview-header').hover()
+        await expect(panes(page)).toHaveCount(1)
+        await urls.last().hover()
+        await expect(page.locator('.link-card').getByRole('button', { name: 'Open' })).toBeVisible()
+        await expect(panes(page)).toHaveCount(1)
+      }
+    }
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('hover panes fit their content inside the docked side panes', async() => {
   test.setTimeout(90000)
   const web = 'https://preview-fixture.example'
@@ -507,6 +553,118 @@ test('hover panes fit their content inside the docked side panes', async() => {
       expect(await pane.locator('.link-preview-body').evaluate(body => body.scrollHeight > body.clientHeight)).toBe(true)
     }
     await expectNoRendererErrors(app)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a large Mermaid hover preview fills the available width and scrolls vertically', async() => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-preview-diagram-'))
+  const indexPath = path.join(dir, 'index.md')
+  fs.writeFileSync(indexPath, [
+    '# Index', '', '```mermaid', 'flowchart TD', 'A[Open large chart]',
+    'click A href "./chart.md#graph"', '```', ''
+  ].join('\n'))
+  const branches = Array.from({ length: 10 }, (_, i) => `Start --> B${i}[Review branch ${i + 1}]`)
+  const steps = Array.from({ length: 20 }, (_, i) => `S${i}[Review step ${i + 1}]`)
+  fs.writeFileSync(path.join(dir, 'chart.md'), [
+    '## Graph', '', '```mermaid', 'flowchart TD', ...branches,
+    ['Start', ...steps, 'Finish'].join(' --> '), '```', ''
+  ].join('\n'))
+  const { app, page } = await launchElectron([indexPath], {
+    preferences: { defaultOpenMode: 'read' }, suppressErrorDialog: true
+  })
+  try {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 850))
+    await page.locator('.editor-component .mu-diagram-preview a.mu-diagram-link').hover()
+    const pane = panes(page).first()
+    const chart = pane.locator('.mu-diagram-preview > svg')
+    await expect(chart).toBeVisible()
+    const measure = () => pane.evaluate((element) => {
+      const body = element.querySelector('.link-preview-body')
+      const svg = body?.querySelector('.mu-diagram-preview > svg')
+      const area = document.querySelector('.document-body')
+      if (!body || !svg || !area) throw new Error('Missing Mermaid preview layout')
+      const preview = element.getBoundingClientRect()
+      const bounds = area.getBoundingClientRect()
+      return {
+        paneWidth: preview.width,
+        areaWidth: bounds.width,
+        chartWidth: svg.getBoundingClientRect().width,
+        bodyWidth: body.clientWidth,
+        verticalOverflow: body.scrollHeight - body.clientHeight,
+        horizontalOverflow: body.scrollWidth - body.clientWidth
+      }
+    })
+    await expect.poll(async() => {
+      const { paneWidth, areaWidth } = await measure()
+      return Math.abs(paneWidth - (areaWidth - 32))
+    }).toBeLessThanOrEqual(1)
+    const size = await measure()
+    expect(size.chartWidth).toBeGreaterThan(size.bodyWidth * 0.85)
+    expect(size.verticalOverflow).toBeGreaterThan(0)
+    expect(size.horizontalOverflow).toBeLessThanOrEqual(1)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('scrolling the document moves the preview window and keeps its contents in place', async() => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-preview-scroll-'))
+  const indexPath = path.join(dir, 'index.md')
+  fs.writeFileSync(indexPath, [
+    '# Index', ...Array(5).fill('Before the link'), '[Preview](preview.md)', ...Array(40).fill('After the link')
+  ].join('\n\n'))
+  fs.writeFileSync(path.join(dir, 'preview.md'), Array(40).fill('Preview content').join('\n\n'))
+  const { app, page } = await launchElectron([indexPath], { preferences: { defaultOpenMode: 'read' } })
+  try {
+    const link = editorLink(page, 'Preview')
+    await link.hover()
+    const pane = panes(page).first()
+    const body = pane.locator('.link-preview-body')
+    await expect(body).toContainText('Preview content')
+    await body.evaluate(element => { element.scrollTop = 90 })
+
+    const measure = async() => {
+      const [source, preview] = await Promise.all([link.boundingBox(), pane.boundingBox()])
+      if (!source || !preview) throw new Error('Missing preview or source link')
+      return { linkTop: source.y, paneTop: preview.y, innerScroll: await body.evaluate(element => element.scrollTop) }
+    }
+    const before = await measure()
+    expect(before.innerScroll).toBeGreaterThan(0)
+    await page.mouse.wheel(0, 120)
+    await expect.poll(async() => (await measure()).linkTop).toBeLessThan(before.linkTop - 50)
+    await page.waitForTimeout(600)
+
+    const after = await measure()
+    expect(after.paneTop - before.paneTop).toBeCloseTo(after.linkTop - before.linkTop, 0)
+    expect(after.innerScroll).toBe(before.innerScroll)
+    await page.mouse.move(1, 1)
+    await expect(panes(page)).toHaveCount(0)
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('pressing a link cancels its pending hover preview and releasing follows it', async() => {
+  const dir = writeDocs()
+  const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
+    preferences: { defaultOpenMode: 'read' }
+  })
+  try {
+    await waitForEditor(page)
+    await page.clock.install()
+    await rest(page, 'the flow')
+    await page.clock.fastForward(750)
+    await expect(panes(page)).toHaveCount(0)
+    await page.mouse.down()
+    await page.clock.fastForward(1000)
+    await expect(panes(page)).toHaveCount(0)
+    await page.mouse.up()
+    await expect(page.locator('.editor-component')).toContainText('Intro text.')
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })

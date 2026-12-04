@@ -106,8 +106,11 @@ test('split panes open each followed link in the next pane', async() => {
   }
 })
 
-test('the title-bar button rotates pane contents, tab bars and focus', async() => {
+test('the title-bar button rotates pane contents, tab bars, focus and scroll positions', async() => {
   const dir = writeDocs()
+  for (const name of ['index.md', 'b.md', 'c.md', 'd.md']) {
+    fs.appendFileSync(path.join(dir, name), '\n' + 'Document text.\n\n'.repeat(50))
+  }
   const { app, page } = await launchElectron([path.join(dir, 'index.md'), path.join(dir, 'b.md')], {
     preferences: { language: 'en', defaultOpenMode: 'read' },
     suppressErrorDialog: true
@@ -115,6 +118,11 @@ test('the title-bar button rotates pane contents, tab bars and focus', async() =
   const rotate = page.getByRole('button', { name: 'Rotate Panes' })
   const focused = page.locator('.document-pane.is-focused')
   const bar = (index: number) => pane(page, index).locator('.tabs-container > li')
+  const scroller = (index: number) => pane(page, index).locator('.editor-component, .pane-preview')
+  const setScrollPositions = (positions: number[]) =>
+    Promise.all(positions.map((top, index) => scroller(index).evaluate((element, value) => { element.scrollTop = value }, top)))
+  const scrollPositions = (count: number) =>
+    Promise.all(Array.from({ length: count }, (_, index) => scroller(index).evaluate(element => element.scrollTop)))
   try {
     await waitForEditor(page)
     await expect(rotate).toHaveCount(0)
@@ -122,20 +130,28 @@ test('the title-bar button rotates pane contents, tab bars and focus', async() =
     await page.getByRole('button', { name: 'Split into Halves' }).click()
     await followLink(page, 'Cee')
     await expect(pane(page, 1).locator(ACTIVE_TAB)).toHaveText('c.md')
+    await setScrollPositions([160, 320])
+    await expect.poll(() => scrollPositions(2)).toEqual([160, 320])
 
     await rotate.click()
     await expect.poll(() => paneTitles(page)).toEqual(['c.md', 'index.md'])
     await expect(focused).toHaveAttribute('data-pane', '1')
     await expect(bar(1)).toHaveText(['index.md', 'b.md'])
     await expect(pane(page, 1).locator('.mu-editor h1')).toContainText('Index')
+    await expect.poll(() => scrollPositions(2)).toEqual([320, 160])
     await rotate.click()
     await expect.poll(() => paneTitles(page)).toEqual(['index.md', 'c.md'])
+    await expect.poll(() => scrollPositions(2)).toEqual([160, 320])
 
     await page.getByRole('button', { name: 'Split into Quarters' }).click()
     await followLink(page, 'Bee')
     await pane(page, 1).getByRole('link', { name: 'On to Cee' }).click()
     await pane(page, 2).getByRole('link', { name: 'On to Dee' }).click()
-    await expect.poll(() => paneTitles(page)).toEqual(['index.md', 'b.md', 'c.md', 'd.md'])
+    const documents = ['index.md', 'b.md', 'c.md', 'd.md']
+    const positions = [180, 270, 360, 450]
+    await expect.poll(() => paneTitles(page)).toEqual(documents)
+    await setScrollPositions(positions)
+    await expect.poll(() => scrollPositions(4)).toEqual(positions)
 
     for (const [step, expected] of [
       ['d.md', 'index.md', 'b.md', 'c.md'],
@@ -146,6 +162,7 @@ test('the title-bar button rotates pane contents, tab bars and focus', async() =
       await rotate.click()
       await expect.poll(() => paneTitles(page)).toEqual(expected)
       await expect(focused).toHaveAttribute('data-pane', String((step + 1) % 4))
+      await expect.poll(() => scrollPositions(4)).toEqual(expected.map(name => positions[documents.indexOf(name)]))
     }
     await expectNoRendererErrors(app)
   } finally {
