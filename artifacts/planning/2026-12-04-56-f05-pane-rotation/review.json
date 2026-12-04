@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/57",
+    "head": "0cc166ecf7d442d131c100a0bcfb87dc5c9639e4",
+    "base": "9a771a772b9fb77d2c56183aac493cdb0e490892",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-56-f05-pane-rotation/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T10:59:45Z",
+    "scope": "Reviewed the title-bar control, the pane position and tab group updates, and their coexistence with the merged preview changes.",
+    "criteria": "AC1 and AC2 pass for halves, the four-click quarter cycle, tab groups, focus, empty positions, and folder isolation.",
+    "validation": "The F05 tree matches the combined build that passed 22 Electron scenarios and 1,830 desktop unit tests, plus build, locale, lint, type and whitespace checks.",
+    "findings": []
+  }
+]
