@@ -2,13 +2,14 @@ import fs from 'fs/promises'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  instances: [] as Array<{ emit: (name: string, ...args: unknown[]) => void }>
+  instances: [] as Array<{ options: unknown; emit: (name: string, ...args: unknown[]) => void }>
 }))
 vi.mock('chokidar', () => ({
   default: {
-    watch: () => {
+    watch: (_pathname: string, options: unknown) => {
       const listeners = new Map<string, (...args: unknown[]) => void>()
       const watcher = {
+        options,
         on: (name: string, handler: (...args: unknown[]) => void) => {
           listeners.set(name, handler)
           return watcher
@@ -33,7 +34,7 @@ describe('project watcher lifecycle (#2222)', () => {
     mocks.instances.length = 0
   })
 
-  it('drops an async read that finishes after the root has been removed', async() => {
+  it('drops an async read that finishes after an open file watcher has been released', async() => {
     let finish!: (value: never) => void
     const stat = vi.spyOn(fs, 'stat').mockImplementation(
       () =>
@@ -48,16 +49,13 @@ describe('project watcher lifecycle (#2222)', () => {
       getAll: () => ({}),
       getPreferredEol: () => 'lf'
     } as never)
-    const onStatus = vi.fn()
-    watcher.watch(win as never, '/project', 'dir', { rootKey: 'root', watchToken: 'old', onStatus })
+    watcher.watch(win as never, '/project/note.md', 'file')
     mocks.instances[0].emit('add', '/project/note.md')
     await vi.waitFor(() => expect(stat).toHaveBeenCalled())
-    watcher.unwatch(win as never, '/project', 'dir')
+    watcher.unwatch(win as never, '/project/note.md', 'file')
     finish({ birthtime: new Date(), mtimeMs: 1 } as never)
-    mocks.instances[0].emit('ready')
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(send).not.toHaveBeenCalled()
-    expect(onStatus).not.toHaveBeenCalled()
   })
 
   it('reads content for an opened file but not for the sidebar tree', async() => {
@@ -73,7 +71,7 @@ describe('project watcher lifecycle (#2222)', () => {
     watcher.watch(win as never, '/project', 'dir')
     watcher.watch(win as never, '/project/note.md', 'file')
 
-    mocks.instances[0].emit('add', '/project/note.md')
+    mocks.instances[0].emit('add', '/project/note.md', { birthtime: new Date(0), mtimeMs: 1 })
     await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1))
     expect(send.mock.calls[0][0]).toBe('mt::update-object-tree')
     expect(send.mock.calls[0][1].change).not.toHaveProperty('data')
@@ -85,20 +83,30 @@ describe('project watcher lifecycle (#2222)', () => {
     expect(send.mock.calls[1][1].change.data).toEqual({ markdown: '# Note' })
   })
 
-  it('attaches root identity to tree events and reports a missing root', () => {
+  it('publishes only direct children in the directory snapshot and reports a missing root', async() => {
     const send = vi.fn()
     const onStatus = vi.fn()
     const watcher = new Watcher({ getItem: () => [] } as never)
     watcher.watch({ id: 1, webContents: { send } } as never, '/project', 'dir', {
       rootKey: 'root',
       watchToken: 'current',
+      directoryToken: 'scan',
       onStatus
     })
+    expect(mocks.instances[0].options).toMatchObject({ depth: 0 })
     mocks.instances[0].emit('addDir', '/project/child')
-    expect(send).toHaveBeenCalledWith(
-      'mt::update-object-tree',
-      expect.objectContaining({ rootKey: 'root', watchToken: 'current', type: 'addDir' })
-    )
+    mocks.instances[0].emit('addDir', '/project/child/nested')
+    mocks.instances[0].emit('add', '/project/alpha.md', { birthtime: new Date(0), mtimeMs: 1 })
+    mocks.instances[0].emit('change', '/project/alpha.md', { mtimeMs: 2 })
+    expect(send).not.toHaveBeenCalled()
+    mocks.instances[0].emit('ready')
+    await vi.waitFor(() => expect(send).toHaveBeenCalledWith('mt::project-directory-snapshot', {
+      rootKey: 'root', watchToken: 'current', directory: '/project', directoryToken: 'scan',
+      entries: [
+        expect.objectContaining({ pathname: '/project/child' }),
+        expect.objectContaining({ pathname: '/project/alpha.md', mtimeMs: 2 })
+      ]
+    }))
     mocks.instances[0].emit('unlinkDir', '/project')
     expect(onStatus).toHaveBeenCalledWith('unavailable')
   })

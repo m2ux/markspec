@@ -12,7 +12,7 @@ import type Preference from '../preferences'
 import { WindowType } from '../windows/base'
 import type { WindowTypeValue } from '../windows/base'
 import type EditorWindow from '../windows/editor'
-import type { ProjectRootWatch } from '@shared/types/project'
+import type { ProjectRootWatch, ProjectWatchRequest } from '@shared/types/project'
 import type { WebContents } from 'electron'
 import type { FileWatchChange } from '../filesystem/watcher'
 
@@ -374,10 +374,10 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
       const editor = win && this.get(win.id) as EditorWindow | undefined
       return editor?.projectRoots?.retry(key) ?? false
     })
-    ipcMain.on('mt::project-renderer-ready', event => {
+    ipcMain.on('mt::project-watch-directories', (event, request: ProjectWatchRequest | null) => {
       const win = BrowserWindow.fromWebContents(event.sender)
       const editor = win && this.get(win.id) as EditorWindow | undefined
-      editor?.projectRoots?.startRestored()
+      editor?.projectRoots?.syncWatches(request)
     })
     onInternalChannel('app-add-directory-by-id', (windowId: number, pathname: string) => {
       const editor = this.get(windowId) as EditorWindow | undefined

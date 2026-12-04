@@ -1,5 +1,6 @@
 import { getUniqueId } from '../util'
 import { PATH_SEPARATOR } from '../config'
+import type { FileChangeDetail } from '@shared/types/files'
 
 
 // Same ordering as `localeCompare(b, undefined, options)`, which builds a new
@@ -160,33 +161,47 @@ export const addDirectory = (tree: TreeFolder, dir: { pathname: string }): void 
   }
 }
 
-/**
- * Expands the folders leading to `pathname` (deepest last) and returns them.
- * Returns `null` when `pathname` is not part of the tree.
- */
+/** Expands the loaded ancestors of a path, including the first branch awaiting a scan. */
 export const expandAncestors = (tree: TreeFolder, pathname: string): TreeFolder[] | null => {
   if (!window.path.isAbsolute(pathname)) return null
 
   const subDirectories = getSubdirectoriesFromRoot(tree.pathname, window.path.dirname(pathname))
+  if (subDirectories[0] === '..') return null
 
   const chain: TreeFolder[] = []
-  let currentFolder: TreeFolder = tree
   let currentSubFolders: TreeFolder[] = tree.folders
   for (const directoryName of subDirectories) {
     const childFolder = currentSubFolders.find((f) => f.name === directoryName)
-    if (!childFolder) return null
+    if (!childFolder) break
     chain.push(childFolder)
-    currentFolder = childFolder
     currentSubFolders = childFolder.folders
   }
 
-  const isTracked = [...currentFolder.files, ...currentFolder.folders].some((f) =>
-    window.fileUtils.isSamePathSync(f.pathname, pathname)
-  )
-  if (!isTracked) return null
-
   for (const folder of chain) folder.isCollapsed = false
   return chain
+}
+
+export const replaceDirectoryEntries = (
+  folder: TreeFolder,
+  entries: FileChangeDetail[],
+  isExpanded: (pathname: string) => boolean,
+  sortBy: string,
+  sortOrder: string
+): void => {
+  const folders = new Map(folder.folders.map(child => [child.pathname, child]))
+  const files = new Map(folder.files.map(child => [child.pathname, child]))
+  folder.folders = entries.filter(entry => entry.isDirectory).map<TreeFolder>(({ pathname }) =>
+    folders.get(pathname) ?? {
+      id: getUniqueId(), pathname, name: window.path.basename(pathname),
+      isCollapsed: !isExpanded(pathname), isDirectory: true, isFile: false,
+      isMarkdown: false, folders: [], files: []
+    }
+  ).sort((a, b) => naturalCompare(a.name, b.name))
+  folder.files = entries.filter(entry => entry.isFile && entry.isMarkdown).map((entry) => {
+    const file = entry as AddFileInput
+    const existing = files.get(file.pathname)
+    return existing ? Object.assign(existing, file) : { ...file, id: getUniqueId() }
+  }).sort(makeFileComparator(sortBy, sortOrder))
 }
 
 /**

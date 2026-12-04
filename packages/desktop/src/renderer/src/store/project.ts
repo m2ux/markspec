@@ -8,7 +8,8 @@ import {
   resortTree,
   updateFileMtime,
   expandAncestors,
-  findTreeNode
+  findTreeNode,
+  replaceDirectoryEntries
 } from './treeCtrl'
 import { usePreferencesStore } from './preferences'
 import bus from '../bus'
@@ -27,6 +28,7 @@ import {
 } from '@shared/types/applicationState'
 import {
   type ProjectRoot,
+  type ProjectDirectorySnapshot,
   type ProjectRootsSnapshot
 } from '@shared/types/project'
 import { t } from '../i18n'
@@ -60,8 +62,7 @@ const createProjectRoot = (pathname: string): ProjectTree | null => {
 
 export interface RootView extends ProjectRoot {
   tree: ProjectTree
-  collapsedPaths: Set<string>
-  restoring: boolean
+  expandedPaths: Set<string>
 }
 
 const isWithinRoot = (root: string, pathname: string): boolean => {
@@ -126,6 +127,42 @@ export const useProjectStore = defineStore('project', () => {
   const activeRoot = computed<RootView | null>(
     () => roots.value.find((root) => root.key === activeRootKey.value) ?? roots.value[0] ?? null
   )
+  const treeWatching = ref(false)
+  let watchedRootToken: string | undefined
+  let directoryTokens = new Map<string, string>()
+
+  watch(() => {
+    const root = activeRoot.value
+    if (!treeWatching.value || !root || root.status === 'unavailable') return null
+    const directories: string[] = []
+    const visit = (folder: TreeFolderNode): void => {
+      directories.push(folder.pathname)
+      if (!folder.isCollapsed) {
+        for (const child of folder.folders) {
+          if (!child.isCollapsed) visit(child)
+        }
+      }
+    }
+    visit(root.tree)
+    return { rootKey: root.key, watchToken: root.watchToken, directories }
+  }, (request) => {
+    const sameRoot = watchedRootToken === request?.watchToken
+    if (sameRoot && (!request || (directoryTokens.size === request.directories.length &&
+      request.directories.every(pathname => directoryTokens.has(pathname))))) return
+    const previous = sameRoot ? directoryTokens : new Map<string, string>()
+    watchedRootToken = request?.watchToken
+    directoryTokens = new Map(request?.directories.map(pathname => [
+      pathname, previous.get(pathname) ?? globalThis.crypto.randomUUID()
+    ]))
+    window.electron.ipcRenderer.send('mt::project-watch-directories', request && {
+      ...request,
+      directories: [...directoryTokens].map(([pathname, token]) => ({ pathname, token }))
+    })
+  }, { flush: 'post' })
+
+  function START_WATCHING_TREE(): void {
+    treeWatching.value = true
+  }
   // Folder keys for tabs that are outside every root, by document ID.
   const documentRootKeys = ref<Record<string, string>>({})
   const lastTabByRoot = new Map<string, string>()
@@ -278,13 +315,14 @@ export const useProjectStore = defineStore('project', () => {
       )
       if (existing) {
         Object.assign(existing, root)
-        if (root.status === 'ready') existing.restoring = false
         return existing
       }
       const previous = roots.value.find((item) => item.key === root.key)
-      const collapsedPaths = new Set(previous ? collectCollapsed(previous) : [])
-      const tree = createProjectRoot(root.pathname)!
-      return { ...root, tree, collapsedPaths, restoring: !!previous }
+      return {
+        ...root,
+        tree: previous?.pathname === root.pathname ? previous.tree : createProjectRoot(root.pathname)!,
+        expandedPaths: previous?.expandedPaths ?? new Set<string>()
+      }
     })
     treeVersion.value++
     if (activeItem.value?.pathname && !FIND_ROOT(activeItem.value.pathname)) activeItem.value = {}
@@ -312,29 +350,18 @@ export const useProjectStore = defineStore('project', () => {
     if (snapshot.reason !== 'restore') scheduleWindowCheckpoint()
   }
 
-  function collectCollapsed(root: RootView): string[] {
-    const paths: string[] = []
-    visitFolders(root.tree, (folder) => {
-      if (folder.isCollapsed) paths.push(window.path.relative(root.pathname, folder.pathname))
-    })
-    return root.restoring || root.status === 'unavailable'
-      ? [...new Set([...root.collapsedPaths, ...paths])]
-      : paths
-  }
-
-  const safeCollapsedPaths = (paths: string[]): string[] =>
+  const safeExpandedPaths = (paths: string[]): string[] =>
     [
       ...new Set(
         paths.filter(
           (relative) =>
             typeof relative === 'string' &&
-            // Roots have no row to collapse them; older sessions saved them as ''.
             relative !== '' &&
             !/^(?:[A-Za-z]:|[\\/])/.test(relative) &&
             !relative.split(/[\\/]/).includes('..')
         )
       )
-    ].slice(0, STATE_LIMITS.collapsedPathsPerRoot)
+    ].slice(0, STATE_LIMITS.expandedPathsPerRoot)
 
   const matchesWorkspaceRoot = (root: RootView, descriptor: WorkspaceDescriptor['roots'][number]): boolean =>
     window.path.normalize(root.key) === window.path.normalize(descriptor.location.canonicalPath) ||
@@ -347,7 +374,7 @@ export const useProjectStore = defineStore('project', () => {
         const root = roots.value.find(root => matchesWorkspaceRoot(root, descriptor))
         return {
           rootId: descriptor.id,
-          collapsedPaths: root ? safeCollapsedPaths(collectCollapsed(root)) : []
+          expandedPaths: root ? safeExpandedPaths([...root.expandedPaths]) : []
         }
       }),
       documentRoots: Object.entries(documentRootKeys.value).flatMap(([documentId, key]) => {
@@ -375,17 +402,10 @@ export const useProjectStore = defineStore('project', () => {
       const entry = descriptor
         ? state.roots.find((entry) => entry.rootId === descriptor.id)
         : undefined
-      if (!entry) {
-        visitFolders(root.tree, folder => { folder.isCollapsed = folder !== root.tree })
-        root.collapsedPaths = new Set(collectCollapsed(root))
-        root.restoring = false
-        continue
-      }
-      restoringSession.value = true
-      root.collapsedPaths = new Set(safeCollapsedPaths(entry.collapsedPaths))
-      root.restoring = true
+      if (entry) restoringSession.value = true
+      root.expandedPaths = new Set(safeExpandedPaths(entry?.expandedPaths ?? []))
       visitFolders(root.tree, (folder) => {
-        folder.isCollapsed = root.collapsedPaths.has(
+        folder.isCollapsed = folder !== root.tree && !root.expandedPaths.has(
           window.path.relative(root.pathname, folder.pathname)
         )
       })
@@ -400,15 +420,37 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   function LISTEN_FOR_UPDATE_PROJECT(): void {
-    window.electron.ipcRenderer.on('mt::update-object-tree', (_e, payload) => {
-      const { type, change, rootKey, watchToken } = payload
-      const root = roots.value.find(
-        (item) => item.key === rootKey && item.watchToken === watchToken
+    window.electron.ipcRenderer.on('mt::project-directory-snapshot', (_e, snapshot) => {
+      const root = currentDirectoryRoot(snapshot)
+      if (!root) return
+      const folder = findTreeNode(root.tree, snapshot.directory)
+      if (!folder?.isDirectory) return
+      replaceDirectoryEntries(
+        folder, snapshot.entries, pathname => isExpanded(root, pathname),
+        String(preferencesStore.fileSortBy), String(preferencesStore.fileSortOrder)
       )
+      if (newFileNameCache.value && folder.files.some(file => file.pathname === newFileNameCache.value)) {
+        window.electron.ipcRenderer.send('mt::open-file', newFileNameCache.value, {})
+        newFileNameCache.value = ''
+      }
+      treeVersion.value++
+    })
+    window.electron.ipcRenderer.on('mt::update-object-tree', (_e, payload) => {
+      const { type, change } = payload
+      const root = currentDirectoryRoot(payload)
       if (!root || !isWithinRoot(root.pathname, change.pathname)) return
       _processTreeEvent(root, type, change)
     })
   }
+
+  function currentDirectoryRoot(scope: Omit<ProjectDirectorySnapshot, 'entries'>): RootView | undefined {
+    const root = activeRoot.value
+    if (root?.key === scope.rootKey && root.watchToken === scope.watchToken &&
+      directoryTokens.get(scope.directory) === scope.directoryToken) return root
+  }
+
+  const isExpanded = (root: RootView, pathname: string): boolean =>
+    root.expandedPaths.has(window.path.relative(root.pathname, pathname))
 
   function _processTreeEvent(root: RootView, type: string, change: TreeChange): void {
     const editorStore = useEditorStore()
@@ -434,9 +476,14 @@ export const useProjectStore = defineStore('project', () => {
           editorStore.SET_SAVE_STATUS_WHEN_REMOVE(change)
         }
         break
-      case 'addDir':
+      case 'addDir': {
         addDirectory(root.tree, change)
+        if (isExpanded(root, change.pathname)) {
+          const folder = findTreeNode(root.tree, change.pathname)
+          if (folder?.isDirectory) folder.isCollapsed = false
+        }
         break
+      }
       case 'unlinkDir':
         unlinkDirectory(root.tree, change)
         break
@@ -458,22 +505,6 @@ export const useProjectStore = defineStore('project', () => {
     }
 
     // The mutations above are in place, so watchers need a counter to react to.
-    if (root.restoring && (type === 'add' || type === 'addDir')) {
-      const directory = type === 'addDir' ? change.pathname : window.path.dirname(change.pathname)
-      const parts = window.path
-        .relative(root.pathname, directory)
-        .split(PATH_SEPARATOR)
-        .filter(Boolean)
-      let folder = root.tree
-      for (const part of parts) {
-        const child = folder.folders.find((item) => item.name === part)
-        if (!child) break
-        child.isCollapsed = root.collapsedPaths.has(
-          window.path.relative(root.pathname, child.pathname)
-        )
-        folder = child
-      }
-    }
     treeVersion.value++
   }
 
@@ -487,9 +518,12 @@ export const useProjectStore = defineStore('project', () => {
     if (!pathname) return false
     const root = FIND_ROOT(pathname)
     if (!root) return false
-    const expanded = expandAncestors(root.tree, TREE_PATH(pathname)) !== null
-    if (expanded) scheduleWindowCheckpoint()
-    return expanded
+    const target = TREE_PATH(pathname)
+    const folders = expandAncestors(root.tree, target) ?? []
+    const newlyExpanded = folders.filter(folder => !isExpanded(root, folder.pathname))
+    for (const folder of newlyExpanded) root.expandedPaths.add(window.path.relative(root.pathname, folder.pathname))
+    if (newlyExpanded.length) scheduleWindowCheckpoint()
+    return !!findTreeNode(root.tree, target)
   }
 
   function REVEAL_FILE_IN_SIDE_BAR(pathname?: string | null): void {
@@ -541,10 +575,10 @@ export const useProjectStore = defineStore('project', () => {
   function SET_FOLDER_COLLAPSED(folder: TreeFolderNode, isCollapsed: boolean): void {
     folder.isCollapsed = isCollapsed
     const root = FIND_ROOT(folder.pathname)
-    if (root) {
+    if (root && folder !== root.tree) {
       const relative = window.path.relative(root.pathname, folder.pathname)
-      root.collapsedPaths.delete(relative)
-      if (isCollapsed) root.collapsedPaths.add(relative)
+      if (isCollapsed) root.expandedPaths.delete(relative)
+      else root.expandedPaths.add(relative)
     }
     scheduleWindowCheckpoint()
   }
@@ -776,6 +810,7 @@ export const useProjectStore = defineStore('project', () => {
     RESTORE_PROJECT_VIEW,
     LISTEN_FOR_LOAD_PROJECT,
     LISTEN_FOR_UPDATE_PROJECT,
+    START_WATCHING_TREE,
     CHANGE_ACTIVE_ITEM,
     REVEAL_PATH,
     REVEAL_FILE_IN_SIDE_BAR,

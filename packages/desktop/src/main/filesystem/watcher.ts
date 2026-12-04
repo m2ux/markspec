@@ -1,4 +1,5 @@
 import path from 'path'
+import type { Stats } from 'fs'
 import fsPromises from 'fs/promises'
 import log from 'electron-log'
 import chokidar, { type FSWatcher } from 'chokidar'
@@ -8,7 +9,7 @@ import { getUniqueId } from '../utils'
 import { loadMarkdownFile } from '../filesystem/markdown'
 import { isLinux, isOsx } from '../config'
 import type { BrowserWindow } from 'electron'
-import type { LineEnding } from '@shared/types/files'
+import type { FileChangeDetail, LineEnding } from '@shared/types/files'
 import type Preference from '../preferences'
 import type { ProjectRootWatch } from '@shared/types/project'
 export interface FileWatchChange {
@@ -50,35 +51,32 @@ interface WatcherEntry {
 }
 
 const readSequences = new WeakMap<BrowserWindow, Map<string, number>>()
-const nextRead = (win: BrowserWindow, pathname: string, type: WatchType): number => {
-  const key = `${type}:${pathname}`
+const nextRead = (win: BrowserWindow, pathname: string): number => {
   let sequences = readSequences.get(win)
   if (!sequences) {
     sequences = new Map()
     readSequences.set(win, sequences)
   }
-  const sequence = (sequences.get(key) ?? 0) + 1
-  sequences.set(key, sequence)
+  const sequence = (sequences.get(pathname) ?? 0) + 1
+  sequences.set(pathname, sequence)
   return sequence
 }
 const isLatestRead = (
   win: BrowserWindow,
   pathname: string,
-  type: WatchType,
   sequence: number
-): boolean => readSequences.get(win)?.get(`${type}:${pathname}`) === sequence
+): boolean => readSequences.get(win)?.get(pathname) === sequence
 
 const add = async(
   win: BrowserWindow,
   pathname: string,
-  type: WatchType,
   endOfLine: LineEnding,
   autoGuessEncoding: boolean,
   trimTrailingNewline: number,
   autoNormalizeLineEndings: boolean,
   emit: WatchEmit
 ): Promise<void> => {
-  const sequence = nextRead(win, pathname, type)
+  const sequence = nextRead(win, pathname)
   const stats = await fsPromises.stat(pathname)
   const birthTime = stats.birthtime
   const mtimeMs = stats.mtimeMs
@@ -102,30 +100,18 @@ const add = async(
     isMarkdown
   }
   if (isMarkdown) {
-    // The sidebar tree only uses the metadata above, so only an opened file
-    // needs its content read.
-    if (type === 'file') {
-      // HACK: But this should be removed completely in #1034/#1035.
-      try {
-        const data = await loadMarkdownFile(
-          pathname,
-          endOfLine,
-          autoGuessEncoding,
-          trimTrailingNewline,
-          autoNormalizeLineEndings
-        )
-        file.data = data
-      } catch (err) {
-        emit('mt::show-notification', {
-          title: 'Watcher I/O error',
-          type: 'error',
-          message: err instanceof Error ? err.message : String(err)
-        })
-        return
-      }
+    try {
+      file.data = await loadMarkdownFile(pathname, endOfLine, autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings)
+    } catch (err) {
+      emit('mt::show-notification', {
+        title: 'Watcher I/O error',
+        type: 'error',
+        message: err instanceof Error ? err.message : String(err)
+      })
+      return
     }
-    if (!isLatestRead(win, pathname, type, sequence)) return
-    emit(EVENT_NAME[type], {
+    if (!isLatestRead(win, pathname, sequence)) return
+    emit(EVENT_NAME.file, {
       type: 'add',
       change: file
     })
@@ -133,7 +119,7 @@ const add = async(
 }
 
 const unlink = (win: BrowserWindow, pathname: string, type: WatchType, emit: WatchEmit): void => {
-  nextRead(win, pathname, type)
+  if (type === 'file') nextRead(win, pathname)
   const file = { pathname }
   emit(EVENT_NAME[type], {
     type: 'unlink',
@@ -144,28 +130,13 @@ const unlink = (win: BrowserWindow, pathname: string, type: WatchType, emit: Wat
 const change = async(
   win: BrowserWindow,
   pathname: string,
-  type: WatchType,
   endOfLine: LineEnding,
   autoGuessEncoding: boolean,
   trimTrailingNewline: number,
   autoNormalizeLineEndings: boolean,
   emit: WatchEmit
 ): Promise<void> => {
-  const sequence = nextRead(win, pathname, type)
-  if (type === 'dir') {
-    // Only send mtimeMs so the sidebar can re-sort; skip loading file content.
-    try {
-      const stats = await fsPromises.stat(pathname)
-      emit('mt::update-object-tree', {
-        type: 'change',
-        change: { pathname, mtimeMs: stats.mtimeMs }
-      })
-    } catch {
-      // File may have been deleted between the event and the stat; ignore.
-    }
-    return
-  }
-
+  const sequence = nextRead(win, pathname)
   const isMarkdown = hasMarkdownExtension(pathname)
   if (isMarkdown) {
     try {
@@ -180,19 +151,17 @@ const change = async(
         fsPromises.stat(pathname)
       ])
       const file = { pathname, data, mtimeMs: stats.mtimeMs }
-      if (!isLatestRead(win, pathname, type, sequence)) return
+      if (!isLatestRead(win, pathname, sequence)) return
       emit('mt::update-file', {
         type: 'change',
         change: file
       })
     } catch (err) {
-      if (type === 'file') {
-        emit('mt::show-notification', {
-          title: 'Watcher I/O error',
-          type: 'error',
-          message: err instanceof Error ? err.message : String(err)
-        })
-      }
+      emit('mt::show-notification', {
+        title: 'Watcher I/O error',
+        type: 'error',
+        message: err instanceof Error ? err.message : String(err)
+      })
     }
   }
 }
@@ -308,8 +277,9 @@ class Watcher {
       ignoreInitial: type === 'file',
       persistent: true,
       ignorePermissionErrors: !context,
+      alwaysStat: type === 'dir',
 
-      depth: type === 'file' ? (isOsx ? 1 : 0) : undefined,
+      depth: type === 'file' && isOsx ? 1 : 0,
 
       // Defer events until writes settle only for the file watcher, which
       // reloads file CONTENT on change and would otherwise read a partial file
@@ -332,8 +302,11 @@ class Watcher {
 
     let disposed = false
     let failed = false
-    const initialReads: Promise<void>[] = []
-    let initialScan = true
+    let initialEntries = context ? new Map<string, FileChangeDetail>() : null
+    const directoryScope = context && {
+      rootKey: context.rootKey, watchToken: context.watchToken,
+      directory: watchPath, directoryToken: context.directoryToken
+    }
     const emit: WatchEmit = (channel, payload) => {
       if (disposed || win.isDestroyed?.()) return
       if (channel === 'mt::update-file') {
@@ -346,29 +319,50 @@ class Watcher {
         if (movingDeletion) return
         this._onFileChange?.(win, event)
       }
-      win.webContents.send(channel, channel === 'mt::update-object-tree' && context
-        ? { ...(payload as object), rootKey: context.rootKey, watchToken: context.watchToken }
-        : payload)
-    }
-    const read = (task: Promise<void>): void => {
-      const guarded = task.catch(error => {
-        if (!disposed) log.warn('Directory event could not be read:', error)
-      })
-      if (initialScan) initialReads.push(guarded)
+      if (channel === 'mt::update-object-tree' && directoryScope) {
+        const event = payload as { type: string; change: FileChangeDetail }
+        const pathname = event.change.pathname
+        if (path.dirname(pathname) !== watchPath) return
+        if (initialEntries) {
+          if (event.type === 'unlink' || event.type === 'unlinkDir') initialEntries.delete(pathname)
+          else if (event.type === 'add' || event.type === 'addDir') initialEntries.set(pathname, event.change)
+          else {
+            const entry = initialEntries.get(pathname)
+            if (entry) Object.assign(entry, event.change)
+          }
+          return
+        }
+        win.webContents.send(channel, { ...event, ...directoryScope })
+        return
+      }
+      win.webContents.send(channel, payload)
     }
     let enospcReached = false
     let renameTimer: NodeJS.Timeout | null = null
 
-    const handleFileEvent = async(pathname: string, event: 'add' | 'change'): Promise<void> => {
-      if (disposed || await this._shouldIgnoreEvent(win.id, pathname, type, usePolling)) return
-      const { autoGuessEncoding = true, trimTrailingNewline = 2, autoNormalizeLineEndings = false } = this._preferences.getAll()
-      await (event === 'add' ? add : change)(win, pathname, type,
-        this._preferences.getPreferredEol() as LineEnding,
-        autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings, emit)
+    const handleFileEvent = (pathname: string, stats: Stats | undefined, event: 'add' | 'change'): void => {
+      if (type === 'dir') {
+        if (!stats || !hasMarkdownExtension(pathname)) return
+        const change = event === 'add' ? {
+          pathname, name: path.basename(pathname), birthTime: stats.birthtime, mtimeMs: stats.mtimeMs,
+          isFile: true, isDirectory: false, isMarkdown: true
+        } : { pathname, mtimeMs: stats.mtimeMs }
+        emit('mt::update-object-tree', { type: event, change })
+        return
+      }
+      void this._shouldIgnoreEvent(win.id, pathname, type, usePolling).then(async(ignored) => {
+        if (disposed || ignored) return
+        const { autoGuessEncoding = true, trimTrailingNewline = 2, autoNormalizeLineEndings = false } = this._preferences.getAll()
+        await (event === 'add' ? add : change)(win, pathname,
+          this._preferences.getPreferredEol() as LineEnding,
+          autoGuessEncoding, trimTrailingNewline, autoNormalizeLineEndings, emit)
+      }).catch(error => {
+        if (!disposed) log.warn('File event could not be read:', error)
+      })
     }
     watcher
-      .on('add', (pathname: string) => read(handleFileEvent(pathname, 'add')))
-      .on('change', (pathname: string) => read(handleFileEvent(pathname, 'change')))
+      .on('add', (pathname, stats) => handleFileEvent(pathname, stats, 'add'))
+      .on('change', (pathname, stats) => handleFileEvent(pathname, stats, 'change'))
       .on('unlink', (pathname: string) => unlink(win, pathname, type, emit))
       .on('addDir', (pathname: string) => addDir(win, pathname, type, emit))
       .on('unlinkDir', (pathname: string) => {
@@ -379,10 +373,13 @@ class Watcher {
         }
       })
       .on('ready', () => {
-        initialScan = false
-        Promise.all(initialReads).then(() => {
-          if (!disposed && !failed) context?.onStatus('ready')
-        })
+        if (disposed || failed || win.isDestroyed?.()) return
+        if (directoryScope && initialEntries) {
+          const entries = [...initialEntries.values()]
+          initialEntries = null
+          win.webContents.send('mt::project-directory-snapshot', { ...directoryScope, entries })
+        }
+        context?.onStatus('ready')
       })
       .on('raw', (event: string, subpath: string, details: unknown) => {
         if (globalThis.MARKTEXT_DEBUG_VERBOSE >= 3) {

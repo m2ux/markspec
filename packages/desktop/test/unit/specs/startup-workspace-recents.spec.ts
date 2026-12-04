@@ -175,14 +175,14 @@ describe('workspace reopening templates', () => {
   it('keeps only valid root-relative collapse paths and bounds ordinary view caches', () => {
     const snapshot = window('a')
     snapshot.projectView.roots = [
-      { rootId: 'notes', collapsedPaths: ['a', 'a', '../outside', '/outside', 'b', 'c'] },
-      { rootId: 'unknown', collapsedPaths: ['other'] }
+      { rootId: 'notes', expandedPaths: ['a', 'a', '../outside', '/outside', 'b', 'c'] },
+      { rootId: 'unknown', expandedPaths: ['other'] }
     ]
     const result = rememberWindowContext(active(initial(), 'a'), snapshot, {
-      limits: { collapsedPathsPerRoot: 2 }
+      limits: { expandedPathsPerRoot: 2 }
     })
     expect(result.recentWorkspaces[0].projectView.roots).toEqual([
-      { rootId: 'notes', collapsedPaths: ['a', 'b'] }
+      { rootId: 'notes', expandedPaths: ['a', 'b'] }
     ])
   })
 })

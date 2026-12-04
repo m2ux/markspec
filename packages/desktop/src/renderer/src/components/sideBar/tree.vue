@@ -218,15 +218,15 @@ const revealPath = async (
   if (!force && !preferencesStore.autoRevealInSidebar) return
   const root = projectStore.FIND_ROOT(pathname)
   if (!root || root.status !== 'ready') return
-  const node = projectStore.FIND_TREE_NODE(pathname)
-  if (!node) return
   if (root.tree.isCollapsed) {
     if (!force) return
     projectStore.SET_FOLDER_COLLAPSED(root.tree, false)
   }
   // Hidden views have no visible row to scroll into view.
   if (!layoutStore.showSideBar || layoutStore.rightColumn !== 'files') return
-  if (node !== root.tree && !projectStore.REVEAL_PATH(pathname)) return
+  if (!projectStore.REVEAL_PATH(pathname)) return
+  const node = projectStore.FIND_TREE_NODE(pathname)
+  if (!node) return
   if (select) projectStore.CHANGE_ACTIVE_ITEM(node)
 
   await nextTick()

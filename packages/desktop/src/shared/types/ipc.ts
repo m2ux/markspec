@@ -1,4 +1,6 @@
-import type { ProjectRootsSnapshot, ProjectTreeEvent, SidebarMoveRequest, SidebarMoveResult } from './project'
+import type {
+  ProjectDirectorySnapshot, ProjectRootsSnapshot, ProjectTreeEvent, ProjectWatchRequest, SidebarMoveRequest, SidebarMoveResult
+} from './project'
 /**
  * Cross-process IPC contract: invoke returns a Promise, send is fire-and-forget,
  * sync returns directly, and main events push payloads to renderer listeners.
@@ -107,7 +109,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
 
 export interface IpcSendChannels {
   'mt::cmd-add-folder': []
-  'mt::project-renderer-ready': []
+  'mt::project-watch-directories': [request: ProjectWatchRequest | null]
   'mt::forget-document': [tabId: string]
   'mt::update-document-mode': [readOnly: boolean, hasDocument?: boolean]
   'app-create-editor-window': [config?: unknown]
@@ -240,6 +242,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::menu::closed': []
   'mt::new-untitled-tab': [selected?: boolean, markdown?: string]
   'mt::project-roots-changed': [snapshot: ProjectRootsSnapshot]
+  'mt::project-directory-snapshot': [snapshot: ProjectDirectorySnapshot]
   'mt::pandoc-not-exists': [opts: Record<string, unknown>]
   'mt::print-service-clearup': []
   'mt::rg::cancelled': [payload: unknown]
