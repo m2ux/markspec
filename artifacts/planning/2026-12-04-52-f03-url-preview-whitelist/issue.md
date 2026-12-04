@@ -17,8 +17,8 @@ Click a saved entry to edit it in place. Enter saves a valid replacement, and Es
 **Render the whitelisted page in the hover pane.**
 Show read-only page content in the existing pane. Size web and local previews to their content within the visible editor area. The existing card serves URLs outside the whitelist and pages that cannot be previewed. Fetch public HTML without session credentials or redirects.
 
-**Allow the existing GitHub CLI account for private issues.**
-Offer a GitHub CLI opt-in on a whitelisted GitHub issue card. Use the signed-in account for a read-only issue lookup when public HTML is unavailable. General preferences lets readers turn the connection off.
+**Allow the existing GitHub CLI account for private issues and folders.**
+Offer a GitHub CLI opt-in on whitelisted GitHub issue and commit-pinned folder cards. Use the signed-in account for a read-only issue lookup or folder listing when public HTML is unavailable. General preferences lets readers turn the connection off.
 
 ## Acceptance Criteria
 
@@ -30,6 +30,7 @@ Offer a GitHub CLI opt-in on a whitelisted GitHub issue card. Use the signed-in 
 - [x] **AC6.** The whitelist field, saved entries, and inline editor use the active Settings colours. Verify with the Electron preferences-window spec.
 - [x] **AC7.** After opting in to the GitHub CLI account, a whitelisted private GitHub issue shows its title and body. Unlisted URLs and issues the account cannot read show cards. Verify with the Electron hover-preview spec and link HTML tests.
 - [x] **AC8.** Short web previews fit their content. Wide web previews use the available editor width within either sidebar layout, and tall previews scroll inside the pane. Verify with the Electron hover-preview sizing test.
+- [x] **AC9.** A whitelisted private GitHub folder link pinned to a commit lists that folder’s immediate entries. The preview uses the signed-in GitHub CLI account after opt-in. Verify with the Electron hover-preview spec and link HTML tests.
 
 ## References
 

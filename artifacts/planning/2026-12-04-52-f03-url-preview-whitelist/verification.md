@@ -35,3 +35,7 @@ A live Electron smoke test using the existing GitHub CLI account rendered the re
 ## T5 Web preview sizing
 
 Revision `c98e463e6380c88a4d9d51ace274600ba97ede2e` passed the Electron sizing regression. Short local and web previews stayed compact. Wide previews reached the shared editor width limit without overlapping either dock arrangement. Tall web content scrolled inside the pane. Local preview resizing, the public whitelist preview, and private GitHub opt-in passed on the same build.
+
+## T6 GitHub folder previews
+
+Revision `f36d9e444784d06fd249a25b2b78e83fa5f560d5` passed three Electron tests and 35 focused unit tests. The tests verify the whitelist and CLI opt-in, path encoding, rejection of a different response commit, immediate folder entries, and preview sizing. A live Electron check rendered all 10 entries of the reported private folder at its pinned commit and continued to render the linked issue.
