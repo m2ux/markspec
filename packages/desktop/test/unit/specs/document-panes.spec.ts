@@ -13,7 +13,7 @@ vi.mock('@/store/checkpoint', () => ({
   requestWindowCheckpoint: vi.fn()
 }))
 
-import { nextLinkPane, usePaneStore } from '@/store/panes'
+import { nextPaneIndex, usePaneStore } from '@/store/panes'
 import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
@@ -31,14 +31,14 @@ const addTab = (pathname: string) => {
   return tab
 }
 
-describe('nextLinkPane', () => {
+describe('nextPaneIndex', () => {
   it('sends a link from either half to the other', () => {
-    expect(nextLinkPane(0, 2)).toBe(1)
-    expect(nextLinkPane(1, 2)).toBe(0)
+    expect(nextPaneIndex(0, 2)).toBe(1)
+    expect(nextPaneIndex(1, 2)).toBe(0)
   })
 
   it('sends a link from each quarter to the next, wrapping to the first', () => {
-    expect([0, 1, 2, 3].map((from) => nextLinkPane(from, 4))).toEqual([1, 2, 3, 0])
+    expect([0, 1, 2, 3].map((from) => nextPaneIndex(from, 4))).toEqual([1, 2, 3, 0])
   })
 })
 
@@ -324,6 +324,33 @@ describe('document panes', () => {
 
     project.SELECT_ROOT('/b')
     expect(layout.paneDocumentIds).toEqual([b1.id, null])
+  })
+
+  it('rotates empty slots and tab groups within the active folder', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    const panes = usePaneStore()
+    const root = (pathname: string) => ({ key: pathname, pathname, watchToken: pathname, status: 'ready' as const })
+    project.APPLY_ROOTS({ revision: 1, roots: [root('/a'), root('/b')], reason: 'restore' })
+    const inactive = fileAt('/b/one.md')
+    const active = fileAt('/a/one.md')
+    editor.UPDATE_CURRENT_FILE(inactive)
+    editor.UPDATE_CURRENT_FILE(active)
+    panes.SET_ARRANGEMENT('quarters')
+    const background = addTab('/a/two.md')
+    const shown = addTab('/a/three.md')
+    panes.SHOW_IN_PANE(3, shown.id)
+
+    panes.ROTATE_PANES()
+
+    expect(layout.CAPTURE_WINDOW_LAYOUT().panes).toMatchObject({
+      arrangement: 'quarters',
+      documentIds: [shown.id, active.id, null, null],
+      focused: 1,
+      tabPanes: { [active.id]: 1, [background.id]: 1, [shown.id]: 0, [inactive.id]: 0 }
+    })
+    expect(editor.currentFile?.id).toBe(active.id)
   })
 
   it('keeps the saved layout cloneable while switching between three folders', () => {
