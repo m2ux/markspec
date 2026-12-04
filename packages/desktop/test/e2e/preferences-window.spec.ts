@@ -309,6 +309,107 @@ test('file-tree rule tags retain glob commas when adding and reopening settings'
   }
 })
 
+test('web preview whitelist adds, edits and removes exact URLs and path wildcards', async() => {
+  const { app, page } = await launchWithMarkdown('# Web previews\n', {
+    preferences: { language: 'en' }, suppressErrorDialog: true
+  })
+  try {
+    let settings = await openSettings(app, page)
+    const label = en.preferences.general.webPreviews.whitelist
+    const address = 'https://example.com/guide?a=1,2'
+    const wildcard = 'https://example.com/docs/*'
+    const revised = 'https://example.com/guides/*'
+    const input = settings.getByRole('textbox', { name: label, exact: true })
+    await input.fill('https://*.example.com/')
+    await input.press('Enter')
+    await expect(settings.locator('#setting-urlPreviewWhitelist [role="alert"]')).toBeVisible()
+    await input.fill(address)
+    await input.press('Enter')
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address])
+    await input.fill(wildcard)
+    await input.press('Enter')
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address, wildcard])
+
+    await closeSettings(app, settings)
+    settings = await openSettings(app, page)
+    let list = settings.locator('#setting-urlPreviewWhitelist')
+    await expect(list.locator('.el-tag__content')).toHaveText([address, wildcard])
+    const entry = list.getByRole('button', { name: wildcard, exact: true })
+    await entry.click()
+    const edit = list.getByRole('textbox', { name: 'Edit', exact: true })
+    await expect(edit).toBeFocused()
+    await expect(edit).toHaveValue(wildcard)
+    await edit.fill('https://*.example.com/')
+    await edit.press('Enter')
+    await expect(list.getByRole('alert')).toBeVisible()
+    await edit.press('Escape')
+    await expect(entry).toBeVisible()
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address, wildcard])
+
+    await entry.click()
+    await edit.fill(revised)
+    await edit.press('Enter')
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address, revised])
+    await closeSettings(app, settings)
+    settings = await openSettings(app, page)
+    list = settings.locator('#setting-urlPreviewWhitelist')
+    await expect(list.locator('.el-tag__content')).toHaveText([address, revised])
+    await list.locator('.el-tag__close').last().click()
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address])
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('the whitelist field and editable tags follow the Settings colour scheme', async() => {
+  const rule = 'https://example.com/docs/*'
+  const { app, page } = await launchWithMarkdown('# Web preview colours\n', {
+    preferences: {
+      language: 'en', theme: 'light', followSystemTheme: false,
+      urlPreviewWhitelist: [rule], treePathExcludePatterns: ['drafts/**']
+    },
+    suppressErrorDialog: true
+  })
+  try {
+    const settings = await openSettings(app, page)
+    const whitelist = '#setting-urlPreviewWhitelist'
+    const colours = (selector: string) => settings.locator(selector).evaluate((row) => {
+      const field = row.querySelector('.el-input-tag')
+      const tag = row.querySelector('.el-tag')
+      const input = row.querySelector('.el-input-tag__input')
+      if (!field || !tag || !input) throw new Error('Missing Settings tag field')
+      return {
+        fieldBackground: getComputedStyle(field).backgroundColor,
+        fieldBorder: getComputedStyle(field).boxShadow,
+        inputText: getComputedStyle(input).color,
+        tagBackground: getComputedStyle(tag).backgroundColor,
+        tagText: getComputedStyle(tag).color
+      }
+    })
+
+    await expect(settings.locator(whitelist).getByRole('button', { name: rule, exact: true })).toBeVisible()
+    const light = await colours('.exclude-patterns')
+    expect(await colours(whitelist)).toEqual(light)
+
+    await settings.getByRole('button', { name: 'Appearance', exact: true }).click()
+    await settings.locator('#setting-theme .selected-theme').click()
+    await settings.getByRole('button', { name: 'Dracula', exact: true }).click()
+    await settings.getByRole('button', { name: 'General', exact: true }).click()
+    await expect.poll(async() => (await colours('.exclude-patterns')).tagText).not.toBe(light.tagText)
+    const dark = await colours('.exclude-patterns')
+    await expect.poll(() => colours(whitelist)).toEqual(dark)
+
+    await settings.locator(whitelist).getByRole('button', { name: rule, exact: true }).click()
+    const editor = settings.locator(whitelist).getByRole('textbox', { name: 'Edit', exact: true })
+    await expect(editor).toHaveCSS('color', dark.tagText)
+    await expect(editor).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('actual settings clicks persist autosave and language and update the editor', async() => {
   const { app, page, filePath } = await launchWithMarkdown('# Before\n', {
     preferences: { language: 'en', autoSave: false, autoSaveDelay: 1000 },

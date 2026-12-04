@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
+import DOMPurify from 'dompurify'
 import type { ILinkHover } from '@muyajs/core'
-import { isConfigFilePath, localLinkDestination, type FolderPreviewEntry, type LinkPreviewDestination } from '@shared/types/linkPreview'
+import { isConfigFilePath, localLinkDestination, resolveWebPreviewLink, type FolderPreviewEntry, type LinkPreviewDestination, type WebPreview } from '@shared/types/linkPreview'
 
 /** How long the pointer rests on a link before its preview opens. */
 export const OPEN_DELAY_MS = 500
@@ -12,6 +13,8 @@ export interface LinkPreviewSource {
   /** -1 for a document view, otherwise the index of the preview pane holding the link. */
   level: number
   pathname: string | null
+  webUrl?: string
+  repositoryRoot?: string
   /** The source document's Markdown, for links to a fragment of it. */
   markdown?: () => string
 }
@@ -27,18 +30,23 @@ export interface LinkPreviewPane {
   /** Where the link that opened the pane sits on screen, in viewport pixels. */
   anchorRect: { top: number; bottom: number; left: number; right: number }
   link: Element
-  status: 'markdown' | 'text' | 'folder' | 'missing' | 'external'
+  status: 'markdown' | 'text' | 'folder' | 'missing' | 'external' | 'web' | 'github-folder'
   pathname: string | null
+  webUrl?: string
+  repositoryRoot?: string
   /** The fragment to show, without `#` and still URL-encoded; empty for the start of the file. */
   anchor: string
   content: string
   entries: FolderPreviewEntry[]
+  webContent?: DocumentFragment | Element
+  githubCli?: 'connect' | 'unavailable'
+  siteSignIn?: boolean
   truncated?: boolean
 }
 
 export const linkPreviewState = reactive({ panes: [] as LinkPreviewPane[] })
 
-/** Whether a link points at a web page, which gets a card instead of a document preview. */
+/** Whether a link targets a web page. */
 export const isExternalHref = (href: string): boolean => /^https?:\/\/[^/\s]/i.test(href.replace(/^<(.+)>$/, '$1'))
 
 let nextId = 0
@@ -67,6 +75,89 @@ const scheduleTrim = (): void => {
 
 const dirnameOf = (pathname: string | null): string => (pathname ? window.path.dirname(pathname) : '')
 
+const showWebPreview = (pane: LinkPreviewPane, preview: WebPreview | null): void => {
+  if (!preview) return
+  if (preview.kind === 'site-sign-in') {
+    pane.siteSignIn = true
+    return
+  }
+  if (preview.kind === 'github-cli') {
+    pane.githubCli = preview.enabled ? 'unavailable' : 'connect'
+    pane.siteSignIn = true
+    return
+  }
+  if (preview.kind === 'github-folder') {
+    pane.status = 'github-folder'
+    pane.webUrl = pane.href
+    pane.entries = preview.entries
+    pane.truncated = preview.truncated
+    return
+  }
+  if (preview.kind === 'markdown') {
+    pane.status = 'markdown'
+    pane.webUrl = preview.url
+    pane.repositoryRoot = preview.repositoryRoot
+    pane.title = preview.title ?? pane.title
+    pane.anchor = URL.parse(pane.href)?.hash.slice(1) ?? ''
+    pane.content = preview.markdown
+    pane.truncated = preview.truncated
+    return
+  }
+  let content: DocumentFragment | Element
+  if (preview.kind === 'image') {
+    const image = document.createElement('img')
+    image.src = preview.src
+    image.alt = ''
+    pane.status = 'web'
+    pane.webContent = image
+    return
+  } else if (preview.kind === 'text') {
+    content = document.createElement('pre')
+    content.textContent = preview.text
+  } else {
+    const page = DOMPurify.sanitize(preview.html, {
+      ALLOWED_TAGS: [
+        'main', 'article', 'section', 'div', 'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'blockquote', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'strong', 'b', 'em', 'i', 'pre', 'code',
+        'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'a'
+      ],
+      ALLOWED_ATTR: ['href'],
+      ALLOW_ARIA_ATTR: false,
+      ALLOW_DATA_ATTR: false,
+      RETURN_DOM_FRAGMENT: true
+    })
+    content = [page.querySelector('main'), page.querySelector('article')].find(section =>
+      section?.textContent?.trim()
+    ) ?? page
+    pane.webUrl = preview.url
+    for (const link of content.querySelectorAll('a[href]')) {
+      const target = resolveWebPreviewLink(link.getAttribute('href') ?? '', pane.webUrl)
+      if (target) link.setAttribute('href', target.href)
+      else link.removeAttribute('href')
+    }
+  }
+  if (content.textContent?.trim()) {
+    pane.status = 'web'
+    pane.webContent = content
+    pane.truncated = preview.truncated
+  }
+}
+
+const fetchWebPreview = (href: string): Promise<WebPreview | null> =>
+  window.electron.ipcRenderer.invoke('mt::link-preview::fetch-web', href).catch(() => null)
+
+export async function connectGitHubPreview(pane: LinkPreviewPane): Promise<void> {
+  const result = await window.electron.ipcRenderer.invoke('mt::preferences::update', {
+    useGitHubCliForPreviews: true
+  }).catch(() => null)
+  if (result?.status !== 'persisted') {
+    pane.githubCli = 'unavailable'
+    return
+  }
+  if (!linkPreviewState.panes.some(openPane => openPane.id === pane.id)) return
+  showWebPreview(pane, await fetchWebPreview(pane.href))
+}
+
 const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPreviewDestination): Promise<void> => {
   const rect = link.element.getBoundingClientRect()
   const pane: LinkPreviewPane = {
@@ -85,9 +176,14 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
   if (kind === 'link' && isExternalHref(target)) {
     pane.status = 'external'
     pane.href = target
+    const preview = await fetchWebPreview(target)
+    if (hoveredLink?.link !== link) return
+    showWebPreview(pane, preview)
   } else if (kind === 'link' && target.startsWith('#')) {
     Object.assign(pane, {
       pathname: source.pathname,
+      webUrl: source.webUrl,
+      repositoryRoot: source.repositoryRoot,
       anchor: target.slice(1),
       content: source.markdown?.() ?? ''
     })
@@ -123,6 +219,15 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
 
 /** The pointer moved onto a link; its preview opens once the pointer has rested there. */
 export function hoverLink(source: LinkPreviewSource, link: PreviewHover, kind: LinkPreviewDestination = 'link'): void {
+  if (source.webUrl && kind === 'link' && !link.href.startsWith('#')) {
+    const target = resolveWebPreviewLink(link.href, source.webUrl, source.repositoryRoot)
+    if (!target) {
+      // A previous hover must still be dismissed when moving onto a blocked link.
+      if (hoveredLink) leaveLink(hoveredLink.link.element)
+      return
+    }
+    link = { ...link, href: target.href }
+  }
   hoveredLink = { level: source.level, link }
   clearTimeout(openTimer)
   pendingLink = null
@@ -132,7 +237,7 @@ export function hoverLink(source: LinkPreviewSource, link: PreviewHover, kind: L
     const candidate = kind === 'path'
       ? isConfigFilePath(link.href)
       : isExternalHref(link.href) || localLinkDestination(link.href)
-    if (!source.pathname || !candidate) return
+    if ((!source.pathname && !source.webUrl) || !candidate) return
   }
   link.setTooltipVisible?.(false)
   if (linkPreviewState.panes[source.level + 1]?.link === link.element) return

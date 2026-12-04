@@ -442,6 +442,13 @@
       "keybindings": "快捷键"
     },
     "general": {
+      "webPreviews": {
+        "githubCliNote": "使用已登录的 GitHub CLI 账户预览允许名单中的议题和特定提交中的文件夹。",
+        "whitelist": "网址预览白名单",
+        "notes": "输入完整的 HTTP 或 HTTPS 网址，然后按回车键。在末尾添加 /* 可允许预览该页面及其下的所有页面。 点击已保存的记录即可编辑。按回车键保存，按 Esc 键取消。",
+        "invalidUrl": "请输入不含用户名或密码的完整 HTTP 或 HTTPS 网址。",
+        "saveError": "无法保存网址预览白名单。"
+      },
       "title": "通用",
       "autoSave": {
         "title": "自动保存",
@@ -1065,6 +1072,9 @@
     "resumed": "已切换到编辑模式，自动保存已恢复。"
   },
   "linkPreview": {
+    "signInForPreview": "登录以预览",
+    "useGitHubCli": "使用 GitHub CLI 账户",
+    "githubCliUnavailable": "GitHub CLI 无法读取此内容。请使用 gh auth login 登录并检查仓库访问权限。",
     "emptyFolder": "空文件夹",
     "label": "{target} 的预览",
     "fileNotFound": "找不到文件",

@@ -36,7 +36,7 @@ export type SaveDocumentResult =
   | { status: 'canceled' | 'failed' }
 
 import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationState'
-import type { LinkPreviewDestination, LinkPreviewTarget } from './linkPreview'
+import type { LinkPreviewDestination, LinkPreviewTarget, WebPreview } from './linkPreview'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
@@ -77,6 +77,8 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::fs::path-exists': { args: [path: string]; ret: boolean }
   'mt::fs::read-file': { args: [path: string, encoding?: string]; ret: string | Uint8Array }
   'mt::link-preview::resolve': { args: [href: string, dirname: string, kind: LinkPreviewDestination]; ret: LinkPreviewTarget }
+  'mt::link-preview::fetch-web': { args: [href: string]; ret: WebPreview | null }
+  'mt::link-preview::sign-in': { args: [href: string]; ret: boolean }
   'mt::fs::readdir': { args: [path: string]; ret: string[] }
   'mt::fs::stat': { args: [path: string]; ret: SerializedStat }
   'mt::fs::unlink': { args: [path: string]; ret: void }

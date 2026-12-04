@@ -442,6 +442,13 @@
       "keybindings": "Sneltoetsen"
     },
     "general": {
+      "webPreviews": {
+        "githubCliNote": "Gebruik het aangemelde GitHub CLI-account om toegestane issues en mappen van een specifieke commit te bekijken.",
+        "whitelist": "Toegestane URL’s voor voorbeelden",
+        "notes": "Voer een volledige HTTP- of HTTPS-URL in en druk op Enter. Voeg /* toe aan het einde om de basispagina en alle onderliggende pagina’s toe te staan. Klik op een opgeslagen vermelding om deze te bewerken. Druk op Enter om op te slaan of op Esc om te annuleren.",
+        "invalidUrl": "Voer een volledige HTTP- of HTTPS-URL in zonder gebruikersnaam of wachtwoord.",
+        "saveError": "De lijst met toegestane URL’s kon niet worden opgeslagen."
+      },
       "title": "Algemeen",
       "autoSave": {
         "title": "Automatisch opslaan",
@@ -1065,6 +1072,9 @@
     "resumed": "De bewerkingsmodus is ingeschakeld. Automatisch opslaan is hervat."
   },
   "linkPreview": {
+    "signInForPreview": "Aanmelden voor voorbeeld",
+    "useGitHubCli": "GitHub CLI-account gebruiken",
+    "githubCliUnavailable": "GitHub CLI kon deze inhoud niet lezen. Meld je aan met gh auth login en controleer de toegang tot de repository.",
     "emptyFolder": "Lege map",
     "label": "Voorbeeld van {target}",
     "fileNotFound": "Bestand niet gevonden",

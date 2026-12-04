@@ -32,6 +32,23 @@
       :title="pane.href"
     >{{ host }}</span>
     <button
+      v-if="pane.githubCli === 'connect'"
+      type="button"
+      class="link-card-open"
+      :disabled="connecting"
+      @click="connectGitHub"
+    >
+      {{ t('linkPreview.useGitHubCli') }}
+    </button>
+    <button
+      v-if="pane.siteSignIn"
+      type="button"
+      class="link-card-open"
+      @click="signIn"
+    >
+      {{ t('linkPreview.signInForPreview') }}
+    </button>
+    <button
       type="button"
       class="link-card-open"
       @click="openLink"
@@ -44,13 +61,18 @@
         <path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3.25c0 .41-.34.75-.75.75h-8a.75.75 0 0 1-.75-.75v-8c0-.41.34-.75.75-.75H6.5" />
       </svg>
     </button>
+    <span
+      v-if="pane.githubCli === 'unavailable'"
+      class="link-card-note"
+      role="status"
+    >{{ t('linkPreview.githubCliUnavailable') }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { closeLinkPreviews, enterPane, leavePane, type LinkPreviewPane } from '@/services/linkPreview'
+import { closeLinkPreviews, connectGitHubPreview, enterPane, leavePane, type LinkPreviewPane } from '@/services/linkPreview'
 
 const props = defineProps<{ pane: LinkPreviewPane; index: number }>()
 
@@ -61,6 +83,7 @@ const WIDTH = 420
 
 const { t } = useI18n()
 const iconFailed = ref(false)
+const connecting = ref(false)
 
 const url = computed(() => new URL(props.pane.href))
 const host = computed(() => url.value.host.replace(/^www\./, ''))
@@ -79,7 +102,7 @@ const position = computed(() => {
   return {
     left: `${left}px`,
     width: `${width}px`,
-    ...(roomBelow >= 48
+    ...(roomBelow >= (props.pane.githubCli === 'unavailable' ? 84 : 48)
       ? { top: `${anchorRect.bottom + GAP}px` }
       : { bottom: `${window.innerHeight - anchorRect.top + GAP}px` })
   }
@@ -90,6 +113,21 @@ const openLink = (): void => {
   closeLinkPreviews()
   void window.electron.shell.openExternal(href)
 }
+
+const signIn = (): void => {
+  void window.electron.ipcRenderer.invoke('mt::link-preview::sign-in', props.pane.href)
+    .then(opened => { if (opened) closeLinkPreviews() })
+    .catch(() => {})
+}
+
+const connectGitHub = async(): Promise<void> => {
+  connecting.value = true
+  try {
+    await connectGitHubPreview(props.pane)
+  } finally {
+    connecting.value = false
+  }
+}
 </script>
 
 <style scoped>
@@ -97,6 +135,7 @@ const openLink = (): void => {
   position: fixed;
   z-index: 10003;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
   box-sizing: border-box;
@@ -124,6 +163,10 @@ const openLink = (): void => {
   color: var(--editorColor80);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.link-card-note {
+  flex-basis: 100%;
+  color: var(--editorColor80);
 }
 .link-card-open {
   display: flex;

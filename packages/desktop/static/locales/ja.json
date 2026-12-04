@@ -442,6 +442,13 @@
       "keybindings": "キーボードショートカット"
     },
     "general": {
+      "webPreviews": {
+        "githubCliNote": "GitHub CLI でログイン中のアカウントを使って、許可リストにある Issue や特定のコミットのフォルダーをプレビューします。",
+        "whitelist": "URL プレビューの許可リスト",
+        "notes": "完全な HTTP または HTTPS の URL を入力して Enter キーを押します。末尾に /* を付けると、そのページと配下のすべてのページが許可されます。 保存済みの項目をクリックして編集します。Enter キーで保存し、Esc キーで取り消します。",
+        "invalidUrl": "ユーザー名やパスワードを含まない完全な HTTP または HTTPS の URL を入力してください。",
+        "saveError": "URL プレビューの許可リストを保存できませんでした。"
+      },
       "title": "全般",
       "autoSave": {
         "title": "自動保存",
@@ -1065,6 +1072,9 @@
     "resumed": "編集モードになりました。自動保存を再開しました。"
   },
   "linkPreview": {
+    "signInForPreview": "プレビューのためにログイン",
+    "useGitHubCli": "GitHub CLI のアカウントを使う",
+    "githubCliUnavailable": "GitHub CLI でこのコンテンツを読み込めませんでした。gh auth login でログインし、リポジトリへのアクセスを確認してください。",
     "emptyFolder": "空のフォルダー",
     "label": "{target} のプレビュー",
     "fileNotFound": "ファイルが見つかりません",

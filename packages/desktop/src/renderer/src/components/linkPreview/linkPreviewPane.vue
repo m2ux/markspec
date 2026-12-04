@@ -14,6 +14,14 @@
         class="link-preview-title"
       >{{ pane.title }}</span>
       <span class="link-preview-target">{{ pane.href }}</span>
+      <button
+        v-if="pane.status === 'web' || pane.webUrl"
+        type="button"
+        class="link-preview-open"
+        @click="followLink(pane.href)"
+      >
+        {{ t('linkPreview.open') }}
+      </button>
       <span
         v-if="note"
         class="link-preview-note"
@@ -36,10 +44,19 @@
         @path-leave="leaveLink"
       />
       <link-preview-folder
-        v-if="pane.status === 'folder'"
+        v-if="pane.status === 'folder' || pane.status === 'github-folder'"
         :entries="pane.entries"
         @entry-hover="hoverFolderEntry"
         @entry-leave="leaveLink"
+        @entry-click="followLink"
+      />
+      <div
+        v-if="pane.status === 'web'"
+        ref="webHost"
+        class="link-preview-web"
+        @mouseover="hoverWebLink"
+        @mouseout="leaveWebLink"
+        @click="followWebLink"
       />
       <div
         v-if="pane.truncated"
@@ -66,6 +83,7 @@ import {
 } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from '../editorWithTabs/previewOptions'
+import { resolveWebPreviewLink } from '@shared/types/linkPreview'
 import LinkPreviewCode from './linkPreviewCode'
 import LinkPreviewFolder from './linkPreviewFolder.vue'
 
@@ -81,8 +99,14 @@ const renderOptions = usePreviewRenderOptions()
 const paneElement = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLDivElement | null>(null)
 const host = ref<HTMLDivElement | null>(null)
+const webHost = ref<HTMLDivElement | null>(null)
 const preview = shallowRef<Muya | null>(null)
 const sectionMissing = ref(false)
+
+watchEffect(() => {
+  const content = props.pane.webContent
+  if (webHost.value && content) webHost.value.replaceChildren(content.cloneNode(true))
+}, { flush: 'post' })
 
 const note = computed(() => {
   if (props.pane.status === 'missing') return t('linkPreview.fileNotFound')
@@ -153,7 +177,7 @@ const decode = (anchor: string): string => {
 // A heading's section runs to the next heading at the same or a higher level; the pane's header
 // already names it, so the heading itself is left out. A fragment that names no heading shows the
 // whole file, at the element it names when there is one.
-const showSection = (): void => {
+const showSection = (anchor = props.pane.anchor, limitToSection = true): void => {
   const muya = preview.value
   const container = host.value?.querySelector('.mu-container')
   if (!muya || !container || !scroller.value) return
@@ -161,12 +185,16 @@ const showSection = (): void => {
   for (const block of blocks) block.classList.remove('link-preview-outside')
   sectionMissing.value = false
   scroller.value.scrollTop = 0
-  const slug = decode(props.pane.anchor)
+  const slug = decode(anchor)
   if (!slug) return
   const toc = muya.getTOC() as ITocItem[]
   const item = toc.find((entry) => entry.githubSlug === slug)
   const heading = item ? resolveTocHeadingElement(container, toc, item.slug) : null
   if (heading) {
+    if (!limitToSection) {
+      scroller.value.scrollTop = getTocHeadingScrollTop(scroller.value, heading)
+      return
+    }
     const level = Number(heading.tagName[1])
     const start = blocks.indexOf(heading)
     const end = blocks.findIndex(
@@ -183,7 +211,19 @@ const showSection = (): void => {
 }
 
 const followLink = (href: string): void => {
-  const { pathname } = props.pane
+  const { pathname, webUrl, repositoryRoot, status } = props.pane
+  if (webUrl) {
+    if (status === 'markdown' && href.startsWith('#')) {
+      showSection(href.slice(1), false)
+      return
+    }
+    const target = resolveWebPreviewLink(href, webUrl, repositoryRoot)
+    if (target) {
+      closeLinkPreviews()
+      void window.electron.shell.openExternal(target.href)
+    }
+    return
+  }
   // A fragment link inside a preview points into the previewed file, not the edited one.
   const sameDocument = !pathname || pathname === editorStore.currentFile?.pathname
   const target = href.startsWith('#') && !sameDocument ? `${encodeURI(window.path.basename(pathname!))}${href}` : href
@@ -194,6 +234,34 @@ const followLink = (href: string): void => {
   })
 }
 
+const previewSource = () => ({
+  level: props.index,
+  pathname: props.pane.pathname,
+  webUrl: props.pane.webUrl,
+  repositoryRoot: props.pane.repositoryRoot,
+  markdown: () => props.pane.content
+})
+
+const webAnchor = (event: MouseEvent): HTMLAnchorElement | undefined => {
+  const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null
+  if (anchor instanceof HTMLAnchorElement && webHost.value?.contains(anchor)) return anchor
+}
+const hoverWebLink = (event: MouseEvent): void => {
+  const element = webAnchor(event)
+  if (!element || (event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) return
+  hoverLink(previewSource(), { element, href: element.href, title: element.title })
+}
+const leaveWebLink = (event: MouseEvent): void => {
+  const element = webAnchor(event)
+  if (element && (!(event.relatedTarget instanceof Node) || !element.contains(event.relatedTarget))) leaveLink(element)
+}
+const followWebLink = (event: MouseEvent): void => {
+  const element = webAnchor(event)
+  if (!element) return
+  event.preventDefault()
+  followLink(element.href)
+}
+
 const hoverPath = (href: string, element: Element): void => {
   hoverLink({ level: props.index, pathname: props.pane.pathname }, { href, title: '', element }, 'path')
 }
@@ -201,6 +269,8 @@ const hoverPath = (href: string, element: Element): void => {
 const hoverFolderEntry = (name: string, element: Element): void => {
   const folder = props.pane.pathname
   if (folder) hoverPath(window.path.join(folder, name), element)
+  const href = props.pane.entries.find(entry => entry.name === name)?.href
+  if (href) hoverLink(previewSource(), { href, element, title: '' })
 }
 
 const createPreview = (): void => {
@@ -213,6 +283,7 @@ const createPreview = (): void => {
   // Keep the engine outside Vue proxies, as the editor does.
   const muya = markRaw(new Muya(element, {
     ...renderOptions.value,
+    ...(props.pane.webUrl ? { renderEmbeddedContent: false, disableHtml: true } : {}),
     markdown: props.pane.content
   }))
   muya.init({ focus: false })
@@ -220,7 +291,7 @@ const createPreview = (): void => {
     if (formatType === 'link' && data?.href) followLink(data.href)
   })
   muya.on('link-hover', (link: ILinkHover) => {
-    hoverLink({ level: props.index, pathname: props.pane.pathname, markdown: () => props.pane.content }, link)
+    hoverLink(previewSource(), link)
   })
   muya.on('link-hover-end', (link: ILinkHover) => leaveLink(link.element))
   preview.value = muya
@@ -228,16 +299,15 @@ const createPreview = (): void => {
 }
 
 // One rendered preview serves every pane shown at this depth.
-watch(() => props.pane.id, () => {
+watch(() => [props.pane.id, props.pane.status, props.pane.webUrl] as const, ([, status, webUrl], [, oldStatus, oldWebUrl]) => {
   scroller.value?.scrollTo(0, 0)
-  if (props.pane.status !== 'markdown') return
-  if (!preview.value) {
+  if (status !== 'markdown' || !preview.value || oldStatus !== status || !!webUrl !== !!oldWebUrl) {
     createPreview()
     return
   }
   preview.value.setContent(props.pane.content)
   void nextTick(showSection)
-})
+}, { flush: 'post' })
 watch(renderOptions, createPreview, { deep: true })
 
 onMounted(createPreview)
@@ -281,6 +351,10 @@ onBeforeUnmount(() => preview.value?.destroy())
 .link-preview-note {
   color: var(--themeColor);
 }
+.link-preview-open {
+  margin-left: auto;
+  color: var(--themeColor);
+}
 .link-preview-body {
   --link-preview-markdown-start: 74px;
   --link-preview-markdown-end: 50px;
@@ -303,6 +377,17 @@ onBeforeUnmount(() => preview.value?.destroy())
   background: inherit;
   font-family: v-bind('renderOptions.codeFontFamily');
   font-size: v-bind('renderOptions.codeFontSize + "px"');
+}
+.link-preview-web {
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.link-preview-web :deep(pre) {
+  white-space: pre-wrap;
+}
+.link-preview-web :deep(img) {
+  display: block;
+  max-width: 100%;
 }
 .link-preview-overflow {
   padding: 0 12px 8px;

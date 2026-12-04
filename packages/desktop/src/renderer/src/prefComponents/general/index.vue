@@ -39,6 +39,64 @@
         />
       </template>
     </compound>
+    <setting-row
+      v-if="show('webPreviews') && persistedPreferences"
+      id="setting-urlPreviewWhitelist"
+      :description="preferenceLabel('urlPreviewWhitelist')"
+      :notes="preferenceNotes('urlPreviewWhitelist')"
+      wide
+    >
+      <template #default="{ descriptionId }">
+        <el-input-tag
+          ref="whitelistInput"
+          :model-value="persistedPreferences.urlPreviewWhitelist"
+          :aria-label="preferenceLabel('urlPreviewWhitelist')"
+          :aria-describedby="descriptionId"
+          :disabled="savingWhitelist"
+          :readonly="whitelistEdit !== null"
+          @update:model-value="saveWhitelist"
+        >
+          <template #tag="{ value, index }">
+            <input
+              v-if="whitelistEdit?.index === index"
+              ref="whitelistEditInput"
+              v-model="whitelistDraft"
+              class="whitelist-entry-input"
+              :aria-label="t('menu.edit.edit')"
+              :aria-describedby="descriptionId"
+              :disabled="savingWhitelist"
+              @keydown.enter.stop="confirmWhitelistEdit"
+              @keydown.esc.stop.prevent="closeWhitelistEdit"
+            >
+            <button
+              v-else
+              type="button"
+              class="whitelist-entry-button"
+              :title="t('menu.edit.edit')"
+              :disabled="savingWhitelist"
+              @click="startWhitelistEdit(index, value)"
+            >
+              {{ value }}
+            </button>
+          </template>
+        </el-input-tag>
+        <p
+          v-if="whitelistError"
+          class="notes"
+          role="alert"
+        >
+          {{ t(whitelistError) }}
+        </p>
+      </template>
+    </setting-row>
+    <bool
+      v-if="show('webPreviews') && persistedPreferences"
+      id="setting-useGitHubCliForPreviews"
+      :description="preferenceLabel('useGitHubCliForPreviews')"
+      :notes="preferenceNotes('useGitHubCliForPreviews')"
+      :bool="persistedPreferences.useGitHubCliForPreviews"
+      :on-change="saveGitHubCli"
+    />
     <compound v-if="show('save')">
       <template #head>
         <h6 class="title">
@@ -162,11 +220,11 @@
         />
 
         <exclude-patterns
-          v-if="recoveryPreferences"
+          v-if="persistedPreferences"
           id="setting-treePathExcludePatterns"
-          :value="recoveryPreferences.treePathExcludePatterns"
+          :value="persistedPreferences.treePathExcludePatterns"
           :update="updateExcludePatterns"
-          @persisted="acceptRecoveryPreferences"
+          @persisted="acceptPreferences"
         />
 
         <cur-select
@@ -187,11 +245,11 @@
     </compound>
 
     <recovery-settings
-      v-if="show('recovery') && recoveryPreferences"
-      :value="recoveryPreferences"
+      v-if="show('recovery') && persistedPreferences"
+      :value="persistedPreferences"
       :update="updateRecoveryPreferences"
       :choose-directory="chooseRecoveryDirectory"
-      @persisted="acceptRecoveryPreferences"
+      @persisted="acceptPreferences"
     />
     <!-- Keep status readable independently of the disabled conversion switch. -->
     <compound v-if="show('pandoc')">
@@ -222,10 +280,12 @@
 <script setup lang="ts">
 import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
 
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import type { InputTagInstance } from 'element-plus'
 import RecoverySettings from './recoverySettings.vue'
 import ExcludePatterns from './excludePatterns.vue'
 import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
+import { webPreviewRule } from '@shared/types/linkPreview'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { usePreferencesStore } from '@/store/preferences'
@@ -236,6 +296,7 @@ import type { CommandDetectionState } from '../common/types'
 import Range from '../common/range/index.vue'
 import CurSelect from '../common/select/index.vue'
 import Bool from '../common/bool/index.vue'
+import SettingRow from '../common/settingRow.vue'
 import { pandocSwitchState } from './pandoc'
 import type { PandocCommandInfo } from '@shared/types/pandoc'
 import { isMac } from '@/util'
@@ -256,16 +317,82 @@ const show = (group: string): boolean => props.groups.includes('all') || props.g
 
 const { t } = useI18n()
 const preferenceStore = usePreferencesStore()
-const recoveryPreferences = ref<UserPreferences | null>(null)
-const acceptRecoveryPreferences = (preferences: UserPreferences): void => {
-  recoveryPreferences.value = preferences
+const persistedPreferences = ref<UserPreferences | null>(null)
+const acceptPreferences = (preferences: UserPreferences): void => {
+  persistedPreferences.value = preferences
   preferenceStore.SET_USER_PREFERENCE({ ...preferences })
 }
 const updateRecoveryPreferences = (patch: Partial<RecoveryPreferences>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
 const updateExcludePatterns = (patch: Pick<UserPreferences, 'treePathExcludePatterns'>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
 const chooseRecoveryDirectory = () => window.electron.ipcRenderer.invoke('mt::preferences::choose-directory')
-let stopRecoveryPreferences: (() => void) | undefined
-onUnmounted(() => stopRecoveryPreferences?.())
+const saveGitHubCli = (value: boolean): void => {
+  void window.electron.ipcRenderer.invoke('mt::preferences::update', { useGitHubCliForPreviews: value })
+}
+let stopPreferences: (() => void) | undefined
+onUnmounted(() => stopPreferences?.())
+
+const savingWhitelist = ref(false)
+const whitelistError = ref('')
+const whitelistInput = ref<InputTagInstance | null>(null)
+const whitelistEditInput = ref<HTMLInputElement | null>(null)
+const whitelistEdit = ref<{ index: number; original: string } | null>(null)
+const whitelistDraft = ref('')
+
+const startWhitelistEdit = async(index: number, value: string): Promise<void> => {
+  whitelistError.value = ''
+  whitelistEdit.value = { index, original: value }
+  whitelistDraft.value = value
+  await nextTick()
+  whitelistEditInput.value?.focus()
+  whitelistEditInput.value?.select()
+}
+
+const closeWhitelistEdit = (): void => {
+  whitelistEdit.value = null
+  whitelistError.value = ''
+  void nextTick(() => whitelistInput.value?.focus())
+}
+
+const saveWhitelist = async(value: string[] | undefined, editedUrl?: string): Promise<void> => {
+  if (savingWhitelist.value || !persistedPreferences.value || (whitelistEdit.value && editedUrl === undefined)) return
+  const list = [...(value ?? [])]
+  const entry = editedUrl ?? (list.length > persistedPreferences.value.urlPreviewWhitelist.length ? list.at(-1) : undefined)
+  whitelistError.value = ''
+  if (entry !== undefined && !webPreviewRule(entry)) {
+    whitelistError.value = 'preferences.general.webPreviews.invalidUrl'
+    return
+  }
+  savingWhitelist.value = true
+  try {
+    const result = await window.electron.ipcRenderer.invoke('mt::preferences::update', { urlPreviewWhitelist: list })
+    if (result.status === 'persisted') {
+      acceptPreferences(result.preferences)
+      if (whitelistEdit.value) closeWhitelistEdit()
+    } else {
+      whitelistError.value = 'preferences.general.webPreviews.saveError'
+    }
+  } catch {
+    whitelistError.value = 'preferences.general.webPreviews.saveError'
+  } finally {
+    savingWhitelist.value = false
+  }
+}
+
+const confirmWhitelistEdit = (event: KeyboardEvent): void => {
+  if (event.isComposing) return
+  event.preventDefault()
+  const edit = whitelistEdit.value
+  const list = persistedPreferences.value?.urlPreviewWhitelist
+  if (!edit || !list || savingWhitelist.value) return
+  const draft = whitelistDraft.value.trim()
+  if (list[edit.index] !== edit.original || draft === edit.original) {
+    closeWhitelistEdit()
+    return
+  }
+  const next = [...list]
+  next[edit.index] = draft
+  void saveWhitelist(next, draft)
+}
 
 const {
   defaultOpenMode,
@@ -322,9 +449,9 @@ const probePandoc = async (): Promise<void> => {
 }
 
 onMounted(async () => {
-  if (show('recovery') || show('navigation')) {
-    acceptRecoveryPreferences(await window.electron.ipcRenderer.invoke('mt::preferences::get'))
-    stopRecoveryPreferences = window.electron.ipcRenderer.on('mt::preferences::changed', (_event, preferences) => acceptRecoveryPreferences(preferences))
+  if (show('recovery') || show('navigation') || show('webPreviews')) {
+    acceptPreferences(await window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    stopPreferences = window.electron.ipcRenderer.on('mt::preferences::changed', (_event, preferences) => acceptPreferences(preferences))
   }
   if (show('pandoc')) await probePandoc()
 })
@@ -334,3 +461,47 @@ const onSelectChange = (type: keyof PreferencesState, value: unknown): void => {
 }
 
 </script>
+
+<style scoped>
+#setting-urlPreviewWhitelist :deep(.el-input-tag) {
+  --el-fill-color-blank: transparent;
+  --el-fill-color-light: var(--editorColor04);
+  --el-border-color: var(--editorColor10);
+  --el-border-color-hover: var(--editorColor30);
+  --el-disabled-border-color: var(--editorColor10);
+  --el-color-primary: var(--themeColor);
+  --el-text-color-regular: var(--editorColor);
+  --el-text-color-placeholder: var(--editorColor30);
+}
+#setting-urlPreviewWhitelist :deep(.el-tag) {
+  --el-tag-bg-color: var(--editorColor04);
+  --el-tag-border-color: var(--editorColor10);
+  --el-tag-text-color: var(--editorColor);
+  --el-tag-hover-color: var(--floatHoverColor);
+}
+#setting-urlPreviewWhitelist :deep(.el-tag__close:hover) {
+  color: var(--editorColor);
+}
+.whitelist-entry-button,
+.whitelist-entry-input {
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.whitelist-entry-button {
+  cursor: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.whitelist-entry-input {
+  inline-size: 30ch;
+}
+.whitelist-entry-button:focus-visible,
+.whitelist-entry-input:focus-visible {
+  outline: 1px solid var(--themeColor);
+  outline-offset: -1px;
+}
+</style>

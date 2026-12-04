@@ -442,6 +442,13 @@
       "keybindings": "Skróty klawiszowe"
     },
     "general": {
+      "webPreviews": {
+        "githubCliNote": "Używa konta zalogowanego w GitHub CLI do podglądu dozwolonych zgłoszeń i folderów z określonego commita.",
+        "whitelist": "Lista adresów URL z włączonym podglądem",
+        "notes": "Wpisz pełny adres URL HTTP lub HTTPS i naciśnij Enter. Dodaj /* na końcu, aby zezwolić na stronę bazową i wszystkie jej podstrony. Kliknij zapisany wpis, aby go edytować. Naciśnij Enter, aby zapisać, lub Esc, aby anulować.",
+        "invalidUrl": "Wpisz pełny adres URL HTTP lub HTTPS bez nazwy użytkownika ani hasła.",
+        "saveError": "Nie udało się zapisać listy adresów URL z włączonym podglądem."
+      },
       "title": "Ogólne",
       "autoSave": {
         "title": "Autozapis",
@@ -1065,6 +1072,9 @@
     "resumed": "Tryb edycji jest włączony. Autozapis został wznowiony."
   },
   "linkPreview": {
+    "signInForPreview": "Zaloguj się, aby zobaczyć podgląd",
+    "useGitHubCli": "Użyj konta GitHub CLI",
+    "githubCliUnavailable": "GitHub CLI nie mógł odczytać tej zawartości. Zaloguj się poleceniem gh auth login i sprawdź dostęp do repozytorium.",
     "emptyFolder": "Pusty folder",
     "label": "Podgląd {target}",
     "fileNotFound": "Nie znaleziono pliku",

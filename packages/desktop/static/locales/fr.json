@@ -442,6 +442,13 @@
       "keybindings": "Raccourcis clavier"
     },
     "general": {
+      "webPreviews": {
+        "githubCliNote": "Utilise le compte connecté à GitHub CLI pour prévisualiser les tickets et les dossiers d’un commit précis dont les URL sont autorisées.",
+        "whitelist": "Liste des URL autorisées pour l’aperçu",
+        "notes": "Saisissez une URL HTTP ou HTTPS complète et appuyez sur Entrée. Ajoutez /* à la fin pour autoriser la page de base et toutes ses sous-pages. Cliquez sur une entrée enregistrée pour la modifier. Appuyez sur Entrée pour enregistrer ou sur Échap pour annuler.",
+        "invalidUrl": "Saisissez une URL HTTP ou HTTPS complète sans nom d’utilisateur ni mot de passe.",
+        "saveError": "Impossible d’enregistrer la liste des URL autorisées."
+      },
       "title": "Général",
       "autoSave": {
         "title": "Enregistrement automatique",
@@ -1065,6 +1072,9 @@
     "resumed": "Le mode édition est activé. L’enregistrement automatique a repris."
   },
   "linkPreview": {
+    "signInForPreview": "Se connecter pour prévisualiser",
+    "useGitHubCli": "Utiliser le compte GitHub CLI",
+    "githubCliUnavailable": "GitHub CLI n’a pas pu lire ce contenu. Connectez-vous avec gh auth login et vérifiez l’accès au dépôt.",
     "emptyFolder": "Dossier vide",
     "label": "Aperçu de {target}",
     "fileNotFound": "Fichier introuvable",

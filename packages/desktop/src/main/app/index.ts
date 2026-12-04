@@ -28,6 +28,7 @@ import { getNativeThemeSource, isDarkApplicationTheme } from './nativeTheme'
 import type Accessor from './accessor'
 import type WindowManager from './windowManager'
 import type { PreparedSessionWindow } from '@shared/types/applicationState'
+import { isPreviewSignIn } from '../ipc/previewSignIn'
 
 interface CliArgs {
   _: string[]
@@ -127,13 +128,13 @@ class App {
       }
     })
 
-    // Prevent to load webview and opening links or new windows via HTML/JS.
+    // App views cannot attach webviews, open windows, or navigate to web pages.
     app.on('web-contents-created', (_event, contents) => {
       contents.on('will-attach-webview', (event) => {
         event.preventDefault()
       })
       contents.on('will-navigate', (event) => {
-        event.preventDefault()
+        if (!isPreviewSignIn(contents)) event.preventDefault()
       })
       contents.setWindowOpenHandler(() => {
         return { action: 'deny' }

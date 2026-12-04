@@ -5,6 +5,7 @@ import { buffer } from 'node:stream/consumers'
 import { ipcMain } from 'electron'
 import { isMarkdownFile } from 'common/filesystem/paths'
 import {
+  FOLDER_PREVIEW_ENTRIES,
   isConfigFilePath,
   localLinkDestination,
   type FolderPreviewEntry,
@@ -14,8 +15,6 @@ import {
 import { resolveLocalLinkTarget } from '../filesystem'
 
 const TEXT_PREVIEW_BYTES = 256 * 1024
-const FOLDER_PREVIEW_ENTRIES = 200
-
 const readFolderPreview = async(pathname: string): Promise<LinkPreviewTarget> => {
   const entries: FolderPreviewEntry[] = []
   let truncated = false

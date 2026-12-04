@@ -1,8 +1,10 @@
 import fs from 'node:fs'
+import { createServer } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { clickMenuById, expectNoRendererErrors, launchElectron, waitForEditor } from './helpers'
+import type { ElectronApplication } from 'playwright'
+import { clickMenuById, expectNoRendererErrors, launchElectron, launchWithMarkdown, waitForEditor } from './helpers'
 
 const json = '{\n  "name": "<b>sample\u00a0text</b>"\n}\n'
 const yaml = '# Configuration\nname: sample\n'
@@ -36,6 +38,283 @@ const editorLink = (page: Page, name: string) =>
 const rest = async(page: Page, name: string): Promise<void> => {
   await editorLink(page, name).hover()
 }
+
+const mockWebResponses = (
+  app: ElectronApplication, responses: Record<string, { status: number; html?: string }>
+): Promise<void> => app.evaluate(({ net }, responses) => {
+  const { EventEmitter } = process.getBuiltinModule('node:events')
+  const request = net.request
+  net.request = (options) => {
+    const fixture = responses[typeof options === 'string' ? options : options.url ?? '']
+    if (!fixture) return request(options)
+    const client = new EventEmitter()
+    return Object.assign(client, {
+      end: () => queueMicrotask(() => {
+        const response = Object.assign(new EventEmitter(), {
+          statusCode: fixture.status, headers: { 'content-type': 'text/html' }
+        })
+        client.emit('response', response)
+        if (fixture.html) response.emit('data', Buffer.from(fixture.html))
+        response.emit('end')
+        client.emit('close')
+      }),
+      abort: () => {}
+    }) as Electron.ClientRequest
+  }
+}, responses)
+
+test('only whitelisted pages show web content in hover previews', async() => {
+  test.setTimeout(90000)
+  const requests: string[] = []
+  const server = createServer((request, response) => {
+    requests.push(request.url ?? '')
+    response.setHeader('Content-Type', 'text/html; charset=utf-8')
+    if (request.url === '/redirect') {
+      response.writeHead(302, { Location: '/redirect-target' }).end()
+    } else if (request.url === '/approved-redirect') {
+      response.writeHead(302, { Location: '/text' }).end()
+    } else if (request.url === '/text') {
+      response.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      response.end('Plain text preview')
+    } else if (request.url === '/docs/guide.md') {
+      response.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      response.end('# Remote Markdown\n\n**Formatted text**\n\n[Next page](next#details)\n')
+    } else if (request.url === '/docs/next') {
+      response.setHeader('Content-Type', 'text/markdown')
+      response.end('# Next\n\n## Details\n\nRemote section content.\n\n## Other\n\nHidden section text.')
+    } else if (request.url === '/pixel.png') {
+      response.setHeader('Content-Type', 'image/png')
+      response.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jSPsAAAAASUVORK5CYII=', 'base64'))
+    } else if (request.url === '/missing') {
+      response.writeHead(404).end()
+    } else {
+      response.end('<main><h1>Web guide</h1><p>Read the <strong>instructions</strong>.</p>' +
+        '<img src="/asset"><a href="/another">Another page</a><a href="docs/guide.md">Read Markdown</a></main>')
+    }
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('Missing test server port')
+    const origin = `http://127.0.0.1:${address.port}`
+    const { app, page } = await launchWithMarkdown(
+      `# Index\n\n[Guide](${origin}/guide#start "Docs") [Nested](${origin}/docs/nested/page?v=1) [Other](${origin}/docs-other) ` +
+      `[Redirect](${origin}/redirect) [Missing](${origin}/missing) [Text redirect](${origin}/approved-redirect) [Image](${origin}/pixel.png)\n`,
+      {
+        preferences: {
+          language: 'en', defaultOpenMode: 'read',
+          urlPreviewWhitelist: [
+            `${origin}/guide`, `${origin}/docs/*`, `${origin}/redirect`, `${origin}/missing`,
+            `${origin}/approved-redirect`, `${origin}/text`, `${origin}/pixel.png`
+          ]
+        },
+        suppressErrorDialog: true
+      }
+    )
+    try {
+      const hover = async(name: string) => {
+        await page.keyboard.press('Escape')
+        await page.getByRole('link', { name, exact: true }).hover()
+      }
+      await hover('Guide')
+      const preview = panes(page).first()
+      await expect(preview.getByRole('heading', { name: 'Web guide' })).toBeVisible()
+      await expect(preview).toContainText('Read the instructions.')
+      await expect(preview).toContainText('Another page')
+      await expect(preview.locator('img')).toHaveCount(0)
+      await expect(preview.getByRole('link', { name: 'Another page' })).toHaveAttribute('href', `${origin}/another`)
+      await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
+      await preview.getByRole('link', { name: 'Read Markdown' }).hover()
+      const markdown = panes(page).nth(1)
+      await expect(markdown.getByRole('heading', { name: 'Remote Markdown' })).toBeVisible()
+      await expect(markdown.locator('strong')).toHaveText('Formatted text')
+      await markdown.getByRole('link', { name: 'Next page' }).hover()
+      const section = panes(page).nth(2)
+      await expect(section.getByText('Remote section content.')).toBeVisible()
+      await expect(section.getByText('Hidden section text.')).toBeHidden()
+
+      await hover('Nested')
+      await expect(preview.getByRole('heading', { name: 'Web guide' })).toBeVisible()
+
+      for (const name of ['Other', 'Redirect', 'Missing']) {
+        await hover(name)
+        await expect(page.locator('.link-card').getByRole('button', { name: 'Open' })).toBeVisible()
+        await expect(panes(page)).toHaveCount(0)
+      }
+      await hover('Text redirect')
+      await expect(preview).toContainText('Plain text preview')
+      await hover('Image')
+      await expect.poll(() => preview.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1)
+      expect(requests.filter(url => url !== '/favicon.ico')).toEqual([
+        '/guide', '/docs/guide.md', '/docs/next', '/docs/nested/page?v=1', '/redirect', '/missing',
+        '/approved-redirect', '/text', '/pixel.png'
+      ])
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    server.closeAllConnections()
+    await new Promise<void>(resolve => server.close(() => resolve()))
+  }
+})
+
+test('a whitelisted site previews after signing in through its isolated window', async() => {
+  const requests: string[] = []
+  const server = createServer((request, response) => {
+    requests.push(request.url ?? '')
+    response.setHeader('Content-Type', 'text/html')
+    if (request.url === '/favicon.ico') {
+      response.writeHead(404).end()
+    } else if (request.url === '/login' && request.method === 'POST') {
+      response.writeHead(303, { 'Set-Cookie': 'preview=yes; HttpOnly; Path=/', Location: '/private' }).end()
+    } else if (request.url === '/login') {
+      response.end('<form method="POST" action="/login"><button>Sign in</button></form>')
+    } else if (request.url === '/private' && request.headers.cookie?.includes('preview=yes')) {
+      response.end('<main><h1>Private site content</h1></main>')
+    } else {
+      response.writeHead(302, { Location: '/login' }).end()
+    }
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const address = server.address()
+    if (typeof address !== 'object' || !address) throw new Error('Missing fixture address')
+    const origin = `http://127.0.0.1:${address.port}`
+    const { app, page } = await launchWithMarkdown(`# Index\n\n[Private](${origin}/private) [Other](${origin}/other)\n`, {
+      preferences: { language: 'en', defaultOpenMode: 'read', urlPreviewWhitelist: [`${origin}/private`] },
+      suppressErrorDialog: true
+    })
+    try {
+      const signIn = page.getByRole('button', { name: 'Sign in for preview' })
+      await page.getByRole('link', { name: 'Private', exact: true }).hover()
+      await expect(signIn).toBeVisible()
+      expect(requests).not.toContain('/login')
+      const opening = app.waitForEvent('window')
+      await signIn.click()
+      const browser = await opening
+      await browser.getByRole('button', { name: 'Sign in', exact: true }).click()
+      await expect(browser.getByRole('heading', { name: 'Private site content' })).toBeVisible()
+      expect(await app.evaluate(({ BrowserWindow }, url) =>
+        BrowserWindow.getAllWindows().find(win => win.webContents.getURL() === url)?.getTitle(),
+      `${origin}/private`)).toBe(origin)
+      expect(await browser.evaluate(() => typeof window.electron)).toBe('undefined')
+      await browser.close()
+
+      await page.getByRole('link', { name: 'Private', exact: true }).hover()
+      await expect(panes(page).first().getByRole('heading', { name: 'Private site content' })).toBeVisible()
+      expect(await app.evaluate(async({ session }, url) =>
+        (await session.defaultSession.cookies.get({ url, name: 'preview' })).length, origin
+      )).toBe(0)
+      await page.keyboard.press('Escape')
+      await page.getByRole('link', { name: 'Other', exact: true }).hover()
+      await expect(page.locator('.link-card')).toBeVisible()
+      await expect(signIn).toHaveCount(0)
+      expect(requests).not.toContain('/other')
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    server.closeAllConnections()
+    await new Promise<void>(resolve => server.close(() => resolve()))
+  }
+})
+
+test('whitelisted private GitHub issues and folders preview after opting in to GitHub CLI', async() => {
+  test.skip(process.platform === 'win32', 'The test uses an executable script for GitHub CLI')
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-github-cli-'))
+  const calls = path.join(directory, 'calls.json')
+  const issue = 'https://github.com/preview-fixture/private/issues/49'
+  const commit = 'a'.repeat(40)
+  const folder = `https://github.com/preview-fixture/private/tree/${commit}/skills`
+  const file = `https://github.com/preview-fixture/private/blob/${commit}/skills/README.md`
+  const contents = 'repos/preview-fixture/private/contents/skills'
+  const outside = 'https://github.com/preview-fixture/other/issues/49'
+  fs.writeFileSync(path.join(directory, 'gh'), `#!/usr/bin/env node
+const fs = require('node:fs')
+fs.writeFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)))
+const endpoint = process.argv.at(-1)
+if (endpoint === ${JSON.stringify(`${contents}/README.md?ref=${commit}`)}) {
+  console.log(JSON.stringify({
+    html_url: ${JSON.stringify(file)}, path: 'skills/README.md', type: 'file',
+    encoding: 'base64', content: Buffer.from('# Folder guide\\n\\n**Markdown file**\\n\\n[From repository root](/skills/README.md#folder-guide)').toString('base64')
+  }))
+} else console.log(JSON.stringify(endpoint === ${JSON.stringify(`${contents}?ref=${commit}`)} ? [{
+  name: 'README.md', path: 'skills/README.md', type: 'file',
+  url: ${JSON.stringify(`https://api.github.com/${contents}/README.md?ref=${commit}`)}
+}] : {
+  html_url: ${JSON.stringify(issue)}, title: 'Private issue title',
+  body: ${JSON.stringify(`## Issue details\n\n**Read-only** <img src="asset"> text.\n\n![Remote badge](https://preview-fixture.example/asset.png)\n\n[Read the guide](../blob/${commit}/skills/README.md)`)}
+}))
+`, { mode: 0o755 })
+  try {
+    const { app, page } = await launchWithMarkdown(`# Links\n\n[Private issue](${issue}) [Private folder](${folder}) [Outside whitelist](${outside})\n`, {
+      preferences: { language: 'en', defaultOpenMode: 'read', urlPreviewWhitelist: ['https://github.com/preview-fixture/private/*'] },
+      env: { PATH: `${directory}${path.delimiter}${process.env.PATH ?? ''}` },
+      suppressErrorDialog: true
+    })
+    try {
+      await mockWebResponses(app, {
+        [issue]: { status: 404 }, [folder]: { status: 404 },
+        'https://api.github.com/repos/preview-fixture/private/issues/49': { status: 404 }
+      })
+      const connect = page.getByRole('button', { name: 'Use GitHub CLI account' })
+      const card = page.locator('.link-card')
+      await page.getByRole('link', { name: 'Private issue', exact: true }).hover()
+      await expect(connect).toBeVisible()
+      expect(fs.existsSync(calls)).toBe(false)
+      await connect.click()
+      const preview = panes(page).first()
+      await expect(preview.locator('.link-preview-title')).toHaveText('Private issue title')
+      await expect(preview.getByRole('heading', { name: 'Issue details' })).toBeVisible()
+      await expect(preview.locator('strong')).toHaveText('Read-only')
+      await expect(preview).toContainText('<img src="asset"> text.')
+      await expect(preview).toContainText('Remote badge')
+      await expect(preview.locator('p img')).toHaveCount(0)
+      expect(JSON.parse(fs.readFileSync(calls, 'utf8'))).toEqual([
+        'api', '--hostname', 'github.com', '--method', 'GET', 'repos/preview-fixture/private/issues/49'
+      ])
+      await expect.poll(() => page.evaluate(async() => {
+        const preferences = await window.electron.ipcRenderer.invoke('mt::preferences::get')
+        return preferences.useGitHubCliForPreviews
+      })).toBe(true)
+
+      await preview.getByRole('link', { name: 'Read the guide' }).hover()
+      const guide = panes(page).nth(1)
+      await expect(guide.getByRole('heading', { name: 'Folder guide' })).toBeVisible()
+      await guide.getByRole('link', { name: 'From repository root' }).hover()
+      await expect(panes(page).nth(2).locator('strong')).toHaveText('Markdown file')
+
+      await page.keyboard.press('Escape')
+      await page.getByRole('link', { name: 'Private folder', exact: true }).hover()
+      const row = preview.getByRole('listitem')
+      await expect(row).toHaveText('README.md')
+      const fileLink = row.getByRole('link', { name: 'README.md' })
+      const rowColor = await row.evaluate(element => getComputedStyle(element).color)
+      await expect(fileLink).toHaveCSS('color', rowColor)
+      await expect(fileLink).toHaveCSS('text-decoration-line', 'none')
+      await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
+      expect(JSON.parse(fs.readFileSync(calls, 'utf8'))).toEqual([
+        'api', '--hostname', 'github.com', '--method', 'GET', `${contents}?ref=${commit}`
+      ])
+      await fileLink.hover()
+      await expect(panes(page).nth(1).locator('strong')).toHaveText('Markdown file')
+
+      fs.unlinkSync(calls)
+      await page.keyboard.press('Escape')
+      await page.getByRole('link', { name: 'Outside whitelist' }).hover()
+      await expect(card).toBeVisible()
+      await expect(connect).toHaveCount(0)
+      expect(fs.existsSync(calls)).toBe(false)
+      await expectNoRendererErrors(app)
+    } finally {
+      await app.close()
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 test('folder links and config values preview immediate contents', async() => {
   test.setTimeout(90000)
@@ -121,18 +400,28 @@ test('path values in JSON, YAML and TOML open nested file previews', async() => 
 
 test('hover panes fit their content inside the docked side panes', async() => {
   test.setTimeout(90000)
+  const web = 'https://preview-fixture.example'
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-preview-width-'))
-  fs.writeFileSync(path.join(dir, 'index.md'), '# Index\n\n[Short](short.md) · [Wide](wide.toml)\n')
+  fs.writeFileSync(path.join(dir, 'index.md'),
+    `# Index\n\n[Short](short.md) · [Wide](wide.toml) · [Short web](${web}/short) · [Wide web](${web}/wide)\n`)
   fs.writeFileSync(path.join(dir, 'short.md'), 'A short note.\n')
   fs.writeFileSync(
     path.join(dir, 'wide.toml'),
     Array.from({ length: 60 }, (_, i) => `item${i} = "${'0123456789'.repeat(35)}"\n`).join('')
   )
   const { app, page } = await launchElectron([path.join(dir, 'index.md')], {
-    preferences: { language: 'en', defaultOpenMode: 'read', followSystemTheme: false, theme: 'graphite' },
-    windowLayout: { showSideBar: true }
+    preferences: {
+      language: 'en', defaultOpenMode: 'read', followSystemTheme: false, theme: 'graphite',
+      urlPreviewWhitelist: [`${web}/*`]
+    },
+    windowLayout: { showSideBar: true },
+    suppressErrorDialog: true
   })
   try {
+    await mockWebResponses(app, {
+      [`${web}/short`]: { status: 200, html: '<main><p>A short web note.</p></main>' },
+      [`${web}/wide`]: { status: 200, html: '<main><pre>' + ('Wide web line '.repeat(40) + '\n').repeat(60) + '</pre></main>' }
+    })
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1536, 850))
     await clickMenuById(app, 'contentsPaneRight')
     await waitForEditor(page)
@@ -192,6 +481,32 @@ test('hover panes fit their content inside the docked side panes', async() => {
       return Math.abs(pane.width - (area.width - 32))
     }).toBeLessThanOrEqual(1)
     expect((await size()).pane.width).toBeLessThan(wide.pane.width)
+
+    await page.keyboard.press('Escape')
+    await rest(page, 'Short web')
+    await expect(pane).toContainText('A short web note.')
+    const shortWeb = await size()
+    expect(shortWeb.pane.width).toBeLessThan(shortWeb.page.width)
+    for (const contentsSide of ['right', 'left']) {
+      await page.keyboard.press('Escape')
+      if (contentsSide === 'left') {
+        await clickMenuById(app, 'filePaneRight')
+        await clickMenuById(app, 'contentsPaneLeft')
+        await expect(page.locator('.side-bar.is-right')).toBeVisible()
+        await expect(page.locator('.document-outline.is-expanded:not(.is-right)')).toBeVisible()
+      }
+      await rest(page, 'Wide web')
+      await expect(pane.locator('.link-preview-web')).toBeVisible()
+      await expect.poll(async() => {
+        const { pane, area } = await size()
+        return Math.abs(pane.width - (area.width - 32))
+      }).toBeLessThanOrEqual(1)
+      const wideWeb = await size()
+      expect(wideWeb.pane.left).toBeGreaterThanOrEqual(wideWeb.area.left)
+      expect(wideWeb.pane.right).toBeLessThanOrEqual(wideWeb.area.right)
+      expect(await pane.locator('.link-preview-body').evaluate(body => body.scrollHeight > body.clientHeight)).toBe(true)
+    }
+    await expectNoRendererErrors(app)
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })
