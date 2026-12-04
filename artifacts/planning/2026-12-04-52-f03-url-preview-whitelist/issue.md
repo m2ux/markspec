@@ -18,7 +18,11 @@ Show read-only page content in the existing pane. Keep the existing card for lin
 
 ## Acceptance Criteria
 
-- [ ] **AC1.** Hovering a listed URL shows readable page content in the link preview pane. Verify with the Electron hover-preview spec.
-- [ ] **AC2.** An empty list, a different URL on the same site, and an unavailable listed page all show the existing card. Verify with the Electron hover-preview spec and link HTML tests.
-- [ ] **AC3.** The preview request omits credentials and follows no redirects. Rendered content loads no page resources or scripts. Verify with link HTML tests and the Electron hover-preview spec.
-- [ ] **AC4.** Users can add and remove URLs in General preferences and the list persists. Verify with the Electron preferences-window spec.
+- [x] **AC1.** Hovering a listed URL shows readable page content in the link preview pane. Verify with the Electron hover-preview spec.
+- [x] **AC2.** An empty list, a different URL on the same site, and an unavailable listed page all show the existing card. Verify with the Electron hover-preview spec and link HTML tests.
+- [x] **AC3.** The preview request omits credentials and follows no redirects. Rendered content loads no page resources or scripts. Verify with link HTML tests and the Electron hover-preview spec.
+- [x] **AC4.** Users can add and remove URLs in General preferences and the list persists. Verify with the Electron preferences-window spec.
+
+## References
+
+- **R1.** [Hotfix verification](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/verification.md)

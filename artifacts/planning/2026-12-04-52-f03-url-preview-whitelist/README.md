@@ -4,3 +4,6 @@ MarkSpec previews read-only content for individual HTTP and HTTPS pages listed u
 
 - [Hotfix issue #52](https://github.com/m2ux/markspec/issues/52)
 - [Scope and acceptance criteria](issue.md)
+- [Verification results](verification.md)
+- [Revision review](review.json)
+- [Hotfix pull request #53](https://github.com/m2ux/markspec/pull/53)

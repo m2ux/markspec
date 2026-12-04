@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "320a35dffffce4c48883c3aa09b37e6c89396bd9",
+    "base": "f13e6d5da9465146f6cf1754183130b3ca5c94c6",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T04:56:48Z",
+    "scope": "Reviewed the full hotfix diff and the Settings persistence, hover state, Electron IPC, HTML transport, and pane rendering call paths. Reviewed URL matching, redirect handling, stale hover results, and the existing clipboard title and local preview callers.",
+    "criteria": "AC1 rendered a listed page in the hover pane. AC2 preserved cards for the empty whitelist and unavailable or unlisted pages. AC3 bounded the page fetch to the whitelisted address without credentials, redirects, or document resource loads. AC4 persisted validated additions and removals through General preferences.",
+    "validation": "All 22 affected Electron tests passed. The final desktop unit run passed 1,815 tests with the image-folder watcher spec excluded. The watcher assertion failed with ENOSPC on both the hotfix and unchanged develop. The unpacked build, locale validation, typecheck, lint, and whitespace checks passed.",
+    "findings": []
+  }
+]
