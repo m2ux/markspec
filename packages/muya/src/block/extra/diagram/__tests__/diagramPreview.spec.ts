@@ -369,7 +369,14 @@ describe('diagramPreview — mermaid links', () => {
         expect(link.classList.contains('mu-diagram-link')).toBe(true);
     });
 
-    it('follows the link instead of opening the diagram viewer while reading', async () => {
+    it('keeps non-link clicks on the diagram inline while reading', async () => {
+        const { preview, emit } = await renderLinked(true);
+        preview.domNode!.querySelector('svg')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+        expect(emit).not.toHaveBeenCalled();
+    });
+
+    it('follows a diagram link while reading', async () => {
         const { emit, link } = await renderLinked(true);
         const text = link.querySelector('text')!;
         const event = new MouseEvent('click', { bubbles: true, cancelable: true });

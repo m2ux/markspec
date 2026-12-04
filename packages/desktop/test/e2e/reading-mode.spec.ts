@@ -6,29 +6,32 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { launchElectron, launchWithMarkdown, exitSourceMode, sendIpcToRenderer, typeIntoEditor, toggleReadingMode } from './helpers'
 
-test('clicking rendered diagrams while reading opens the diagram viewer and retains the lock', async() => {
+test('Mermaid clicks stay inline while the sequence diagram opens the viewer in reading mode', async() => {
   const markdown =
     'Paragraph\n\n```mermaid\nflowchart TD\nA[Reading] --> B[Preview]\n```\n\n```sequence\nAlice->Bob: Reading preview\n```\n'
   const { app, page, filePath } = await launchWithMarkdown(markdown)
   try {
     await toggleReadingMode(page)
     const previews = page.locator('.editor-component .mu-diagram-preview')
-    for (let index = 0; index < 2; index++) {
-      const svg = previews.nth(index).locator('svg')
-      await expect(svg).toBeVisible({ timeout: 20000 })
-      await svg.click()
-      await expect(page.locator('.image-viewer')).toBeVisible()
-      await expect(page.locator('.image-viewer .mu-diagram-preview svg')).toHaveCount(1)
-      await expect(page.locator('.media-viewer-toolbar button')).toHaveCount(7)
-      await page.keyboard.press('Escape')
-      await expect(page.locator('.image-viewer')).toBeHidden()
-    }
+    const mermaid = previews.first().locator('svg')
+    const diagramViewer = page.locator('.image-viewer')
+    await expect(mermaid).toBeVisible({ timeout: 20000 })
+    await mermaid.click()
+    await expect(diagramViewer).toBeHidden()
+    const sequence = previews.nth(1).locator('svg')
+    await expect(sequence).toBeVisible({ timeout: 20000 })
+    await sequence.click()
+    await expect(diagramViewer).toBeVisible()
+    await expect(diagramViewer.locator('.mu-diagram-preview svg')).toHaveCount(1)
+    await expect(diagramViewer.locator('.media-viewer-toolbar button')).toHaveCount(7)
+    await page.keyboard.press('Escape')
+    await expect(diagramViewer).toBeHidden()
     await expect(page.locator('.mu-read-only')).toBeVisible()
     await expect(page.locator('.tabs-container li.unsaved')).toHaveCount(0)
     expect(readFileSync(filePath, 'utf8')).toBe(markdown)
     await toggleReadingMode(page)
-    await previews.first().locator('svg').click()
-    await expect(page.locator('.image-viewer')).toBeHidden()
+    await mermaid.click()
+    await expect(diagramViewer).toBeHidden()
     await expect(page.locator('figure.mu-diagram-block').first()).toHaveClass(/mu-active/)
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})

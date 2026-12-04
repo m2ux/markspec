@@ -71,7 +71,7 @@ class DiagramPreview extends Parent {
         }
 
         if (this.muya.isReadOnly) {
-            if (this._rendered) {
+            if (this._type !== 'mermaid' && this._rendered) {
                 this.muya.eventCenter.emit('preview-diagram', {
                     type: this._type,
                     code: this._code,
