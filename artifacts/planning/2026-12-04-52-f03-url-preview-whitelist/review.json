@@ -102,5 +102,18 @@
     "criteria": "AC9 passed in Electron on the reported commit and on a directory fixture. Issue and public HTML previews continued to work.",
     "validation": "Three Electron tests, 35 focused unit tests, a live GitHub folder and issue check, the unpacked build, lint, typecheck, and whitespace checks passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/53",
+    "head": "d3b466f9fd3efcf18c1ca388736e05ef55298344",
+    "base": "fa67bcf3927a370627fada0425ca767a3bb09af5",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-52-f03-url-preview-whitelist/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T10:27:59Z",
+    "scope": "Reviewed whitelist enforcement on the initial URL and every redirect, bounded response streaming, supported media rendering, and isolated site sign-in with credentials scoped to the approved origin.",
+    "criteria": "AC3 and AC10 passed for allowed and blocked redirects, public HTML, text, and a direct raster image. AC11 passed for a protected site using an isolated cookie session. GitHub issue and folder previews passed.",
+    "validation": "Nine Electron tests, 1,828 desktop unit tests, an isolated live GitHub link check, the unpacked build, static checks, and whitespace checks passed.",
+    "findings": []
   }
 ]

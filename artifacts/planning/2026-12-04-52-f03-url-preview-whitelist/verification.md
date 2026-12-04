@@ -39,3 +39,7 @@ Revision `c98e463e6380c88a4d9d51ace274600ba97ede2e` passed the Electron sizing r
 ## T6 GitHub folder previews
 
 Revision `f36d9e444784d06fd249a25b2b78e83fa5f560d5` passed three Electron tests and 35 focused unit tests. The tests verify the whitelist and CLI opt-in, path encoding, rejection of a different response commit, immediate folder entries, and preview sizing. A live Electron check rendered all 10 entries of the reported private folder at its pinned commit and continued to render the linked issue.
+
+## T7 General web preview eligibility and sign-in
+
+Revision `d3b466f9fd3efcf18c1ca388736e05ef55298344` passed all nine hover-preview Electron tests and 1,828 desktop unit tests. The Electron fixtures cover public HTML, a direct raster image, text reached through an approved redirect, blocked unlisted redirects, and a protected page reopened after signing in through an isolated window. The sign-in cookie is absent from the main editor session. The reported private GitHub issue and folder still previewed in a live check. The desktop build, typecheck, lint and whitespace checks passed.
