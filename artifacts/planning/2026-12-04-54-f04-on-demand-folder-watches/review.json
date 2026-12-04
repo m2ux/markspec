@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/55",
+    "head": "0d130c1c0802b55853a414c3976be919d744b0d4",
+    "base": "f13e6d5da9465146f6cf1754183130b3ca5c94c6",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-04-54-f04-on-demand-folder-watches/review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-04T06:27:00Z",
+    "scope": "Reviewed the window's native watcher lifecycle, directory snapshot and event routing, lazy reveal, restored expansion state, and open-file and search call paths. Rechecked alias replacement through the existing Electron move regression.",
+    "criteria": "AC1 reduced native watch counts and released a branch's watches on collapse. AC2 refreshed disk changes after collapse and root switching and discarded retired events. AC3 exercised file changes, search across roots, and nested reveal.",
+    "validation": "The desktop unit suite passed 1,823 tests with two skips. The Electron run passed 39 tests. The Save As recovery test passed all three focused retries after one missing-file result in the full run. The unpacked build, static checks, and development startup passed.",
+    "findings": []
+  }
+]
