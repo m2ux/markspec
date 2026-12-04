@@ -71,6 +71,17 @@ describe('multi-root renderer state (#2222)', () => {
     expect(store.roots.map((item) => item.pathname)).toEqual(['/b'])
   })
 
+  it('watches the displayed path when reopening a root through an alias', async() => {
+    const store = useProjectStore()
+    store.APPLY_ROOTS(snapshot(1, [root('/a')]))
+    store.START_WATCHING_TREE()
+    await nextTick()
+    store.APPLY_ROOTS(snapshot(2, [{ ...root('/alias', 'alias'), key: '/a' }], 'replace'))
+    await nextTick()
+    expect(store.roots[0].tree.pathname).toBe('/alias')
+    expect(currentScope().directory).toBe('/alias')
+  })
+
   it('ignores events outside the current subscription and rejects events after reopening a root', async() => {
     const store = useProjectStore()
     store.APPLY_ROOTS(snapshot(1, [root('/a'), root('/b')]))

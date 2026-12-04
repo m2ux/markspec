@@ -320,7 +320,7 @@ export const useProjectStore = defineStore('project', () => {
       const previous = roots.value.find((item) => item.key === root.key)
       return {
         ...root,
-        tree: previous?.tree ?? createProjectRoot(root.pathname)!,
+        tree: previous?.pathname === root.pathname ? previous.tree : createProjectRoot(root.pathname)!,
         expandedPaths: previous?.expandedPaths ?? new Set<string>()
       }
     })
