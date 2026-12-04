@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "網址預覽允許清單",
-        "notes": "輸入完整的 HTTP 或 HTTPS 網址，然後按 Enter 鍵。在結尾加上 /* 即可允許預覽該網頁及其下的所有網頁。",
+        "notes": "輸入完整的 HTTP 或 HTTPS 網址，然後按 Enter 鍵。在結尾加上 /* 即可允許預覽該網頁及其下的所有網頁。 按一下已儲存的項目即可編輯。按 Enter 鍵儲存，按 Esc 鍵取消。",
         "invalidUrl": "請輸入不含使用者名稱或密碼的完整 HTTP 或 HTTPS 網址。",
         "saveError": "無法儲存網址預覽允許清單。"
       },

@@ -48,12 +48,38 @@
     >
       <template #default="{ descriptionId }">
         <el-input-tag
+          ref="whitelistInput"
           :model-value="persistedPreferences.urlPreviewWhitelist"
           :aria-label="preferenceLabel('urlPreviewWhitelist')"
           :aria-describedby="descriptionId"
           :disabled="savingWhitelist"
+          :readonly="whitelistEdit !== null"
           @update:model-value="saveWhitelist"
-        />
+        >
+          <template #tag="{ value, index }">
+            <input
+              v-if="whitelistEdit?.index === index"
+              ref="whitelistEditInput"
+              v-model="whitelistDraft"
+              class="whitelist-entry-input"
+              :aria-label="t('menu.edit.edit')"
+              :aria-describedby="descriptionId"
+              :disabled="savingWhitelist"
+              @keydown.enter.stop="confirmWhitelistEdit"
+              @keydown.esc.stop.prevent="closeWhitelistEdit"
+            >
+            <button
+              v-else
+              type="button"
+              class="whitelist-entry-button"
+              :title="t('menu.edit.edit')"
+              :disabled="savingWhitelist"
+              @click="startWhitelistEdit(index, value)"
+            >
+              {{ value }}
+            </button>
+          </template>
+        </el-input-tag>
         <p
           v-if="whitelistError"
           class="notes"
@@ -246,7 +272,8 @@
 <script setup lang="ts">
 import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
 
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import type { InputTagInstance } from 'element-plus'
 import RecoverySettings from './recoverySettings.vue'
 import ExcludePatterns from './excludePatterns.vue'
 import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
@@ -295,12 +322,32 @@ onUnmounted(() => stopPreferences?.())
 
 const savingWhitelist = ref(false)
 const whitelistError = ref('')
-const saveWhitelist = async(value: string[] | undefined): Promise<void> => {
-  if (savingWhitelist.value || !persistedPreferences.value) return
-  const list = [...(value ?? [])]
-  const addedUrl = list.at(-1)
+const whitelistInput = ref<InputTagInstance | null>(null)
+const whitelistEditInput = ref<HTMLInputElement | null>(null)
+const whitelistEdit = ref<{ index: number; original: string } | null>(null)
+const whitelistDraft = ref('')
+
+const startWhitelistEdit = async(index: number, value: string): Promise<void> => {
   whitelistError.value = ''
-  if (addedUrl && list.length > persistedPreferences.value.urlPreviewWhitelist.length && !webPreviewRule(addedUrl)) {
+  whitelistEdit.value = { index, original: value }
+  whitelistDraft.value = value
+  await nextTick()
+  whitelistEditInput.value?.focus()
+  whitelistEditInput.value?.select()
+}
+
+const closeWhitelistEdit = (): void => {
+  whitelistEdit.value = null
+  whitelistError.value = ''
+  void nextTick(() => whitelistInput.value?.focus())
+}
+
+const saveWhitelist = async(value: string[] | undefined, editedUrl?: string): Promise<void> => {
+  if (savingWhitelist.value || !persistedPreferences.value || (whitelistEdit.value && editedUrl === undefined)) return
+  const list = [...(value ?? [])]
+  const entry = editedUrl ?? (list.length > persistedPreferences.value.urlPreviewWhitelist.length ? list.at(-1) : undefined)
+  whitelistError.value = ''
+  if (entry !== undefined && !webPreviewRule(entry)) {
     whitelistError.value = 'preferences.general.webPreviews.invalidUrl'
     return
   }
@@ -309,6 +356,7 @@ const saveWhitelist = async(value: string[] | undefined): Promise<void> => {
     const result = await window.electron.ipcRenderer.invoke('mt::preferences::update', { urlPreviewWhitelist: list })
     if (result.status === 'persisted') {
       acceptPreferences(result.preferences)
+      if (whitelistEdit.value) closeWhitelistEdit()
     } else {
       whitelistError.value = 'preferences.general.webPreviews.saveError'
     }
@@ -317,6 +365,22 @@ const saveWhitelist = async(value: string[] | undefined): Promise<void> => {
   } finally {
     savingWhitelist.value = false
   }
+}
+
+const confirmWhitelistEdit = (event: KeyboardEvent): void => {
+  if (event.isComposing) return
+  event.preventDefault()
+  const edit = whitelistEdit.value
+  const list = persistedPreferences.value?.urlPreviewWhitelist
+  if (!edit || !list || savingWhitelist.value) return
+  const draft = whitelistDraft.value.trim()
+  if (list[edit.index] !== edit.original || draft === edit.original) {
+    closeWhitelistEdit()
+    return
+  }
+  const next = [...list]
+  next[edit.index] = draft
+  void saveWhitelist(next, draft)
 }
 
 const {
@@ -386,3 +450,28 @@ const onSelectChange = (type: keyof PreferencesState, value: unknown): void => {
 }
 
 </script>
+
+<style scoped>
+.whitelist-entry-button,
+.whitelist-entry-input {
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.whitelist-entry-button {
+  cursor: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.whitelist-entry-input {
+  inline-size: 30ch;
+}
+.whitelist-entry-button:focus-visible,
+.whitelist-entry-input:focus-visible {
+  outline: 1px solid var(--themeColor);
+  outline-offset: -1px;
+}
+</style>

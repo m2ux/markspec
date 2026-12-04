@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "Lista adresów URL z włączonym podglądem",
-        "notes": "Wpisz pełny adres URL HTTP lub HTTPS i naciśnij Enter. Dodaj /* na końcu, aby zezwolić na stronę bazową i wszystkie jej podstrony.",
+        "notes": "Wpisz pełny adres URL HTTP lub HTTPS i naciśnij Enter. Dodaj /* na końcu, aby zezwolić na stronę bazową i wszystkie jej podstrony. Kliknij zapisany wpis, aby go edytować. Naciśnij Enter, aby zapisać, lub Esc, aby anulować.",
         "invalidUrl": "Wpisz pełny adres URL HTTP lub HTTPS bez nazwy użytkownika ani hasła.",
         "saveError": "Nie udało się zapisać listy adresów URL z włączonym podglądem."
       },

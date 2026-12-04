@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "Lista de URLs permitidos para pré-visualização",
-        "notes": "Insira um URL HTTP ou HTTPS completo e pressione Enter. Adicione /* no final para permitir a página base e todas as suas subpáginas.",
+        "notes": "Insira um URL HTTP ou HTTPS completo e pressione Enter. Adicione /* no final para permitir a página base e todas as suas subpáginas. Clique em uma entrada salva para editá-la. Pressione Enter para salvar ou Esc para cancelar.",
         "invalidUrl": "Insira um URL HTTP ou HTTPS completo sem nome de usuário ou senha.",
         "saveError": "Não foi possível salvar a lista de URLs permitidos."
       },

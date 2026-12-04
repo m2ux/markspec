@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "网址预览白名单",
-        "notes": "输入完整的 HTTP 或 HTTPS 网址，然后按回车键。在末尾添加 /* 可允许预览该页面及其下的所有页面。",
+        "notes": "输入完整的 HTTP 或 HTTPS 网址，然后按回车键。在末尾添加 /* 可允许预览该页面及其下的所有页面。 点击已保存的记录即可编辑。按回车键保存，按 Esc 键取消。",
         "invalidUrl": "请输入不含用户名或密码的完整 HTTP 或 HTTPS 网址。",
         "saveError": "无法保存网址预览白名单。"
       },

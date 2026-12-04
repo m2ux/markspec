@@ -444,7 +444,7 @@
     "general": {
       "webPreviews": {
         "whitelist": "Toegestane URL’s voor voorbeelden",
-        "notes": "Voer een volledige HTTP- of HTTPS-URL in en druk op Enter. Voeg /* toe aan het einde om de basispagina en alle onderliggende pagina’s toe te staan.",
+        "notes": "Voer een volledige HTTP- of HTTPS-URL in en druk op Enter. Voeg /* toe aan het einde om de basispagina en alle onderliggende pagina’s toe te staan. Klik op een opgeslagen vermelding om deze te bewerken. Druk op Enter om op te slaan of op Esc om te annuleren.",
         "invalidUrl": "Voer een volledige HTTP- of HTTPS-URL in zonder gebruikersnaam of wachtwoord.",
         "saveError": "De lijst met toegestane URL’s kon niet worden opgeslagen."
       },

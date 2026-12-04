@@ -445,7 +445,7 @@
       "title": "General",
       "webPreviews": {
         "whitelist": "URL preview whitelist",
-        "notes": "Enter a full HTTP or HTTPS URL and press Enter. Add /* at the end to allow the base page and all pages beneath it.",
+        "notes": "Enter a full HTTP or HTTPS URL and press Enter. Add /* at the end to allow the base page and all pages beneath it. Click a saved entry to edit it. Press Enter to save or Esc to cancel.",
         "invalidUrl": "Enter a full HTTP or HTTPS URL without a username or password.",
         "saveError": "The URL preview whitelist could not be saved."
       },

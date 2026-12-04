@@ -309,7 +309,7 @@ test('file-tree rule tags retain glob commas when adding and reopening settings'
   }
 })
 
-test('web preview whitelist saves exact URLs and path wildcards in General preferences', async() => {
+test('web preview whitelist adds, edits and removes exact URLs and path wildcards', async() => {
   const { app, page } = await launchWithMarkdown('# Web previews\n', {
     preferences: { language: 'en' }, suppressErrorDialog: true
   })
@@ -318,6 +318,7 @@ test('web preview whitelist saves exact URLs and path wildcards in General prefe
     const label = en.preferences.general.webPreviews.whitelist
     const address = 'https://example.com/guide?a=1,2'
     const wildcard = 'https://example.com/docs/*'
+    const revised = 'https://example.com/guides/*'
     const input = settings.getByRole('textbox', { name: label, exact: true })
     await input.fill('https://*.example.com/')
     await input.press('Enter')
@@ -331,8 +332,28 @@ test('web preview whitelist saves exact URLs and path wildcards in General prefe
 
     await closeSettings(app, settings)
     settings = await openSettings(app, page)
-    const list = settings.locator('#setting-urlPreviewWhitelist')
+    let list = settings.locator('#setting-urlPreviewWhitelist')
     await expect(list.locator('.el-tag__content')).toHaveText([address, wildcard])
+    const entry = list.getByRole('button', { name: wildcard, exact: true })
+    await entry.click()
+    const edit = list.getByRole('textbox', { name: 'Edit', exact: true })
+    await expect(edit).toBeFocused()
+    await expect(edit).toHaveValue(wildcard)
+    await edit.fill('https://*.example.com/')
+    await edit.press('Enter')
+    await expect(list.getByRole('alert')).toBeVisible()
+    await edit.press('Escape')
+    await expect(entry).toBeVisible()
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address, wildcard])
+
+    await entry.click()
+    await edit.fill(revised)
+    await edit.press('Enter')
+    await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address, revised])
+    await closeSettings(app, settings)
+    settings = await openSettings(app, page)
+    list = settings.locator('#setting-urlPreviewWhitelist')
+    await expect(list.locator('.el-tag__content')).toHaveText([address, revised])
     await list.locator('.el-tag__close').last().click()
     await expect.poll(async() => (await preferences(app)).urlPreviewWhitelist).toEqual([address])
     await expectNoRendererErrors(app)
