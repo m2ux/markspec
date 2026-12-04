@@ -398,6 +398,52 @@ test('path values in JSON, YAML and TOML open nested file previews', async() => 
   }
 })
 
+test('URLs in JSON, YAML and TOML use the web preview and its whitelist', async() => {
+  const web = 'https://config-preview.example'
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-config-urls-'))
+  const index = path.join(dir, 'index.md')
+  fs.writeFileSync(index, '[JSON](settings.json) · [YAML](settings.yaml) · [TOML](settings.toml)\n')
+  fs.writeFileSync(path.join(dir, 'settings.json'),
+    JSON.stringify({ endpoint: `${web}/docs/json#details`, outside: `${web}/private` }, null, 2).replaceAll('/', '\\/'))
+  fs.writeFileSync(path.join(dir, 'settings.yaml'), `endpoint: ${web}/docs/yaml\n`)
+  fs.writeFileSync(path.join(dir, 'settings.toml'), `endpoint = '${web}/docs/toml'\n`)
+  const { app, page } = await launchElectron([index], {
+    preferences: { language: 'en', defaultOpenMode: 'read', urlPreviewWhitelist: [`${web}/docs/*`] },
+    suppressErrorDialog: true
+  })
+  try {
+    await mockWebResponses(app, {
+      [`${web}/docs/json`]: { status: 200, html: '<main><p id="details">JSON endpoint</p></main>' },
+      [`${web}/docs/yaml`]: { status: 200, html: '<main><p>YAML endpoint</p></main>' },
+      [`${web}/docs/toml`]: { status: 200, html: '<main><p>TOML endpoint</p></main>' },
+      [`${web}/private`]: { status: 200, html: '<main><p>Blocked content</p></main>' }
+    })
+    for (const name of ['JSON', 'YAML', 'TOML']) {
+      await page.keyboard.press('Escape')
+      await rest(page, name)
+      const urls = panes(page).first().locator('.link-preview-url')
+      await expect(urls).toHaveCount(name === 'JSON' ? 2 : 1)
+      await urls.first().hover()
+      const preview = panes(page).nth(1)
+      await expect(preview).toContainText(`${name} endpoint`)
+      await expect(preview.getByRole('button', { name: 'Open' })).toBeVisible()
+
+      if (name === 'JSON') {
+        await expect(preview.locator('.link-preview-target')).toHaveText(`${web}/docs/json#details`)
+        await panes(page).first().locator('.link-preview-header').hover()
+        await expect(panes(page)).toHaveCount(1)
+        await urls.last().hover()
+        await expect(page.locator('.link-card').getByRole('button', { name: 'Open' })).toBeVisible()
+        await expect(panes(page)).toHaveCount(1)
+      }
+    }
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('hover panes fit their content inside the docked side panes', async() => {
   test.setTimeout(90000)
   const web = 'https://preview-fixture.example'

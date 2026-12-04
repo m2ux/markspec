@@ -109,7 +109,7 @@ Rest on a link inside a pane to open another pane beside it, so you can follow a
 
 Links to folders show their immediate contents, up to 200 entries. Hover over a subfolder or text file in the list to open its preview.
 
-In a JSON, YAML, or TOML preview, hover over a value that names a local text file or folder to preview it. Relative paths start from the folder containing the config file.
+In a JSON, YAML, or TOML preview, hover over a value that names a local text file or folder to preview it. Relative paths start from the folder containing the config file. HTTP and HTTPS URLs use the same web previews and whitelist as Markdown links.
 
 Resting on a link to a web page shows a card with the site's icon and name and an **Open** button that opens the page in your browser. Preview panes and cards replace native link tooltips. Reading Mode shows a target tooltip for links without a preview. Linked nodes in Mermaid diagrams underline their label while the pointer is over them.
 

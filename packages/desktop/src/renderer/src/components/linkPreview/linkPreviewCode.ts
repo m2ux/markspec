@@ -1,6 +1,6 @@
 import { computed, defineComponent, h, shallowRef, watchEffect, type VNode, type VNodeChild } from 'vue'
 import prism, { loadLanguage } from '@muyajs/core/utils/prism/index'
-import { configPathValues, type ConfigPathValue, type SyntaxToken } from './configPathValues'
+import { configPreviewValues, type ConfigPreviewValue, type SyntaxToken } from './configPreviewValues'
 
 const languageForPath = (pathname: string): string | undefined => {
   const extension = /\.(json|ya?ml|toml)$/i.exec(pathname)?.[1].toLowerCase()
@@ -18,8 +18,8 @@ const renderToken = (token: SyntaxToken, slice?: string): string | VNode => {
 }
 
 const renderCode = (
-  source: string, tokens: SyntaxToken[], paths: ConfigPathValue[],
-  renderPath: (value: string, children: VNodeChild[]) => VNode
+  source: string, tokens: SyntaxToken[], values: ConfigPreviewValue[],
+  renderValue: (value: ConfigPreviewValue, children: VNodeChild[]) => VNode
 ): VNodeChild[] => {
   let index = 0
   let offset = 0
@@ -41,8 +41,8 @@ const renderCode = (
     return children
   }
   const children: VNodeChild[] = []
-  for (const path of paths) {
-    children.push(renderTo(path.start), renderPath(path.value, renderTo(path.end)))
+  for (const value of values) {
+    children.push(renderTo(value.start), renderValue(value, renderTo(value.end)))
   }
   children.push(renderTo(source.length))
   return children
@@ -53,17 +53,17 @@ export default defineComponent({
     pathname: { type: String, required: true },
     content: { type: String, required: true }
   },
-  emits: ['path-hover', 'path-leave'],
+  emits: ['value-hover', 'value-leave'],
   setup(props, { emit }) {
     const language = computed(() => languageForPath(props.pathname))
     const tokens = shallowRef<SyntaxToken[]>()
-    const paths = shallowRef<ConfigPathValue[]>([])
+    const values = shallowRef<ConfigPreviewValue[]>([])
 
     watchEffect((onCleanup) => {
       const lang = language.value
       const content = props.content
       tokens.value = undefined
-      paths.value = []
+      values.value = []
       if (!lang) return
 
       let current = true
@@ -73,24 +73,24 @@ export default defineComponent({
         const grammar = prism.languages[lang]
         if (grammar) {
           tokens.value = prism.tokenize(content, grammar)
-          paths.value = configPathValues(lang, content, tokens.value)
+          values.value = configPreviewValues(lang, content, tokens.value)
         }
       }).catch(() => {
         // Plain text stays readable if a grammar fails to load.
       })
     })
 
-    const renderPath = (value: string, children: VNodeChild[]): VNode => h('span', {
-      class: 'link-preview-path',
-      onMouseenter: (event: MouseEvent) => emit('path-hover', value, event.currentTarget),
-      onMouseleave: (event: MouseEvent) => emit('path-leave', event.currentTarget)
+    const renderValue = ({ value, kind }: ConfigPreviewValue, children: VNodeChild[]): VNode => h('span', {
+      class: kind === 'link' ? 'link-preview-url' : 'link-preview-path',
+      onMouseenter: (event: MouseEvent) => emit('value-hover', value, event.currentTarget, kind),
+      onMouseleave: (event: MouseEvent) => emit('value-leave', event.currentTarget)
     }, children)
 
     return () => h('pre', [
       h(
         'code',
         { class: language.value ? `language-${language.value}` : undefined },
-        tokens.value ? renderCode(props.content, tokens.value, paths.value, renderPath) : props.content
+        tokens.value ? renderCode(props.content, tokens.value, values.value, renderValue) : props.content
       )
     ])
   }

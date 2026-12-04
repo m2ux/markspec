@@ -40,8 +40,8 @@
         class="link-preview-text"
         :pathname="pane.pathname ?? ''"
         :content="pane.content"
-        @path-hover="hoverPath"
-        @path-leave="leaveLink"
+        @value-hover="hoverDestination"
+        @value-leave="leaveLink"
       />
       <link-preview-folder
         v-if="pane.status === 'folder' || pane.status === 'github-folder'"
@@ -83,7 +83,7 @@ import {
 } from '@/services/linkPreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from '../editorWithTabs/previewOptions'
-import { resolveWebPreviewLink } from '@shared/types/linkPreview'
+import { resolveWebPreviewLink, type LinkPreviewDestination } from '@shared/types/linkPreview'
 import LinkPreviewCode from './linkPreviewCode'
 import LinkPreviewFolder from './linkPreviewFolder.vue'
 
@@ -266,15 +266,15 @@ const followWebLink = (event: MouseEvent): void => {
   followLink(element.href)
 }
 
-const hoverPath = (href: string, element: Element): void => {
-  hoverLink({ level: props.index, pathname: props.pane.pathname }, { href, title: '', element }, 'path')
+const hoverDestination = (href: string, element: Element, kind: LinkPreviewDestination): void => {
+  hoverLink(previewSource(), { href, title: '', element }, kind)
 }
 
 const hoverFolderEntry = (name: string, element: Element): void => {
   const folder = props.pane.pathname
-  if (folder) hoverPath(window.path.join(folder, name), element)
+  if (folder) hoverDestination(window.path.join(folder, name), element, 'path')
   const href = props.pane.entries.find(entry => entry.name === name)?.href
-  if (href) hoverLink(previewSource(), { href, element, title: '' })
+  if (href) hoverDestination(href, element, 'link')
 }
 
 const createPreview = (): void => {
