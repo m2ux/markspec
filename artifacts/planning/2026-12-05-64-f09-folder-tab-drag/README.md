@@ -12,10 +12,13 @@ Dropping an open tab onto another folder’s rail icon moves it into that folder
 | --- | --- |
 | [Issue body](issue.md) | Scope and acceptance criteria |
 | [Implementation plan](implementation.md) | Drag routing, tab placement, and verification |
+| [Verification](verification.md) | Results for the pull request revision |
+| [Agent review](agent-review.json) | Reviewed revision and resolved findings |
 
 ## Links
 
 | Resource | Link |
 | --- | --- |
 | Hotfix issue | [MarkSpec #64](https://github.com/m2ux/markspec/issues/64) |
+| Hotfix pull request | [MarkSpec #66](https://github.com/m2ux/markspec/pull/66) |
 | Project board | [Markdown Management](https://github.com/users/m2ux/projects/20) |

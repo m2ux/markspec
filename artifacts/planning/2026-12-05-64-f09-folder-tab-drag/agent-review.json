@@ -1,0 +1,28 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/66",
+    "head": "3f51ce2109eb509a8e258ecac9022e218d9a6578",
+    "base": "e1b01154bec200ed07975d6c70c7a864999e25da",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-05T08:15:48Z",
+    "scope": "Complete develop-to-F09 diff and the follow-up fixes. Inspected tab drag event ordering, folder and pane watchers, renderer initialization, session codec, document identity and save paths, and the linked tests.",
+    "criteria": "AC1 through AC6. Inspected pointer, pane-store, tab-set, save, and restart evidence in the verification record.",
+    "validation": "Production build, typecheck, lint, complete desktop unit suite, focused Electron suites, and the wider Electron recovery run at the preceding revision.",
+    "findings": [
+      {
+        "description": "Startup folder selection could clear saved tab assignments while the editor’s tab list was still empty.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/verification.md#electron-interaction-and-recovery"
+      },
+      {
+        "description": "The assignment flag read needed an explicit presence check for TypeScript narrowing after the startup fix.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/verification.md#build-and-static-checks"
+      }
+    ]
+  }
+]
