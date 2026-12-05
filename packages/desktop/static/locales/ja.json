@@ -280,7 +280,8 @@
       "collapseAll": "すべて折りたたむ"
     },
     "folders": {
-      "title": "フォルダー"
+      "title": "フォルダー",
+      "home": "ホーム"
     },
     "icons": {
       "files": "ファイル",

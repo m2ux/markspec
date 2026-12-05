@@ -280,7 +280,8 @@
       "collapseAll": "Zwiń wszystko"
     },
     "folders": {
-      "title": "Foldery"
+      "title": "Foldery",
+      "home": "Katalog domowy"
     },
     "icons": {
       "files": "Pliki",

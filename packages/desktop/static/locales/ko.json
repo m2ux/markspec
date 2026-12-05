@@ -280,7 +280,8 @@
       "collapseAll": "모두 접기"
     },
     "folders": {
-      "title": "폴더"
+      "title": "폴더",
+      "home": "홈 폴더"
     },
     "icons": {
       "files": "파일",

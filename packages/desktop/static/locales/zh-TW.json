@@ -280,7 +280,8 @@
       "collapseAll": "全部折疊"
     },
     "folders": {
-      "title": "資料夾"
+      "title": "資料夾",
+      "home": "家目錄"
     },
     "icons": {
       "files": "檔案",

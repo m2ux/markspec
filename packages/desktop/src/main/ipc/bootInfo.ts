@@ -4,6 +4,7 @@ import { app, ipcMain } from 'electron'
 import { rgPath } from '@vscode/ripgrep'
 import { MARKDOWN_INCLUSIONS } from 'common/filesystem/paths'
 import type { BootInfo } from '@shared/types/ipc'
+import { resolveExistingPath } from '../windows/projectRoots'
 
 const ENV_ALLOWLIST = [
   'NODE_ENV',
@@ -63,6 +64,7 @@ const buildBootInfo = (): BootInfo => ({
     ripgrepBinary: resolveRipgrepBinary(),
     resources: process.resourcesPath,
     userData: app.getPath('userData'),
+    home: resolveExistingPath(app.getPath('home')),
     cwd: process.cwd()
   },
   isUpdatable: computeIsUpdatable(),

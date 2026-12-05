@@ -280,7 +280,8 @@
       "collapseAll": "全部折叠"
     },
     "folders": {
-      "title": "文件夹"
+      "title": "文件夹",
+      "home": "主文件夹"
     },
     "icons": {
       "files": "文件",

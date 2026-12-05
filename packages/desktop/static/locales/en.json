@@ -280,7 +280,8 @@
       "collapseAll": "Collapse all"
     },
     "folders": {
-      "title": "Folders"
+      "title": "Folders",
+      "home": "Home"
     },
     "icons": {
       "files": "Files",
