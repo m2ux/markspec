@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { _electron, type ElectronApplication, type Page } from 'playwright'
+import type { ApplicationState } from '../../src/shared/types/applicationState'
 import {
   expectNoRendererErrors,
   getElectronPath,
@@ -131,16 +132,22 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
 
     const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'))
     await expectNoRendererErrors(app)
+    const destination = fs.realpathSync(directories[2])
+    const checkpoint = path.join(userData, 'state', 'application-state.json')
+    // The recovery body and the destination folder must both be on disk before the crash.
     await expect.poll(() => {
-      const pathname = path.join(userData, 'state', 'application-state.json')
-      if (!fs.existsSync(pathname)) return false
-      const state = JSON.parse(fs.readFileSync(pathname, 'utf8'))
-      return state.session.windows.some((window: { id: string; documents: Array<{ id: string }> }) => window.documents.some(document => {
-        const record = path.join(userData, 'recovery', window.id, `${document.id}.json`)
-        return fs.existsSync(record) && fs.readFileSync(record, 'utf8').includes('unsaved2222')
-      }))
+      if (!fs.existsSync(checkpoint)) return false
+      const state: ApplicationState = JSON.parse(fs.readFileSync(checkpoint, 'utf8'))
+      const [window] = state.session.windows
+      if (!window?.activeDocumentId) return false
+      const root = window.workspace?.roots.find(({ location }) => location.canonicalPath === destination)
+      if (!root || window.projectView.activeRootId !== root.id) return false
+      const documentId = window.activeDocumentId
+      const assignment = window.projectView.documentRoots?.find((entry) => entry.documentId === documentId)
+      if (assignment?.rootId !== root.id) return false
+      const record = path.join(userData, 'recovery', window.id, `${documentId}.json`)
+      return fs.existsSync(record) && fs.readFileSync(record, 'utf8').includes('unsaved2222')
     }).toBe(true)
-    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'state', 'application-state.json'), 'utf8')).session.windows[0].projectView.documentRoots?.length ?? 0).toBe(1)
     const closed = app.waitForEvent('close')
     app.process().kill('SIGKILL')
     await closed
