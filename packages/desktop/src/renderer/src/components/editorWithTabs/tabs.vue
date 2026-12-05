@@ -3,6 +3,19 @@
     class="editor-tabs"
     :class="{ 'is-pane-bar': pane !== undefined }"
   >
+    <button
+      v-if="canDragPane"
+      class="plain-button pane-drag-handle"
+      type="button"
+      draggable="true"
+      :aria-label="t('editor.tabs.dragPane')"
+      :title="t('editor.tabs.dragPane')"
+      @click="paneStore.FOCUS_PANE(props.pane ?? 0)"
+      @dragstart="dragPane"
+      @dragend="paneStore.draggedPane = null"
+    >
+      <Rank aria-hidden="true" />
+    </button>
     <div
       ref="tabContainer"
       class="scrollable-tabs"
@@ -71,14 +84,15 @@
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
-import { usePaneStore } from '@/store/panes'
+import { PANE_DRAG_TYPE, usePaneStore } from '@/store/panes'
 import { storeToRefs } from 'pinia'
 import { useTabReorder } from '../useTabReorder'
-import { Plus, Close, Lock } from '@element-plus/icons-vue'
+import { Plus, Close, Lock, Rank } from '@element-plus/icons-vue'
 import { useI18n } from 'vue-i18n'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import { showContextMenu } from '../../contextMenu/tabs'
 import type { IFileState } from '@shared/types/files'
+import { useProjectStore } from '@/store/project'
 
 // In a split window each pane has its own bar, listing the tabs that belong to that pane.
 const props = defineProps<{ pane?: number }>()
@@ -86,9 +100,10 @@ const props = defineProps<{ pane?: number }>()
 const { t } = useI18n()
 const editorStore = useEditorStore()
 const paneStore = usePaneStore()
+const projectStore = useProjectStore()
 
 const { currentFile, folderTabs } = storeToRefs(editorStore)
-const { paneDocumentIds } = storeToRefs(useLayoutStore())
+const { paneDocumentIds, splitPreview } = storeToRefs(useLayoutStore())
 
 const barTabs = computed(() =>
   props.pane === undefined ? folderTabs.value : editorStore.tabsInPane(props.pane)
@@ -96,6 +111,20 @@ const barTabs = computed(() =>
 const activeId = computed(() =>
   props.pane === undefined ? currentFile.value?.id : paneDocumentIds.value[props.pane]
 )
+
+const canDragPane = computed(() => !splitPreview.value && barTabs.value.length > 0 &&
+  (paneStore.isSplit || projectStore.availableRoots.some((root) => root.key !== projectStore.activeRoot?.key)))
+
+const dragPane = (event: DragEvent): void => {
+  const root = projectStore.activeRoot?.key
+  if (!event.dataTransfer || !canDragPane.value) {
+    event.preventDefault()
+    return
+  }
+  paneStore.draggedPane = { index: props.pane ?? 0, root }
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData(PANE_DRAG_TYPE, String(props.pane ?? 0))
+}
 
 const tabContainer = ref<HTMLElement | null>(null)
 const tabDropContainer = ref<HTMLElement | null>(null)
@@ -170,6 +199,19 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.pane-drag-handle {
+  display: grid;
+  flex: 0 0 26px;
+  place-items: center;
+  color: var(--editorColor);
+  cursor: grab;
+}
+
+.pane-drag-handle > svg {
+  width: 14px;
+  height: 14px;
+}
+
 .reading-lock {
   margin-inline-end: 6px;
   flex-shrink: 0;

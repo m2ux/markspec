@@ -15,6 +15,7 @@ vi.mock('@/store/checkpoint', () => ({
 
 import { useProjectStore } from '@/store/project'
 import { useEditorStore } from '@/store/editor'
+import { usePaneStore } from '@/store/panes'
 import { createDocumentState } from '@/store/help'
 
 const root = (pathname: string): ProjectRoot => ({
@@ -208,5 +209,38 @@ describe('folder tab sets', () => {
     expect(restoredProject.activeRoot?.key).toBe('/a')
     expect(ids(restoredEditor.folderTabs)).toEqual([inside.id])
     expect(restoredProject.TAB_ROOT_KEY(draft)).toBe('/b')
+  })
+
+  it('restores an explicit assignment for a file and falls back to its path if the folder is removed', () => {
+    const project = useProjectStore()
+    const editor = useEditorStore()
+    const panes = usePaneStore()
+    const a = fileAt('/a/one.md')
+    const folders = workspace('/a', '/b')
+    project.APPLY_ROOTS(snapshot([root('/a'), root('/b')], 'restore'))
+    open(a)
+
+    panes.MOVE_TAB_TO_FOLDER(a.id, '/a')
+    expect(project.activeRoot?.key).toBe('/a')
+    panes.MOVE_TAB_TO_FOLDER(a.id, '/b')
+    expect(project.activeRoot?.key).toBe('/b')
+    expect(editor.currentFile?.pathname).toBe('/a/one.md')
+    expect(ids(editor.folderTabs)).toEqual([a.id])
+    const view = project.CAPTURE_PROJECT_VIEW(folders)
+    expect(view.documentRoots).toEqual([{ documentId: a.id, rootId: 'id:/b', explicit: true }])
+
+    setActivePinia(createPinia())
+    const restored = useProjectStore()
+    restored.APPLY_ROOTS(snapshot([root('/a'), root('/b')], 'restore'))
+    restored.RESTORE_PROJECT_VIEW(folders, view, a)
+    expect(restored.activeRoot?.key).toBe('/b')
+    useEditorStore().tabs = [a]
+    open(a)
+    expect(restored.activeRoot?.key).toBe('/b')
+    expect(restored.TAB_ROOT_KEY(a)).toBe('/b')
+
+    restored.APPLY_ROOTS(snapshot([root('/a')], 'remove', '/b'))
+    expect(restored.TAB_ROOT_KEY(a)).toBe('/a')
+    expect(restored.CAPTURE_PROJECT_VIEW(folders).documentRoots).toEqual([])
   })
 })

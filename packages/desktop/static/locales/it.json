@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "Chiudi {name}",
+      "dragPane": "Trascina il riquadro",
       "preview": "Scheda di anteprima di {name}"
     }
   },

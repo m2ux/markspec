@@ -5,6 +5,7 @@ import type {
   ApplicationState,
   DocumentSnapshot,
   FileLocation,
+  PaneArrangement,
   RecoveryRecord,
   WindowLayoutState,
   WindowSnapshot,
@@ -24,6 +25,14 @@ export const validIdentity = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
 const hash = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
+const paneArrangement = (value: unknown): value is PaneArrangement =>
+  value === 'single' || value === 'halves' || value === 'quarters'
+const paneCount = (arrangement: PaneArrangement): number =>
+  arrangement === 'quarters' ? 4 : arrangement === 'halves' ? 2 : 1
+const paneFocus = (value: unknown, count: number): number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < count ? value : 0
+const paneSlot = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 4
 
 export class UnsupportedStateVersion extends Error {}
 
@@ -88,38 +97,72 @@ const layout = (value: unknown): WindowLayoutState => {
     }
   }
   if (object(value.panes)) {
-    const { arrangement, documentIds, focused, tabPanes, folderPanes } = value.panes
-    const count = arrangement === 'halves' ? 2 : arrangement === 'quarters' ? 4 : 0
-    if (count > 0 && Array.isArray(documentIds)) {
+    const { arrangement, documentIds, focused, tabPanes, folderPanes, folderLayouts, hiddenPanes, collapsedPanes } = value.panes
+    if (paneArrangement(arrangement) && Array.isArray(documentIds)) {
+      const count = paneCount(arrangement)
       result.panes = {
-        arrangement: arrangement as 'halves' | 'quarters',
-        documentIds: Array.from({ length: count }, (_, index) => {
+        arrangement,
+        documentIds: Array.from({ length: count === 1 ? 0 : count }, (_, index) => {
           const id = documentIds[index]
           return typeof id === 'string' ? id : null
         }),
-        focused: Number.isInteger(focused) && (focused as number) >= 0 && (focused as number) < count
-          ? (focused as number)
-          : 0,
+        focused: paneFocus(focused, count),
         tabPanes: object(tabPanes)
           ? Object.fromEntries(
             Object.entries(tabPanes).filter(
               (entry): entry is [string, number] =>
-                Number.isInteger(entry[1]) && (entry[1] as number) >= 0 && (entry[1] as number) < count
+                Number.isInteger(entry[1]) && (entry[1] as number) >= 0 && (entry[1] as number) < 4
             )
           )
           : {},
         folderPanes: object(folderPanes)
           ? Object.fromEntries(
-            Object.entries(folderPanes).flatMap(([key, entry]) =>
-              object(entry) && Array.isArray(entry.documentIds)
-                ? [[key, {
-                  documentIds: entry.documentIds.slice(0, count).map((id) => (typeof id === 'string' ? id : null)),
-                  focused: Number.isInteger(entry.focused) ? Math.min(Math.max(entry.focused as number, 0), count - 1) : 0
-                }]]
-                : []
-            )
+            Object.entries(folderPanes).flatMap(([key, entry]) => {
+              if (!object(entry) || !Array.isArray(entry.documentIds)) return []
+              return [[key, {
+                documentIds: entry.documentIds.slice(0, 4).map((id) => (typeof id === 'string' ? id : null)),
+                focused: paneFocus(entry.focused, 4)
+              }]]
+            })
           )
           : {}
+      }
+      if (object(folderLayouts)) {
+        result.panes.folderLayouts = Object.fromEntries(
+          Object.entries(folderLayouts).filter((entry): entry is [string, PaneArrangement] => paneArrangement(entry[1]))
+        )
+      }
+      if (object(hiddenPanes)) {
+        result.panes.hiddenPanes = Object.fromEntries(Object.entries(hiddenPanes).flatMap(([key, panes]) => {
+          if (!Array.isArray(panes)) return []
+          const parsed = panes.flatMap((pane) =>
+            object(pane) && Array.isArray(pane.tabIds)
+              ? [{
+                documentId: validIdentity(pane.documentId) ? pane.documentId : null,
+                tabIds: pane.tabIds.filter(validIdentity)
+              }]
+              : []
+          )
+          return parsed.length ? [[key, parsed]] : []
+        }))
+      }
+      if (object(collapsedPanes)) {
+        result.panes.collapsedPanes = Object.fromEntries(Object.entries(collapsedPanes).flatMap(([key, state]) => {
+          if (!object(state) || !Array.isArray(state.visibleSlots) || !state.visibleSlots.every(paneSlot) ||
+            ![1, 2].includes(state.visibleSlots.length) || new Set(state.visibleSlots).size !== state.visibleSlots.length ||
+            !Array.isArray(state.hidden)) return []
+          const slots = new Set(state.visibleSlots)
+          const hidden = state.hidden.flatMap((entry) => {
+            if (!object(entry) || !paneSlot(entry.slot) || slots.has(entry.slot) || !Array.isArray(entry.tabIds)) return []
+            slots.add(entry.slot)
+            return [{
+              slot: entry.slot,
+              documentId: validIdentity(entry.documentId) ? entry.documentId : null,
+              tabIds: entry.tabIds.filter(validIdentity)
+            }]
+          })
+          return [[key, { visibleSlots: state.visibleSlots, hidden }]]
+        }))
       }
     }
   }
@@ -155,7 +198,11 @@ const documentRoots = (value: unknown): NonNullable<WindowSnapshot['projectView'
   Array.isArray(value)
     ? value.flatMap((entry) =>
       object(entry) && validIdentity(entry.documentId) && hash(entry.rootId)
-        ? [{ documentId: entry.documentId, rootId: entry.rootId }]
+        ? [{
+          documentId: entry.documentId,
+          rootId: entry.rootId,
+          ...(entry.explicit === true ? { explicit: true as const } : {})
+        }]
         : []
     )
     : []

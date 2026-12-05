@@ -10,9 +10,13 @@
         ref="documentArea"
         class="document-body"
         :class="paneArrangement !== 'single' && `is-${paneArrangement}`"
+        @dragover.capture="overPaneSlot"
+        @dragleave="leavePaneGrid"
+        @drop.capture="dropOnPaneSlot"
       >
         <div
           class="document-pane is-focused"
+          :class="{ 'is-pane-drop-target': draggedPane && paneDropSlot === focusedPane }"
           :style="paneArea(focusedPane)"
           :data-pane="focusedPane"
         >
@@ -55,6 +59,7 @@
             v-for="pane in otherPanes"
             :key="paneViewKeys[pane]"
             class="document-pane"
+            :class="{ 'is-pane-drop-target': draggedPane && paneDropSlot === pane }"
             :style="paneArea(pane)"
             :data-pane="pane"
           >
@@ -89,7 +94,8 @@ import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useEditorStore } from '@/store/editor'
-import { usePaneStore } from '@/store/panes'
+import { PANE_DRAG_TYPE, usePaneStore } from '@/store/panes'
+import { useProjectStore } from '@/store/project'
 import DocumentOutline from './outline.vue'
 import Tabs from './tabs.vue'
 import Editor from './editor.vue'
@@ -115,8 +121,45 @@ const { effectiveSideBarWidth, splitPreview, paneArrangement, paneDocumentIds, f
 const editorStore = useEditorStore()
 const { currentFile } = storeToRefs(editorStore)
 const paneStore = usePaneStore()
-const { isSplit, paneCount, paneViewKeys } = storeToRefs(paneStore)
+const projectStore = useProjectStore()
+const { isSplit, paneCount, paneViewKeys, draggedPane } = storeToRefs(paneStore)
 const documentArea = ref<HTMLDivElement | null>(null)
+const paneDropSlot = ref<number | null>(null)
+
+const paneSlot = (event: DragEvent): number | null => {
+  const source = draggedPane.value
+  if (!isSplit.value || !source || source.root !== projectStore.activeRoot?.key) return null
+  const target = event.target instanceof Element ? event.target.closest('[data-pane].document-pane') : null
+  if (!target) return null
+  const index = Number(target.getAttribute('data-pane'))
+  return index === source.index ? null : index
+}
+
+const overPaneSlot = (event: DragEvent): void => {
+  if (!event.dataTransfer?.types.includes(PANE_DRAG_TYPE)) return
+  paneDropSlot.value = paneSlot(event)
+  if (paneDropSlot.value === null) return
+  event.preventDefault()
+  event.stopPropagation()
+  event.dataTransfer.dropEffect = 'move'
+}
+
+const leavePaneGrid = (event: DragEvent): void => {
+  if (!(event.relatedTarget instanceof Node && documentArea.value?.contains(event.relatedTarget))) {
+    paneDropSlot.value = null
+  }
+}
+
+const dropOnPaneSlot = (event: DragEvent): void => {
+  const source = draggedPane.value
+  const index = paneSlot(event)
+  if (!source || index === null || event.dataTransfer?.getData(PANE_DRAG_TYPE) !== String(source.index)) return
+  event.preventDefault()
+  event.stopPropagation()
+  paneDropSlot.value = null
+  draggedPane.value = null
+  paneStore.MOVE_PANE(source.index, index)
+}
 
 const otherPanes = computed(() =>
   Array.from({ length: paneCount.value }, (_, pane) => pane).filter((pane) => pane !== focusedPane.value)
@@ -177,6 +220,14 @@ const paneFilename = (pane: number): string => {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+.document-pane.is-pane-drop-target::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 2px solid var(--focusColor);
+  pointer-events: none;
+  content: '';
 }
 .document-body.is-halves > .document-pane,
 .document-body.is-quarters > .document-pane {

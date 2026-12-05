@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "关闭 {name}",
+      "dragPane": "拖动窗格",
       "preview": "{name}，预览标签页"
     }
   },

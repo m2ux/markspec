@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "Cerrar {name}",
+      "dragPane": "Arrastrar panel",
       "preview": "{name}, pestaña de vista previa"
     }
   },

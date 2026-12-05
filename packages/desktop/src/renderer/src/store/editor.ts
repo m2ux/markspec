@@ -170,14 +170,14 @@ export const useEditorStore = defineStore('editor', {
   }),
 
   getters: {
-    /** Tabs in the active folder's tab set; every tab while no folder is open. */
+    /** Visible tabs in the active view. */
     folderTabs(state): IFileState[] {
       const projectStore = useProjectStore()
       const key = projectStore.activeRoot?.key
-      if (!key) return state.tabs
+      const hidden = useLayoutStore().HIDDEN_TAB_IDS(key ?? '')
       return state.tabs.filter((tab) => {
         const owner = projectStore.TAB_ROOT_KEY(tab)
-        return owner === null || owner === key
+        return (!key || owner === null || owner === key) && !hidden.has(tab.id)
       })
     },
 

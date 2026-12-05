@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "Close {name}",
+      "dragPane": "Drag pane",
       "preview": "{name}, preview tab"
     }
   },
