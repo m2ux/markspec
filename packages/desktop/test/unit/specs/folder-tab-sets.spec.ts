@@ -232,7 +232,8 @@ describe('folder tab sets', () => {
     setActivePinia(createPinia())
     const restored = useProjectStore()
     restored.APPLY_ROOTS(snapshot([root('/a'), root('/b')], 'restore'))
-    restored.RESTORE_PROJECT_VIEW(folders, view)
+    restored.RESTORE_PROJECT_VIEW(folders, view, a)
+    expect(restored.activeRoot?.key).toBe('/b')
     useEditorStore().tabs = [a]
     open(a)
     expect(restored.activeRoot?.key).toBe('/b')

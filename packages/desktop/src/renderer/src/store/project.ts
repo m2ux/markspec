@@ -193,12 +193,15 @@ export const useProjectStore = defineStore('project', () => {
     return owner
   }
 
-  /** The folder whose tab set holds `tab`, or null while it has none. */
-  function TAB_ROOT_KEY(tab: Pick<IFileState, 'id' | 'pathname'>): string | null {
-    const assigned = documentRoots.value[tab.id]
+  function tabRootKey(pathname: IFileState['pathname'], assigned?: DocumentRootAssignment): string | null {
     const key = assigned && roots.value.some((root) => root.key === assigned.key) ? assigned.key : null
     if (key && assigned.explicit) return key
-    return (tab.pathname && OWNING_ROOT(tab.pathname)?.key) || key
+    return (pathname && OWNING_ROOT(pathname)?.key) || key
+  }
+
+  /** The folder whose tab set holds `tab`, or null while it has none. */
+  function TAB_ROOT_KEY(tab: Pick<IFileState, 'id' | 'pathname'>): string | null {
+    return tabRootKey(tab.pathname, documentRoots.value[tab.id])
   }
 
   function switchRoot(key: string): void {
@@ -411,7 +414,8 @@ export const useProjectStore = defineStore('project', () => {
 
   function RESTORE_PROJECT_VIEW(
     workspace: WorkspaceDescriptor | null,
-    state: ProjectViewState
+    state: ProjectViewState,
+    activeTab?: Pick<IFileState, 'id' | 'pathname'>
   ): void {
     restoringSession.value = false
     const assignments: Record<string, DocumentRootAssignment> = {}
@@ -420,6 +424,8 @@ export const useProjectStore = defineStore('project', () => {
       const root = descriptor && roots.value.find((item) => matchesWorkspaceRoot(item, descriptor))
       if (root) assignments[entry.documentId] = { key: root.key, explicit: entry.explicit }
     }
+    // Select the saved folder before installing assignments for the incoming tabs.
+    if (activeTab) activeRootKey.value = tabRootKey(activeTab.pathname, assignments[activeTab.id])
     documentRoots.value = assignments
     for (const root of roots.value) {
       const descriptor = workspace?.roots.find(item => matchesWorkspaceRoot(root, item))
