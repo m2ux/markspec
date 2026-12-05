@@ -22,6 +22,8 @@ Tab dragging works within the current folder view. The folder rail switches view
   In a full four-pane destination, insert the incoming pane at index zero, shift the current panes one slot, and save the last pane with its tabs. When a pane leaves that view, restore its most recently hidden pane. Save hidden panes with the window session.
 - **Rearrange panes within a view.**
   Dropping a pane into an empty slot moves it there. Dropping it onto an occupied slot swaps both panes. Each pane carries its tabs and selected document, and focus follows the currently editable document.
+- **Restore pane slots when expanding a view.**
+  A smaller layout keeps the editable pane visible and holds the other panes in their original slots. A larger layout restores those slots and tab groups. The window checkpoint retains the slot assignments while the view is reduced.
 
 ## Acceptance Criteria
 
@@ -36,6 +38,7 @@ Tab dragging works within the current folder view. The folder rail switches view
 - [ ] **AC9.** Dropping a pane onto a full four-pane view places it first and saves the last pane with all its tabs. Verify with a four-pane Electron drag.
 - [ ] **AC10.** Dragging a visible pane out of a view with saved panes restores the most recently displaced pane and its selected tab, including after app restart. Verify with pane-store stack tests and an Electron restart.
 - [ ] **AC11.** Dragging a pane within its view moves it into a blank slot or swaps it with an occupied pane while preserving each tab bar, its selection, and the editable document. Verify with pane-store tests and Electron pointer drags.
+- [ ] **AC12.** After moving panes and reducing the view to one or two slots, expanding recovers the hidden panes, tab groups, and selections in their original slots. Verify with a pane-store layout cycle and an Electron restart while the view is reduced.
 
 ## References
 

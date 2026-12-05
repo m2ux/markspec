@@ -10,6 +10,8 @@ Dragging a pane grip transfers the whole tab bar and grows the receiving layout 
 
 Within a view, use the grip to move a pane into an empty slot or swap it with an occupied pane.
 
+Reducing the layout keeps the focused pane visible and remembers the slots and tabs of the hidden panes. Expanding the layout restores them to their saved slots.
+
 ## Artifacts
 
 | Artifact | What it holds |
