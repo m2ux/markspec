@@ -806,6 +806,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Contributeurs aux droits d'auteur"
   },
+  "workspace": {
+    "openMenuItem": "Ouvrir...",
+    "menu": "Espace de travail",
+    "save": "Enregistrer l’espace de travail",
+    "saveAs": "Enregistrer l’espace de travail sous…",
+    "open": "Ouvrir un espace de travail…",
+    "fileType": "Espace de travail MarkSpec",
+    "saved": "Espace de travail enregistré",
+    "unavailablePaths": "Certains dossiers ou fichiers de l’espace de travail n’ont pas pu être ouverts.",
+    "saveFailed": "MarkSpec n’a pas pu enregistrer cet espace de travail.",
+    "openFailed": "MarkSpec n’a pas pu ouvrir cet espace de travail."
+  },
   "commands": {
     "mt": {
       "hide": "Masquer MarkSpec",

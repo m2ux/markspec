@@ -806,6 +806,18 @@
     "copyright": "Derechos de autor © Luo Ran 2017-{year}",
     "copyrightContributors": "Derechos de Autor Contribuidores"
   },
+  "workspace": {
+    "openMenuItem": "Abrir...",
+    "menu": "Espacio de trabajo",
+    "save": "Guardar espacio de trabajo",
+    "saveAs": "Guardar espacio de trabajo como…",
+    "open": "Abrir espacio de trabajo…",
+    "fileType": "Espacio de trabajo de MarkSpec",
+    "saved": "Espacio de trabajo guardado",
+    "unavailablePaths": "No se pudieron abrir algunas carpetas o archivos del espacio de trabajo.",
+    "saveFailed": "MarkSpec no pudo guardar este espacio de trabajo.",
+    "openFailed": "MarkSpec no pudo abrir este espacio de trabajo."
+  },
   "commands": {
     "mt": {
       "hide": "Ocultar MarkSpec",

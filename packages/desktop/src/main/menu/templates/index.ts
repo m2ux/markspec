@@ -2,6 +2,7 @@ import { type MenuItemConstructorOptions } from 'electron'
 import edit from './edit'
 import prefEdit from './prefEdit'
 import file from './file'
+import workspace from './workspace'
 import help from './help'
 import marktext from './marktext'
 import view from './view'
@@ -30,6 +31,7 @@ export default function(
   return [
     ...(process.platform === 'darwin' ? [marktext(keybindings)] : []),
     file(keybindings, preferences, recentlyUsedFiles),
+    workspace(),
     edit(keybindings),
     paragraph(keybindings, preferences),
     format(keybindings),

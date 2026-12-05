@@ -806,6 +806,18 @@
     "copyright": "Telif Hakkı © Luo Ran 2017-{year}",
     "copyrightContributors": "Github Katkıda Bulunanlar tarafından <3 ile yapıldı"
   },
+  "workspace": {
+    "openMenuItem": "Aç...",
+    "menu": "Çalışma alanı",
+    "save": "Çalışma alanını kaydet",
+    "saveAs": "Çalışma alanını farklı kaydet…",
+    "open": "Çalışma alanı aç…",
+    "fileType": "MarkSpec çalışma alanı",
+    "saved": "Çalışma alanı kaydedildi",
+    "unavailablePaths": "Çalışma alanındaki bazı klasörler veya dosyalar açılamadı.",
+    "saveFailed": "MarkSpec bu çalışma alanını kaydedemedi.",
+    "openFailed": "MarkSpec bu çalışma alanını açamadı."
+  },
   "commands": {
     "mt": {
       "hide": "MarkSpec'i Gizle",

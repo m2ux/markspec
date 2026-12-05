@@ -806,6 +806,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Сделано с <3 участниками GitHub"
   },
+  "workspace": {
+    "openMenuItem": "Открыть...",
+    "menu": "Рабочая область",
+    "save": "Сохранить рабочую область",
+    "saveAs": "Сохранить рабочую область как…",
+    "open": "Открыть рабочую область…",
+    "fileType": "Рабочая область MarkSpec",
+    "saved": "Рабочая область сохранена",
+    "unavailablePaths": "Не удалось открыть некоторые папки или файлы рабочей области.",
+    "saveFailed": "MarkSpec не удалось сохранить эту рабочую область.",
+    "openFailed": "MarkSpec не удалось открыть эту рабочую область."
+  },
   "commands": {
     "mt": {
       "hide": "Скрыть MarkSpec",

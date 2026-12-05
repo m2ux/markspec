@@ -806,6 +806,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Creato con <3 dai Collaboratori di GitHub"
   },
+  "workspace": {
+    "openMenuItem": "Apri...",
+    "menu": "Area di lavoro",
+    "save": "Salva area di lavoro",
+    "saveAs": "Salva area di lavoro come…",
+    "open": "Apri area di lavoro…",
+    "fileType": "Area di lavoro di MarkSpec",
+    "saved": "Area di lavoro salvata",
+    "unavailablePaths": "Non è stato possibile aprire alcune cartelle o file dell’area di lavoro.",
+    "saveFailed": "MarkSpec non ha potuto salvare quest’area di lavoro.",
+    "openFailed": "MarkSpec non ha potuto aprire quest’area di lavoro."
+  },
   "commands": {
     "mt": {
       "hide": "Nascondi MarkSpec",

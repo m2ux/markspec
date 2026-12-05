@@ -806,6 +806,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Urheberrecht Mitwirkende"
   },
+  "workspace": {
+    "openMenuItem": "Öffnen...",
+    "menu": "Arbeitsbereich",
+    "save": "Arbeitsbereich speichern",
+    "saveAs": "Arbeitsbereich speichern unter…",
+    "open": "Arbeitsbereich öffnen…",
+    "fileType": "MarkSpec-Arbeitsbereich",
+    "saved": "Arbeitsbereich gespeichert",
+    "unavailablePaths": "Einige Ordner oder Dateien des Arbeitsbereichs konnten nicht geöffnet werden.",
+    "saveFailed": "MarkSpec konnte diesen Arbeitsbereich nicht speichern.",
+    "openFailed": "MarkSpec konnte diesen Arbeitsbereich nicht öffnen."
+  },
   "commands": {
     "mt": {
       "hide": "MarkSpec ausblenden",

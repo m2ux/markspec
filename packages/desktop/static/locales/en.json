@@ -806,6 +806,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Made with <3 by Github Contributors"
   },
+  "workspace": {
+    "openMenuItem": "Open...",
+    "menu": "Workspace",
+    "save": "Save Workspace",
+    "saveAs": "Save Workspace As…",
+    "open": "Open Workspace…",
+    "fileType": "MarkSpec Workspace",
+    "saved": "Workspace saved",
+    "unavailablePaths": "Some workspace folders or files could not be opened.",
+    "saveFailed": "MarkSpec could not save this workspace.",
+    "openFailed": "MarkSpec could not open this workspace."
+  },
   "commands": {
     "mt": {
       "hide": "Hide MarkSpec",
