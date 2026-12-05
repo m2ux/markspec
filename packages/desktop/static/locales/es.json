@@ -280,7 +280,8 @@
       "collapseAll": "Contraer todo"
     },
     "folders": {
-      "title": "Carpetas"
+      "title": "Carpetas",
+      "home": "Carpeta personal"
     },
     "icons": {
       "files": "Archivos",

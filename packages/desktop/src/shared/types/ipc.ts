@@ -299,6 +299,7 @@ export interface BootInfo {
   paths: {
     resources: string
     userData: string
+    home: string
     cwd: string
     ripgrepBinary: string
   }

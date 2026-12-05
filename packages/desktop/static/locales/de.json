@@ -280,7 +280,8 @@
       "collapseAll": "Alle einklappen"
     },
     "folders": {
-      "title": "Ordner"
+      "title": "Ordner",
+      "home": "Persönlicher Ordner"
     },
     "icons": {
       "files": "Dateien",

@@ -280,7 +280,8 @@
       "collapseAll": "Comprimi tutto"
     },
     "folders": {
-      "title": "Cartelle"
+      "title": "Cartelle",
+      "home": "Cartella personale"
     },
     "icons": {
       "files": "File",

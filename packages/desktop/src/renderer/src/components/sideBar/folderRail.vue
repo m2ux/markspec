@@ -6,39 +6,51 @@
   >
     <ul class="folder-rail__list">
       <li
-        v-for="(root, index) of roots"
-        :key="root.key"
+        v-for="({ root, isHome, key }, index) of railFolders"
+        :key="key"
+        :class="{ 'folder-rail__home': isHome }"
       >
         <icon-tooltip
-          :content="folderLabel(root)"
+          :content="folderLabel(root, isHome)"
           :placement="onRight ? 'left' : 'right'"
         >
           <button
             type="button"
-            class="plain-button folder-rail__item"
+            class="plain-button folder-rail__button"
             :class="{
-              'is-active': root.key === activeRoot?.key,
-              'is-pane-open': root.key === activeRoot?.key && showSideBar,
-              'is-unavailable': root.status === 'unavailable',
-              'is-pane-drop-target': !!draggedPane && paneDropTarget === root.key
+              'folder-rail__item': root,
+              'is-active': root && root.key === activeRoot?.key,
+              'is-pane-open': root && root.key === activeRoot?.key && showSideBar,
+              'is-unavailable': root?.status === 'unavailable',
+              'is-pane-drop-target': !!draggedPane && paneDropTarget === root?.key
             }"
             :style="{ '--folder-mix': gradientStop(index) }"
-            :data-folder-key="root.key"
-            :data-tab-drop-folder="root.status === 'ready' && root.key !== activeRoot?.key ? root.key : undefined"
-            :aria-label="folderLabel(root)"
-            :aria-current="root.key === activeRoot?.key ? 'true' : undefined"
+            :data-folder-key="root?.key"
+            :data-tab-drop-folder="root?.status === 'ready' && root.key !== activeRoot?.key ? root.key : undefined"
+            :aria-label="folderLabel(root, isHome)"
+            :aria-current="root && root.key === activeRoot?.key ? 'true' : undefined"
             @click="selectFolder(root)"
-            @contextmenu.prevent="openFolderMenu($event, root)"
+            @contextmenu.prevent="root && openFolderMenu($event, root)"
             @keydown="handleKeydown($event, root)"
             @mouseenter="requestFlyout(root, true)"
             @mouseleave="requestFlyout(root, false)"
-            @dragover="overPaneTarget($event, root)"
-            @dragleave="leavePaneTarget($event, root)"
-            @drop="dropPane($event, root)"
+            @dragover="root && overPaneTarget($event, root)"
+            @dragleave="root && leavePaneTarget($event, root)"
+            @drop="root && dropPane($event, root)"
             @focus="requestFlyout(root, true)"
             @blur="requestFlyout(root, false)"
           >
-            <span aria-hidden="true">{{ folderInitial(root) }}</span>
+            <el-icon
+              v-if="isHome"
+              :size="18"
+              aria-hidden="true"
+            >
+              <House />
+            </el-icon>
+            <span
+              v-else-if="root"
+              aria-hidden="true"
+            >{{ folderInitial(root) }}</span>
           </button>
         </icon-tooltip>
       </li>
@@ -78,7 +90,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
-import { Plus, Setting } from '@element-plus/icons-vue'
+import { House, Plus, Setting } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
 import { showRootContextMenu, type SidebarMenuTrigger } from '@/contextMenu/sideBar'
@@ -127,9 +139,16 @@ const dropPane = (event: DragEvent, root: RootView): void => {
   paneStore.MOVE_PANE_TO_FOLDER(source.index, root.key)
 }
 
-const folderLabel = (root: RootView): string => {
-  const label = projectStore.ROOT_LABEL(root)
-  return root.status === 'unavailable' ? `${label} (${t('sideBar.tree.unavailableFolder')})` : label
+const homeDirectory = window.electron.paths.home
+const railFolders = computed(() => {
+  const home = roots.value.find(root => window.fileUtils.isSamePathSync(root.key, homeDirectory ?? ''))
+  const folders = roots.value.filter(root => root !== home).map(root => ({ key: root.key, root, isHome: false }))
+  return homeDirectory ? [{ key: homeDirectory, root: home, isHome: true }, ...folders] : folders
+})
+
+const folderLabel = (root: RootView | undefined, isHome: boolean): string => {
+  const label = isHome || !root ? t('sideBar.folders.home') : projectStore.ROOT_LABEL(root)
+  return root?.status === 'unavailable' ? `${label} (${t('sideBar.tree.unavailableFolder')})` : label
 }
 
 // Skips leading punctuation, so ".config" shows "C".
@@ -141,7 +160,7 @@ const folderInitial = (root: RootView): string => {
 
 /** Position along the theme's folder gradient, from the first icon (0%) to the last (100%). */
 const gradientStop = (index: number): string => {
-  const last = roots.value.length - 1
+  const last = railFolders.value.length - 1
   return `${last > 0 ? (index / last) * 100 : 0}%`
 }
 
@@ -149,7 +168,11 @@ const filesShown = (): boolean => showSideBar.value && rightColumn.value === 'fi
 
 // Like Opera's sidebar, the active icon opens and closes the pane; another icon switches folders
 // and always shows them.
-const selectFolder = (root: RootView): void => {
+const selectFolder = (root: RootView | undefined): void => {
+  if (!root) {
+    if (homeDirectory) window.electron.ipcRenderer.send('mt::project-add-root', homeDirectory)
+    return
+  }
   if (root.key === activeRoot.value?.key && filesShown()) {
     bus.emit('view:toggle-layout-entry', 'showSideBar')
     return
@@ -159,8 +182,8 @@ const selectFolder = (root: RootView): void => {
 }
 
 // The collapsed pane previews the selected folder as a flyout; the pane ignores this while docked.
-const requestFlyout = (root: RootView, open: boolean): void => {
-  if (root.key === activeRoot.value?.key) bus.emit('SIDEBAR::flyout', open)
+const requestFlyout = (root: RootView | undefined, open: boolean): void => {
+  if (root && root.key === activeRoot.value?.key) bus.emit('SIDEBAR::flyout', open)
 }
 
 const openFolderMenu = (event: SidebarMenuTrigger, root: RootView): void => {
@@ -178,16 +201,16 @@ const openFolderMenu = (event: SidebarMenuTrigger, root: RootView): void => {
   )
 }
 
-const handleKeydown = (event: KeyboardEvent, root: RootView): void => {
+const handleKeydown = (event: KeyboardEvent, root: RootView | undefined): void => {
   if (event.key === 'Escape' && !showSideBar.value) {
     bus.emit('SIDEBAR::flyout', 'dismiss')
-  } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+  } else if (root && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
     event.preventDefault()
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
     openFolderMenu({ clientX: rect.right, clientY: rect.top }, root)
   } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
-    const items = [...document.querySelectorAll<HTMLButtonElement>('.folder-rail__item')]
+    const items = [...document.querySelectorAll<HTMLButtonElement>('.folder-rail__button')]
     const index = items.indexOf(event.currentTarget as HTMLButtonElement)
     const next = items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]
     next?.focus()
@@ -247,8 +270,15 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
   padding: 4px 0;
 }
 
+.folder-rail__home {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sideBarBgColor);
+}
+
 /* Text switches from dark to light where the icon colour's OKLCH lightness drops below 0.6. */
-.folder-rail__item {
+.folder-rail__button {
   --folder-color: color-mix(
     in oklch,
     var(--folderRailEndColor) var(--folder-mix),
@@ -274,13 +304,13 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
     transform 0.15s ease;
 }
 
-.folder-rail__item:hover,
-.folder-rail__item:focus-visible,
-.folder-rail__item.is-active {
+.folder-rail__button:hover,
+.folder-rail__button:focus-visible,
+.folder-rail__button.is-active {
   opacity: 1;
 }
 
-.folder-rail__item:focus-visible,
+.folder-rail__button:focus-visible,
 .folder-rail__item.is-tab-drop-target,
 .folder-rail__item.is-pane-drop-target {
   outline: 2px solid var(--focusColor);
@@ -293,12 +323,12 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
 
 /* The ring shows the file pane is open on this folder; the edge marker alone shows the
    selected folder while the pane is collapsed. */
-.folder-rail__item.is-pane-open {
+.folder-rail__button.is-pane-open {
   box-shadow: 0 0 0 2px var(--sideBarBgColor), 0 0 0 4px var(--folder-color);
 }
 
 /* The edge marker sits on the window edge, like the selected tab in Opera's sidebar. */
-.folder-rail__item.is-active::before {
+.folder-rail__button.is-active::before {
   content: '';
   position: absolute;
   top: 6px;
@@ -309,13 +339,13 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
   background: var(--folder-color);
 }
 
-.is-right .folder-rail__item.is-active::before {
+.is-right .folder-rail__button.is-active::before {
   left: auto;
   right: -8px;
   border-radius: 3px 0 0 3px;
 }
 
-.folder-rail__item.is-unavailable {
+.folder-rail__button.is-unavailable {
   filter: grayscale(1);
 }
 
@@ -347,7 +377,7 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .folder-rail__item {
+  .folder-rail__button {
     transition: none;
   }
 }

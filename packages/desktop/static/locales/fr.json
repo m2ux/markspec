@@ -280,7 +280,8 @@
       "collapseAll": "Tout réduire"
     },
     "folders": {
-      "title": "Dossiers"
+      "title": "Dossiers",
+      "home": "Dossier personnel"
     },
     "icons": {
       "files": "Fichiers",

@@ -89,6 +89,38 @@ test('each folder icon switches the file list and its own tab set', async() => {
   }
 })
 
+test('Home stays at the top and opens the OS home directory alongside pinned folders', async() => {
+  const { fixture, alpha } = makeFolders()
+  const { app, page } = await launchElectron([alpha], {
+    windowLayout: { showSideBar: true },
+    preferences: PREFERENCES,
+    env: { HOME: fixture, USERPROFILE: fixture }
+  })
+  try {
+    const homePath = fs.realpathSync(await app.evaluate(({ app }) => app.getPath('home')))
+    const home = page.getByRole('button', { name: 'Home', exact: true })
+    const first = page.locator('.folder-rail__list button').first()
+    const pinned = page.getByRole('button', { name: 'alpha', exact: true })
+    await expect(first).toHaveAccessibleName('Home')
+    await expect(pinned).toHaveAttribute('aria-current', 'true')
+
+    await home.click()
+    await expect(home).toHaveAttribute('aria-current', 'true')
+    await expect(home).toHaveAttribute('data-folder-key', homePath)
+    await expect(page.locator('.project-tree')).toHaveAttribute('data-tree-root', homePath)
+    await expect(pinned).toBeVisible()
+
+    await pinned.click()
+    await expect(page.locator('.project-tree .side-bar-file')).toHaveText(['a.md'])
+    await home.click()
+    await expect(first).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('.folder-rail__list button')).toHaveCount(2)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('the active folder icon collapses and expands the file pane', async() => {
   const { fixture, alpha } = makeFolders()
   const { app, page } = await launchElectron([alpha], {

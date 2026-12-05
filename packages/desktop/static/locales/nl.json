@@ -280,7 +280,8 @@
       "collapseAll": "Alles inklappen"
     },
     "folders": {
-      "title": "Mappen"
+      "title": "Mappen",
+      "home": "Persoonlijke map"
     },
     "icons": {
       "files": "Bestanden",
