@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import type { BrowserWindow as IBrowserWindow } from 'electron'
+import { isAbsolute } from 'node:path'
 import log from 'electron-log'
 import { TypedEmitter } from '@shared/types/typedEmitter'
 import Watcher, {
@@ -364,6 +365,10 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
     })
 
 
+    ipcMain.on('mt::project-add-root', (event, pathname: unknown) => {
+      if (typeof pathname !== 'string' || !isAbsolute(pathname)) return
+      this.getEditorForWebContents(event.sender)?.addFolder(pathname)
+    })
     ipcMain.handle('mt::project-remove-root', (event, key: string) => {
       const win = BrowserWindow.fromWebContents(event.sender)
       const editor = win && this.get(win.id) as EditorWindow | undefined

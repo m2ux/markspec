@@ -50,26 +50,25 @@ const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[])
 
 export const showContextMenu = (
   event: SidebarMenuTrigger,
-  hasPathCache: boolean
+  hasPathCache: boolean,
+  addFolder?: () => void
 ): void => {
-  const contextItems: ContextMenuItem[] = [
-    getNewFile(),
-    getNewDirectory(),
+  const items: ContextMenuItem[] = [getNewFile(), getNewDirectory()]
+  if (addFolder) items.push({ id: 'addFolderMenuItem', label: t('contextMenu.sideBar.addFolder'), click: addFolder })
+  items.push(
     SEPARATOR,
     getCOPY(),
     getCUT(),
-    getPASTE(),
+    { ...getPASTE(), enabled: hasPathCache },
     SEPARATOR,
     getRENAME(),
     getDELETE(),
     SEPARATOR,
     getCopyPath(),
     getShowInFolder()
-  ]
+  )
 
-  contextItems[5].enabled = hasPathCache
-
-  popupSidebarMenu(event, contextItems)
+  popupSidebarMenu(event, items)
 }
 
 export const showRootContextMenu = (

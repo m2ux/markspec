@@ -213,6 +213,7 @@
     "sideBar": {
       "newFile": "新しいファイル",
       "newDirectory": "新しいフォルダー",
+      "addFolder": "フォルダーを追加",
       "copy": "コピー",
       "cut": "切り取り",
       "paste": "貼り付け",

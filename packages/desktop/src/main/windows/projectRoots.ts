@@ -104,14 +104,6 @@ export class ProjectRoots {
       this._publish('reveal', duplicate.key)
       return
     }
-    if (
-      !replace &&
-      this.roots.some(
-        (root) => containsPath(root.key, resolved) || containsPath(resolved, root.key)
-      )
-    ) {
-      throw new Error('overlap')
-    }
     const root: ProjectRoot = {
       key: resolved,
       pathname: path.resolve(pathname),
@@ -171,8 +163,7 @@ export class ProjectRoots {
       } catch (err) {
         error = String(err)
       }
-      if (this.roots.some((root) => containsPath(root.key, key) || containsPath(key, root.key)))
-        continue
+      if (this.roots.some((root) => path.relative(root.key, key) === '')) continue
       this.roots.push({
         key,
         pathname,

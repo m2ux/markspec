@@ -213,6 +213,7 @@
     "sideBar": {
       "newFile": "新建文件",
       "newDirectory": "新建目录",
+      "addFolder": "添加文件夹",
       "copy": "复制",
       "cut": "剪切",
       "paste": "粘贴",

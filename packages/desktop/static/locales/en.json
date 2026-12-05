@@ -213,6 +213,7 @@
     "sideBar": {
       "newFile": "New File",
       "newDirectory": "New Directory",
+      "addFolder": "Add Folder",
       "copy": "Copy",
       "cut": "Cut",
       "paste": "Paste",
