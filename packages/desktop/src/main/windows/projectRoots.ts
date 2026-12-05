@@ -34,7 +34,7 @@ const resolveUnavailableRoot = (pathname: string): string => {
   }
 }
 
-const resolveRoot = (pathname: string): string => {
+export const resolveProjectDirectory = (pathname: string): string => {
   const resolved = fs.realpathSync(pathname)
   if (!fs.statSync(resolved).isDirectory()) throw new Error('Not a directory')
   fs.accessSync(resolved, fs.constants.R_OK | fs.constants.X_OK)
@@ -98,7 +98,7 @@ export class ProjectRoots {
   }
 
   add(pathname: string, replace = false): void {
-    const resolved = resolveRoot(pathname)
+    const resolved = resolveProjectDirectory(pathname)
     const duplicate = this.roots.find((root) => path.relative(root.key, resolved) === '')
     if (duplicate && !replace) {
       this._publish('reveal', duplicate.key)
@@ -131,7 +131,7 @@ export class ProjectRoots {
     this._closeRootWatches(root.key)
     root.watchToken = randomUUID()
     try {
-      const resolved = resolveRoot(root.pathname)
+      const resolved = resolveProjectDirectory(root.pathname)
       if (path.relative(root.key, resolved) !== '') throw new Error('Folder location changed')
       root.status = 'ready'
       delete root.error
@@ -159,7 +159,7 @@ export class ProjectRoots {
       let key = resolveUnavailableRoot(pathname)
       let error: string | undefined
       try {
-        key = resolveRoot(pathname)
+        key = resolveProjectDirectory(pathname)
       } catch (err) {
         error = String(err)
       }

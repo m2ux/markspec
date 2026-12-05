@@ -1,4 +1,6 @@
 import bus from '../../bus'
+import { t } from '../../i18n'
+import notice from '../../services/notification'
 
 type MenuItemArg = unknown
 type BrowserWindowArg = unknown
@@ -9,6 +11,11 @@ export const newFile = (_menuItem?: MenuItemArg, _browserWindow?: BrowserWindowA
 
 export const newDirectory = (_menuItem?: MenuItemArg, _browserWindow?: BrowserWindowArg): void => {
   bus.emit('SIDEBAR::new', 'directory')
+}
+
+export const setHome = async(pathname: string): Promise<void> => {
+  const saved = await window.electron.ipcRenderer.invoke('mt::preferences::set-home', pathname).catch(() => false)
+  if (!saved) await notice.notify({ title: t('sideBar.folders.setHomeFailed'), type: 'error' })
 }
 
 export const copy = (_menuItem?: MenuItemArg, _browserWindow?: BrowserWindowArg): void => {

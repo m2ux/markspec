@@ -6,6 +6,7 @@ import debounce from 'lodash/debounce'
 import type Preference from '../preferences'
 import type AppMenu from '../menu'
 import type EditorWindow from '../windows/editor'
+import { resolveProjectDirectory } from '../windows/projectRoots'
 import type WindowManager from '../app/windowManager'
 import type { FileOpenOptions } from '../windows/editor'
 import { loadMarkdownFile, loadCliMarkdownFile, writeMarkdownFile } from '../filesystem/markdown'
@@ -1392,6 +1393,15 @@ export class SessionHost {
       if (!window) return null
       const result = await dialog.showOpenDialog(window, { properties: ['openDirectory'] })
       return result.canceled ? null : (result.filePaths[0] ?? null)
+    })
+    ipcMain.handle('mt::preferences::set-home', (event, pathname: unknown) => {
+      if (!this._findEditor(event.sender) || typeof pathname !== 'string' || !path.isAbsolute(pathname)) return false
+      try {
+        const folderRailHomeDirectory = resolveProjectDirectory(pathname)
+        return this._accessor.preferences.update({ folderRailHomeDirectory }).status === 'persisted'
+      } catch {
+        return false
+      }
     })
     ipcMain.handle(
       'mt::state::register-untitled',

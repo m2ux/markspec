@@ -190,6 +190,62 @@ test('Add Folder pins a subfolder from the file tree and restores it after resta
   }
 })
 
+test('Set as Home opens the chosen folder from Home and remembers it after restart', async() => {
+  const { fixture, alpha } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  const nested = path.join(alpha, 'notes')
+  fs.mkdirSync(nested)
+  fs.writeFileSync(path.join(nested, 'note.md'), '# Notes')
+  const destination = fs.realpathSync(nested)
+  const { app, page } = await launchElectron([alpha], {
+    userDataDir,
+    windowLayout: { showSideBar: true },
+    preferences: PREFERENCES
+  })
+  let running = app
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeAllListeners('mt::menu::popup')
+      ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string }>) => {
+        const item = items.find(item => item.label === 'Set as Home')
+        if (!item?.id) throw new Error('Missing Set as Home menu item')
+        event.sender.send('mt::menu::click', { id: item.id })
+        event.sender.send('mt::menu::closed')
+      })
+    })
+
+    await page.locator('.folder-name').filter({ hasText: /^notes$/ }).click({ button: 'right' })
+    await expect.poll(() => page.evaluate(async() => {
+      const preferences = await window.electron.ipcRenderer.invoke('mt::preferences::get')
+      return preferences.folderRailHomeDirectory
+    })).toBe(destination)
+
+    const home = page.getByRole('button', { name: 'Home', exact: true })
+    await home.click()
+    await expect(home).toHaveAttribute('data-folder-key', destination)
+    await expect(home).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+
+    const rejected = await page.evaluate(
+      file => window.electron.ipcRenderer.invoke('mt::preferences::set-home', file),
+      path.join(nested, 'note.md')
+    )
+    expect(rejected).toBe(false)
+    await page.getByRole('button', { name: 'alpha', exact: true }).click()
+    await app.close()
+
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    const restoredHome = restored.page.getByRole('button', { name: 'Home', exact: true })
+    await expect(restoredHome).toHaveAttribute('data-folder-key', destination)
+    await restoredHome.click()
+    await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('a folder icon receives an edited tab in its last focused pane and restores it after restart', async() => {
   const { fixture, alpha, beta } = makeFolders()
   const userDataDir = path.join(fixture, 'profile')
