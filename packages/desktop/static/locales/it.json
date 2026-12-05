@@ -214,6 +214,7 @@
       "newFile": "Nuovo file",
       "newDirectory": "Nuova cartella",
       "addFolder": "Aggiungi cartella",
+      "setAsHome": "Imposta come cartella personale",
       "copy": "Copia",
       "cut": "Taglia",
       "paste": "Incolla",
@@ -281,7 +282,8 @@
     },
     "folders": {
       "title": "Cartelle",
-      "home": "Cartella personale"
+      "home": "Cartella personale",
+      "setHomeFailed": "Impossibile impostare la cartella personale"
     },
     "icons": {
       "files": "File",

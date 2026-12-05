@@ -98,14 +98,17 @@ const projectStore = useProjectStore()
 const layoutStore = useLayoutStore()
 const { roots, activeRoot, clipboard } = storeToRefs(projectStore)
 const { showSideBar, rightColumn } = storeToRefs(layoutStore)
-const { sideBarPosition } = storeToRefs(usePreferencesStore())
+const { sideBarPosition, folderRailHomeDirectory } = storeToRefs(usePreferencesStore())
 const onRight = computed(() => sideBarPosition.value === 'right')
 
-const homeDirectory = window.electron.paths.home
+const homeDirectory = computed(() =>
+  window.path.isAbsolute(folderRailHomeDirectory.value) ? folderRailHomeDirectory.value : window.electron.paths.home
+)
 const railFolders = computed(() => {
-  const home = roots.value.find(root => window.fileUtils.isSamePathSync(root.key, homeDirectory ?? ''))
+  const pathname = homeDirectory.value
+  const home = pathname ? roots.value.find(root => window.fileUtils.isSamePathSync(root.key, pathname)) : undefined
   const folders = roots.value.filter(root => root !== home).map(root => ({ key: root.key, root, isHome: false }))
-  return homeDirectory ? [{ key: homeDirectory, root: home, isHome: true }, ...folders] : folders
+  return pathname ? [{ key: pathname, root: home, isHome: true }, ...folders] : folders
 })
 
 const folderLabel = (root: RootView | undefined, isHome: boolean): string => {
@@ -132,7 +135,7 @@ const filesShown = (): boolean => showSideBar.value && rightColumn.value === 'fi
 // and always shows them.
 const selectFolder = (root: RootView | undefined): void => {
   if (!root) {
-    if (homeDirectory) window.electron.ipcRenderer.send('mt::project-add-root', homeDirectory)
+    if (homeDirectory.value) window.electron.ipcRenderer.send('mt::project-add-root', homeDirectory.value)
     return
   }
   if (root.key === activeRoot.value?.key && filesShown()) {

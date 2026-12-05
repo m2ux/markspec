@@ -346,6 +346,7 @@ export interface StateIpcInvokeChannels {
     ret: PreferenceUpdateResult
   }
   'mt::preferences::choose-directory': { args: []; ret: string | null }
+  'mt::preferences::set-home': { args: [pathname: string]; ret: boolean }
   'mt::state::save-document': { args: [contextToken: string, documentId: string, saveAs: boolean]; ret: ManagedSaveResult }
   'mt::state::close-documents': { args: [contextToken: string, documentIds: string[]]; ret: { status: 'closed' | 'canceled' | 'failed' } }
 }

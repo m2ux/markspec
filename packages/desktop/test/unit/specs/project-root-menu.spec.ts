@@ -13,6 +13,15 @@ describe('sidebar context menu trigger', () => {
     window.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 14, clientY: 16 }))
     expect(popup).toHaveBeenCalledExactlyOnceWith(expect.any(Array), { x: 14, y: 16 })
   })
+
+  it('offers Set as Home only for folder rows', () => {
+    const position = { clientX: 10, clientY: 12 }
+    showContextMenu(position, false)
+    expect(popup.mock.lastCall?.[0]).not.toContainEqual(expect.objectContaining({ label: 'Set as Home' }))
+
+    showContextMenu(position, false, '/notes')
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ label: 'Set as Home' }))
+  })
 })
 
 describe('root folder context menu (#2222)', () => {

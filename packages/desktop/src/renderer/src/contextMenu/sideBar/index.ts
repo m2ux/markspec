@@ -12,6 +12,7 @@ import {
 } from './menuItems'
 import { t } from '../../i18n'
 import { popupContextMenu, type ContextMenuItem } from '../popupMenu'
+import { setHome } from './actions'
 
 export interface SidebarMenuTrigger {
   clientX: number
@@ -51,10 +52,23 @@ const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[])
 export const showContextMenu = (
   event: SidebarMenuTrigger,
   hasPathCache: boolean,
-  addFolder?: () => void
+  folderPath?: string
 ): void => {
   const items: ContextMenuItem[] = [getNewFile(), getNewDirectory()]
-  if (addFolder) items.push({ id: 'addFolderMenuItem', label: t('contextMenu.sideBar.addFolder'), click: addFolder })
+  if (folderPath) {
+    items.push(
+      {
+        id: 'addFolderMenuItem',
+        label: t('contextMenu.sideBar.addFolder'),
+        click: () => window.electron.ipcRenderer.send('mt::project-add-root', folderPath)
+      },
+      {
+        id: 'setHomeMenuItem',
+        label: t('contextMenu.sideBar.setAsHome'),
+        click: () => { void setHome(folderPath) }
+      }
+    )
+  }
   items.push(
     SEPARATOR,
     getCOPY(),

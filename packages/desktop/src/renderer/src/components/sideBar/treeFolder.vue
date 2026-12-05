@@ -140,9 +140,7 @@ onMounted(() => {
       event.preventDefault()
       const folder = props.folder
       projectStore.CHANGE_ACTIVE_ITEM(folder)
-      showContextMenu(event, !!clipboard.value, () => {
-        window.electron.ipcRenderer.send('mt::project-add-root', folder.pathname)
-      })
+      showContextMenu(event, !!clipboard.value, folder.pathname)
     })
   }
   bus.on('SIDEBAR::show-new-input', handleInputFocus)
