@@ -7,6 +7,7 @@ import { useProjectStore } from './project'
 import type { HiddenPaneState, PaneArrangement } from '@shared/types/applicationState'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
+export const PANE_DRAG_TYPE = 'application/x-markspec-pane'
 
 /** Advances one pane index, wrapping from the last pane to the first. */
 export const nextPaneIndex = (from: number, count: number): number => (from + 1) % count
@@ -33,7 +34,7 @@ export const usePaneStore = defineStore('panes', () => {
   // A preview keeps its scroll container when its pane moves to another grid cell.
   const paneViewKeys = ref(Array.from({ length: PANE_COUNT.quarters }, (_, index) => index))
   const anchorRequest = ref<PaneAnchorRequest | null>(null)
-  const draggedPane = ref<{ index: number; root: string } | null>(null)
+  const draggedPane = ref<{ index: number; root: string | undefined } | null>(null)
   // The pane the next current file goes to, overriding the empty-pane rule once.
   let targetPane: number | null = null
 
@@ -82,24 +83,36 @@ export const usePaneStore = defineStore('panes', () => {
     return isSplit.value ? nextPaneIndex(from, paneCount.value) : undefined
   }
 
-  function ROTATE_PANES(): void {
-    if (!isSplit.value) return
-    const count = paneCount.value
-    const documents: Array<string | null> = Array.from({ length: count }, () => null)
+  function repositionPanes(destinationOf: (pane: number) => number): void {
+    const documents: Array<string | null> = Array.from({ length: paneCount.value }, () => null)
     const viewKeys = [...paneViewKeys.value]
-    for (const [pane, id] of paneDocumentIds.value.entries()) {
-      const destination = nextPaneIndex(pane, count)
-      documents[destination] = id
+    for (let pane = 0; pane < paneCount.value; pane++) {
+      const destination = destinationOf(pane)
+      documents[destination] = paneDocumentIds.value[pane] ?? null
       viewKeys[destination] = paneViewKeys.value[pane]
     }
     const assigned = { ...tabPanes.value }
     for (const tab of editor.folderTabs) {
-      assigned[tab.id] = nextPaneIndex(assigned[tab.id] ?? 0, count)
+      assigned[tab.id] = destinationOf(assigned[tab.id] ?? 0)
     }
     tabPanes.value = assigned
     paneDocumentIds.value = documents
     paneViewKeys.value = viewKeys
-    focusedPane.value = nextPaneIndex(focusedPane.value, count)
+    focusedPane.value = destinationOf(focusedPane.value)
+  }
+
+  function ROTATE_PANES(): void {
+    if (isSplit.value) repositionPanes((pane) => nextPaneIndex(pane, paneCount.value))
+  }
+
+  function MOVE_PANE(from: number, to: number): void {
+    if (!isSplit.value || from === to || [from, to].some((pane) =>
+      !Number.isInteger(pane) || pane < 0 || pane >= paneCount.value
+    ) || !editor.tabsInPane(from).length) return
+    repositionPanes((pane) => {
+      if (pane === from) return to
+      return pane === to ? from : pane
+    })
   }
 
   /** Shows an open tab in a pane, moving it to that pane's tab bar. In the focused pane that makes it the current file. */
@@ -493,6 +506,7 @@ export const usePaneStore = defineStore('panes', () => {
     draggedPane,
     SET_ARRANGEMENT,
     ROTATE_PANES,
+    MOVE_PANE,
     linkTargetPane,
     SHOW_IN_PANE,
     FOCUS_PANE,

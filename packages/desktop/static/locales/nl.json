@@ -1053,7 +1053,7 @@
     },
     "tabs": {
       "close": "{name} sluiten",
-      "dragPane": "Sleep het deelvenster naar een andere map",
+      "dragPane": "Sleep het deelvenster",
       "preview": "{name}, voorbeeldtabblad"
     }
   },

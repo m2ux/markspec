@@ -84,7 +84,7 @@ import bus from '@/bus'
 import { showRootContextMenu } from '@/contextMenu/sideBar'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
-import { usePaneStore } from '@/store/panes'
+import { PANE_DRAG_TYPE, usePaneStore } from '@/store/panes'
 import { useProjectStore, type RootView } from '@/store/project'
 
 const { t } = useI18n()
@@ -102,7 +102,7 @@ const canDropPane = (root: RootView): boolean => !!draggedPane.value &&
   draggedPane.value.root === activeRoot.value?.key && root.key !== draggedPane.value.root && root.status === 'ready'
 
 const overPaneTarget = (event: DragEvent, root: RootView): void => {
-  if (!canDropPane(root) || !event.dataTransfer?.types.includes('application/x-markspec-pane')) return
+  if (!canDropPane(root) || !event.dataTransfer?.types.includes(PANE_DRAG_TYPE)) return
   event.preventDefault()
   event.stopPropagation()
   event.dataTransfer.dropEffect = 'move'
@@ -119,7 +119,7 @@ const leavePaneTarget = (event: DragEvent, root: RootView): void => {
 const dropPane = (event: DragEvent, root: RootView): void => {
   const source = draggedPane.value
   if (!source || !canDropPane(root) ||
-    event.dataTransfer?.getData('application/x-markspec-pane') !== String(source.index)) return
+    event.dataTransfer?.getData(PANE_DRAG_TYPE) !== String(source.index)) return
   event.preventDefault()
   event.stopPropagation()
   paneDropTarget.value = null

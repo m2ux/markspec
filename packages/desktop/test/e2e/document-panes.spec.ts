@@ -314,6 +314,36 @@ test('a tab dragged onto another pane bar moves to that pane', async() => {
   }
 })
 
+test('a pane grip moves a pane into blank and occupied slots within the view', async() => {
+  const dir = writeDocs()
+  const { app, page } = await launchElectron([path.join(dir, 'index.md'), path.join(dir, 'c.md')], {
+    suppressErrorDialog: true,
+    preferences: { language: 'en', defaultOpenMode: 'read' }
+  })
+  const grip = (index: number) => pane(page, index).getByRole('button', { name: 'Drag pane' })
+  const focused = page.locator('.document-pane.is-focused')
+  try {
+    await waitForEditor(page)
+    await page.locator('.tabs-container > li').filter({ hasText: 'index.md' }).click()
+    await page.getByRole('button', { name: 'Split into Quarters' }).click()
+    await followLink(page, 'Bee')
+    await expect.poll(() => paneTitles(page)).toEqual(['index.md', 'b.md', '', ''])
+
+    await grip(0).dragTo(pane(page, 1).locator('.pane-body'))
+    await expect.poll(() => paneTitles(page)).toEqual(['b.md', 'index.md', '', ''])
+    await expect(focused).toHaveAttribute('data-pane', '1')
+    await expect(pane(page, 1).getByRole('listitem', { name: 'c.md', exact: true })).toBeVisible()
+
+    await grip(0).dragTo(pane(page, 3).locator('.pane-body'))
+    await expect.poll(() => paneTitles(page)).toEqual(['', 'index.md', '', 'b.md'])
+    await expect(focused).toHaveAttribute('data-pane', '1')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('switching folders from the rail sets panes aside and restores them', async() => {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pane-folders-'))
   const alpha = path.join(fixture, 'alpha')

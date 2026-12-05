@@ -1053,7 +1053,7 @@
     },
     "tabs": {
       "close": "Fechar {name}",
-      "dragPane": "Arrastar o painel para outra pasta",
+      "dragPane": "Arrastar painel",
       "preview": "{name}, aba de visualização"
     }
   },

@@ -1053,7 +1053,7 @@
     },
     "tabs": {
       "close": "Zamknij {name}",
-      "dragPane": "Przeciągnij panel do innego folderu",
+      "dragPane": "Przeciągnij panel",
       "preview": "{name}, karta podglądu"
     }
   },

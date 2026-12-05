@@ -248,7 +248,7 @@ test('dragging panes grows the receiving layout and restores a displaced pane af
   let running = app
   const folder = (view: Page, name: string) => view.getByRole('button', { name, exact: true })
   const bar = (view: Page, pane: number) => view.locator('.document-pane[data-pane="' + pane + '"] .editor-tabs')
-  const paneGrip = (view: Page) => view.getByRole('button', { name: 'Drag pane to another folder' })
+  const paneGrip = (view: Page) => view.getByRole('button', { name: 'Drag pane' })
   const opened = (view: Page, pane: number) => bar(view, pane).locator('.tabs-container > li.active')
   const openFile = (view: Page, name: string) =>
     view.locator('.project-tree .side-bar-file').getByText(name, { exact: true }).dblclick()
@@ -296,7 +296,7 @@ test('dragging panes grows the receiving layout and restores a displaced pane af
     const restored = await launchElectron([], { userDataDir, suppressErrorDialog: true })
     running = restored.app
     await expect(opened(restored.page, 0)).toHaveAttribute('aria-label', 'fourth.md')
-    await bar(restored.page, 0).getByRole('button', { name: 'Drag pane to another folder' })
+    await bar(restored.page, 0).getByRole('button', { name: 'Drag pane' })
       .dragTo(folder(restored.page, 'alpha'))
     await expect(folder(restored.page, 'alpha')).toHaveAttribute('aria-current', 'true')
     await folder(restored.page, 'beta').click()

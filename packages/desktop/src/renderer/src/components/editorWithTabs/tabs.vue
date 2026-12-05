@@ -84,7 +84,7 @@
 import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useEditorStore } from '@/store/editor'
 import { useLayoutStore } from '@/store/layout'
-import { usePaneStore } from '@/store/panes'
+import { PANE_DRAG_TYPE, usePaneStore } from '@/store/panes'
 import { storeToRefs } from 'pinia'
 import { useTabReorder } from '../useTabReorder'
 import { Plus, Close, Lock, Rank } from '@element-plus/icons-vue'
@@ -112,18 +112,18 @@ const activeId = computed(() =>
   props.pane === undefined ? currentFile.value?.id : paneDocumentIds.value[props.pane]
 )
 
-const canDragPane = computed(() => !!projectStore.activeRoot && !splitPreview.value && barTabs.value.length > 0 &&
-  projectStore.availableRoots.some((root) => root.key !== projectStore.activeRoot?.key))
+const canDragPane = computed(() => !splitPreview.value && barTabs.value.length > 0 &&
+  (paneStore.isSplit || projectStore.availableRoots.some((root) => root.key !== projectStore.activeRoot?.key)))
 
 const dragPane = (event: DragEvent): void => {
   const root = projectStore.activeRoot?.key
-  if (!root || !event.dataTransfer || !canDragPane.value) {
+  if (!event.dataTransfer || !canDragPane.value) {
     event.preventDefault()
     return
   }
   paneStore.draggedPane = { index: props.pane ?? 0, root }
   event.dataTransfer.effectAllowed = 'move'
-  event.dataTransfer.setData('application/x-markspec-pane', String(props.pane ?? 0))
+  event.dataTransfer.setData(PANE_DRAG_TYPE, String(props.pane ?? 0))
 }
 
 const tabContainer = ref<HTMLElement | null>(null)

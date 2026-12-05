@@ -1053,7 +1053,7 @@
     },
     "tabs": {
       "close": "{name} を閉じる",
-      "dragPane": "ペインを別のフォルダーにドラッグ",
+      "dragPane": "ペインをドラッグ",
       "preview": "{name}、プレビュータブ"
     }
   },

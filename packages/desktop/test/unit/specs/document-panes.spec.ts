@@ -390,6 +390,31 @@ describe('document panes', () => {
     expect(layout.focusedPane).toBe(2)
   })
 
+  it('swaps occupied pane slots and moves into a blank slot while keeping selection and tab sets', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('quarters')
+    const companion = addTab('/docs/companion.md')
+    const b = addTab('/docs/b.md')
+    panes.SHOW_IN_PANE(1, b.id)
+    const originalKeys = [...panes.paneViewKeys]
+
+    panes.MOVE_PANE(0, 1)
+    expect(layout.paneDocumentIds).toEqual([b.id, a.id, null, null])
+    expect(layout.focusedPane).toBe(1)
+    expect(editor.currentFile?.id).toBe(a.id)
+    expect(editor.tabsInPane(1).map((tab) => tab.id)).toEqual([a.id, companion.id])
+
+    panes.MOVE_PANE(0, 3)
+    expect(layout.paneDocumentIds).toEqual([null, a.id, null, b.id])
+    expect(layout.focusedPane).toBe(1)
+    expect(editor.tabsInPane(3).map((tab) => tab.id)).toEqual([b.id])
+    expect(panes.paneViewKeys).toEqual([originalKeys[3], originalKeys[0], originalKeys[2], originalKeys[1]])
+  })
+
   it('restores displaced panes in reverse order when visible panes are dragged out', () => {
     const editor = useEditorStore()
     const layout = useLayoutStore()

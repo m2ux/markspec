@@ -1053,7 +1053,7 @@
     },
     "tabs": {
       "close": "{name} schließen",
-      "dragPane": "Bereich in einen anderen Ordner ziehen",
+      "dragPane": "Bereich ziehen",
       "preview": "{name}, Vorschauregister"
     }
   },

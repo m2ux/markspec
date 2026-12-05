@@ -1053,7 +1053,7 @@
     },
     "tabs": {
       "close": "Cerrar {name}",
-      "dragPane": "Arrastrar el panel a otra carpeta",
+      "dragPane": "Arrastrar panel",
       "preview": "{name}, pestaña de vista previa"
     }
   },

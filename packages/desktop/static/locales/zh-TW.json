@@ -1053,7 +1053,7 @@
     },
     "tabs": {
       "close": "關閉 {name}",
-      "dragPane": "將窗格拖曳到另一個資料夾",
+      "dragPane": "拖曳窗格",
       "preview": "{name}，預覽分頁"
     }
   },
