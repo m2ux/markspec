@@ -195,7 +195,7 @@ export const useProjectStore = defineStore('project', () => {
 
   function tabRootKey(pathname: IFileState['pathname'], assigned?: DocumentRootAssignment): string | null {
     const key = assigned && roots.value.some((root) => root.key === assigned.key) ? assigned.key : null
-    if (key && assigned.explicit) return key
+    if (key && assigned?.explicit) return key
     return (pathname && OWNING_ROOT(pathname)?.key) || key
   }
 
