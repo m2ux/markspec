@@ -11,7 +11,7 @@ MarkSpec's recent-folder context is tied to its local profile. Users who alterna
 ## Proposal
 
 - **Use a file for each workspace.**
-  The Workspace menu contains Open Workspace, Save Workspace, and Save Workspace As. The window's associated `.workspace` file is the default save destination.
+  The Workspace menu contains **Open...**, **Save**, and **Save As...**. The window's associated `.workspace` file is the default save destination.
 - **Move workspace files with their project folders.**
   Use versioned JSON and relative references for paths beneath the file's directory. References to locations elsewhere use absolute paths.
 - **Restore the active window setup in a new window.**
@@ -24,7 +24,7 @@ MarkSpec's recent-folder context is tied to its local profile. Users who alterna
 ## Acceptance Criteria
 
 - [ ] **AC1.** Two `.workspace` files saved from the same folders can be reopened independently in a fresh MarkSpec profile. Verify with an Electron workspace-file spec.
-- [ ] **AC2.** Save Workspace As creates a separately selectable file and preserves the original snapshot. Verify with an Electron workspace-file spec.
+- [ ] **AC2.** **Workspace → Save As...** creates a separately selectable file and preserves the original snapshot. Verify with an Electron workspace-file spec.
 - [ ] **AC3.** Opening a workspace file restores its pane arrangement, focused pane, sidebar and outline visibility, sides and widths, and tab-bar visibility in a new window. Verify with an Electron workspace-file spec.
 - [ ] **AC4.** Opening a workspace file restores the saved folder order and selection, file-backed tabs in their saved order and panes, active tab and document modes. Verify with an Electron workspace-file spec covering multiple folders and Split View.
 - [ ] **AC5.** Opening a workspace file applies the saved built-in editor and appearance settings through Preferences. Verify with an Electron workspace-file spec that changes theme, zoom and editor settings between save and load and checks that app-level preferences retain their values.
@@ -34,8 +34,8 @@ MarkSpec's recent-folder context is tied to its local profile. Users who alterna
 - [ ] **AC9.** A workspace can restore its layout and preferences when it has no folders or file-backed tabs. Verify with an Electron workspace spec.
 - [ ] **AC10.** Opening an invalid or unsupported workspace file reports a failure and preserves the current windows and preferences. Verify with the workspace-file unit and Electron specs.
 - [ ] **AC11.** Moving a workspace file along with the project folders beside it preserves the references to those folders and tabs. Verify with an Electron workspace-file spec.
-- [ ] **AC12.** Save Workspace continues to update the associated file after a restart. Verify with an Electron workspace-file spec.
-- [ ] **AC13.** The top-level Workspace menu contains Open Workspace, Save Workspace, and Save Workspace As. Verify with an Electron workspace-file spec.
+- [ ] **AC12.** **Workspace → Save** continues to update the associated file after a restart. Verify with an Electron workspace-file spec.
+- [ ] **AC13.** The top-level Workspace menu contains **Open...**, **Save**, and **Save As...**. Verify with an Electron workspace-file spec.
 
 ## References
 
