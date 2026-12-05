@@ -1,0 +1,33 @@
+## Overview
+
+Drag an open editor tab onto a folder rail icon to move it into that folder view’s last active pane. The destination view opens with the moved tab selected.
+
+Target: `develop`
+
+## Problem
+
+Tab dragging works within the current folder view. The folder rail switches views, and a file-backed tab follows its file’s containing folder. There is no way to put that open tab in another folder’s view. [Tab drag handling](https://github.com/m2ux/markspec/blob/e1b01154bec200ed07975d6c70c7a864999e25da/packages/desktop/src/renderer/src/components/useTabReorder.ts#L96-L134)
+
+## Proposal
+
+- **Accept tab drops on other ready folder icons.**
+  Highlight the eligible icon during the drag. On drop, switch to its folder view and select the tab in that view’s last active pane. Use the sole pane in a single-pane layout and the first pane if a split view has no valid remembered focus.
+- **Move the open tab and its live editor state.**
+  Move the same document into the destination pane’s tab bar, preserving its unsaved edits and original file path. The file tree still reflects the file’s on-disk location. When the source pane’s selected tab moves, show its next tab or leave the pane empty.
+- **Remember the placement.**
+  Save the tab’s view assignment and destination pane with the window session. A drop on the current folder, an unavailable folder, or outside all drop targets leaves tab placement as it was.
+
+## Acceptance Criteria
+
+- [ ] **AC1.** Dropping a tab on another ready folder icon switches to that folder and selects the tab in its last active pane, even when a different pane is empty. Verify with an Electron pointer drag between two folder views in a split layout.
+- [ ] **AC2.** A drop into a single-pane view uses its sole pane, and a drop into a split view without valid remembered focus uses its first pane. Verify with focused pane-store tests.
+- [ ] **AC3.** A moved tab appears only in the destination view and retains its live buffer and file path. Verify with Electron drags of an edited file-backed tab and an untitled draft, then save the file-backed tab and check its original path.
+- [ ] **AC4.** Returning to the source view shows the next tab in the pane the moved tab vacated, or an empty pane when it had no other tab. Verify with focused pane-store tests.
+- [ ] **AC5.** Restoring the window with session restoration enabled opens the moved file-backed tab in its destination view and pane. Verify with an Electron restart test.
+- [ ] **AC6.** Dropping on the current folder, on an unavailable folder, or outside all drop targets leaves the tab in its original position. Verify with Electron pointer drags and rerun same-bar reorder and pane-to-pane drag coverage.
+
+## References
+
+- **R1.** The tab set derives membership from a document’s path or a stored folder assignment. [Folder membership](https://github.com/m2ux/markspec/blob/e1b01154bec200ed07975d6c70c7a864999e25da/packages/desktop/src/renderer/src/store/project.ts#L181-L233)
+- **R2.** Switching folders saves and restores pane documents and focus. [Folder pane state](https://github.com/m2ux/markspec/blob/e1b01154bec200ed07975d6c70c7a864999e25da/packages/desktop/src/renderer/src/store/panes.ts#L153-L230)
+- **R3.** The implementation plan describes drag routing, pane updates, and session restoration. [Planning record](https://github.com/m2ux/markspec/tree/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag)
