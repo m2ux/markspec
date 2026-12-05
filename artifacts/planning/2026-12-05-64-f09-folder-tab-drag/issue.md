@@ -1,6 +1,6 @@
 ## Overview
 
-Drag a tab or an entire editor pane onto a folder rail icon to move it between folder views. A tab joins the destination’s last active pane. A dragged pane brings its full tab bar into the destination layout.
+Drag a tab or an entire editor pane onto a folder rail icon to move it between folder views. A tab joins the destination’s last active pane. A dragged pane brings its full tab bar into the destination layout. Within a split view, the pane grip also rearranges panes.
 
 Target: `develop`
 
@@ -20,6 +20,8 @@ Tab dragging works within the current folder view. The folder rail switches view
   Transfer every tab in that pane and keep its selected tab. A single-pane destination grows to two panes. A two-pane destination grows to four panes. A four-pane destination uses an empty slot when one exists.
 - **Restore displaced panes.**
   In a full four-pane destination, insert the incoming pane at index zero, shift the current panes one slot, and save the last pane with its tabs. When a pane leaves that view, restore its most recently hidden pane. Save hidden panes with the window session.
+- **Rearrange panes within a view.**
+  Dropping a pane into an empty slot moves it there. Dropping it onto an occupied slot swaps both panes. Each pane carries its tabs and selected document, and focus follows the currently editable document.
 
 ## Acceptance Criteria
 
@@ -33,6 +35,7 @@ Tab dragging works within the current folder view. The folder rail switches view
 - [ ] **AC8.** A pane drop grows a single-pane destination to two panes and grows a two-pane destination to four. Verify with Electron drags into both layouts.
 - [ ] **AC9.** Dropping a pane onto a full four-pane view places it first and saves the last pane with all its tabs. Verify with a four-pane Electron drag.
 - [ ] **AC10.** Dragging a visible pane out of a view with saved panes restores the most recently displaced pane and its selected tab, including after app restart. Verify with pane-store stack tests and an Electron restart.
+- [ ] **AC11.** Dragging a pane within its view moves it into a blank slot or swaps it with an occupied pane while preserving each tab bar, its selection, and the editable document. Verify with pane-store tests and Electron pointer drags.
 
 ## References
 

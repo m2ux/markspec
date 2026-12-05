@@ -8,6 +8,8 @@ Dropping an open tab onto another folder’s rail icon moves it into that folder
 
 Dragging a pane grip transfers the whole tab bar and grows the receiving layout as needed. A full four-pane view hides its last pane and restores the most recently hidden pane when another pane leaves.
 
+Within a view, use the grip to move a pane into an empty slot or swap it with an occupied pane.
+
 ## Artifacts
 
 | Artifact | What it holds |
