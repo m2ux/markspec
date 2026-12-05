@@ -63,5 +63,25 @@
     "criteria": "AC11 verified by store tests and real pointer drags. The final head reruns the tab, pane, folder switching, restart, and Split View checks applicable to the existing criteria.",
     "validation": "Complete desktop unit suite, 20 focused Electron scenarios, unpacked build, typecheck, locale validation, lint, and whitespace checks passed.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/66",
+    "head": "2d6d821436636cd0ce04c427ff9a5b2d0877be92",
+    "base": "e1b01154bec200ed07975d6c70c7a864999e25da",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-05T10:17:02Z",
+    "scope": "Reviewed the layout-restoration changes after 0ff6cc1fa, including visible slot projection, pane and tab membership, recovery of saved positions, layout controls, and existing folder overflow behavior.",
+    "criteria": "AC12 verified with position, tab, focus, and restart checks. The regression runs exercise existing AC1 through AC11.",
+    "validation": "Production build, typecheck, lint, locale validation, 1,843 unit tests, and 49 Electron scenarios passed on the production build.",
+    "findings": [
+      {
+        "description": "After the last visible tab closed, pane-layout controls needed to stay available while a hidden pane still held open tabs.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/verification.md#desktop-unit-tests"
+      }
+    ]
   }
 ]
