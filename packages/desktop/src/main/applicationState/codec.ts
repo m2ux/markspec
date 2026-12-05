@@ -31,6 +31,8 @@ const paneCount = (arrangement: PaneArrangement): number =>
   arrangement === 'quarters' ? 4 : arrangement === 'halves' ? 2 : 1
 const paneFocus = (value: unknown, count: number): number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < count ? value : 0
+const paneSlot = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 4
 
 export class UnsupportedStateVersion extends Error {}
 
@@ -95,7 +97,7 @@ const layout = (value: unknown): WindowLayoutState => {
     }
   }
   if (object(value.panes)) {
-    const { arrangement, documentIds, focused, tabPanes, folderPanes, folderLayouts, hiddenPanes } = value.panes
+    const { arrangement, documentIds, focused, tabPanes, folderPanes, folderLayouts, hiddenPanes, collapsedPanes } = value.panes
     if (paneArrangement(arrangement) && Array.isArray(documentIds)) {
       const count = paneCount(arrangement)
       result.panes = {
@@ -142,6 +144,24 @@ const layout = (value: unknown): WindowLayoutState => {
               : []
           )
           return parsed.length ? [[key, parsed]] : []
+        }))
+      }
+      if (object(collapsedPanes)) {
+        result.panes.collapsedPanes = Object.fromEntries(Object.entries(collapsedPanes).flatMap(([key, state]) => {
+          if (!object(state) || !Array.isArray(state.visibleSlots) || !state.visibleSlots.every(paneSlot) ||
+            ![1, 2].includes(state.visibleSlots.length) || new Set(state.visibleSlots).size !== state.visibleSlots.length ||
+            !Array.isArray(state.hidden)) return []
+          const slots = new Set(state.visibleSlots)
+          const hidden = state.hidden.flatMap((entry) => {
+            if (!object(entry) || !paneSlot(entry.slot) || slots.has(entry.slot) || !Array.isArray(entry.tabIds)) return []
+            slots.add(entry.slot)
+            return [{
+              slot: entry.slot,
+              documentId: validIdentity(entry.documentId) ? entry.documentId : null,
+              tabIds: entry.tabIds.filter(validIdentity)
+            }]
+          })
+          return [[key, { visibleSlots: state.visibleSlots, hidden }]]
         }))
       }
     }

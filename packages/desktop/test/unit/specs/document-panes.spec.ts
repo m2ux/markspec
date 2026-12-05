@@ -215,6 +215,56 @@ describe('document panes', () => {
     expect(layout.paneDocumentIds).toHaveLength(2)
   })
 
+  it('restores each pane to its slot after cycling through smaller arrangements', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('quarters')
+    const b = addTab('/docs/b.md')
+    const c = addTab('/docs/c.md')
+    const d = addTab('/docs/d.md')
+    panes.SHOW_IN_PANE(1, b.id)
+    panes.SHOW_IN_PANE(2, c.id)
+    panes.SELECT_TAB(3, d.id)
+    const companion = addTab('/docs/companion.md')
+    panes.MOVE_PANE(1, 2)
+
+    panes.SET_ARRANGEMENT('single')
+    expect(editor.folderTabs.map((tab) => tab.id)).toEqual([d.id, companion.id])
+    expect(editor.currentFile?.id).toBe(d.id)
+    const newTab = addTab('/docs/new.md')
+
+    panes.SET_ARRANGEMENT('halves')
+    expect(layout.paneDocumentIds).toEqual([d.id, c.id])
+    panes.SET_ARRANGEMENT('quarters')
+    expect(layout.paneDocumentIds).toEqual([a.id, c.id, b.id, d.id])
+    expect(layout.focusedPane).toBe(3)
+    expect(editor.tabsInPane(3).map((tab) => tab.id)).toEqual([d.id, companion.id, newTab.id])
+    expect(layout.collapsedPanes).toEqual({})
+  })
+
+  it('recovers a hidden pane after the last visible tab is closed', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const a = fileAt('/docs/a.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('quarters')
+    const b = addTab('/docs/b.md')
+    panes.SHOW_IN_PANE(3, b.id)
+    panes.SET_ARRANGEMENT('single')
+    editor.CLEAR_CURRENT_FILE()
+    editor.tabs.splice(0, 1)
+
+    expect(panes.hasCollapsedPanes).toBe(true)
+    panes.SET_ARRANGEMENT('quarters')
+    expect(layout.paneDocumentIds).toEqual([null, null, null, b.id])
+    expect(editor.currentFile?.id).toBe(b.id)
+    expect(layout.focusedPane).toBe(3)
+  })
+
   it('gives each pane a tab bar of the tabs it has shown', () => {
     const editor = useEditorStore()
     const panes = usePaneStore()
@@ -453,6 +503,11 @@ describe('document panes', () => {
       { documentId: b4.id, tabIds: [b4.id, b5.id] },
       { documentId: b3.id, tabIds: [b3.id] }
     ])
+
+    panes.SET_ARRANGEMENT('single')
+    panes.SET_ARRANGEMENT('quarters')
+    expect(layout.paneDocumentIds).toEqual([c.id, a.id, b.id, b2.id])
+    expect(layout.hiddenPanes['/b']).toHaveLength(2)
 
     panes.MOVE_PANE_TO_FOLDER(0, '/a')
     project.SELECT_ROOT('/b')

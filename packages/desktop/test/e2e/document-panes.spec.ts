@@ -20,6 +20,15 @@ const writeDocs = (): string => {
 // The name of the document a pane shows, from the active tab of its own tab bar.
 const ACTIVE_TAB = '.tabs-container > li.active > span:not(.unsaved-dot)'
 const pane = (page: Page, index: number) => page.locator(`.document-pane[data-pane="${index}"]`)
+const dragTabToPane = async(page: Page, name: string, from: number, to: number) => {
+  const tab = await pane(page, from).locator('.tabs-container > li').filter({ hasText: name }).boundingBox()
+  const bar = await pane(page, to).locator('.editor-tabs').boundingBox()
+  if (!tab || !bar) throw new Error('The tab and receiving tab bar must be visible')
+  await page.mouse.move(tab.x + 20, tab.y + tab.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(bar.x + 40, bar.y + bar.height / 2, { steps: 15 })
+  await page.mouse.up()
+}
 const paneTitles = (page: Page) =>
   page.locator('.document-pane').evaluateAll((panes, selector) =>
     panes
@@ -224,13 +233,16 @@ test('a file opened from the file pane fills the empty pane instead of replacing
 
     // A file already open in a tab also fills an empty pane rather than replacing a document.
     await fromTree('d.md').dblclick()
-    await page.locator('.tabs-container > li:visible').filter({ hasText: 'index.md' }).click()
-    await page.getByRole('button', { name: 'Split into Halves' }).click()
-    await page.getByRole('button', { name: 'Split into Halves' }).click()
-    expect(await paneTitles(page)).toEqual(['index.md', ''])
-    await fromTree('d.md').click()
     await expect(pane(page, 1).locator(ACTIVE_TAB)).toHaveText('d.md')
-    expect(await paneTitles(page)).toEqual(['index.md', 'd.md'])
+    await dragTabToPane(page, 'd.md', 1, 0)
+    await expect(pane(page, 0).locator(ACTIVE_TAB)).toHaveText('d.md')
+    await pane(page, 0).locator('.tabs-container > li').filter({ hasText: 'index.md' }).click()
+    await page.getByRole('button', { name: 'Split into Quarters' }).click()
+    await expect(pane(page, 3)).toBeVisible()
+    const empty = (await paneTitles(page)).findIndex((title) => !title)
+    expect(empty).toBeGreaterThan(0)
+    await fromTree('d.md').click()
+    await expect(pane(page, empty).locator(ACTIVE_TAB)).toHaveText('d.md')
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })
@@ -281,14 +293,6 @@ test('a tab dragged onto another pane bar moves to that pane', async() => {
     { preferences: { language: 'en', defaultOpenMode: 'read' } }
   )
   const bar = (index: number) => pane(page, index).locator('.tabs-container > li')
-  const drag = async(name: string, to: number) => {
-    const from = (await bar(0).filter({ hasText: name }).boundingBox())!
-    const target = (await pane(page, to).locator('.editor-tabs').boundingBox())!
-    await page.mouse.move(from.x + 20, from.y + from.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(target.x + 40, target.y + target.height / 2, { steps: 15 })
-    await page.mouse.up()
-  }
   try {
     await waitForEditor(page)
     await expect(page.locator('.tabs-container > li')).toHaveCount(3)
@@ -296,14 +300,14 @@ test('a tab dragged onto another pane bar moves to that pane', async() => {
     await page.getByRole('button', { name: 'Split into Halves' }).click()
     await expect(bar(0)).toHaveText(['index.md', 'b.md', 'c.md'])
 
-    await drag('b.md', 1)
+    await dragTabToPane(page, 'b.md', 0, 1)
     await expect(bar(1)).toHaveText(['b.md'])
     await expect(bar(0)).toHaveText(['index.md', 'c.md'])
     await expect(page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '1')
     await expect(pane(page, 1).locator('.mu-editor h1')).toContainText('B doc')
 
     // Dragging the left pane's shown tab away leaves its next tab showing there.
-    await drag('index.md', 1)
+    await dragTabToPane(page, 'index.md', 0, 1)
     await expect(bar(1)).toHaveCount(2)
     await expect(bar(0)).toHaveText(['c.md'])
     expect(await paneTitles(page)).toEqual(['c.md', 'index.md'])
@@ -314,18 +318,22 @@ test('a tab dragged onto another pane bar moves to that pane', async() => {
   }
 })
 
-test('a pane grip moves a pane into blank and occupied slots within the view', async() => {
+test('dragged pane positions return when the four-pane layout is reopened', async() => {
   const dir = writeDocs()
+  const userDataDir = path.join(dir, 'profile')
   const { app, page } = await launchElectron([path.join(dir, 'index.md'), path.join(dir, 'c.md')], {
+    userDataDir,
     suppressErrorDialog: true,
     preferences: { language: 'en', defaultOpenMode: 'read' }
   })
   const grip = (index: number) => pane(page, index).getByRole('button', { name: 'Drag pane' })
   const focused = page.locator('.document-pane.is-focused')
+  const quarters = page.getByRole('button', { name: 'Split into Quarters' })
+  let running = app
   try {
     await waitForEditor(page)
     await page.locator('.tabs-container > li').filter({ hasText: 'index.md' }).click()
-    await page.getByRole('button', { name: 'Split into Quarters' }).click()
+    await quarters.click()
     await followLink(page, 'Bee')
     await expect.poll(() => paneTitles(page)).toEqual(['index.md', 'b.md', '', ''])
 
@@ -338,8 +346,26 @@ test('a pane grip moves a pane into blank and occupied slots within the view', a
     await expect.poll(() => paneTitles(page)).toEqual(['', 'index.md', '', 'b.md'])
     await expect(focused).toHaveAttribute('data-pane', '1')
     await expectNoRendererErrors(app)
-  } finally {
+
+    await pane(page, 3).getByText('B doc', { exact: true }).click()
+    await expect(focused).toHaveAttribute('data-pane', '3')
+    await quarters.click()
+    await expect(page.locator('.document-pane')).toHaveCount(1)
+    await expect(page.locator('.tabs-container > li')).toHaveText(['b.md'])
+    await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userDataDir, 'state', 'application-state.json'), 'utf8'))
+      .session.windows[0].layout.panes.collapsedPanes?.['']?.visibleSlots).toEqual([3])
     await app.close()
+
+    const restored = await launchElectron([], { userDataDir, suppressErrorDialog: true })
+    running = restored.app
+    await expect(restored.page.locator('.tabs-container > li')).toHaveText(['b.md'])
+    await restored.page.getByRole('button', { name: 'Split into Quarters' }).click()
+    await expect.poll(() => paneTitles(restored.page)).toEqual(['', 'index.md', '', 'b.md'])
+    await expect(restored.page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '3')
+    await expect(pane(restored.page, 1).getByRole('listitem', { name: 'c.md', exact: true })).toBeVisible()
+    await expectNoRendererErrors(restored.app)
+  } finally {
+    await running.close().catch(() => {})
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })

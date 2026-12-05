@@ -81,6 +81,11 @@ export interface HiddenPaneState {
   tabIds: DocumentId[]
 }
 
+export interface CollapsedPaneState {
+  visibleSlots: number[]
+  hidden: Array<HiddenPaneState & { slot: number }>
+}
+
 /** Documents shown side by side; `documentIds` has one slot per pane, null when a pane is empty. */
 export interface PaneLayoutState {
   arrangement: PaneArrangement
@@ -94,6 +99,8 @@ export interface PaneLayoutState {
   folderLayouts?: Record<string, PaneArrangement>
   // Displaced panes are restored from the end of each folder's list.
   hiddenPanes?: Record<string, HiddenPaneState[]>
+  // An empty key identifies a view without a folder.
+  collapsedPanes?: Record<string, CollapsedPaneState>
 }
 
 /** Expanded folders owned by one workspace root. */

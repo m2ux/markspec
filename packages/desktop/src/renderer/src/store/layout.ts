@@ -52,6 +52,14 @@ export const useLayoutStore = defineStore('layout', () => {
   const folderPanes = ref<PaneLayoutState['folderPanes']>({})
   const folderLayouts = ref<NonNullable<PaneLayoutState['folderLayouts']>>({})
   const hiddenPanes = ref<NonNullable<PaneLayoutState['hiddenPanes']>>({})
+  const collapsedPanes = ref<NonNullable<PaneLayoutState['collapsedPanes']>>({})
+
+  function HIDDEN_TAB_IDS(key: string): Set<string> {
+    return new Set([
+      ...(hiddenPanes.value[key] ?? []).flatMap((pane) => pane.tabIds),
+      ...(collapsedPanes.value[key]?.hidden ?? []).flatMap((pane) => pane.tabIds)
+    ])
+  }
   // The pane layout Source and Preview replaced, brought back when it closes. Not saved with the
   // window, which restores Source and Preview without it.
   const suspendedPanes = ref<SuspendedPanes | null>(null)
@@ -164,6 +172,7 @@ export const useLayoutStore = defineStore('layout', () => {
     folderPanes.value = structuredClone(state.panes.folderPanes)
     folderLayouts.value = state.panes.folderLayouts ?? {}
     hiddenPanes.value = state.panes.hiddenPanes ?? {}
+    collapsedPanes.value = state.panes.collapsedPanes ?? {}
     suspendedPanes.value = null
     changed = onChange
     initializing = false
@@ -205,6 +214,14 @@ export const useLayoutStore = defineStore('layout', () => {
           hiddenPanes: Object.fromEntries(Object.entries(hiddenPanes.value).map(([key, panes]) => [
             key, panes.map((pane) => ({ documentId: pane.documentId, tabIds: [...pane.tabIds] }))
           ]))
+        }),
+        ...(Object.keys(collapsedPanes.value).length && {
+          collapsedPanes: Object.fromEntries(Object.entries(collapsedPanes.value).map(([key, state]) => [
+            key, {
+              visibleSlots: [...state.visibleSlots],
+              hidden: state.hidden.map((pane) => ({ ...pane, tabIds: [...pane.tabIds] }))
+            }
+          ]))
         })
       }
     }
@@ -233,7 +250,8 @@ export const useLayoutStore = defineStore('layout', () => {
       JSON.stringify(tabPanes.value),
       JSON.stringify(folderPanes.value),
       JSON.stringify(folderLayouts.value),
-      JSON.stringify(hiddenPanes.value)
+      JSON.stringify(hiddenPanes.value),
+      JSON.stringify(collapsedPanes.value)
     ],
     () => {
       if (!initializing) changed?.()
@@ -298,6 +316,8 @@ export const useLayoutStore = defineStore('layout', () => {
     folderPanes,
     folderLayouts,
     hiddenPanes,
+    collapsedPanes,
+    HIDDEN_TAB_IDS,
     suspendedPanes,
     sideBarWidth,
     effectiveSideBarWidth,
