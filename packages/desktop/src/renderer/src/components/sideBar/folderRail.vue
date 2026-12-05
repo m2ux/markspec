@@ -23,6 +23,7 @@
             }"
             :style="{ '--folder-mix': gradientStop(index) }"
             :data-folder-key="root.key"
+            :data-tab-drop-folder="root.status === 'ready' && root.key !== activeRoot?.key ? root.key : undefined"
             :aria-label="folderLabel(root)"
             :aria-current="root.key === activeRoot?.key ? 'true' : undefined"
             @click="selectFolder(root)"
@@ -242,9 +243,14 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
   opacity: 1;
 }
 
-.folder-rail__item:focus-visible {
+.folder-rail__item:focus-visible,
+.folder-rail__item.is-tab-drop-target {
   outline: 2px solid var(--focusColor);
   outline-offset: 2px;
+}
+
+.folder-rail__item > :deep(.gu-transit) {
+  display: none;
 }
 
 /* The ring shows the file pane is open on this folder; the edge marker alone shows the

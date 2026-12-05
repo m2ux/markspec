@@ -96,12 +96,13 @@ export const useTabReorder = (
     const drake: Drake = dragula([list], {
       direction,
       revertOnSpill: true,
-      // A tab leaving its bar would be clipped by the bar, so a shared drag floats over the page.
-      mirrorContainer: group ? document.body : list,
+      isContainer: (element) => !!element?.hasAttribute('data-tab-drop-folder'),
+      mirrorContainer: document.body,
       ignoreInputTextSelection: false,
       slideFactorX: DRAG_THRESHOLD_PX,
       slideFactorY: DRAG_THRESHOLD_PX,
-      moves: (element, _source, handle) =>
+      moves: (element, source, handle) =>
+        !!source && drake.containers.includes(source) &&
         !!element?.hasAttribute('data-id') &&
         !element.classList.contains('list-leave-active') &&
         !handle?.closest('button')
@@ -111,6 +112,10 @@ export const useTabReorder = (
         rememberPositions()
       })
       .on('shadow', animateReorder)
+      .on('over', (_element, target) => {
+        if (target.hasAttribute('data-tab-drop-folder')) target.classList.add('is-tab-drop-target')
+      })
+      .on('out', (_element, target) => target.classList.remove('is-tab-drop-target'))
       .on('cancel', (element, _container, source) => {
         restoreDomOrder(element, source)
       })
@@ -124,6 +129,12 @@ export const useTabReorder = (
 
         restoreDomOrder(element, source)
         if (!fromId) return
+        const folder = target.getAttribute('data-tab-drop-folder')
+        if (folder) {
+          paneStore.MOVE_TAB_TO_FOLDER(fromId, folder)
+          return
+        }
+        if (!drake.containers.includes(target)) return
         if (group && target !== source && Number.isInteger(toPane) && toPane !== fromPane)
           paneStore.MOVE_TAB_TO_PANE(fromId, toPane)
         editorStore.EXCHANGE_TABS_BY_ID({ fromId, toId })

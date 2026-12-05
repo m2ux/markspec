@@ -326,6 +326,84 @@ describe('document panes', () => {
     expect(layout.paneDocumentIds).toEqual([b1.id, null])
   })
 
+  it('moves a tab to the destination folder’s focused pane and fills the vacated pane', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    const panes = usePaneStore()
+    const root = (pathname: string) => ({ key: pathname, pathname, watchToken: pathname, status: 'ready' as const })
+    project.APPLY_ROOTS({ revision: 1, roots: [root('/a'), root('/b')], reason: 'restore' })
+    const b = fileAt('/b/one.md')
+    editor.UPDATE_CURRENT_FILE(b)
+    panes.SET_ARRANGEMENT('halves')
+    panes.MOVE_TAB_TO_PANE(b.id, 1)
+    project.SELECT_ROOT('/a')
+    const a = fileAt('/a/one.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    const next = addTab('/a/two.md')
+
+    panes.MOVE_TAB_TO_FOLDER(a.id, '/b')
+
+    expect(project.activeRoot?.key).toBe('/b')
+    expect(layout.focusedPane).toBe(1)
+    expect(layout.paneDocumentIds).toEqual([null, a.id])
+    expect(editor.currentFile?.id).toBe(a.id)
+    expect(editor.tabsInPane(1).map((tab) => tab.id)).toEqual([b.id, a.id])
+
+    project.SELECT_ROOT('/a')
+    expect(layout.paneDocumentIds).toEqual([next.id, null])
+    expect(editor.currentFile?.id).toBe(next.id)
+    panes.MOVE_TAB_TO_FOLDER(next.id, '/b')
+    project.SELECT_ROOT('/a')
+    expect(layout.paneDocumentIds).toEqual([null, null])
+    expect(editor.currentFile).toBeNull()
+  })
+
+  it.each([undefined, -1, 3])('uses the first pane when saved destination focus is %s', (focused) => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    const panes = usePaneStore()
+    const root = (pathname: string) => ({ key: pathname, pathname, watchToken: pathname, status: 'ready' as const })
+    project.APPLY_ROOTS({ revision: 1, roots: [root('/a'), root('/b')], reason: 'restore' })
+    const a = fileAt('/a/one.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    panes.SET_ARRANGEMENT('halves')
+    if (focused !== undefined) layout.folderPanes = { '/b': { focused, documentIds: [null, null] } }
+
+    panes.MOVE_TAB_TO_FOLDER(a.id, '/b')
+
+    expect(layout.focusedPane).toBe(0)
+    expect(layout.paneDocumentIds).toEqual([a.id, null])
+  })
+
+  it('updates the suspended folder panes when a tab moves during Source and Preview', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    const panes = usePaneStore()
+    const root = (pathname: string) => ({ key: pathname, pathname, watchToken: pathname, status: 'ready' as const })
+    project.APPLY_ROOTS({ revision: 1, roots: [root('/a'), root('/b')], reason: 'restore' })
+    const b = fileAt('/b/one.md')
+    editor.UPDATE_CURRENT_FILE(b)
+    panes.SET_ARRANGEMENT('halves')
+    panes.MOVE_TAB_TO_PANE(b.id, 1)
+    project.SELECT_ROOT('/a')
+    const a = fileAt('/a/one.md')
+    editor.UPDATE_CURRENT_FILE(a)
+    layout.splitPreview = true
+
+    panes.MOVE_TAB_TO_FOLDER(a.id, '/b')
+    expect(editor.currentFile?.id).toBe(a.id)
+    expect(layout.paneArrangement).toBe('single')
+
+    layout.splitPreview = false
+    expect(layout.paneDocumentIds).toEqual([null, a.id])
+    expect(layout.focusedPane).toBe(1)
+    project.SELECT_ROOT('/a')
+    expect(layout.paneDocumentIds).toEqual([null, null])
+  })
+
   it('rotates empty slots and tab groups within the active folder', () => {
     const editor = useEditorStore()
     const layout = useLayoutStore()

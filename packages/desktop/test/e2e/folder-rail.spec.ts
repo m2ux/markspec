@@ -2,8 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import type { ElectronApplication, Page } from 'playwright'
-import { launchElectron } from './helpers'
+import type { ElectronApplication, Locator, Page } from 'playwright'
+import { expectNoRendererErrors, launchElectron, sendIpcToRenderer } from './helpers'
 
 const PREFERENCES = {
   language: 'en',
@@ -33,6 +33,18 @@ const addFolder = async(app: ElectronApplication, page: Page, directory: string)
 const openFromTree = async(page: Page, name: string): Promise<void> => {
   await page.locator('.project-tree .side-bar-file').filter({ hasText: name }).dblclick()
   await expect(page.locator('.tabs-container > li.active')).toContainText(name)
+}
+
+const dragTab = async(page: Page, tab: Locator, target: Locator, highlight = false): Promise<void> => {
+  const start = await tab.boundingBox()
+  const end = await target.boundingBox()
+  if (!start || !end) throw new Error('Drag source and target must both be visible')
+  await page.mouse.move(start.x + 20, start.y + start.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 15 })
+  if (highlight) await expect(target).toHaveClass(/is-tab-drop-target/)
+  await page.mouse.up()
+  if (highlight) await expect(target).not.toHaveClass(/is-tab-drop-target/)
 }
 
 test('each folder icon switches the file list and its own tab set', async() => {
@@ -93,6 +105,126 @@ test('the active folder icon collapses and expands the file pane', async() => {
     await expect(host).toHaveClass(/is-expanded/)
   } finally {
     await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('a folder icon receives an edited tab in its last focused pane and restores it after restart', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  const source = path.join(alpha, 'a.md')
+  const first = await launchElectron([alpha], {
+    userDataDir,
+    suppressErrorDialog: true,
+    windowLayout: { showSideBar: true, showTabBar: true },
+    preferences: PREFERENCES
+  })
+  const { app, page } = first
+  let running = app
+  const tabs = (page: Page) => page.locator('.tabs-container > li')
+  const focused = (page: Page) => page.locator('.document-pane.is-focused')
+  const activeFolder = (page: Page) => page.locator('.folder-rail__item[aria-current="true"]')
+  const betaIcon = page.getByRole('button', { name: 'beta', exact: true })
+  try {
+    await openFromTree(page, 'a.md')
+    await addFolder(app, page, beta)
+    await openFromTree(page, 'b.md')
+    await page.getByRole('button', { name: 'Split into Halves' }).click()
+    await dragTab(page, page.locator('.document-pane[data-pane="0"] .tabs-container > li').filter({ hasText: 'b.md' }),
+      page.locator('.document-pane[data-pane="1"] .editor-tabs'))
+    await expect(focused(page)).toHaveAttribute('data-pane', '1')
+
+    await page.getByRole('button', { name: 'alpha', exact: true }).click()
+    const document = page.getByRole('textbox', { name: 'Document', exact: true })
+    await document.click()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' edited across folders')
+    const editedTab = focused(page).getByRole('listitem', { name: 'a.md', exact: true })
+    await expect(editedTab).toHaveClass(/unsaved/)
+    await dragTab(page, editedTab, betaIcon, true)
+
+    await expect(activeFolder(page)).toHaveAccessibleName('beta')
+    await expect(focused(page)).toHaveAttribute('data-pane', '1')
+    await expect(focused(page).locator('.tabs-container > li.active')).toContainText('a.md')
+    await expect(document).toContainText('edited across folders')
+    await expect(page.locator('.project-tree .side-bar-file')).toHaveText(['b.md'])
+    await sendIpcToRenderer(app, 'mt::editor-ask-file-save')
+    await expect.poll(() => fs.readFileSync(source, 'utf8')).toContain('edited across folders')
+    expect(fs.existsSync(path.join(beta, 'a.md'))).toBe(false)
+    await expect.poll(() => {
+      const checkpoint = JSON.parse(fs.readFileSync(path.join(userDataDir, 'state', 'application-state.json'), 'utf8'))
+      const snapshot = checkpoint.session.windows[0]
+      return snapshot?.projectView.documentRoots?.some((entry: { explicit?: boolean }) => entry.explicit) &&
+        snapshot.layout.panes.focused === 1
+    }).toBe(true)
+    await expectNoRendererErrors(app)
+    await app.close()
+
+    const restored = await launchElectron([], { userDataDir, suppressErrorDialog: true })
+    running = restored.app
+    await expect(activeFolder(restored.page)).toHaveAccessibleName('beta')
+    await expect(focused(restored.page)).toHaveAttribute('data-pane', '1')
+    await expect(focused(restored.page).locator('.tabs-container > li.active')).toContainText('a.md')
+    await restored.page.getByRole('button', { name: 'alpha', exact: true }).click()
+    await expect(tabs(restored.page).filter({ hasText: 'a.md' })).toHaveCount(0)
+    await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['a.md'])
+    await expectNoRendererErrors(restored.app)
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('a draft moves from the single tab bar after leaving invalid drop targets', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const missing = path.join(fixture, 'missing')
+  fs.mkdirSync(missing)
+  const { app, page } = await launchElectron([alpha], {
+    suppressErrorDialog: true,
+    windowLayout: { showSideBar: true, showTabBar: true },
+    preferences: PREFERENCES
+  })
+  const alphaIcon = page.getByRole('button', { name: 'alpha', exact: true })
+  const betaIcon = page.getByRole('button', { name: 'beta', exact: true })
+  const tabs = page.locator('.tabs-container > li')
+  try {
+    await addFolder(app, page, beta)
+    await expect(betaIcon).toHaveAttribute('aria-current', 'true')
+    await addFolder(app, page, missing)
+    const missingIcon = page.getByRole('button', { name: /^missing/ })
+    await expect(missingIcon).toHaveAttribute('aria-current', 'true')
+    const missingKey = await missingIcon.getAttribute('data-folder-key')
+    await alphaIcon.click()
+    fs.rmdirSync(missing)
+    if (!missingKey) throw new Error('The unavailable folder must still have a rail icon')
+    await page.evaluate((key) => window.electron.ipcRenderer.invoke('mt::project-retry-root', key), missingKey)
+    await expect(missingIcon).toHaveClass(/is-unavailable/)
+    await openFromTree(page, 'a.md')
+    await page.locator('.editor-tabs .new-file').click()
+    const document = page.getByRole('textbox', { name: 'Document', exact: true })
+    await document.click()
+    await page.keyboard.type('Unsaved draft text')
+    const draft = page.getByRole('listitem', { name: /^Untitled-/ })
+    await expect(draft).toHaveClass(/unsaved/)
+
+    await dragTab(page, draft, alphaIcon)
+    await dragTab(page, draft, missingIcon)
+    await dragTab(page, draft, page.locator('.folder-rail .add-folder-button'))
+    await expect(alphaIcon).toHaveAttribute('aria-current', 'true')
+    await expect(tabs).toHaveCount(2)
+    await expect(document).toContainText('Unsaved draft text')
+
+    await dragTab(page, draft, betaIcon, true)
+    await expect(betaIcon).toHaveAttribute('aria-current', 'true')
+    await expect(tabs).toHaveCount(1)
+    await expect(tabs.locator('.unsaved-dot')).toBeVisible()
+    await expect(document).toContainText('Unsaved draft text')
+    await alphaIcon.click()
+    await expect(tabs).toHaveCount(1)
+    await expect(tabs).toContainText('a.md')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
     fs.rmSync(fixture, { recursive: true, force: true })
   }
 })

@@ -130,6 +130,11 @@ export const usePaneStore = defineStore('panes', () => {
     editor.UPDATE_CURRENT_FILE(tab)
   }
 
+  const nextTabInBar = (tabs: string[], id: string): string | null => {
+    const remaining = tabs.filter((tabId) => tabId !== id)
+    return remaining[Math.min(tabs.indexOf(id), remaining.length - 1)] ?? null
+  }
+
   /** Moves a tab to another pane's bar and shows it there; the pane it left shows its next tab. */
   function MOVE_TAB_TO_PANE(id: string, pane: number): void {
     const from = tabPanes.value[id]
@@ -137,12 +142,43 @@ export const usePaneStore = defineStore('panes', () => {
     const before = editor.tabsInPane(from).map((tab) => tab.id)
     tabPanes.value = { ...tabPanes.value, [id]: pane }
     if (paneDocumentIds.value[from] === id) {
-      const remaining = editor.tabsInPane(from).map((tab) => tab.id)
       const ids = [...paneDocumentIds.value]
-      ids[from] = remaining[Math.min(before.indexOf(id), remaining.length - 1)] ?? null
+      ids[from] = nextTabInBar(before, id)
       paneDocumentIds.value = ids
     }
     SELECT_TAB(pane, id)
+  }
+
+  function MOVE_TAB_TO_FOLDER(id: string, key: string): void {
+    const tab = editor.folderTabs.find((file) => file.id === id)
+    if (!tab || key === project.activeRoot?.key || !project.availableRoots.some((root) => root.key === key)) return
+
+    const suspended = suspendedPanes.value
+    const assignments = suspended?.tabPanes ?? tabPanes.value
+    const sourceDocuments = (suspended?.documentIds ?? paneDocumentIds.value).map((shown, pane) => {
+      if (shown !== id) return shown
+      const bar = editor.folderTabs.filter((file) => (assignments[file.id] ?? 0) === pane)
+      return nextTabInBar(bar.map((file) => file.id), id)
+    })
+    if (suspended) suspendedPanes.value = { ...suspended, documentIds: sourceDocuments }
+    else paneDocumentIds.value = sourceDocuments
+
+    project.TRANSFER_TAB_TO_ROOT(id, key)
+    if (isSplit.value) {
+      SELECT_TAB(focusedPane.value, id)
+    } else {
+      const destination = suspendedPanes.value
+      if (destination) {
+        const documentIds = [...destination.documentIds]
+        documentIds[destination.focused] = id
+        suspendedPanes.value = {
+          ...destination,
+          documentIds,
+          tabPanes: { ...destination.tabPanes, [id]: destination.focused }
+        }
+      }
+      editor.UPDATE_CURRENT_FILE(tab)
+    }
   }
 
   /** Sends the next new tab to `pane`, as the new-tab button of that pane's tab bar does. */
@@ -170,6 +206,7 @@ export const usePaneStore = defineStore('panes', () => {
       }
     }
     const restored = key ? saved[key] : undefined
+    const focused = restored?.focused ?? 0
     if (key) delete saved[key]
     return {
       folderPanes: saved,
@@ -177,7 +214,7 @@ export const usePaneStore = defineStore('panes', () => {
         const id = restored?.documentIds[pane] ?? null
         return belongsTo(id, key) ? id : null
       }),
-      focused: Math.min(restored?.focused ?? 0, count - 1)
+      focused: Number.isInteger(focused) && focused >= 0 && focused < count ? focused : 0
     }
   }
 
@@ -237,9 +274,8 @@ export const usePaneStore = defineStore('panes', () => {
   watch(
     splitPreview,
     (enabled) => {
-      const suspended = suspendedPanes.value
-      if (enabled || !suspended) return
-      const saved = structuredClone(toRaw(suspended))
+      const saved = suspendedPanes.value
+      if (enabled || !saved) return
       suspendedPanes.value = null
       const count = PANE_COUNT[saved.arrangement]
       const open = new Set(editor.tabs.map((file) => file.id))
@@ -343,6 +379,7 @@ export const usePaneStore = defineStore('panes', () => {
     FOCUS_PANE,
     SELECT_TAB,
     MOVE_TAB_TO_PANE,
+    MOVE_TAB_TO_FOLDER,
     TARGET_NEXT_DOCUMENT
   }
 })

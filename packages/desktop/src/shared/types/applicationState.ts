@@ -90,16 +90,16 @@ export interface RootViewState {
   expandedPaths: string[]
 }
 
-/** Assigns a document outside every root to the folder whose tab set holds it. */
+/** Assigns a document to a folder's tab set. An explicit assignment takes precedence over its path. */
 export interface DocumentRootState {
   documentId: DocumentId
   rootId: RootId
+  explicit?: true
 }
 
 /** Folding state for roots that still belong to the current workspace. */
 export interface ProjectViewState {
   roots: RootViewState[]
-  // Documents inside a root belong to it by path and are never listed here.
   documentRoots?: DocumentRootState[]
 }
 

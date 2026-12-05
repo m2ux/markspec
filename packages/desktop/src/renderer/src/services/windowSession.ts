@@ -276,13 +276,16 @@ class WindowSession {
       }
       return [file]
     })
-    this._layout.INITIALIZE_WINDOW_LAYOUT(initialized.snapshot.layout, () => this._schedule())
     if (initialized.projectRoots) this._project.APPLY_ROOTS(initialized.projectRoots)
     this._project.RESTORE_PROJECT_VIEW(
       initialized.snapshot.workspace,
       initialized.snapshot.projectView
     )
-    const activeId = initialized.snapshot.activeDocumentId
+    const active = files.find((file) => file.id === initialized.snapshot.activeDocumentId) ?? files[0]
+    const activeRoot = active && this._project.TAB_ROOT_KEY(active)
+    if (activeRoot) this._project.SELECT_ROOT(activeRoot)
+    // The saved visible panes belong to the restored tab's folder view.
+    this._layout.INITIALIZE_WINDOW_LAYOUT(initialized.snapshot.layout, () => this._schedule())
     this._editor.$patch((state) => {
       state.tabs = files
       state.currentFile = null
@@ -291,7 +294,6 @@ class WindowSession {
       state.toc = []
     })
     this._editor.updateTabIdToIndex()
-    const active = files.find((file) => file.id === activeId) ?? files[0]
     if (active) this._editor.UPDATE_CURRENT_FILE(active)
     this._main.SET_INITIALIZED()
     window.electron.ipcRenderer.send('mt::window-initialized')

@@ -114,7 +114,8 @@ const layout = (value: unknown): WindowLayoutState => {
               object(entry) && Array.isArray(entry.documentIds)
                 ? [[key, {
                   documentIds: entry.documentIds.slice(0, count).map((id) => (typeof id === 'string' ? id : null)),
-                  focused: Number.isInteger(entry.focused) ? Math.min(Math.max(entry.focused as number, 0), count - 1) : 0
+                  focused: Number.isInteger(entry.focused) && (entry.focused as number) >= 0 &&
+                    (entry.focused as number) < count ? (entry.focused as number) : 0
                 }]]
                 : []
             )
@@ -155,7 +156,11 @@ const documentRoots = (value: unknown): NonNullable<WindowSnapshot['projectView'
   Array.isArray(value)
     ? value.flatMap((entry) =>
       object(entry) && validIdentity(entry.documentId) && hash(entry.rootId)
-        ? [{ documentId: entry.documentId, rootId: entry.rootId }]
+        ? [{
+          documentId: entry.documentId,
+          rootId: entry.rootId,
+          ...(entry.explicit === true ? { explicit: true as const } : {})
+        }]
         : []
     )
     : []
