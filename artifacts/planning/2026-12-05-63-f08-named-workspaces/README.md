@@ -1,12 +1,12 @@
-# Named Workspaces (F08)
+# Workspace Files (F08)
 
 > Hotfix · Created 2026-12-05
 
 ## Executive Summary
 
-MarkSpec users can save different setups for the same folders and reopen them by name from the File menu. A saved workspace restores the window's layout, folders, file-backed tabs, and editor and appearance settings.
+MarkSpec users can save different setups for the same folders as `.workspace` files and reopen them from the File menu. A workspace restores the window's layout, folders, file-backed tabs, and built-in editor and appearance settings.
 
-Named workspaces live in the local MarkSpec profile. Opening one creates a new window so the source window keeps its drafts. MarkSpec shares editor and appearance preferences across its windows.
+Each `.workspace` file contains one versioned JSON snapshot. Save Workspace updates the current file. Opening a workspace creates a new window so the source window keeps its drafts.
 
 ## Artifacts
 

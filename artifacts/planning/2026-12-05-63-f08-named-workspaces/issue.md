@@ -1,36 +1,40 @@
 ## Overview
 
-Save a named workspace from the active MarkSpec window and reopen it from the File menu. Restore the window layout, folders, file-backed tabs, and editor and appearance settings.
+Save the active MarkSpec window as a `.workspace` file and reopen it from the File menu. Restore the window layout, folders, file-backed tabs, and built-in editor and appearance settings.
 
 Target: `develop`
 
 ## Problem
 
-MarkSpec remembers the last context for a set of folders. Users who alternate between different setups for the same folders have to reconstruct the layout, choose their tabs, and reset their editing preferences. [Recent workspace capture](https://github.com/m2ux/markspec/blob/e1b01154bec200ed07975d6c70c7a864999e25da/packages/desktop/src/shared/applicationState/workspaceRecents.ts#L75-L88)
+MarkSpec's recent-folder context is tied to its local profile. Users who alternate between setups for the same folders or move a project have to reconstruct the layout, choose tabs, and reset editing preferences. [Recent workspace capture](https://github.com/m2ux/markspec/blob/e1b01154bec200ed07975d6c70c7a864999e25da/packages/desktop/src/shared/applicationState/workspaceRecents.ts#L75-L88)
 
 ## Proposal
 
-- **Save and open named workspaces from the File menu.**
-  Save Workspace captures the active window under a name. Saving under an existing name asks before replacing it. Open Workspace lists locally saved names across restarts.
+- **Use a file for each workspace.**
+  Save Workspace writes the current file or asks for an initial destination. Save Workspace As chooses a destination for the current window. Open Workspace picks a `.workspace` file.
+- **Move workspace files with their project folders.**
+  Use versioned JSON and relative references for paths beneath the file's directory. References to locations elsewhere use absolute paths.
 - **Restore the active window setup in a new window.**
   Restore folder order and selection, tab order per folder and pane, the active tab, pane arrangement and focus, document modes, and sidebar, outline and tab bar settings.
 - **Apply the saved editor and appearance settings.**
-  Use the existing app-wide preference service for theme, zoom, fonts, layout preferences and editing behavior. Startup, preview permissions, integrations and other app settings keep their current values.
-- **Keep named saves independent of live sessions.**
+  Use the existing app-wide preference service for theme, zoom, fonts, layout preferences and editing behavior. Keep custom CSS, startup settings, preview permissions and integrations in the app profile.
+- **Keep workspace files independent of live sessions.**
   Reopen the on-disk versions of file-backed tabs. Drafts and edited buffers remain in the source window and its recovery state. Report unavailable folders and files once and open the rest.
 
 ## Acceptance Criteria
 
-- [ ] **AC1.** Two named workspaces saved from the same folders remain independently selectable after MarkSpec restarts. Verify with an Electron workspace spec.
-- [ ] **AC2.** Replacing an existing named workspace requires confirmation, and canceling preserves the saved snapshot. Verify with an Electron workspace spec.
-- [ ] **AC3.** Opening a named workspace restores its pane arrangement, focused pane, sidebar and outline visibility, sides and widths, and tab-bar visibility in a new window. Verify with an Electron workspace spec.
-- [ ] **AC4.** Opening a named workspace restores the saved folder order and selection, file-backed tabs in their saved order and panes, active tab and document modes. Verify with an Electron workspace spec covering multiple folders and Split View.
-- [ ] **AC5.** Opening a named workspace applies the saved editor and appearance settings through Preferences. Verify with an Electron workspace spec that changes theme, zoom and editor settings between save and load and checks that other preference keys retain their values.
+- [ ] **AC1.** Two `.workspace` files saved from the same folders can be reopened independently in a fresh MarkSpec profile. Verify with an Electron workspace-file spec.
+- [ ] **AC2.** Save Workspace As creates a separately selectable file and preserves the original snapshot. Verify with an Electron workspace-file spec.
+- [ ] **AC3.** Opening a workspace file restores its pane arrangement, focused pane, sidebar and outline visibility, sides and widths, and tab-bar visibility in a new window. Verify with an Electron workspace-file spec.
+- [ ] **AC4.** Opening a workspace file restores the saved folder order and selection, file-backed tabs in their saved order and panes, active tab and document modes. Verify with an Electron workspace-file spec covering multiple folders and Split View.
+- [ ] **AC5.** Opening a workspace file applies the saved built-in editor and appearance settings through Preferences. Verify with an Electron workspace-file spec that changes theme, zoom and editor settings between save and load and checks that app-level preferences retain their values.
 - [ ] **AC6.** Loading a workspace while its source window contains dirty and untitled tabs preserves those live buffers and their recovery records. Verify with an Electron workspace spec.
 - [ ] **AC7.** Loading a workspace with unavailable paths restores the available folders and tabs, with one message naming the unavailable items. Verify with an Electron workspace spec.
 - [ ] **AC8.** Opening a workspace explicitly restores its saved layout and tabs with startup restoration of layout and editors disabled. Verify with an Electron workspace spec.
 - [ ] **AC9.** A workspace can restore its layout and preferences when it has no folders or file-backed tabs. Verify with an Electron workspace spec.
-- [ ] **AC10.** If persisting a named workspace fails, the saved list and any prior snapshot remain intact and the user sees the failure. Verify with a workspace storage unit test.
+- [ ] **AC10.** Opening an invalid or unsupported workspace file reports a failure and preserves the current windows and preferences. Verify with the workspace-file unit and Electron specs.
+- [ ] **AC11.** Moving a workspace file along with the project folders beside it preserves the references to those folders and tabs. Verify with an Electron workspace-file spec.
+- [ ] **AC12.** Save Workspace continues to update the associated file after a restart. Verify with an Electron workspace-file spec.
 
 ## References
 
