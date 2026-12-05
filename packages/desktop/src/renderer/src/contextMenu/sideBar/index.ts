@@ -13,8 +13,43 @@ import {
 import { t } from '../../i18n'
 import { popupContextMenu, type ContextMenuItem } from '../popupMenu'
 
+export interface SidebarMenuTrigger {
+  clientX: number
+  clientY: number
+  buttons?: number
+}
+
+const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[]): void => {
+  const open = ({ clientX, clientY }: SidebarMenuTrigger): void => {
+    const menuItems = items.map(item => {
+      if (!item || item.type === 'separator') return item
+      const click = item.click
+      return { ...item, click: click ? () => click(null, null) : undefined }
+    })
+    popupContextMenu(menuItems, { x: clientX, y: clientY })
+  }
+
+  const { buttons } = trigger
+  if (!buttons) {
+    open(trigger)
+    return
+  }
+
+  // A native menu can treat release of the opening press as an item choice.
+  const pending = new AbortController()
+  const capture = { capture: true, signal: pending.signal }
+  const cancel = (): void => pending.abort()
+  window.addEventListener('mouseup', (release) => {
+    if (release.buttons & buttons) return
+    cancel()
+    open(release)
+  }, capture)
+  window.addEventListener('mousedown', cancel, capture)
+  window.addEventListener('blur', cancel, { signal: pending.signal })
+}
+
 export const showContextMenu = (
-  event: { clientX: number; clientY: number },
+  event: SidebarMenuTrigger,
   hasPathCache: boolean
 ): void => {
   const contextItems: ContextMenuItem[] = [
@@ -34,20 +69,11 @@ export const showContextMenu = (
 
   contextItems[5].enabled = hasPathCache
 
-  const items: ContextMenuItem[] = contextItems.map((item) => {
-    if (!item || item.type === 'separator') return item
-    const click = item.click
-    return {
-      ...item,
-      click: click ? () => click(null, null) : undefined
-    }
-  })
-
-  popupContextMenu(items, { x: event.clientX, y: event.clientY })
+  popupSidebarMenu(event, contextItems)
 }
 
 export const showRootContextMenu = (
-  event: { clientX: number; clientY: number },
+  event: SidebarMenuTrigger,
   hasClipboard: boolean,
   ready: boolean,
   remove: () => void,
@@ -58,9 +84,5 @@ export const showRootContextMenu = (
     ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR]
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
   items.push(getCopyPath(), getShowInFolder(), SEPARATOR, { label: t('sideBar.tree.removeFolder'), click: remove })
-  popupContextMenu(items.map(item => {
-    if (!item || item.type === 'separator') return item
-    const click = item.click
-    return { ...item, click: click ? () => click(null, null) : undefined }
-  }), { x: event.clientX, y: event.clientY })
+  popupSidebarMenu(event, items)
 }

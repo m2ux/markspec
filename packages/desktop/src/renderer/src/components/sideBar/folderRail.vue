@@ -76,7 +76,7 @@ import { useI18n } from 'vue-i18n'
 import { Plus, Setting } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
-import { showRootContextMenu } from '@/contextMenu/sideBar'
+import { showRootContextMenu, type SidebarMenuTrigger } from '@/contextMenu/sideBar'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { useProjectStore, type RootView } from '@/store/project'
@@ -125,7 +125,7 @@ const requestFlyout = (root: RootView, open: boolean): void => {
   if (root.key === activeRoot.value?.key) bus.emit('SIDEBAR::flyout', open)
 }
 
-const openFolderMenu = (event: { clientX: number; clientY: number }, root: RootView): void => {
+const openFolderMenu = (event: SidebarMenuTrigger, root: RootView): void => {
   projectStore.CHANGE_ACTIVE_ITEM(root.tree)
   showRootContextMenu(
     event,

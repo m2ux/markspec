@@ -1,8 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
 const popup = vi.hoisted(() => vi.fn())
 vi.mock('@/contextMenu/popupMenu', () => ({ popupContextMenu: popup }))
-import { showRootContextMenu } from '@/contextMenu/sideBar'
+import { showContextMenu, showRootContextMenu } from '@/contextMenu/sideBar'
 import type { ContextMenuItem } from '@/contextMenu/popupMenu'
+
+describe('sidebar context menu trigger', () => {
+  it('opens the menu once after the right button is released', () => {
+    popup.mockClear()
+    showContextMenu(new MouseEvent('contextmenu', { button: 2, buttons: 2, clientX: 10, clientY: 12 }), false)
+    expect(popup).not.toHaveBeenCalled()
+
+    window.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 14, clientY: 16 }))
+    expect(popup).toHaveBeenCalledExactlyOnceWith(expect.any(Array), { x: 14, y: 16 })
+  })
+})
 
 describe('root folder context menu (#2222)', () => {
   it('unloads roots without exposing disk deletion, rename or cut', () => {
