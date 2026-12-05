@@ -1065,6 +1065,7 @@
     },
     "tabs": {
       "close": "Kapat: {name}",
+      "dragPane": "Bölmeyi sürükle",
       "preview": "{name}, önizleme sekmesi"
     }
   },

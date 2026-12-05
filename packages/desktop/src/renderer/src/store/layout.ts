@@ -52,7 +52,17 @@ export const useLayoutStore = defineStore('layout', () => {
   const paneDocumentIds = ref<Array<string | null>>([])
   const focusedPane = ref(0)
   const tabPanes = ref<Record<string, number>>({})
-  const folderPanes = ref<Record<string, { documentIds: Array<string | null>; focused: number }>>({})
+  const folderPanes = ref<PaneLayoutState['folderPanes']>({})
+  const folderLayouts = ref<NonNullable<PaneLayoutState['folderLayouts']>>({})
+  const hiddenPanes = ref<NonNullable<PaneLayoutState['hiddenPanes']>>({})
+  const collapsedPanes = ref<NonNullable<PaneLayoutState['collapsedPanes']>>({})
+
+  function HIDDEN_TAB_IDS(key: string): Set<string> {
+    return new Set([
+      ...(hiddenPanes.value[key] ?? []).flatMap((pane) => pane.tabIds),
+      ...(collapsedPanes.value[key]?.hidden ?? []).flatMap((pane) => pane.tabIds)
+    ])
+  }
   // Source and Preview suspends the document mode and pane layout until it closes.
   const suspendedPanes = ref<PaneLayoutState | null>(null)
   const modeBeforeSplit = ref<NonNullable<WindowLayoutState['splitContext']>['mode']>()
@@ -162,6 +172,9 @@ export const useLayoutStore = defineStore('layout', () => {
     focusedPane.value = state.panes.focused
     tabPanes.value = { ...state.panes.tabPanes }
     folderPanes.value = structuredClone(state.panes.folderPanes)
+    folderLayouts.value = state.panes.folderLayouts ?? {}
+    hiddenPanes.value = state.panes.hiddenPanes ?? {}
+    collapsedPanes.value = state.panes.collapsedPanes ?? {}
     suspendedPanes.value = state.splitContext?.panes ?? null
     modeBeforeSplit.value = state.splitContext?.mode
     changed = onChange
@@ -191,7 +204,23 @@ export const useLayoutStore = defineStore('layout', () => {
         panes: suspendedPanes.value ? copyPanes(suspendedPanes.value) : undefined,
         mode: modeBeforeSplit.value ? { ...modeBeforeSplit.value } : undefined
       } : undefined,
-      panes: capturePanes()
+      panes: {
+        ...capturePanes(),
+        ...(Object.keys(folderLayouts.value).length && { folderLayouts: { ...folderLayouts.value } }),
+        ...(Object.keys(hiddenPanes.value).length && {
+          hiddenPanes: Object.fromEntries(Object.entries(hiddenPanes.value).map(([key, panes]) => [
+            key, panes.map((pane) => ({ documentId: pane.documentId, tabIds: [...pane.tabIds] }))
+          ]))
+        }),
+        ...(Object.keys(collapsedPanes.value).length && {
+          collapsedPanes: Object.fromEntries(Object.entries(collapsedPanes.value).map(([key, state]) => [
+            key, {
+              visibleSlots: [...state.visibleSlots],
+              hidden: state.hidden.map((pane) => ({ ...pane, tabIds: [...pane.tabIds] }))
+            }
+          ]))
+        })
+      }
     }
   }
 
@@ -200,8 +229,8 @@ export const useLayoutStore = defineStore('layout', () => {
       arrangement: paneArrangement.value,
       documentIds: paneDocumentIds.value,
       focused: focusedPane.value,
-      tabPanes: tabPanes.value,
-      folderPanes: folderPanes.value
+      tabPanes: suspendedPanes.value?.tabPanes ?? tabPanes.value,
+      folderPanes: suspendedPanes.value?.folderPanes ?? folderPanes.value
     })
   }
 
@@ -226,7 +255,10 @@ export const useLayoutStore = defineStore('layout', () => {
       focusedPane.value,
       ...paneDocumentIds.value,
       JSON.stringify(tabPanes.value),
-      JSON.stringify(folderPanes.value)
+      JSON.stringify(folderPanes.value),
+      JSON.stringify(folderLayouts.value),
+      JSON.stringify(hiddenPanes.value),
+      JSON.stringify(collapsedPanes.value)
     ],
     () => {
       if (!initializing) changed?.()
@@ -256,7 +288,7 @@ export const useLayoutStore = defineStore('layout', () => {
       modeBeforeSplit.value = undefined
       return
     }
-    if (paneArrangement.value !== 'single') suspendedPanes.value = capturePanes()
+    suspendedPanes.value = capturePanes()
     paneArrangement.value = 'single'
     paneDocumentIds.value = []
     focusedPane.value = 0
@@ -284,6 +316,10 @@ export const useLayoutStore = defineStore('layout', () => {
     focusedPane,
     tabPanes,
     folderPanes,
+    folderLayouts,
+    hiddenPanes,
+    collapsedPanes,
+    HIDDEN_TAB_IDS,
     suspendedPanes,
     modeBeforeSplit,
     sideBarWidth,

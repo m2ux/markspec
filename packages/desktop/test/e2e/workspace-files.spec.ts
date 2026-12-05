@@ -145,6 +145,40 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
   }
 })
 
+test('restores collapsed pane slots when expanding an opened workspace', async() => {
+  const folder = test.info().outputPath('notes')
+  fs.mkdirSync(folder, { recursive: true })
+  const index = path.join(folder, 'index.md')
+  const workspace = path.join(folder, 'Layout.workspace')
+  fs.writeFileSync(index, '# Index\n\n[Second](second.md)\n')
+  fs.writeFileSync(path.join(folder, 'second.md'), '# Second\n\n[Third](third.md)\n')
+  fs.writeFileSync(path.join(folder, 'third.md'), '# Third\n')
+  const { app, page } = await launchElectron([folder, index], {
+    preferences: { language: 'en', defaultOpenMode: 'read' },
+    suppressErrorDialog: true
+  })
+  const pane = (target: Page, slot: number) => target.locator('.document-pane[data-pane="' + slot + '"]')
+  try {
+    await waitForEditor(page)
+    await waitForMenuReady(app)
+    await page.getByRole('button', { name: 'Split into Quarters' }).click()
+    await pane(page, 0).getByRole('link', { name: 'Second' }).click()
+    await pane(page, 1).getByRole('link', { name: 'Third' }).click()
+    await expect(pane(page, 2).locator('h1')).toContainText('Third')
+    await page.getByRole('button', { name: 'Split into Halves' }).click()
+    await expect(page.locator('.document-pane')).toHaveCount(2)
+    await saveWorkspace(app, page, workspace)
+
+    const restored = await openWorkspace(app, workspace)
+    await expect(restored.locator('.document-pane')).toHaveCount(2)
+    await restored.getByRole('button', { name: 'Split into Quarters' }).click()
+    await expect(pane(restored, 2).locator('h1')).toContainText('Third')
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
 test('opens the surviving files and preserves dirty and untitled buffers in the source window', async() => {
   const profile = test.info().outputPath('profile')
   const root = test.info().outputPath('Files')

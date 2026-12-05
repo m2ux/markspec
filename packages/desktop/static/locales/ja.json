@@ -1065,6 +1065,7 @@
     },
     "tabs": {
       "close": "{name} を閉じる",
+      "dragPane": "ペインをドラッグ",
       "preview": "{name}、プレビュータブ"
     }
   },

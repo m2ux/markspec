@@ -1065,6 +1065,7 @@
     },
     "tabs": {
       "close": "{name} 닫기",
+      "dragPane": "창 끌기",
       "preview": "{name}, 미리보기 탭"
     }
   },

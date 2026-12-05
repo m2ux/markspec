@@ -566,11 +566,16 @@ export class SessionHost {
       const rootId = rootIds.get(entry.rootId)
       return rootId ? [{ ...entry, rootId }] : []
     })
-    const remapFolderPanes = (panes: WindowSnapshot['layout']['panes']): void => {
-      panes.folderPanes = Object.fromEntries(Object.entries(panes.folderPanes).flatMap(([key, pane]) => {
-        const current = rootKeys.get(key)
-        return current ? [[current, pane]] : []
+    const remapFolderKeys = <T>(entries: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(Object.entries(entries).flatMap(([key, value]) => {
+        const current = key === '' ? '' : rootKeys.get(key)
+        return current === undefined ? [] : [[current, value]]
       }))
+    const remapFolderPanes = (panes: WindowSnapshot['layout']['panes']): void => {
+      panes.folderPanes = remapFolderKeys(panes.folderPanes)
+      if (panes.folderLayouts) panes.folderLayouts = remapFolderKeys(panes.folderLayouts)
+      if (panes.hiddenPanes) panes.hiddenPanes = remapFolderKeys(panes.hiddenPanes)
+      if (panes.collapsedPanes) panes.collapsedPanes = remapFolderKeys(panes.collapsedPanes)
     }
     remapFolderPanes(snapshot.layout.panes)
     if (snapshot.layout.splitContext?.panes) remapFolderPanes(snapshot.layout.splitContext.panes)

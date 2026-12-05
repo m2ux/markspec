@@ -2,7 +2,7 @@ import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import writeFileAtomic from 'write-file-atomic'
 import { containsPath } from 'common/filesystem/paths'
-import type { DocumentSnapshot, PaneLayoutState, WindowSnapshot } from '@shared/types/applicationState'
+import type { DocumentSnapshot, HiddenPaneState, PaneLayoutState, WindowSnapshot } from '@shared/types/applicationState'
 import type { UserPreferences, UserPreferencesPatch } from '@shared/types/preferences'
 import { parseWindowSnapshot, UnsupportedStateVersion } from './codec'
 
@@ -46,8 +46,14 @@ export function remapWorkspaceDocuments(
   documents: DocumentSnapshot[],
   ids: ReadonlyMap<string, string>
 ): void {
+  const remapId = (id: string | null): string | null => id ? ids.get(id) ?? null : null
   const slots = (documentIds: Array<string | null>): Array<string | null> =>
-    documentIds.map((id) => id ? ids.get(id) ?? null : null)
+    documentIds.map(remapId)
+  const remapHidden = <T extends HiddenPaneState>(pane: T): T[] => {
+    const tabIds = pane.tabIds.map(remapId).filter((id) => id !== null)
+    if (!tabIds.length) return []
+    return [{ ...pane, tabIds, documentId: remapId(pane.documentId) ?? tabIds[0] }]
+  }
   const remapPanes = (panes: PaneLayoutState): void => {
     panes.documentIds = slots(panes.documentIds)
     panes.tabPanes = Object.fromEntries(Object.entries(panes.tabPanes).flatMap(([id, pane]) => {
@@ -56,6 +62,13 @@ export function remapWorkspaceDocuments(
     }))
     for (const layout of Object.values(panes.folderPanes))
       layout.documentIds = slots(layout.documentIds)
+    if (panes.hiddenPanes)
+      panes.hiddenPanes = Object.fromEntries(Object.entries(panes.hiddenPanes).flatMap(([key, states]) => {
+        const retained = states.flatMap(remapHidden)
+        return retained.length ? [[key, retained]] : []
+      }))
+    for (const layout of Object.values(panes.collapsedPanes ?? {}))
+      layout.hidden = layout.hidden.flatMap(remapHidden)
   }
   remapPanes(window.layout.panes)
   const splitContext = window.layout.splitContext
@@ -78,7 +91,7 @@ export function remapWorkspaceDocuments(
       .filter(({ location }) => containsPath(location.path, pathname) || containsPath(location.canonicalPath, canonicalPath))
       .sort((a, b) => b.location.path.length - a.location.path.length)[0]?.id
     const assigned = window.projectView.documentRoots?.find(({ documentId }) => documentId === document.id)
-    return (owner ?? assigned?.rootId) === activeRoot
+    return (assigned?.explicit ? assigned.rootId : owner ?? assigned?.rootId) === activeRoot
   }) : documents[0]
   window.activeDocumentId = fallback?.id ?? null
 }

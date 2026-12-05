@@ -1065,6 +1065,7 @@
     },
     "tabs": {
       "close": "{name} sluiten",
+      "dragPane": "Sleep het deelvenster",
       "preview": "{name}, voorbeeldtabblad"
     }
   },

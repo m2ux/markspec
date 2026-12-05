@@ -75,9 +75,9 @@ const isWithinRoot = (root: string, pathname: string): boolean => {
   )
 }
 
-const equalRecords = (a: Record<string, string>, b: Record<string, string>): boolean => {
-  const keys = Object.keys(a)
-  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+interface DocumentRootAssignment {
+  key: string
+  explicit?: true
 }
 
 const visitFolders = (tree: TreeFolderNode, visit: (folder: TreeFolderNode) => void): void => {
@@ -163,8 +163,7 @@ export const useProjectStore = defineStore('project', () => {
   function START_WATCHING_TREE(): void {
     treeWatching.value = true
   }
-  // Folder keys for tabs that are outside every root, by document ID.
-  const documentRootKeys = ref<Record<string, string>>({})
+  const documentRoots = ref<Record<string, DocumentRootAssignment>>({})
   const lastTabByRoot = new Map<string, string>()
 
   const preferencesStore = usePreferencesStore()
@@ -194,25 +193,43 @@ export const useProjectStore = defineStore('project', () => {
     return owner
   }
 
+  function tabRootKey(pathname: IFileState['pathname'], assigned?: DocumentRootAssignment): string | null {
+    const key = assigned && roots.value.some((root) => root.key === assigned.key) ? assigned.key : null
+    if (key && assigned?.explicit) return key
+    return (pathname && OWNING_ROOT(pathname)?.key) || key
+  }
+
   /** The folder whose tab set holds `tab`, or null while it has none. */
   function TAB_ROOT_KEY(tab: Pick<IFileState, 'id' | 'pathname'>): string | null {
-    const owner = tab.pathname ? OWNING_ROOT(tab.pathname) : undefined
-    if (owner) return owner.key
-    const assigned = documentRootKeys.value[tab.id]
-    return assigned && roots.value.some((root) => root.key === assigned) ? assigned : null
+    return tabRootKey(tab.pathname, documentRoots.value[tab.id])
+  }
+
+  function switchRoot(key: string): void {
+    activeRootKey.value = key
+    CLEAR_NAME_INPUT_STATE()
+    activeItem.value = {}
+    scheduleWindowCheckpoint()
   }
 
   function SELECT_ROOT(key: string): void {
     if (!roots.value.some((root) => root.key === key) || activeRoot.value?.key === key) return
-    activeRootKey.value = key
+    switchRoot(key)
     const editorStore = useEditorStore()
     const folderTabs = editorStore.folderTabs
-    const next = folderTabs.find((tab) => tab.id === lastTabByRoot.get(key)) ?? folderTabs[0]
+    const layout = useLayoutStore()
+    const next = folderTabs.find((tab) => tab.id === lastTabByRoot.get(key)) ??
+      folderTabs.find((tab) => tab.id === layout.paneDocumentIds[layout.focusedPane]) ?? folderTabs[0]
     if (next) editorStore.UPDATE_CURRENT_FILE(next)
     else editorStore.CLEAR_CURRENT_FILE()
-    CLEAR_NAME_INPUT_STATE()
-    activeItem.value = {}
-    scheduleWindowCheckpoint()
+  }
+
+  function TRANSFER_TABS_TO_ROOT(ids: string[], key: string, selected: string): void {
+    // Save the source panes while the moved document still belongs to their folder.
+    switchRoot(key)
+    const assignments = { ...documentRoots.value }
+    for (const id of ids) assignments[id] = { key, explicit: true }
+    documentRoots.value = assignments
+    lastTabByRoot.set(key, selected)
   }
 
   // New tabs outside every root join the active folder, and tabs of a removed folder move there.
@@ -221,27 +238,37 @@ export const useProjectStore = defineStore('project', () => {
     () => {
       const tabs = useEditorStore().tabs
       const key = activeRoot.value?.key
-      const assignments: Record<string, string> = {}
+      const assignments: Record<string, DocumentRootAssignment> = {}
       for (const tab of tabs) {
+        const existing = documentRoots.value[tab.id]
+        if (existing?.explicit && roots.value.some((root) => root.key === existing.key)) {
+          assignments[tab.id] = existing
+          continue
+        }
         if (tab.pathname && OWNING_ROOT(tab.pathname)) continue
         const owner = TAB_ROOT_KEY(tab) ?? key
-        if (owner) assignments[tab.id] = owner
+        if (owner) assignments[tab.id] = existing?.key === owner ? existing : { key: owner }
       }
-      if (!equalRecords(assignments, documentRootKeys.value)) documentRootKeys.value = assignments
+      const entries = Object.entries(assignments)
+      if (entries.length !== Object.keys(documentRoots.value).length ||
+        entries.some(([id, assignment]) => documentRoots.value[id] !== assignment)) {
+        documentRoots.value = assignments
+      }
     },
     { flush: 'sync' }
   )
 
   // Selecting a tab from another folder, such as through Quick Open, switches to that folder.
   watch(
-    () => {
-      const file = useEditorStore().currentFile
-      return file ? ([file.id, TAB_ROOT_KEY(file)] as const) : null
-    },
-    (current) => {
-      if (!current) return
-      const [id, key] = current
-      if (!key) return
+    [
+      () => useEditorStore().currentFile?.id,
+      () => {
+        const file = useEditorStore().currentFile
+        return file ? TAB_ROOT_KEY(file) : null
+      }
+    ],
+    ([id, key]) => {
+      if (!id || !key) return
       lastTabByRoot.set(key, id)
       if (key !== activeRoot.value?.key) activeRootKey.value = key
     },
@@ -379,29 +406,37 @@ export const useProjectStore = defineStore('project', () => {
           expandedPaths: root ? safeExpandedPaths([...root.expandedPaths]) : []
         }
       }),
-      documentRoots: Object.entries(documentRootKeys.value).flatMap(([documentId, key]) => {
-        const root = roots.value.find((item) => item.key === key)
+      documentRoots: Object.entries(documentRoots.value).flatMap(([documentId, assignment]) => {
+        const root = roots.value.find((item) => item.key === assignment.key)
         const descriptor = root && descriptors.find((item) => matchesWorkspaceRoot(root, item))
-        return descriptor ? [{ documentId, rootId: descriptor.id }] : []
+        return descriptor
+          ? [{ documentId, rootId: descriptor.id, ...(assignment.explicit && { explicit: assignment.explicit }) }]
+          : []
       })
     }
   }
 
   function RESTORE_PROJECT_VIEW(
     workspace: WorkspaceDescriptor | null,
-    state: ProjectViewState
+    state: ProjectViewState,
+    activeTab?: Pick<IFileState, 'id' | 'pathname'>
   ): void {
     restoringSession.value = false
-    const selected = workspace?.roots.find((root) => root.id === state.activeRootId)
-    if (selected)
-      activeRootKey.value = roots.value.find((root) => matchesWorkspaceRoot(root, selected))?.key ?? null
-    const assignments: Record<string, string> = {}
+    const assignments: Record<string, DocumentRootAssignment> = {}
     for (const entry of state.documentRoots ?? []) {
       const descriptor = workspace?.roots.find((item) => item.id === entry.rootId)
       const root = descriptor && roots.value.find((item) => matchesWorkspaceRoot(item, descriptor))
-      if (root) assignments[entry.documentId] = root.key
+      if (root) assignments[entry.documentId] = { key: root.key, explicit: entry.explicit }
     }
-    documentRootKeys.value = assignments
+    // Select the saved folder before installing assignments for the incoming tabs.
+    if (activeTab) {
+      activeRootKey.value = tabRootKey(activeTab.pathname, assignments[activeTab.id])
+    } else {
+      const selected = workspace?.roots.find((root) => root.id === state.activeRootId)
+      if (selected)
+        activeRootKey.value = roots.value.find((root) => matchesWorkspaceRoot(root, selected))?.key ?? null
+    }
+    documentRoots.value = assignments
     for (const root of roots.value) {
       const descriptor = workspace?.roots.find(item => matchesWorkspaceRoot(root, item))
       const entry = descriptor
@@ -801,6 +836,7 @@ export const useProjectStore = defineStore('project', () => {
     FIND_ROOT,
     TAB_ROOT_KEY,
     SELECT_ROOT,
+    TRANSFER_TABS_TO_ROOT,
     ROOT_BASE,
     TREE_PATH,
     FIND_TREE_NODE,

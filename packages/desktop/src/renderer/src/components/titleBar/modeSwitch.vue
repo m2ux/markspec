@@ -85,7 +85,7 @@
         class="title-bar-button"
         :aria-label="t('titleBar.halves')"
         :aria-pressed="paneArrangement === 'halves'"
-        :disabled="!currentFile || currentFile.modeChanging"
+        :disabled="arrangementDisabled"
         @click.stop="toggleArrangement('halves')"
       >
         <svg
@@ -106,7 +106,7 @@
         class="title-bar-button"
         :aria-label="t('titleBar.quarters')"
         :aria-pressed="paneArrangement === 'quarters'"
-        :disabled="!currentFile || currentFile.modeChanging"
+        :disabled="arrangementDisabled"
         @click.stop="toggleArrangement('quarters')"
       >
         <svg
@@ -160,6 +160,8 @@ const commandCenter = useCommandCenterStore()
 const layoutStore = useLayoutStore()
 const { splitPreview, paneArrangement, modeBeforeSplit } = storeToRefs(layoutStore)
 const paneStore = usePaneStore()
+const arrangementDisabled = computed(() => currentFile.value?.modeChanging ||
+  (!currentFile.value && !paneStore.hasCollapsedPanes))
 
 const reading = computed(() => !!currentFile.value?.readOnly)
 // Source mode stays switched on while reading, but the document is not shown as source.
@@ -243,7 +245,7 @@ const toggleSplit = async(): Promise<void> => {
 
 // Choosing the active arrangement again returns to one pane.
 const toggleArrangement = async(arrangement: PaneArrangement): Promise<void> => {
-  if (!currentFile.value) return
+  if (arrangementDisabled.value) return
   if (paneArrangement.value === arrangement) {
     paneStore.SET_ARRANGEMENT('single')
     return

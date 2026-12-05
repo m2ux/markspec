@@ -75,6 +75,21 @@ export interface WindowLayoutState {
 
 export type PaneArrangement = 'single' | 'halves' | 'quarters'
 
+export interface FolderPaneState {
+  documentIds: Array<DocumentId | null>
+  focused: number
+}
+
+export interface HiddenPaneState {
+  documentId: DocumentId | null
+  tabIds: DocumentId[]
+}
+
+export interface CollapsedPaneState {
+  visibleSlots: number[]
+  hidden: Array<HiddenPaneState & { slot: number }>
+}
+
 /** Documents shown side by side; `documentIds` has one slot per pane, null when a pane is empty. */
 export interface PaneLayoutState {
   arrangement: PaneArrangement
@@ -84,7 +99,12 @@ export interface PaneLayoutState {
   // The pane whose tab bar lists each open document.
   tabPanes: Record<DocumentId, number>
   // Panes of the folders not in view, keyed by root key, restored when a folder is selected again.
-  folderPanes: Record<string, { documentIds: Array<DocumentId | null>; focused: number }>
+  folderPanes: Record<string, FolderPaneState>
+  folderLayouts?: Record<string, PaneArrangement>
+  // Displaced panes are restored from the end of each folder's list.
+  hiddenPanes?: Record<string, HiddenPaneState[]>
+  // An empty key identifies a view without a folder.
+  collapsedPanes?: Record<string, CollapsedPaneState>
 }
 
 /** Expanded folders owned by one workspace root. */
@@ -94,17 +114,17 @@ export interface RootViewState {
   expandedPaths: string[]
 }
 
-/** Assigns a document outside every root to the folder whose tab set holds it. */
+/** Assigns a document to a folder's tab set. An explicit assignment takes precedence over its path. */
 export interface DocumentRootState {
   documentId: DocumentId
   rootId: RootId
+  explicit?: true
 }
 
 /** Folding state for roots that still belong to the current workspace. */
 export interface ProjectViewState {
   roots: RootViewState[]
   activeRootId?: RootId
-  // Documents inside a root belong to it by path and are never listed here.
   documentRoots?: DocumentRootState[]
 }
 

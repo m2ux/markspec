@@ -1065,6 +1065,7 @@
     },
     "tabs": {
       "close": "{name} schließen",
+      "dragPane": "Bereich ziehen",
       "preview": "{name}, Vorschauregister"
     }
   },

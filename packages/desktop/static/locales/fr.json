@@ -1065,6 +1065,7 @@
     },
     "tabs": {
       "close": "Fermer {name}",
+      "dragPane": "Faire glisser le volet",
       "preview": "{name}, onglet d’aperçu"
     }
   },

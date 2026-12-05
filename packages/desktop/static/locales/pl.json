@@ -1065,6 +1065,7 @@
     },
     "tabs": {
       "close": "Zamknij {name}",
+      "dragPane": "Przeciągnij panel",
       "preview": "{name}, karta podglądu"
     }
   },
