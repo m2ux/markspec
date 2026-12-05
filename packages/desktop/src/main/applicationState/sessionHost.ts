@@ -619,7 +619,7 @@ export class SessionHost {
       if (saveAs || !pathname) {
         const { canceled, filePath } = await dialog.showSaveDialog(window, {
           title: t('workspace.saveAs'),
-          defaultPath: current ?? 'workspace.' + workspaceFileExtension,
+          defaultPath: current ?? 'markspec.' + workspaceFileExtension,
           properties: ['showOverwriteConfirmation'],
           filters: [{ name: t('workspace.fileType'), extensions: [workspaceFileExtension] }]
         })

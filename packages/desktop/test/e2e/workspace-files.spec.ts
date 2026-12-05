@@ -6,11 +6,17 @@ import { clickMenuById, expectNoRendererErrors, launchElectron, sendIpcToRendere
 
 async function saveWorkspace(app: ElectronApplication, page: Page, pathname: string, saveAs = false): Promise<void> {
   await app.evaluate(({ dialog }, destination) => {
-    dialog.showSaveDialog = async() => ({ canceled: false, filePath: destination })
+    dialog.showSaveDialog = async(target: Electron.BaseWindow | Electron.SaveDialogOptions, options?: Electron.SaveDialogOptions) => {
+      const settings = options ?? target as Electron.SaveDialogOptions
+      Object.assign(globalThis, { workspaceSaveDefault: settings.defaultPath })
+      return { canceled: false, filePath: destination }
+    }
   }, pathname)
   await clickMenuById(app, saveAs ? 'saveWorkspaceAs' : 'saveWorkspace')
   const name = path.basename(pathname)
   await expect(page.locator('.el-notification').filter({ hasText: name })).toContainText('Workspace saved')
+  if (!saveAs)
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'workspaceSaveDefault'))).toBe('markspec.workspace')
 }
 
 async function pickWorkspaceFile(app: ElectronApplication, pathname: string): Promise<void> {
