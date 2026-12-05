@@ -1,3 +1,10 @@
+## MarkSpec 0.7.3
+
+### Folder rail
+
+- Open the operating system’s home directory from the **Home** icon at the top of the folder rail ([#68](https://github.com/m2ux/markspec/issues/68)).
+- Right-click a subfolder and choose **Add Folder** to pin it to the rail.
+
 ## MarkSpec 0.7.2
 
 ### Fixes
