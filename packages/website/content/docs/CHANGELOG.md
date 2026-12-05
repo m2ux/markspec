@@ -1,3 +1,9 @@
+## MarkSpec 0.7.2
+
+### Fixes
+
+- Keep the file and folder sidebar context menu open after releasing the right mouse button ([#67](https://github.com/m2ux/markspec/issues/67)).
+
 ## MarkSpec 0.7.1
 
 ### Fixes
