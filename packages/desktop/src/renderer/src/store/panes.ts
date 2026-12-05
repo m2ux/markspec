@@ -4,14 +4,14 @@ import { useLayoutStore, type SuspendedPanes } from './layout'
 import { useEditorStore } from './editor'
 import { scheduleWindowCheckpoint } from './checkpoint'
 import { useProjectStore } from './project'
-import type { PaneArrangement } from '@shared/types/applicationState'
+import type { HiddenPaneState, PaneArrangement } from '@shared/types/applicationState'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
 
 /** Advances one pane index, wrapping from the last pane to the first. */
 export const nextPaneIndex = (from: number, count: number): number => (from + 1) % count
 
-type PaneSet = Pick<SuspendedPanes, 'documentIds' | 'focused' | 'folderPanes'>
+type PaneSet = Pick<SuspendedPanes, 'arrangement' | 'documentIds' | 'focused' | 'folderPanes'>
 
 /** A link fragment a preview pane reveals once it shows the linked document. */
 export interface PaneAnchorRequest {
@@ -25,13 +25,15 @@ export const usePaneStore = defineStore('panes', () => {
   const layout = useLayoutStore()
   const editor = useEditorStore()
   const project = useProjectStore()
-  const { paneArrangement, paneDocumentIds, focusedPane, tabPanes, folderPanes, suspendedPanes, splitPreview } =
-    storeToRefs(layout)
+  const {
+    paneArrangement, paneDocumentIds, focusedPane, tabPanes, folderPanes, folderLayouts, hiddenPanes, suspendedPanes, splitPreview
+  } = storeToRefs(layout)
   const paneCount = computed(() => PANE_COUNT[paneArrangement.value])
   const isSplit = computed(() => paneCount.value > 1)
   // A preview keeps its scroll container when its pane moves to another grid cell.
   const paneViewKeys = ref(Array.from({ length: PANE_COUNT.quarters }, (_, index) => index))
   const anchorRequest = ref<PaneAnchorRequest | null>(null)
+  const draggedPane = ref<{ index: number; root: string } | null>(null)
   // The pane the next current file goes to, overriding the empty-pane rule once.
   let targetPane: number | null = null
 
@@ -51,8 +53,9 @@ export const usePaneStore = defineStore('panes', () => {
     if (count === 1) {
       paneDocumentIds.value = []
       focusedPane.value = 0
-      tabPanes.value = {}
-      folderPanes.value = {}
+      const assigned = { ...tabPanes.value }
+      for (const tab of editor.folderTabs) delete assigned[tab.id]
+      tabPanes.value = assigned
     } else {
       const entering = paneDocumentIds.value.length === 0
       const ids = Array.from({ length: count }, (_, index) => paneDocumentIds.value[index] ?? null)
@@ -61,8 +64,8 @@ export const usePaneStore = defineStore('panes', () => {
       ids[focusedPane.value] = current
       paneDocumentIds.value = ids
       // Tabs start in the focused pane's bar, and tabs of a removed pane join it.
-      const assigned: Record<string, number> = {}
-      for (const tab of editor.tabs) {
+      const assigned = { ...tabPanes.value }
+      for (const tab of editor.folderTabs) {
         const pane = entering ? undefined : tabPanes.value[tab.id]
         assigned[tab.id] = pane !== undefined && pane < count ? pane : focusedPane.value
       }
@@ -70,6 +73,8 @@ export const usePaneStore = defineStore('panes', () => {
       tabPanes.value = assigned
     }
     paneArrangement.value = arrangement
+    const key = project.activeRoot?.key
+    if (key) folderLayouts.value[key] = arrangement
   }
 
   /** The pane a link clicked in `from` opens in, or undefined when the window has one pane. */
@@ -163,7 +168,7 @@ export const usePaneStore = defineStore('panes', () => {
     if (suspended) suspendedPanes.value = { ...suspended, documentIds: sourceDocuments }
     else paneDocumentIds.value = sourceDocuments
 
-    project.TRANSFER_TAB_TO_ROOT(id, key)
+    project.TRANSFER_TABS_TO_ROOT([id], key, id)
     if (isSplit.value) {
       SELECT_TAB(focusedPane.value, id)
     } else {
@@ -181,6 +186,97 @@ export const usePaneStore = defineStore('panes', () => {
     }
   }
 
+  const paneGroups = (
+    arrangement: PaneArrangement, documents: Array<string | null>, ids: string[]
+  ): HiddenPaneState[] => Array.from({ length: PANE_COUNT[arrangement] }, (_, pane) => {
+    const tabIds = ids.filter((id) => {
+      const assigned = tabPanes.value[id] ?? 0
+      return (assigned < PANE_COUNT[arrangement] ? assigned : 0) === pane
+    })
+    const shown = documents[pane]
+    return { tabIds, documentId: shown && tabIds.includes(shown) ? shown : tabIds[0] ?? null }
+  })
+
+  const applyGroups = (groups: HiddenPaneState[], arrangement: PaneArrangement, focused: number): void => {
+    const assigned = { ...tabPanes.value }
+    for (const [pane, group] of groups.entries()) {
+      for (const id of group.tabIds) assigned[id] = pane
+    }
+    tabPanes.value = assigned
+    paneDocumentIds.value = arrangement === 'single' ? [] :
+      Array.from({ length: PANE_COUNT[arrangement] }, (_, pane) => groups[pane]?.documentId ?? null)
+    focusedPane.value = focused
+    paneArrangement.value = arrangement
+  }
+
+  const saveHiddenPanes = (key: string, panes: HiddenPaneState[]): void => {
+    if (panes.length) hiddenPanes.value[key] = panes
+    else delete hiddenPanes.value[key]
+  }
+
+  function MOVE_PANE_TO_FOLDER(pane: number, key: string): void {
+    const sourceKey = project.activeRoot?.key
+    if (!sourceKey || sourceKey === key || splitPreview.value || !Number.isInteger(pane) || pane < 0 || pane >= paneCount.value ||
+      !project.availableRoots.some((root) => root.key === key)) return
+
+    const sourceArrangement = paneArrangement.value
+    const source = paneGroups(sourceArrangement, isSplit.value ? paneDocumentIds.value : [editor.currentFile?.id ?? null],
+      editor.folderTabs.map((tab) => tab.id))
+    const [moved] = source.splice(pane, 1)
+    if (!moved?.documentId) return
+
+    const openSource = new Set(editor.tabs.filter((tab) => project.TAB_ROOT_KEY(tab) === sourceKey).map((tab) => tab.id))
+    const hiddenSource = [...(hiddenPanes.value[sourceKey] ?? [])]
+    while (hiddenSource.length) {
+      const restored = hiddenSource.pop()
+      if (!restored) break
+      const tabIds = restored.tabIds.filter((id) => openSource.has(id))
+      if (!tabIds.length) continue
+      const documentId = tabIds.find((id) => id === restored.documentId) ?? tabIds[0]
+      source.push({ tabIds, documentId })
+      break
+    }
+    saveHiddenPanes(sourceKey, hiddenSource)
+    const sourceFocus = focusedPane.value > pane ? focusedPane.value - 1 : focusedPane.value
+    const visibleFocus = source[sourceFocus]?.documentId ? sourceFocus :
+      Math.max(0, source.findIndex((group) => group.documentId))
+    applyGroups(source, sourceArrangement, visibleFocus)
+
+    const remembered = folderPanes.value[key]
+    const previousCount = remembered?.documentIds.length
+    const arrangement = folderLayouts.value[key] ?? (previousCount === 4 ? 'quarters' : previousCount === 2 ? 'halves' : 'single')
+    const hiddenDestination = [...(hiddenPanes.value[key] ?? [])]
+    const hiddenIds = new Set(hiddenDestination.flatMap((group) => group.tabIds))
+    const destination = paneGroups(arrangement, remembered?.documentIds ?? [],
+      editor.tabs.filter((tab) => project.TAB_ROOT_KEY(tab) === key && !hiddenIds.has(tab.id)).map((tab) => tab.id))
+    let destinationPane = destination.length
+    const resultingArrangement = arrangement === 'single' ? 'halves' : 'quarters'
+    const keptTabs = new Set(moved.tabIds)
+    if (arrangement === 'quarters') {
+      destinationPane = destination.findIndex((group) => !group.tabIds.length)
+      if (destinationPane < 0) {
+        const displaced = destination.pop()
+        if (displaced) {
+          hiddenDestination.push(displaced)
+          for (const id of displaced.tabIds) keptTabs.add(id)
+        }
+        destination.unshift(moved)
+        destinationPane = 0
+      }
+    }
+    destination[destinationPane] = moved
+
+    for (const tab of editor.tabs) {
+      if (keptTabs.has(tab.id)) tab.isPreview = false
+    }
+    project.TRANSFER_TABS_TO_ROOT(moved.tabIds, key, moved.documentId)
+    saveHiddenPanes(key, hiddenDestination)
+    folderLayouts.value[sourceKey] = sourceArrangement
+    folderLayouts.value[key] = resultingArrangement
+    applyGroups(destination, resultingArrangement, destinationPane)
+    SELECT_TAB(destinationPane, moved.documentId)
+  }
+
   /** Sends the next new tab to `pane`, as the new-tab button of that pane's tab bar does. */
   function TARGET_NEXT_DOCUMENT(pane: number): void {
     if (pane >= 0 && pane < paneCount.value) targetPane = pane
@@ -194,23 +290,26 @@ export const usePaneStore = defineStore('panes', () => {
   // Sets aside the panes shown for folder `previous` and returns the ones folder `key` had.
   const switchFolderPanes = (
     shown: PaneSet,
-    count: number,
     key: string | undefined,
     previous: string | undefined
   ): PaneSet => {
     const saved = { ...shown.folderPanes }
     if (previous) {
       saved[previous] = {
-        documentIds: shown.documentIds.map((id) => (belongsTo(id, previous) ? id : null)),
+        documentIds: (shown.arrangement === 'single' ? [editor.currentFile?.id ?? null] : shown.documentIds)
+          .map((id) => (belongsTo(id, previous) ? id : null)),
         focused: shown.focused
       }
     }
     const restored = key ? saved[key] : undefined
+    const arrangement = (key && folderLayouts.value[key]) || shown.arrangement
+    const count = PANE_COUNT[arrangement]
     const focused = restored?.focused ?? 0
     if (key) delete saved[key]
     return {
       folderPanes: saved,
-      documentIds: Array.from({ length: count }, (_, pane) => {
+      arrangement,
+      documentIds: Array.from({ length: count === 1 ? 0 : count }, (_, pane) => {
         const id = restored?.documentIds[pane] ?? null
         return belongsTo(id, key) ? id : null
       }),
@@ -242,29 +341,39 @@ export const usePaneStore = defineStore('panes', () => {
     (key, previous) => {
       if (key === previous) return
       const suspended = suspendedPanes.value
-      if (!isSplit.value) {
+      if (splitPreview.value) {
         // Panes set aside for Source and Preview follow the folder too.
         if (suspended) {
           const raw = toRaw(suspended)
           suspendedPanes.value = {
             ...raw,
-            ...switchFolderPanes(raw, PANE_COUNT[raw.arrangement], key, previous)
+            ...switchFolderPanes(raw, key, previous)
           }
         }
         return
       }
       const next = switchFolderPanes(
-        { documentIds: paneDocumentIds.value, focused: focusedPane.value, folderPanes: toRaw(folderPanes.value) },
-        paneCount.value,
+        {
+          arrangement: paneArrangement.value,
+          documentIds: paneDocumentIds.value,
+          focused: focusedPane.value,
+          folderPanes: toRaw(folderPanes.value)
+        },
         key,
         previous
       )
       folderPanes.value = next.folderPanes
       paneDocumentIds.value = next.documentIds
       focusedPane.value = next.focused
+      paneArrangement.value = next.arrangement
+      const assigned = { ...tabPanes.value }
+      for (const tab of editor.folderTabs) {
+        if ((assigned[tab.id] ?? 0) >= paneCount.value) assigned[tab.id] = next.focused
+      }
+      tabPanes.value = assigned
       // A tab selected from another folder, such as through Quick Open, switches folders after it
       // became current; it joins the restored panes.
-      if (belongsTo(editor.currentFile?.id ?? null, key)) showCurrentFile()
+      if (isSplit.value && belongsTo(editor.currentFile?.id ?? null, key)) showCurrentFile()
     },
     { flush: 'sync' }
   )
@@ -283,9 +392,9 @@ export const usePaneStore = defineStore('panes', () => {
       const assigned: Record<string, number> = {}
       for (const tab of editor.tabs) {
         const pane = saved.tabPanes[tab.id]
-        assigned[tab.id] = pane !== undefined && pane < count ? pane : focused
+        assigned[tab.id] = pane ?? focused
       }
-      paneDocumentIds.value = Array.from({ length: count }, (_, pane) => {
+      paneDocumentIds.value = Array.from({ length: count === 1 ? 0 : count }, (_, pane) => {
         const id = saved.documentIds[pane] ?? null
         return id && open.has(id) ? id : null
       })
@@ -293,7 +402,7 @@ export const usePaneStore = defineStore('panes', () => {
       tabPanes.value = assigned
       folderPanes.value = saved.folderPanes
       paneArrangement.value = saved.arrangement
-      showCurrentFile()
+      if (isSplit.value) showCurrentFile()
     },
     { flush: 'sync' }
   )
@@ -303,7 +412,16 @@ export const usePaneStore = defineStore('panes', () => {
   watch(
     () => editor.currentFile?.id,
     (id) => {
-      if (!isSplit.value || !id) return
+      if (!id) return
+      const root = project.activeRoot?.key
+      const hidden = root && hiddenPanes.value[root]
+      if (root && hidden && hidden.some((pane) => pane.tabIds.includes(id))) {
+        saveHiddenPanes(root, hidden.map((pane) => ({
+          documentId: pane.documentId === id ? null : pane.documentId,
+          tabIds: pane.tabIds.filter((tabId) => tabId !== id)
+        })).filter((pane) => pane.tabIds.length))
+      }
+      if (!isSplit.value) return
       if (targetPane !== null) {
         focusedPane.value = targetPane
         targetPane = null
@@ -372,6 +490,7 @@ export const usePaneStore = defineStore('panes', () => {
     isSplit,
     paneViewKeys,
     anchorRequest,
+    draggedPane,
     SET_ARRANGEMENT,
     ROTATE_PANES,
     linkTargetPane,
@@ -380,6 +499,7 @@ export const usePaneStore = defineStore('panes', () => {
     SELECT_TAB,
     MOVE_TAB_TO_PANE,
     MOVE_TAB_TO_FOLDER,
+    MOVE_PANE_TO_FOLDER,
     TARGET_NEXT_DOCUMENT
   }
 })

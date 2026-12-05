@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "Fermer {name}",
+      "dragPane": "Faire glisser le volet vers un autre dossier",
       "preview": "{name}, onglet d’aperçu"
     }
   },

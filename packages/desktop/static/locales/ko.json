@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "{name} 닫기",
+      "dragPane": "창을 다른 폴더로 끌기",
       "preview": "{name}, 미리보기 탭"
     }
   },

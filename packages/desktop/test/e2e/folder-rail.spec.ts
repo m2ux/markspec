@@ -229,6 +229,89 @@ test('a draft moves from the single tab bar after leaving invalid drop targets',
   }
 })
 
+test('dragging panes grows the receiving layout and restores a displaced pane after restart', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  for (const name of ['second', 'third', 'fourth']) {
+    fs.writeFileSync(path.join(alpha, name + '.md'), '# ' + name + '\n')
+  }
+  for (const name of ['spare', 'last']) {
+    fs.writeFileSync(path.join(beta, name + '.md'), '# ' + name + '\n')
+  }
+  const first = await launchElectron([alpha], {
+    userDataDir,
+    suppressErrorDialog: true,
+    windowLayout: { showSideBar: true, showTabBar: true },
+    preferences: PREFERENCES
+  })
+  const { app, page } = first
+  let running = app
+  const folder = (view: Page, name: string) => view.getByRole('button', { name, exact: true })
+  const bar = (view: Page, pane: number) => view.locator('.document-pane[data-pane="' + pane + '"] .editor-tabs')
+  const paneGrip = (view: Page) => view.getByRole('button', { name: 'Drag pane to another folder' })
+  const opened = (view: Page, pane: number) => bar(view, pane).locator('.tabs-container > li.active')
+  const openFile = (view: Page, name: string) =>
+    view.locator('.project-tree .side-bar-file').getByText(name, { exact: true }).dblclick()
+  try {
+    await openFromTree(page, 'a.md')
+    await openFromTree(page, 'second.md')
+    await addFolder(app, page, beta)
+    await openFromTree(page, 'b.md')
+    await folder(page, 'alpha').click()
+    await paneGrip(page).dragTo(folder(page, 'beta'))
+
+    await expect(page.locator('.document-pane')).toHaveCount(2)
+    await expect(opened(page, 0)).toHaveAttribute('aria-label', 'b.md')
+    await expect(opened(page, 1)).toHaveAttribute('aria-label', 'second.md')
+    await expect(bar(page, 1).getByRole('listitem', { name: 'a.md', exact: true })).toBeVisible()
+
+    await folder(page, 'alpha').click()
+    await openFromTree(page, 'third.md')
+    await paneGrip(page).dragTo(folder(page, 'beta'))
+    await expect(page.locator('.document-pane')).toHaveCount(4)
+    await expect(opened(page, 2)).toHaveAttribute('aria-label', 'third.md')
+    await expect(opened(page, 3)).toHaveCount(0)
+
+    await openFile(page, 'spare.md')
+    await expect(opened(page, 3)).toHaveAttribute('aria-label', 'spare.md')
+    await openFile(page, 'last.md')
+    await expect(opened(page, 3)).toHaveAttribute('aria-label', 'last.md')
+
+    await folder(page, 'alpha').click()
+    await openFromTree(page, 'fourth.md')
+    await paneGrip(page).dragTo(folder(page, 'beta'))
+    for (const [pane, file] of ['fourth.md', 'b.md', 'second.md', 'third.md'].entries()) {
+      await expect(opened(page, pane)).toHaveAttribute('aria-label', file)
+    }
+    await expect(page.getByRole('listitem', { name: 'last.md', exact: true })).toHaveCount(0)
+    await expect.poll(() => {
+      const checkpoint = JSON.parse(fs.readFileSync(path.join(userDataDir, 'state', 'application-state.json'), 'utf8'))
+      return Object.values(checkpoint.session.windows[0]?.layout.panes.hiddenPanes ?? {}).some(
+        (panes) => Array.isArray(panes) && panes.some((pane: { tabIds: string[] }) => pane.tabIds.length === 2)
+      )
+    }).toBe(true)
+    await expectNoRendererErrors(app)
+    await app.close()
+
+    const restored = await launchElectron([], { userDataDir, suppressErrorDialog: true })
+    running = restored.app
+    await expect(opened(restored.page, 0)).toHaveAttribute('aria-label', 'fourth.md')
+    await bar(restored.page, 0).getByRole('button', { name: 'Drag pane to another folder' })
+      .dragTo(folder(restored.page, 'alpha'))
+    await expect(folder(restored.page, 'alpha')).toHaveAttribute('aria-current', 'true')
+    await folder(restored.page, 'beta').click()
+
+    for (const [pane, file] of ['b.md', 'second.md', 'third.md', 'last.md'].entries()) {
+      await expect(opened(restored.page, pane)).toHaveAttribute('aria-label', file)
+    }
+    await expect(bar(restored.page, 3).getByRole('listitem', { name: 'spare.md' })).toBeVisible()
+    await expectNoRendererErrors(restored.app)
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('the folder rail follows the file pane to the right edge', async() => {
   const { fixture, alpha } = makeFolders()
   const { app, page } = await launchElectron([alpha], {

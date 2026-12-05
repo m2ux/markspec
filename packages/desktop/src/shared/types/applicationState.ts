@@ -71,6 +71,16 @@ export interface WindowLayoutState {
 
 export type PaneArrangement = 'single' | 'halves' | 'quarters'
 
+export interface FolderPaneState {
+  documentIds: Array<DocumentId | null>
+  focused: number
+}
+
+export interface HiddenPaneState {
+  documentId: DocumentId | null
+  tabIds: DocumentId[]
+}
+
 /** Documents shown side by side; `documentIds` has one slot per pane, null when a pane is empty. */
 export interface PaneLayoutState {
   arrangement: PaneArrangement
@@ -80,7 +90,10 @@ export interface PaneLayoutState {
   // The pane whose tab bar lists each open document.
   tabPanes: Record<DocumentId, number>
   // Panes of the folders not in view, keyed by root key, restored when a folder is selected again.
-  folderPanes: Record<string, { documentIds: Array<DocumentId | null>; focused: number }>
+  folderPanes: Record<string, FolderPaneState>
+  folderLayouts?: Record<string, PaneArrangement>
+  // Displaced panes are restored from the end of each folder's list.
+  hiddenPanes?: Record<string, HiddenPaneState[]>
 }
 
 /** Expanded folders owned by one workspace root. */

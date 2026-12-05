@@ -175,9 +175,10 @@ export const useEditorStore = defineStore('editor', {
       const projectStore = useProjectStore()
       const key = projectStore.activeRoot?.key
       if (!key) return state.tabs
+      const hidden = new Set(useLayoutStore().hiddenPanes[key]?.flatMap((pane) => pane.tabIds))
       return state.tabs.filter((tab) => {
         const owner = projectStore.TAB_ROOT_KEY(tab)
-        return owner === null || owner === key
+        return (owner === null || owner === key) && !hidden.has(tab.id)
       })
     },
 

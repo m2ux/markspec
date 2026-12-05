@@ -19,7 +19,8 @@
             :class="{
               'is-active': root.key === activeRoot?.key,
               'is-pane-open': root.key === activeRoot?.key && showSideBar,
-              'is-unavailable': root.status === 'unavailable'
+              'is-unavailable': root.status === 'unavailable',
+              'is-pane-drop-target': !!draggedPane && paneDropTarget === root.key
             }"
             :style="{ '--folder-mix': gradientStop(index) }"
             :data-folder-key="root.key"
@@ -31,6 +32,9 @@
             @keydown="handleKeydown($event, root)"
             @mouseenter="requestFlyout(root, true)"
             @mouseleave="requestFlyout(root, false)"
+            @dragover="overPaneTarget($event, root)"
+            @dragleave="leavePaneTarget($event, root)"
+            @drop="dropPane($event, root)"
             @focus="requestFlyout(root, true)"
             @blur="requestFlyout(root, false)"
           >
@@ -71,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { Plus, Setting } from '@element-plus/icons-vue'
@@ -80,15 +84,48 @@ import bus from '@/bus'
 import { showRootContextMenu } from '@/contextMenu/sideBar'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
+import { usePaneStore } from '@/store/panes'
 import { useProjectStore, type RootView } from '@/store/project'
 
 const { t } = useI18n()
 const projectStore = useProjectStore()
 const layoutStore = useLayoutStore()
+const paneStore = usePaneStore()
+const { draggedPane } = storeToRefs(paneStore)
+const paneDropTarget = ref<string | null>(null)
 const { roots, activeRoot, clipboard } = storeToRefs(projectStore)
 const { showSideBar, rightColumn } = storeToRefs(layoutStore)
 const { sideBarPosition } = storeToRefs(usePreferencesStore())
 const onRight = computed(() => sideBarPosition.value === 'right')
+
+const canDropPane = (root: RootView): boolean => !!draggedPane.value &&
+  draggedPane.value.root === activeRoot.value?.key && root.key !== draggedPane.value.root && root.status === 'ready'
+
+const overPaneTarget = (event: DragEvent, root: RootView): void => {
+  if (!canDropPane(root) || !event.dataTransfer?.types.includes('application/x-markspec-pane')) return
+  event.preventDefault()
+  event.stopPropagation()
+  event.dataTransfer.dropEffect = 'move'
+  paneDropTarget.value = root.key
+}
+
+const leavePaneTarget = (event: DragEvent, root: RootView): void => {
+  if (paneDropTarget.value === root.key &&
+    !(event.relatedTarget instanceof Node && (event.currentTarget as HTMLElement).contains(event.relatedTarget))) {
+    paneDropTarget.value = null
+  }
+}
+
+const dropPane = (event: DragEvent, root: RootView): void => {
+  const source = draggedPane.value
+  if (!source || !canDropPane(root) ||
+    event.dataTransfer?.getData('application/x-markspec-pane') !== String(source.index)) return
+  event.preventDefault()
+  event.stopPropagation()
+  paneDropTarget.value = null
+  draggedPane.value = null
+  paneStore.MOVE_PANE_TO_FOLDER(source.index, root.key)
+}
 
 const folderLabel = (root: RootView): string => {
   const label = projectStore.ROOT_LABEL(root)
@@ -244,7 +281,8 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
 }
 
 .folder-rail__item:focus-visible,
-.folder-rail__item.is-tab-drop-target {
+.folder-rail__item.is-tab-drop-target,
+.folder-rail__item.is-pane-drop-target {
   outline: 2px solid var(--focusColor);
   outline-offset: 2px;
 }

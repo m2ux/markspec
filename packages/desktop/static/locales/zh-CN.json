@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "关闭 {name}",
+      "dragPane": "将窗格拖到另一个文件夹",
       "preview": "{name}，预览标签页"
     }
   },

@@ -1053,6 +1053,7 @@
     },
     "tabs": {
       "close": "Kapat: {name}",
+      "dragPane": "Bölmeyi başka bir klasöre sürükle",
       "preview": "{name}, önizleme sekmesi"
     }
   },

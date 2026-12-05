@@ -223,11 +223,13 @@ export const useProjectStore = defineStore('project', () => {
     else editorStore.CLEAR_CURRENT_FILE()
   }
 
-  function TRANSFER_TAB_TO_ROOT(id: string, key: string): void {
+  function TRANSFER_TABS_TO_ROOT(ids: string[], key: string, selected: string): void {
     // Save the source panes while the moved document still belongs to their folder.
     switchRoot(key)
-    documentRoots.value = { ...documentRoots.value, [id]: { key, explicit: true } }
-    lastTabByRoot.set(key, id)
+    const assignments = { ...documentRoots.value }
+    for (const id of ids) assignments[id] = { key, explicit: true }
+    documentRoots.value = assignments
+    lastTabByRoot.set(key, selected)
   }
 
   // New tabs outside every root join the active folder, and tabs of a removed folder move there.
@@ -826,7 +828,7 @@ export const useProjectStore = defineStore('project', () => {
     FIND_ROOT,
     TAB_ROOT_KEY,
     SELECT_ROOT,
-    TRANSFER_TAB_TO_ROOT,
+    TRANSFER_TABS_TO_ROOT,
     ROOT_BASE,
     TREE_PATH,
     FIND_TREE_NODE,
