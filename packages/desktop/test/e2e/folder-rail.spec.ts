@@ -97,6 +97,55 @@ test('the active folder icon collapses and expands the file pane', async() => {
   }
 })
 
+test('Add Folder pins a subfolder from the file tree and restores it after restart', async() => {
+  const { fixture, alpha } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  const nested = path.join(alpha, 'notes')
+  fs.mkdirSync(nested)
+  fs.writeFileSync(path.join(nested, 'note.md'), '# Notes')
+  const { app, page } = await launchElectron([alpha], {
+    userDataDir,
+    windowLayout: { showSideBar: true },
+    preferences: PREFERENCES
+  })
+  let running = app
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeAllListeners('mt::menu::popup')
+      ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string }>) => {
+        const item = items.find(item => item.label === 'Add Folder')
+        if (!item?.id) throw new Error('Missing Add Folder menu item')
+        event.sender.send('mt::menu::click', { id: item.id })
+        event.sender.send('mt::menu::closed')
+      })
+    })
+
+    const folder = page.locator('.folder-name').filter({ hasText: /^notes$/ })
+    await folder.click({ button: 'right' })
+    await expect(page.locator('.folder-rail__item[aria-current="true"]')).toHaveAccessibleName('notes')
+    await expect(page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+
+    await page.getByRole('button', { name: 'alpha', exact: true }).click()
+    await expect(folder).toBeVisible()
+    await expect(page.locator('.project-tree .side-bar-file')).toHaveText(['a.md'])
+    await expect.poll(() => {
+      const statePath = path.join(userDataDir, 'state', 'application-state.json')
+      const state = JSON.parse(fs.readFileSync(statePath, 'utf8'))
+      return state.session.windows[0].workspace.roots.length
+    }).toBe(2)
+
+    await app.close()
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    await expect(restored.page.locator('.folder-rail__item')).toHaveCount(2)
+    await restored.page.getByRole('button', { name: 'notes', exact: true }).click()
+    await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('the folder rail follows the file pane to the right edge', async() => {
   const { fixture, alpha } = makeFolders()
   const { app, page } = await launchElectron([alpha], {

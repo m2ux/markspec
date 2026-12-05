@@ -179,9 +179,9 @@ export const useProjectStore = defineStore('project', () => {
   )
 
   function FIND_ROOT(pathname: string): RootView | undefined {
-    return roots.value.find(
-      (root) => isWithinRoot(root.pathname, pathname) || isWithinRoot(root.key, pathname)
-    )
+    const root = activeRoot.value
+    if (root && (isWithinRoot(root.pathname, pathname) || isWithinRoot(root.key, pathname))) return root
+    return OWNING_ROOT(pathname)
   }
 
   // Nested roots claim their own files, so the deepest root wins.
@@ -189,7 +189,7 @@ export const useProjectStore = defineStore('project', () => {
     let owner: RootView | undefined
     for (const root of roots.value) {
       if (!isWithinRoot(root.pathname, pathname) && !isWithinRoot(root.key, pathname)) continue
-      if (!owner || root.pathname.length > owner.pathname.length) owner = root
+      if (!owner || root.key.length > owner.key.length) owner = root
     }
     return owner
   }
@@ -574,7 +574,7 @@ export const useProjectStore = defineStore('project', () => {
 
   function SET_FOLDER_COLLAPSED(folder: TreeFolderNode, isCollapsed: boolean): void {
     folder.isCollapsed = isCollapsed
-    const root = FIND_ROOT(folder.pathname)
+    const root = roots.value.find(root => root.tree === folder) ?? FIND_ROOT(folder.pathname)
     if (root && folder !== root.tree) {
       const relative = window.path.relative(root.pathname, folder.pathname)
       if (isCollapsed) root.expandedPaths.delete(relative)

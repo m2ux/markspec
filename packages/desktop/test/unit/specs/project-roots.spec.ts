@@ -64,16 +64,19 @@ describe('window project roots (#2222)', () => {
     expect(effects.watch.mock.calls.map(([, directory]) => directory)).toEqual([a, child, b])
   })
 
-  it('deduplicates aliases and rejects nested roots without changing the list', () => {
+  it('deduplicates aliases and keeps nested roots when restoring the window', () => {
     project.add(a)
     const alias = path.join(directory, 'alias')
     fs.symlinkSync(a, alias, process.platform === 'win32' ? 'junction' : 'dir')
     project.add(alias)
     expect(project.roots).toHaveLength(1)
     expect(effects.publish.mock.lastCall?.[0].reason).toBe('reveal')
-    expect(() => project.add(directory)).toThrow('overlap')
-    expect(project.roots.map((root) => root.pathname)).toEqual([a])
+    project.add(directory)
+    expect(project.roots.map((root) => root.pathname)).toEqual([a, directory])
     expect(containsPath(a, `${a}-sibling`)).toBe(false)
+
+    project.restore([{ pathname: directory }, { pathname: a }, { pathname: alias }])
+    expect(project.roots.map((root) => root.pathname)).toEqual([directory, a])
   })
 
   it('validates replacement before unloading the existing roots', () => {

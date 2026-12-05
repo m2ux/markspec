@@ -111,6 +111,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
 
 export interface IpcSendChannels {
   'mt::cmd-add-folder': []
+  'mt::project-add-root': [pathname: string]
   'mt::project-watch-directories': [request: ProjectWatchRequest | null]
   'mt::forget-document': [tabId: string]
   'mt::update-document-mode': [readOnly: boolean, hasDocument?: boolean]

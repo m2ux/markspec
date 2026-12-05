@@ -213,6 +213,7 @@
     "sideBar": {
       "newFile": "Yeni Dosya",
       "newDirectory": "Yeni Klasör",
+      "addFolder": "Klasör Ekle",
       "copy": "Kopyala",
       "cut": "Kes",
       "paste": "Yapıştır",

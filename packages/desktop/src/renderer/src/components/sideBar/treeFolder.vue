@@ -138,8 +138,11 @@ onMounted(() => {
   if (folderEl.value) {
     folderEl.value.addEventListener('contextmenu', (event) => {
       event.preventDefault()
-      projectStore.CHANGE_ACTIVE_ITEM(props.folder)
-      showContextMenu(event, !!clipboard.value)
+      const folder = props.folder
+      projectStore.CHANGE_ACTIVE_ITEM(folder)
+      showContextMenu(event, !!clipboard.value, () => {
+        window.electron.ipcRenderer.send('mt::project-add-root', folder.pathname)
+      })
     })
   }
   bus.on('SIDEBAR::show-new-input', handleInputFocus)

@@ -85,6 +85,8 @@ Preview tabs describe how tabs are reused; the document's Reading Mode is a sepa
 
 Use `File → Add Folder…`, the plus button on the folder rail, or the command palette's **Add Folder…** command to add a folder to the current window. Each folder gets an icon on the folder rail, the narrow strip at the window edge beside the file pane. The icon shows the first letter of the folder's name, and the icons are colored along a gradient so they are easy to tell apart.
 
+Right-click a subfolder in the file pane and choose **Add Folder** to pin it to the rail and show its contents.
+
 Select a folder's icon to show its files in the file pane. Each folder keeps its own set of tabs: files inside a folder open in its tab set, and untitled documents or files from outside every folder join the folder that is selected when you open them. Selecting another icon switches both the file list and the tabs, and returns to the tab you last used in that folder; the other folders' tabs stay open in the background. Selecting the current folder's icon again collapses or expands the file pane; a ring around the icon shows the pane is open. While the pane is collapsed, hover over or focus the current folder's icon to preview the pane. Opening a file that belongs to another folder, for example from Quick Open, switches to that folder.
 
 Right-click a folder's icon for its context menu, which can create files, remove the folder from the window (this does not delete it from disk), or retry an unavailable folder. When a folder is removed, its open tabs move to the folder that takes its place on the rail. Session restoration restores every folder, its collapsed directories and the folder each tab belongs to.

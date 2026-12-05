@@ -248,13 +248,14 @@ const { busy: movingTreeItem } = useTreeDragDrop(treeWrapper, pathname => {
 }, findRow)
 
 const handleInputFocus = (): void => {
-  const owner = createCacheDirname.value ? projectStore.FIND_ROOT(createCacheDirname.value) : undefined
+  const dirname = createCacheDirname.value
+  const root = roots.value.find(root => root.pathname === dirname)
+  const owner = root ?? (dirname ? projectStore.FIND_ROOT(dirname) : undefined)
   // The input only renders in the shown folder, e.g. after New File from another folder's rail menu.
   if (owner && owner.key !== activeRoot.value?.key) {
     projectStore.SELECT_ROOT(owner.key)
     projectStore.SHOW_FILES()
   }
-  const root = roots.value.find((root) => root.pathname === createCacheDirname.value)
   if (root) projectStore.SET_FOLDER_COLLAPSED(root.tree, false)
   nextTick(() => {
     if (input.value) {

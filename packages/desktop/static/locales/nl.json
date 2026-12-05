@@ -213,6 +213,7 @@
     "sideBar": {
       "newFile": "Nieuw bestand",
       "newDirectory": "Nieuwe map",
+      "addFolder": "Map toevoegen",
       "copy": "Kopiëren",
       "cut": "Knippen",
       "paste": "Plakken",
