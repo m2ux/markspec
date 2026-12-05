@@ -50,5 +50,18 @@
         "evidence": "https://github.com/m2ux/markspec/commit/cf05d00eb0b64932c865f440d7a29f39802f2562"
       }
     ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/66",
+    "head": "0ff6cc1fadb8b3b2aaf7a9b33cfe911e55d645e9",
+    "base": "e1b01154bec200ed07975d6c70c7a864999e25da",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-05T10:07:33Z",
+    "scope": "Reviewed the same-view extension from cf05d00eb through the final head. Inspected drag targeting, the shared rotation and swap state update, focus and preview identity, labels, and affected callers.",
+    "criteria": "AC11 verified by store tests and real pointer drags. The final head reruns the tab, pane, folder switching, restart, and Split View checks applicable to the existing criteria.",
+    "validation": "Complete desktop unit suite, 20 focused Electron scenarios, unpacked build, typecheck, locale validation, lint, and whitespace checks passed.",
+    "findings": []
   }
 ]

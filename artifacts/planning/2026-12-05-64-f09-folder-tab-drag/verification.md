@@ -1,10 +1,10 @@
 # Verification
 
-The checks ran on `cf05d00eb0b64932c865f440d7a29f39802f2562` against `e1b01154bec200ed07975d6c70c7a864999e25da`. Electron ran the production build on a private Linux Xvfb display.
+The checks ran on `0ff6cc1fadb8b3b2aaf7a9b33cfe911e55d645e9` against `e1b01154bec200ed07975d6c70c7a864999e25da`. Electron ran the production build on a private Linux Xvfb display.
 
 ## Electron interaction and recovery
 
-All 48 scenarios passed across the folder rail, document panes, tab reorder, Split View, and single- and multi-window recovery suites.
+On the final head, all 20 Electron scenarios in the folder rail, document panes, tab reorder, and Split View suites passed, including restarts for moved tabs and panes. The broader 48-scenario run at `cf05d00eb` also covered single- and multi-window recovery.
 
 | Criterion | Observation |
 | --- | --- |
@@ -17,10 +17,11 @@ All 48 scenarios passed across the folder rail, document panes, tab reorder, Spl
 | AC8 | Two successive pane drops expand a single pane to two and then four, leaving the fourth slot empty. |
 | AC9 | A drop onto a full four-pane view places the incoming pane first and saves the former fourth pane’s two tabs. |
 | AC10 | After Electron restarts, dragging a visible pane out restores the displaced pane with both tabs and its previous selection. |
+| AC11 | A pane grip swaps occupied slots and moves into a blank slot in a window with no folder open. Both tab bars keep their selections and the editable document stays focused. |
 
 ## Desktop unit tests
 
-The complete desktop suite passed 1,840 tests with two skipped. The pane-store tests cover fallback focus, the source pane’s successor or empty state (AC4), whole-pane transfer, layout growth, and restoring multiple displaced panes in reverse order.
+The complete desktop suite passed 1,841 tests with two skipped. The pane-store tests cover fallback focus, the source pane’s successor or empty state (AC4), whole-pane transfer, layout growth, restoring multiple displaced panes in reverse order, and preserving pane view keys and editing focus when rearranging slots.
 
 ## Build and static checks
 
