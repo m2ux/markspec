@@ -39,6 +39,7 @@ export interface UserPreferences extends RecoveryPreferences {
   wordWrapInToc: boolean
   tocPosition: 'left' | 'right'
   sideBarPosition: 'left' | 'right'
+  folderRailHomeDirectory: string
   treePathExcludePatterns: string[]
   fileSortBy: 'modified' | 'created' | 'title'
   fileSortOrder: 'asc' | 'desc'

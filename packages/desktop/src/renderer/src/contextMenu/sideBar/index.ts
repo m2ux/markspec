@@ -12,6 +12,7 @@ import {
 } from './menuItems'
 import { t } from '../../i18n'
 import { popupContextMenu, type ContextMenuItem } from '../popupMenu'
+import { setHome } from './actions'
 
 export interface SidebarMenuTrigger {
   clientX: number
@@ -48,13 +49,33 @@ const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[])
   window.addEventListener('blur', cancel, { signal: pending.signal })
 }
 
+const resetHomeItem = (enabled: boolean): ContextMenuItem => ({
+  id: 'resetHomeMenuItem',
+  label: t('contextMenu.sideBar.resetHome'),
+  enabled,
+  click: () => { void setHome('') }
+})
+
 export const showContextMenu = (
   event: SidebarMenuTrigger,
   hasPathCache: boolean,
-  addFolder?: () => void
+  folderPath?: string
 ): void => {
   const items: ContextMenuItem[] = [getNewFile(), getNewDirectory()]
-  if (addFolder) items.push({ id: 'addFolderMenuItem', label: t('contextMenu.sideBar.addFolder'), click: addFolder })
+  if (folderPath) {
+    items.push(
+      {
+        id: 'addFolderMenuItem',
+        label: t('contextMenu.sideBar.addFolder'),
+        click: () => window.electron.ipcRenderer.send('mt::project-add-root', folderPath)
+      },
+      {
+        id: 'setHomeMenuItem',
+        label: t('contextMenu.sideBar.setAsHome'),
+        click: () => { void setHome(folderPath) }
+      }
+    )
+  }
   items.push(
     SEPARATOR,
     getCOPY(),
@@ -71,17 +92,23 @@ export const showContextMenu = (
   popupSidebarMenu(event, items)
 }
 
+export const showHomeContextMenu = (event: SidebarMenuTrigger, resetEnabled: boolean): void => {
+  popupSidebarMenu(event, [resetHomeItem(resetEnabled)])
+}
+
 export const showRootContextMenu = (
   event: SidebarMenuTrigger,
   hasClipboard: boolean,
   ready: boolean,
   remove: () => void,
-  retry: () => void
+  retry: () => void,
+  resetHomeEnabled?: boolean
 ): void => {
   const paste = getPASTE()
   const items: ContextMenuItem[] = ready
     ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR]
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
   items.push(getCopyPath(), getShowInFolder(), SEPARATOR, { label: t('sideBar.tree.removeFolder'), click: remove })
+  if (resetHomeEnabled !== undefined) items.push(resetHomeItem(resetHomeEnabled))
   popupSidebarMenu(event, items)
 }

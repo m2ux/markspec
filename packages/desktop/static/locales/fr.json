@@ -214,6 +214,8 @@
       "newFile": "Nouveau fichier",
       "newDirectory": "Nouveau dossier",
       "addFolder": "Ajouter un dossier",
+      "setAsHome": "Définir comme dossier personnel",
+      "resetHome": "Rétablir le dossier personnel par défaut",
       "copy": "Copier",
       "cut": "Couper",
       "paste": "Coller",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Dossiers",
-      "home": "Dossier personnel"
+      "home": "Dossier personnel",
+      "setHomeFailed": "Impossible de définir le dossier personnel"
     },
     "icons": {
       "files": "Fichiers",

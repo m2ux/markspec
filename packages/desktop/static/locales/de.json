@@ -214,6 +214,8 @@
       "newFile": "Neue Datei",
       "newDirectory": "Neuer Ordner",
       "addFolder": "Ordner hinzufügen",
+      "setAsHome": "Als persönlichen Ordner festlegen",
+      "resetHome": "Persönlichen Ordner zurücksetzen",
       "copy": "Kopieren",
       "cut": "Ausschneiden",
       "paste": "Einfügen",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Ordner",
-      "home": "Persönlicher Ordner"
+      "home": "Persönlicher Ordner",
+      "setHomeFailed": "Der persönliche Ordner konnte nicht festgelegt werden"
     },
     "icons": {
       "files": "Dateien",

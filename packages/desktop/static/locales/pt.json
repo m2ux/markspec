@@ -214,6 +214,8 @@
       "newFile": "Novo Arquivo",
       "newDirectory": "Nova Pasta",
       "addFolder": "Adicionar pasta",
+      "setAsHome": "Definir como pasta pessoal",
+      "resetHome": "Restaurar a pasta pessoal padrão",
       "copy": "Copiar",
       "cut": "Cortar",
       "paste": "Colar",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Pastas",
-      "home": "Pasta pessoal"
+      "home": "Pasta pessoal",
+      "setHomeFailed": "Não foi possível definir a pasta pessoal"
     },
     "icons": {
       "files": "Arquivos",

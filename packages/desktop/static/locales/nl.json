@@ -214,6 +214,8 @@
       "newFile": "Nieuw bestand",
       "newDirectory": "Nieuwe map",
       "addFolder": "Map toevoegen",
+      "setAsHome": "Instellen als persoonlijke map",
+      "resetHome": "Standaard persoonlijke map herstellen",
       "copy": "Kopiëren",
       "cut": "Knippen",
       "paste": "Plakken",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Mappen",
-      "home": "Persoonlijke map"
+      "home": "Persoonlijke map",
+      "setHomeFailed": "De persoonlijke map kon niet worden ingesteld"
     },
     "icons": {
       "files": "Bestanden",

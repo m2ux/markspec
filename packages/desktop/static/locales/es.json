@@ -214,6 +214,8 @@
       "newFile": "Nuevo Archivo",
       "newDirectory": "Nuevo Directorio",
       "addFolder": "Agregar carpeta",
+      "setAsHome": "Establecer como carpeta personal",
+      "resetHome": "Restablecer la carpeta personal predeterminada",
       "copy": "Copiar",
       "cut": "Cortar",
       "paste": "Pegar",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Carpetas",
-      "home": "Carpeta personal"
+      "home": "Carpeta personal",
+      "setHomeFailed": "No se pudo establecer la carpeta personal"
     },
     "icons": {
       "files": "Archivos",

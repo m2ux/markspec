@@ -214,6 +214,8 @@
       "newFile": "Yeni Dosya",
       "newDirectory": "Yeni Klasör",
       "addFolder": "Klasör Ekle",
+      "setAsHome": "Ev klasörü olarak ayarla",
+      "resetHome": "Varsayılan ev klasörünü geri yükle",
       "copy": "Kopyala",
       "cut": "Kes",
       "paste": "Yapıştır",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Klasörler",
-      "home": "Ev klasörü"
+      "home": "Ev klasörü",
+      "setHomeFailed": "Ev klasörü ayarlanamadı"
     },
     "icons": {
       "files": "Dosyalar",

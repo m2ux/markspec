@@ -214,6 +214,8 @@
       "newFile": "新建檔案",
       "newDirectory": "新建資料夾",
       "addFolder": "加入資料夾",
+      "setAsHome": "設為家目錄",
+      "resetHome": "還原預設家目錄",
       "copy": "複製",
       "cut": "剪下",
       "paste": "貼上",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "資料夾",
-      "home": "家目錄"
+      "home": "家目錄",
+      "setHomeFailed": "無法設定家目錄"
     },
     "icons": {
       "files": "檔案",

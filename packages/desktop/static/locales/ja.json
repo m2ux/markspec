@@ -214,6 +214,8 @@
       "newFile": "新しいファイル",
       "newDirectory": "新しいフォルダー",
       "addFolder": "フォルダーを追加",
+      "setAsHome": "ホームに設定",
+      "resetHome": "ホームを既定に戻す",
       "copy": "コピー",
       "cut": "切り取り",
       "paste": "貼り付け",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "フォルダー",
-      "home": "ホーム"
+      "home": "ホーム",
+      "setHomeFailed": "ホームフォルダーを設定できませんでした"
     },
     "icons": {
       "files": "ファイル",

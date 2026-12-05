@@ -214,6 +214,8 @@
       "newFile": "Nowy plik",
       "newDirectory": "Nowy folder",
       "addFolder": "Dodaj folder",
+      "setAsHome": "Ustaw jako katalog domowy",
+      "resetHome": "Przywróć domyślny katalog domowy",
       "copy": "Kopiuj",
       "cut": "Wytnij",
       "paste": "Wklej",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Foldery",
-      "home": "Katalog domowy"
+      "home": "Katalog domowy",
+      "setHomeFailed": "Nie udało się ustawić katalogu domowego"
     },
     "icons": {
       "files": "Pliki",

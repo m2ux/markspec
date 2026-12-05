@@ -214,6 +214,8 @@
       "newFile": "New File",
       "newDirectory": "New Directory",
       "addFolder": "Add Folder",
+      "setAsHome": "Set as Home",
+      "resetHome": "Reset Home to Default",
       "copy": "Copy",
       "cut": "Cut",
       "paste": "Paste",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "Folders",
-      "home": "Home"
+      "home": "Home",
+      "setHomeFailed": "Could not set the Home folder"
     },
     "icons": {
       "files": "Files",

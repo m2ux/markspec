@@ -214,6 +214,8 @@
       "newFile": "新建文件",
       "newDirectory": "新建目录",
       "addFolder": "添加文件夹",
+      "setAsHome": "设为主文件夹",
+      "resetHome": "恢复默认主文件夹",
       "copy": "复制",
       "cut": "剪切",
       "paste": "粘贴",
@@ -281,7 +283,8 @@
     },
     "folders": {
       "title": "文件夹",
-      "home": "主文件夹"
+      "home": "主文件夹",
+      "setHomeFailed": "无法设置主文件夹"
     },
     "icons": {
       "files": "文件",

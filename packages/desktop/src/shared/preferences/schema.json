@@ -52,6 +52,11 @@
     "enum": ["left", "right"],
     "default": "left"
   },
+  "folderRailHomeDirectory": {
+    "description": "General--The absolute directory opened from Home on the folder rail. An empty value uses the system home directory.",
+    "type": "string",
+    "default": ""
+  },
   "treePathExcludePatterns": {
     "description": "General--Glob patterns excluded from the sidebar file tree.",
     "type": "array",

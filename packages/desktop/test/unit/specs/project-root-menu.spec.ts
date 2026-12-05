@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 const popup = vi.hoisted(() => vi.fn())
 vi.mock('@/contextMenu/popupMenu', () => ({ popupContextMenu: popup }))
-import { showContextMenu, showRootContextMenu } from '@/contextMenu/sideBar'
+import { showContextMenu, showHomeContextMenu, showRootContextMenu } from '@/contextMenu/sideBar'
 import type { ContextMenuItem } from '@/contextMenu/popupMenu'
 
 describe('sidebar context menu trigger', () => {
@@ -12,6 +12,27 @@ describe('sidebar context menu trigger', () => {
 
     window.dispatchEvent(new MouseEvent('mouseup', { button: 2, clientX: 14, clientY: 16 }))
     expect(popup).toHaveBeenCalledExactlyOnceWith(expect.any(Array), { x: 14, y: 16 })
+  })
+
+  it('offers Set as Home only for folder rows', () => {
+    const position = { clientX: 10, clientY: 12 }
+    showContextMenu(position, false)
+    expect(popup.mock.lastCall?.[0]).not.toContainEqual(expect.objectContaining({ label: 'Set as Home' }))
+
+    showContextMenu(position, false, '/notes')
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ label: 'Set as Home' }))
+    expect(popup.mock.lastCall?.[0]).not.toContainEqual(expect.objectContaining({ label: 'Reset Home to Default' }))
+  })
+
+  it('offers reset on the Home icon before and after opening its folder', () => {
+    const position = { clientX: 10, clientY: 12 }
+    const reset = { label: 'Reset Home to Default' }
+    showHomeContextMenu(position, false)
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: false }))
+    showHomeContextMenu(position, true)
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: true }))
+    showRootContextMenu(position, false, true, vi.fn(), vi.fn(), true)
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: true }))
   })
 })
 
