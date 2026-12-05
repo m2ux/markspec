@@ -21,4 +21,5 @@ Each `.workspace` file contains one versioned JSON snapshot. **Workspace → Sav
 | Resource | Link |
 | --- | --- |
 | Hotfix issue | [MarkSpec #63](https://github.com/m2ux/markspec/issues/63) |
+| Hotfix pull request | [MarkSpec #65](https://github.com/m2ux/markspec/pull/65) |
 | Project board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
