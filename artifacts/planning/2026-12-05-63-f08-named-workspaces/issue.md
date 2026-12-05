@@ -1,6 +1,6 @@
 ## Overview
 
-Save the active MarkSpec window as a `.workspace` file and reopen it from the File menu. Restore the window layout, folders, file-backed tabs, and built-in editor and appearance settings.
+Save the active MarkSpec window as a `.workspace` file and reopen it from the Workspace menu. Restore the window layout, folders, file-backed tabs, and built-in editor and appearance settings.
 
 Target: `develop`
 
@@ -11,7 +11,7 @@ MarkSpec's recent-folder context is tied to its local profile. Users who alterna
 ## Proposal
 
 - **Use a file for each workspace.**
-  Save Workspace writes the current file or asks for an initial destination. Save Workspace As chooses a destination for the current window. Open Workspace picks a `.workspace` file.
+  The Workspace menu contains Open Workspace, Save Workspace, and Save Workspace As. The window's associated `.workspace` file is the default save destination.
 - **Move workspace files with their project folders.**
   Use versioned JSON and relative references for paths beneath the file's directory. References to locations elsewhere use absolute paths.
 - **Restore the active window setup in a new window.**
@@ -35,6 +35,7 @@ MarkSpec's recent-folder context is tied to its local profile. Users who alterna
 - [ ] **AC10.** Opening an invalid or unsupported workspace file reports a failure and preserves the current windows and preferences. Verify with the workspace-file unit and Electron specs.
 - [ ] **AC11.** Moving a workspace file along with the project folders beside it preserves the references to those folders and tabs. Verify with an Electron workspace-file spec.
 - [ ] **AC12.** Save Workspace continues to update the associated file after a restart. Verify with an Electron workspace-file spec.
+- [ ] **AC13.** The top-level Workspace menu contains Open Workspace, Save Workspace, and Save Workspace As. Verify with an Electron workspace-file spec.
 
 ## References
 
