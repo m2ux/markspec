@@ -1,3 +1,10 @@
+## MarkSpec 0.7.4
+
+### Folder rail
+
+- Right-click a folder in the file pane and choose **Set as Home** to use it as the Home shortcut. MarkSpec remembers the choice across restarts ([#69](https://github.com/m2ux/markspec/pull/69)).
+- Right-click the **Home** icon and choose **Reset Home to Default** to restore your system home directory ([#69](https://github.com/m2ux/markspec/pull/69)).
+
 ## MarkSpec 0.7.3
 
 ### Folder rail
