@@ -803,6 +803,7 @@
     "copyrightContributors": "Made with <3 by Github Contributors"
   },
   "workspace": {
+    "openMenuItem": "Open...",
     "menu": "Workspace",
     "save": "Save Workspace",
     "saveAs": "Save Workspace As…",

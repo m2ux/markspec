@@ -803,6 +803,7 @@
     "copyrightContributors": "Stworzone z <3 przez współtwórców z GitHuba"
   },
   "workspace": {
+    "openMenuItem": "Otwórz...",
     "menu": "Obszar roboczy",
     "save": "Zapisz obszar roboczy",
     "saveAs": "Zapisz obszar roboczy jako…",

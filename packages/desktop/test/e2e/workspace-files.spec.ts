@@ -60,8 +60,15 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     await waitForMenuReady(app)
     expect(await app.evaluate(({ Menu }) => {
       const menu = Menu.getApplicationMenu()?.items.find((item) => item.id === 'workspaceMenu')
-      return { label: menu?.label, items: menu?.submenu?.items.map(({ id }) => id) }
-    })).toEqual({ label: 'Workspace', items: ['openWorkspace', 'saveWorkspace', 'saveWorkspaceAs'] })
+      return { label: menu?.label, items: menu?.submenu?.items.map(({ id, label }) => ({ id, label })) }
+    })).toEqual({
+      label: 'Workspace',
+      items: [
+        { id: 'openWorkspace', label: 'Open...' },
+        { id: 'saveWorkspace', label: 'Save' },
+        { id: 'saveWorkspaceAs', label: 'Save As...' }
+      ]
+    })
     const icons = page.locator('.folder-rail__item')
     await expect(icons).toHaveCount(2)
     if (await icons.first().getAttribute('aria-current') !== 'true') await icons.first().click()

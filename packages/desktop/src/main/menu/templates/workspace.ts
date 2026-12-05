@@ -8,21 +8,21 @@ export default function workspace(): MenuItemConstructorOptions {
     submenu: [
       {
         id: 'openWorkspace',
-        label: t('workspace.open'),
+        label: t('workspace.openMenuItem'),
         click(_menuItem, browserWindow) {
           (browserWindow as BrowserWindow | undefined)?.webContents.send('mt::workspace::show', 'open')
         }
       },
       {
         id: 'saveWorkspace',
-        label: t('workspace.save'),
+        label: t('menu.file.save'),
         click(_menuItem, browserWindow) {
           (browserWindow as BrowserWindow | undefined)?.webContents.send('mt::workspace::show', 'save')
         }
       },
       {
         id: 'saveWorkspaceAs',
-        label: t('workspace.saveAs'),
+        label: t('menu.file.saveAs'),
         click(_menuItem, browserWindow) {
           (browserWindow as BrowserWindow | undefined)?.webContents.send('mt::workspace::show', 'save-as')
         }

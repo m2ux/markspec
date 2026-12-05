@@ -803,6 +803,7 @@
     "copyrightContributors": "Github Katkıda Bulunanlar tarafından <3 ile yapıldı"
   },
   "workspace": {
+    "openMenuItem": "Aç...",
     "menu": "Çalışma alanı",
     "save": "Çalışma alanını kaydet",
     "saveAs": "Çalışma alanını farklı kaydet…",

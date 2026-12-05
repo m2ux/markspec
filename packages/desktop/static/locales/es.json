@@ -803,6 +803,7 @@
     "copyrightContributors": "Derechos de Autor Contribuidores"
   },
   "workspace": {
+    "openMenuItem": "Abrir...",
     "menu": "Espacio de trabajo",
     "save": "Guardar espacio de trabajo",
     "saveAs": "Guardar espacio de trabajo como…",

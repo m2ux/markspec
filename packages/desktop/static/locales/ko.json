@@ -803,6 +803,7 @@
     "copyrightContributors": "저작권 기여자"
   },
   "workspace": {
+    "openMenuItem": "열기...",
     "menu": "작업 공간",
     "save": "작업 공간 저장",
     "saveAs": "다른 이름으로 작업 공간 저장…",

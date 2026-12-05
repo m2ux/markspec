@@ -803,6 +803,7 @@
     "copyrightContributors": "Gemaakt met <3 door GitHub-bijdragers"
   },
   "workspace": {
+    "openMenuItem": "Openen...",
     "menu": "Werkruimte",
     "save": "Werkruimte opslaan",
     "saveAs": "Werkruimte opslaan als…",

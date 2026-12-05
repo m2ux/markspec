@@ -803,6 +803,7 @@
     "copyrightContributors": "版权贡献者"
   },
   "workspace": {
+    "openMenuItem": "打开…",
     "menu": "工作区",
     "save": "保存工作区",
     "saveAs": "工作区另存为…",
