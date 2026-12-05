@@ -1,10 +1,12 @@
-# Folder Tab Drag (F09)
+# Folder View Drag (F09)
 
 > Hotfix · Created 2026-12-05
 
 ## Executive Summary
 
 Dropping an open tab onto another folder’s rail icon moves it into that folder view’s last active pane and shows it there. The tab keeps its unsaved edits and original file path.
+
+Dragging a pane grip transfers the whole tab bar and grows the receiving layout as needed. A full four-pane view hides its last pane and restores the most recently hidden pane when another pane leaves.
 
 ## Artifacts
 
