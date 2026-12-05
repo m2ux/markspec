@@ -8,6 +8,8 @@
       "tokens": "Tokens (schatting)"
     },
     "file": {
+      "saveWorkspace": "Werkruimte opslaan…",
+      "openWorkspace": "Werkruimte openen…",
       "file": "Bestand",
       "newTab": "Nieuw tabblad",
       "newWindow": "Nieuw venster",
@@ -801,6 +803,16 @@
   "about": {
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Gemaakt met <3 door GitHub-bijdragers"
+  },
+  "workspace": {
+    "name": "Naam van de werkruimte",
+    "invalidName": "Voer een naam van maximaal 100 tekens in.",
+    "replace": "De opgeslagen werkruimte ‘{name}’ vervangen?",
+    "saved": "Werkruimte opgeslagen",
+    "empty": "Sla via het menu Bestand een werkruimte op om ze hier te zien.",
+    "unavailablePaths": "Sommige mappen of bestanden in de werkruimte konden niet worden geopend.",
+    "saveFailed": "MarkSpec kon deze werkruimte niet opslaan.",
+    "openFailed": "MarkSpec kon deze werkruimte niet openen."
   },
   "commands": {
     "mt": {

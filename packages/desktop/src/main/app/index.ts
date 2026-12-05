@@ -3,7 +3,7 @@ import fsPromises from 'fs/promises'
 import { exec } from 'child_process'
 import dayjs from 'dayjs'
 import log from 'electron-log'
-import { app, BrowserWindow, clipboard, nativeTheme, ipcMain } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, nativeTheme, ipcMain } from 'electron'
 import type { BrowserWindowConstructorOptions } from 'electron'
 import { isChildOfDirectory } from 'common/filesystem/paths'
 import type { UserPreferencesPatch } from '@shared/types/preferences'
@@ -22,7 +22,7 @@ import { WindowType } from '../windows/base'
 import { resolveExistingPath } from '../windows/projectRoots'
 import EditorWindow, { type FileOpenOptions } from '../windows/editor'
 import SettingWindow from '../windows/setting'
-import { setLanguage } from '../i18n'
+import { setLanguage, t } from '../i18n'
 import { matchSupportedLanguage } from 'common/i18n'
 import { getNativeThemeSource, isDarkApplicationTheme } from './nativeTheme'
 import type Accessor from './accessor'
@@ -548,6 +548,20 @@ class App {
 
     ipcMain.on('app-create-editor-window', () => {
       this._createEditorWindow()
+    })
+
+    ipcMain.handle('mt::workspace::open', async(event, name: string) => {
+      const { prepared, unavailable } = await this._accessor.sessionHost.prepareNamedWorkspace(event.sender, name)
+      const editor = this._createEditorWindow(null, [], [], {}, {}, prepared)
+      await editor.sessionReady
+      const window = editor.browserWindow
+      if (unavailable.length && window && !window.isDestroyed()) {
+        void dialog.showMessageBox(window, {
+          type: 'warning',
+          message: t('workspace.unavailablePaths'),
+          detail: unavailable.join('\n')
+        }).catch((error) => log.error(error))
+      }
     })
 
     onInternalChannel('screen-capture', async(win: BrowserWindow) => {

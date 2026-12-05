@@ -28,6 +28,7 @@ import {
 } from './documentViewState'
 import notice from './notification'
 import { recordNavigation } from './navigationHistory'
+import { listenForNamedWorkspaces } from './namedWorkspaces'
 import bus from '../bus'
 import { t } from '@/i18n'
 
@@ -66,6 +67,7 @@ class WindowSession {
 
   async start(): Promise<void> {
     const ipc = window.electron.ipcRenderer
+    this._stops.push(listenForNamedWorkspaces())
     const interacted = (): void => {
       this._interactionEpoch++
       // An unready editor must not apply its old view after the user starts interacting.
@@ -276,12 +278,12 @@ class WindowSession {
       }
       return [file]
     })
-    this._layout.INITIALIZE_WINDOW_LAYOUT(initialized.snapshot.layout, () => this._schedule())
     if (initialized.projectRoots) this._project.APPLY_ROOTS(initialized.projectRoots)
     this._project.RESTORE_PROJECT_VIEW(
       initialized.snapshot.workspace,
       initialized.snapshot.projectView
     )
+    this._layout.INITIALIZE_WINDOW_LAYOUT(initialized.snapshot.layout, () => this._schedule())
     const activeId = initialized.snapshot.activeDocumentId
     this._editor.$patch((state) => {
       state.tabs = files
@@ -291,7 +293,9 @@ class WindowSession {
       state.toc = []
     })
     this._editor.updateTabIdToIndex()
-    const active = files.find((file) => file.id === activeId) ?? files[0]
+    const active = activeId === null && initialized.snapshot.projectView.activeRootId
+      ? undefined
+      : files.find((file) => file.id === activeId) ?? files[0]
     if (active) this._editor.UPDATE_CURRENT_FILE(active)
     this._main.SET_INITIALIZED()
     window.electron.ipcRenderer.send('mt::window-initialized')

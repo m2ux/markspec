@@ -1,17 +1,17 @@
 import { computed, ref, toRaw, watch } from 'vue'
 import { defineStore, storeToRefs } from 'pinia'
-import { useLayoutStore, type SuspendedPanes } from './layout'
+import { useLayoutStore } from './layout'
 import { useEditorStore } from './editor'
 import { scheduleWindowCheckpoint } from './checkpoint'
 import { useProjectStore } from './project'
-import type { PaneArrangement } from '@shared/types/applicationState'
+import type { PaneArrangement, PaneLayoutState } from '@shared/types/applicationState'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
 
 /** Advances one pane index, wrapping from the last pane to the first. */
 export const nextPaneIndex = (from: number, count: number): number => (from + 1) % count
 
-type PaneSet = Pick<SuspendedPanes, 'documentIds' | 'focused' | 'folderPanes'>
+type PaneSet = Pick<PaneLayoutState, 'documentIds' | 'focused' | 'folderPanes'>
 
 /** A link fragment a preview pane reveals once it shows the linked document. */
 export interface PaneAnchorRequest {

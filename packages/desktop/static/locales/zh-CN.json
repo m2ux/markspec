@@ -8,6 +8,8 @@
       "tokens": "Token（估算）"
     },
     "file": {
+      "saveWorkspace": "保存工作区…",
+      "openWorkspace": "打开工作区…",
       "file": "文件",
       "newTab": "新建标签页",
       "newWindow": "新建窗口",
@@ -801,6 +803,16 @@
   "about": {
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "版权贡献者"
+  },
+  "workspace": {
+    "name": "工作区名称",
+    "invalidName": "请输入不超过 100 个字符的名称。",
+    "replace": "替换已保存的工作区“{name}”吗？",
+    "saved": "工作区已保存",
+    "empty": "从“文件”菜单保存工作区后，即可在此处看到。",
+    "unavailablePaths": "无法打开工作区中的某些文件夹或文件。",
+    "saveFailed": "MarkSpec 无法保存此工作区。",
+    "openFailed": "MarkSpec 无法打开此工作区。"
   },
   "commands": {
     "mt": {

@@ -38,6 +38,7 @@ import type {
 import type { DiskBaseline, SaveFormatState } from '@shared/types/files'
 import { ApplicationStateStore, RecoveryStore } from './storage'
 import { CheckpointService } from './checkpointService'
+import { NamedWorkspaceStore, remapWorkspaceDocuments, workspacePreferences } from './namedWorkspaces'
 import { CloseCoordinator } from './closeCoordinator'
 import { createStateId, createFileLocation, createWorkspaceDescriptor } from './identity'
 import { contentSha256 } from 'common/filesystem'
@@ -65,6 +66,7 @@ const primary = () => String(screen.getPrimaryDisplay().id)
 /** Owns native editor lifetimes and checkpoints within the current application session. */
 export class SessionHost {
   private readonly _metadata: ApplicationStateStore
+  private readonly _namedWorkspaces: NamedWorkspaceStore
   private readonly _recovery: RecoveryStore
   private readonly _loaded: Promise<ApplicationState>
   private _service: CheckpointService | null = null
@@ -95,6 +97,7 @@ export class SessionHost {
     windowManager: Pick<WindowManager, 'withIgnoredFileDeletions'>
   }) {
     this._metadata = new ApplicationStateStore(app.getPath('userData'))
+    this._namedWorkspaces = new NamedWorkspaceStore(app.getPath('userData'))
     this._recovery = new RecoveryStore(app.getPath('userData'))
     this._loaded = this._metadata.load().then((result) => result.value)
     this._coordinator = new CloseCoordinator({
@@ -516,6 +519,109 @@ export class SessionHost {
       openable: true,
       rememberPaths: files
     }
+  }
+
+  async prepareNamedWorkspace(sender: WebContents, name: string): Promise<{
+    prepared: PreparedSessionWindow
+    unavailable: string[]
+  }> {
+    if (!this._findEditor(sender)) throw new Error('Unrecognized editor window')
+    const saved = (await this._namedWorkspaces.list()).find((entry) => entry.name === name)
+    if (!saved) throw new Error('Workspace is unavailable')
+
+    const snapshot = saved.window
+    const unavailable = new Set<string>()
+    const paths = []
+    for (const { location } of snapshot.workspace?.roots ?? []) {
+      const info = await stat(location.path).catch(() => null)
+      if (info?.isDirectory()) paths.push(location.path)
+      else unavailable.add(location.path)
+    }
+    const workspace = createWorkspaceDescriptor(paths)
+    const rootIds = new Map(snapshot.workspace?.roots.flatMap((root) => {
+      const current = workspace?.roots.find((entry) => entry.location.path === root.location.path)
+      return current ? [[root.id, current.id] as const] : []
+    }))
+    const rootKeys = new Map(snapshot.workspace?.roots.flatMap((root) => {
+      const current = workspace?.roots.find((entry) => entry.location.path === root.location.path)
+      return current ? [[root.location.canonicalPath, current.location.canonicalPath] as const] : []
+    }))
+    snapshot.workspace = workspace
+    const activeRootId = snapshot.projectView.activeRootId
+    snapshot.projectView.activeRootId = activeRootId ? rootIds.get(activeRootId) : undefined
+    snapshot.projectView.roots = snapshot.projectView.roots.flatMap((entry) => {
+      const rootId = rootIds.get(entry.rootId)
+      return rootId ? [{ ...entry, rootId }] : []
+    })
+    snapshot.projectView.documentRoots = snapshot.projectView.documentRoots?.flatMap((entry) => {
+      const rootId = rootIds.get(entry.rootId)
+      return rootId ? [{ ...entry, rootId }] : []
+    })
+    const remapFolderPanes = (panes: WindowSnapshot['layout']['panes']): void => {
+      panes.folderPanes = Object.fromEntries(Object.entries(panes.folderPanes).flatMap(([key, pane]) => {
+        const current = rootKeys.get(key)
+        return current ? [[current, pane]] : []
+      }))
+    }
+    remapFolderPanes(snapshot.layout.panes)
+    if (snapshot.layout.splitContext?.panes) remapFolderPanes(snapshot.layout.splitContext.panes)
+
+    const documents: DocumentSnapshot[] = []
+    const contents: RegisteredDocumentContent[] = []
+    const ids = new Map<string, string>()
+    for (const document of snapshot.documents) {
+      if (document.resource.kind !== 'file') continue
+      const pathname = document.resource.location.path
+      try {
+        const loaded = await this._readDocument(pathname, { readOnly: document.readOnly })
+        loaded.document.view = document.view
+        documents.push(loaded.document)
+        contents.push(loaded.content)
+        ids.set(document.id, loaded.document.id)
+      } catch {
+        unavailable.add(pathname)
+      }
+    }
+    remapWorkspaceDocuments(snapshot, documents, ids)
+    snapshot.id = createStateId()
+    snapshot.updatedAtMs = Date.now()
+    snapshot.lastActivatedAtMs = snapshot.updatedAtMs
+    if (!documents.length && !workspace) {
+      const blank = this._blankDocument()
+      documents.push(blank)
+      contents.push({ documentId: blank.id, markdown: '' })
+      snapshot.activeDocumentId = blank.id
+    }
+    const preferences = this._updatePreferences(saved.preferences)
+    if (preferences.status === 'failed') throw new Error('Could not apply workspace preferences')
+    return {
+      prepared: { snapshot, contents, restoreGeometry: true, statuses: [], openable: true },
+      unavailable: [...unavailable]
+    }
+  }
+
+  private async _saveNamedWorkspace(editor: EditorWindow, name: string, replace: boolean) {
+    const snapshot = await this._requestCheckpoint(editor.sessionStateId)
+    const savedDocuments = this._owner().getSavedDocuments()
+    const documents = snapshot.documents.flatMap((document) => {
+      if (document.resource.kind !== 'file' || document.resource.pendingCreation) return []
+      const saved = savedDocuments.get(document.id)
+      const content = document.content.kind === 'disk' ? document.content : saved?.content
+      if (content?.kind !== 'disk') return []
+      return [{ ...document, content, saveFormat: saved?.saveFormat ?? document.saveFormat }]
+    })
+    remapWorkspaceDocuments(snapshot, documents, new Map(documents.map(({ id }) => [id, id])))
+    return this._namedWorkspaces.save({
+      name, window: snapshot, preferences: workspacePreferences(this._accessor.preferences.getAll())
+    }, replace)
+  }
+
+  private _updatePreferences(patch: unknown) {
+    const result = this._accessor.preferences.update(patch)
+    if (result.status === 'persisted')
+      for (const window of BrowserWindow.getAllWindows())
+        window.webContents.send('mt::preferences::changed', result.preferences)
+    return result
   }
 
   private async _prepareExplicitWorkspace(
@@ -1380,13 +1486,13 @@ export class SessionHost {
       return this._initialization(editor)
     })
     ipcMain.handle('mt::preferences::get', () => this._accessor.preferences.getAll())
-    ipcMain.handle('mt::preferences::update', (_event, patch) => {
-      const result = this._accessor.preferences.update(patch)
-      if (result.status === 'persisted')
-        for (const window of BrowserWindow.getAllWindows())
-          window.webContents.send('mt::preferences::changed', result.preferences)
-      return result
+    ipcMain.handle('mt::preferences::update', (_event, patch) => this._updatePreferences(patch))
+    ipcMain.handle('mt::workspace::list', async(event) => {
+      editorFor(event.sender)
+      return (await this._namedWorkspaces.list()).map(({ name }) => name)
     })
+    ipcMain.handle('mt::workspace::save', (event, name: string, replace: boolean) =>
+      this._saveNamedWorkspace(editorFor(event.sender), name, replace === true))
     ipcMain.handle('mt::preferences::choose-directory', async(event) => {
       const window = BrowserWindow.fromWebContents(event.sender)
       if (!window) return null

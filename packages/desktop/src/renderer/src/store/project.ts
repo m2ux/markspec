@@ -369,7 +369,9 @@ export const useProjectStore = defineStore('project', () => {
 
   function CAPTURE_PROJECT_VIEW(workspace: WorkspaceDescriptor | null): ProjectViewState {
     const descriptors = workspace?.roots ?? []
+    const selected = activeRoot.value
     return {
+      activeRootId: selected ? descriptors.find((root) => matchesWorkspaceRoot(selected, root))?.id : undefined,
       roots: descriptors.map((descriptor) => {
         const root = roots.value.find(root => matchesWorkspaceRoot(root, descriptor))
         return {
@@ -390,6 +392,9 @@ export const useProjectStore = defineStore('project', () => {
     state: ProjectViewState
   ): void {
     restoringSession.value = false
+    const selected = workspace?.roots.find((root) => root.id === state.activeRootId)
+    if (selected)
+      activeRootKey.value = roots.value.find((root) => matchesWorkspaceRoot(root, selected))?.key ?? null
     const assignments: Record<string, string> = {}
     for (const entry of state.documentRoots ?? []) {
       const descriptor = workspace?.roots.find((item) => item.id === entry.rootId)

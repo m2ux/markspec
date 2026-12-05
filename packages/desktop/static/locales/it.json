@@ -8,6 +8,8 @@
       "tokens": "Token (stima)"
     },
     "file": {
+      "saveWorkspace": "Salva area di lavoro…",
+      "openWorkspace": "Apri area di lavoro…",
       "file": "File",
       "newTab": "Nuova scheda",
       "newWindow": "Nuova finestra",
@@ -801,6 +803,16 @@
   "about": {
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Creato con <3 dai Collaboratori di GitHub"
+  },
+  "workspace": {
+    "name": "Nome dell’area di lavoro",
+    "invalidName": "Inserisci un nome di massimo 100 caratteri.",
+    "replace": "Sostituire l’area di lavoro salvata «{name}»?",
+    "saved": "Area di lavoro salvata",
+    "empty": "Salva un’area di lavoro dal menu File per vederla qui.",
+    "unavailablePaths": "Non è stato possibile aprire alcune cartelle o file dell’area di lavoro.",
+    "saveFailed": "MarkSpec non ha potuto salvare quest’area di lavoro.",
+    "openFailed": "MarkSpec non ha potuto aprire quest’area di lavoro."
   },
   "commands": {
     "mt": {

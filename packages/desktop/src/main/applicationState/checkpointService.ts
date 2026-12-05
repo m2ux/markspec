@@ -85,6 +85,10 @@ export class CheckpointService {
     return this._documents.get(id)
   }
 
+  getSavedDocuments(): ReadonlyMap<string, DocumentSnapshot> {
+    return this._documents.savedDocuments()
+  }
+
   hasPendingSave(documentId: string): boolean {
     return this._saveQueues.has(documentId)
   }

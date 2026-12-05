@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { EditPen, Reading, Switch } from '@element-plus/icons-vue'
@@ -158,13 +158,8 @@ const { currentFile } = storeToRefs(editorStore)
 const { sourceCode } = storeToRefs(usePreferencesStore())
 const commandCenter = useCommandCenterStore()
 const layoutStore = useLayoutStore()
-const { splitPreview, paneArrangement } = storeToRefs(layoutStore)
+const { splitPreview, paneArrangement, modeBeforeSplit } = storeToRefs(layoutStore)
 const paneStore = usePaneStore()
-let modeBeforeSplit: { sourceCode: boolean; readingTabId?: string } | undefined
-
-watch(splitPreview, (enabled) => {
-  if (!enabled) modeBeforeSplit = undefined
-}, { flush: 'sync' })
 
 const reading = computed(() => !!currentFile.value?.readOnly)
 // Source mode stays switched on while reading, but the document is not shown as source.
@@ -224,7 +219,7 @@ const toggleSource = async(): Promise<void> => {
 }
 
 const leaveSplit = async(): Promise<void> => {
-  const mode = modeBeforeSplit
+  const mode = modeBeforeSplit.value
   splitPreview.value = false
   if (sourceCode.value && !mode?.sourceCode) toggleSourceEntry()
   if (mode?.readingTabId) await editorStore.SET_READ_ONLY(mode.readingTabId, true)
@@ -241,7 +236,7 @@ const toggleSplit = async(): Promise<void> => {
   const previousMode = { sourceCode: sourceCode.value, readingTabId: file.readOnly ? file.id : undefined }
   await leaveReading()
   if (currentFile.value?.id !== file.id || file.readOnly) return
-  modeBeforeSplit = previousMode
+  modeBeforeSplit.value = previousMode
   splitPreview.value = true
   if (!sourceCode.value) toggleSourceEntry()
 }

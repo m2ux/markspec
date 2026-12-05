@@ -8,6 +8,8 @@
       "tokens": "Tokeny (szac.)"
     },
     "file": {
+      "saveWorkspace": "Zapisz obszar roboczy…",
+      "openWorkspace": "Otwórz obszar roboczy…",
       "file": "Plik",
       "newTab": "Nowa karta",
       "newWindow": "Nowe okno",
@@ -801,6 +803,16 @@
   "about": {
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Stworzone z <3 przez współtwórców z GitHuba"
+  },
+  "workspace": {
+    "name": "Nazwa obszaru roboczego",
+    "invalidName": "Wpisz nazwę o długości do 100 znaków.",
+    "replace": "Zastąpić zapisany obszar roboczy „{name}”?",
+    "saved": "Zapisano obszar roboczy",
+    "empty": "Zapisz obszar roboczy z menu Plik, aby pojawił się tutaj.",
+    "unavailablePaths": "Nie udało się otworzyć niektórych folderów lub plików obszaru roboczego.",
+    "saveFailed": "MarkSpec nie mógł zapisać tego obszaru roboczego.",
+    "openFailed": "MarkSpec nie mógł otworzyć tego obszaru roboczego."
   },
   "commands": {
     "mt": {
