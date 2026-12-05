@@ -24,5 +24,31 @@
         "evidence": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/verification.md#build-and-static-checks"
       }
     ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/66",
+    "head": "cf05d00eb0b64932c865f440d7a29f39802f2562",
+    "base": "e1b01154bec200ed07975d6c70c7a864999e25da",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-05T09:56:16Z",
+    "scope": "Reviewed pane-transfer changes since the tab-drag head, including native drag events, folder layout and pane ownership updates, hidden tab retention, checkpoint encoding, and affected Electron and store tests.",
+    "criteria": "AC1 through AC10. Inspected the rerun tab drag and recovery results, real pane drops, and pane-store stack and successor tests.",
+    "validation": "Production build, locale validation, typecheck, lint, 1,840 desktop unit tests, and 48 Electron scenarios passed on the reviewed head.",
+    "findings": [
+      {
+        "description": "The window-wide drag handler reset the drop effect after the folder icon accepted a native pane drag.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-05-64-f09-folder-tab-drag/verification.md#electron-interaction-and-recovery"
+      },
+      {
+        "description": "A displaced preview tab could be retired by a subsequent file preview unless the pane transfer kept it open.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/cf05d00eb0b64932c865f440d7a29f39802f2562"
+      }
+    ]
   }
 ]
