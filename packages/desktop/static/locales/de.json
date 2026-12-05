@@ -8,8 +8,6 @@
       "tokens": "Tokens (geschätzt)"
     },
     "file": {
-      "saveWorkspace": "Arbeitsbereich speichern…",
-      "openWorkspace": "Arbeitsbereich öffnen…",
       "file": "Datei",
       "newTab": "Neuer Tab",
       "newWindow": "Neues Fenster",
@@ -805,11 +803,12 @@
     "copyrightContributors": "Urheberrecht Mitwirkende"
   },
   "workspace": {
-    "name": "Name des Arbeitsbereichs",
-    "invalidName": "Geben Sie einen Namen mit bis zu 100 Zeichen ein.",
-    "replace": "Gespeicherten Arbeitsbereich „{name}“ ersetzen?",
+    "menu": "Arbeitsbereich",
+    "save": "Arbeitsbereich speichern",
+    "saveAs": "Arbeitsbereich speichern unter…",
+    "open": "Arbeitsbereich öffnen…",
+    "fileType": "MarkSpec-Arbeitsbereich",
     "saved": "Arbeitsbereich gespeichert",
-    "empty": "Speichern Sie einen Arbeitsbereich über das Menü Datei, damit er hier erscheint.",
     "unavailablePaths": "Einige Ordner oder Dateien des Arbeitsbereichs konnten nicht geöffnet werden.",
     "saveFailed": "MarkSpec konnte diesen Arbeitsbereich nicht speichern.",
     "openFailed": "MarkSpec konnte diesen Arbeitsbereich nicht öffnen."

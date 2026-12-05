@@ -8,8 +8,6 @@
       "tokens": "Token (yaklaşık)"
     },
     "file": {
-      "saveWorkspace": "Çalışma alanını kaydet…",
-      "openWorkspace": "Çalışma alanı aç…",
       "file": "Dosya",
       "newTab": "Yeni Sekme",
       "newWindow": "Yeni Pencere",
@@ -805,11 +803,12 @@
     "copyrightContributors": "Github Katkıda Bulunanlar tarafından <3 ile yapıldı"
   },
   "workspace": {
-    "name": "Çalışma alanı adı",
-    "invalidName": "En fazla 100 karakterlik bir ad girin.",
-    "replace": "Kayıtlı “{name}” çalışma alanı değiştirilsin mi?",
+    "menu": "Çalışma alanı",
+    "save": "Çalışma alanını kaydet",
+    "saveAs": "Çalışma alanını farklı kaydet…",
+    "open": "Çalışma alanı aç…",
+    "fileType": "MarkSpec çalışma alanı",
     "saved": "Çalışma alanı kaydedildi",
-    "empty": "Burada görmek için Dosya menüsünden bir çalışma alanı kaydedin.",
     "unavailablePaths": "Çalışma alanındaki bazı klasörler veya dosyalar açılamadı.",
     "saveFailed": "MarkSpec bu çalışma alanını kaydedemedi.",
     "openFailed": "MarkSpec bu çalışma alanını açamadı."

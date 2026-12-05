@@ -550,8 +550,10 @@ class App {
       this._createEditorWindow()
     })
 
-    ipcMain.handle('mt::workspace::open', async(event, name: string) => {
-      const { prepared, unavailable } = await this._accessor.sessionHost.prepareNamedWorkspace(event.sender, name)
+    ipcMain.handle('mt::workspace::open', async(event) => {
+      const result = await this._accessor.sessionHost.prepareWorkspace(event.sender)
+      if (!result) return
+      const { prepared, unavailable } = result
       const editor = this._createEditorWindow(null, [], [], {}, {}, prepared)
       await editor.sessionReady
       const window = editor.browserWindow

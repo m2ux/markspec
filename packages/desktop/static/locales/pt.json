@@ -8,8 +8,6 @@
       "tokens": "Tokens (aprox.)"
     },
     "file": {
-      "saveWorkspace": "Salvar espaço de trabalho…",
-      "openWorkspace": "Abrir espaço de trabalho…",
       "file": "Arquivo",
       "newTab": "Nova Aba",
       "newWindow": "Nova Janela",
@@ -805,11 +803,12 @@
     "copyrightContributors": "Copyright Contribuidores"
   },
   "workspace": {
-    "name": "Nome do espaço de trabalho",
-    "invalidName": "Insira um nome de até 100 caracteres.",
-    "replace": "Substituir o espaço de trabalho salvo «{name}»?",
+    "menu": "Espaço de trabalho",
+    "save": "Salvar espaço de trabalho",
+    "saveAs": "Salvar espaço de trabalho como…",
+    "open": "Abrir espaço de trabalho…",
+    "fileType": "Espaço de trabalho do MarkSpec",
     "saved": "Espaço de trabalho salvo",
-    "empty": "Salve um espaço de trabalho no menu Arquivo para vê-lo aqui.",
     "unavailablePaths": "Não foi possível abrir algumas pastas ou arquivos do espaço de trabalho.",
     "saveFailed": "O MarkSpec não conseguiu salvar este espaço de trabalho.",
     "openFailed": "O MarkSpec não conseguiu abrir este espaço de trabalho."

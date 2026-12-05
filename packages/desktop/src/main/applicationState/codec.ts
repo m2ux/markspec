@@ -346,6 +346,9 @@ export const parseWindowSnapshot = (value: unknown): WindowSnapshot | null => {
     parsedProjectView.documentRoots = parsedProjectView.documentRoots.filter((entry) => seen.has(entry.documentId))
   return {
     id: value.id,
+    ...(typeof value.workspaceFilePath === 'string' && path.isAbsolute(value.workspaceFilePath)
+      ? { workspaceFilePath: value.workspaceFilePath }
+      : {}),
     updatedAtMs: value.updatedAtMs,
     lastActivatedAtMs: value.lastActivatedAtMs,
     workspace: parsedWorkspace,

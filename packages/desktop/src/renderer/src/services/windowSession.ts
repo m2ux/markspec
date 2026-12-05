@@ -28,7 +28,7 @@ import {
 } from './documentViewState'
 import notice from './notification'
 import { recordNavigation } from './navigationHistory'
-import { listenForNamedWorkspaces } from './namedWorkspaces'
+import { listenForWorkspaces } from './workspaces'
 import bus from '../bus'
 import { t } from '@/i18n'
 
@@ -67,7 +67,7 @@ class WindowSession {
 
   async start(): Promise<void> {
     const ipc = window.electron.ipcRenderer
-    this._stops.push(listenForNamedWorkspaces())
+    this._stops.push(listenForWorkspaces())
     const interacted = (): void => {
       this._interactionEpoch++
       // An unready editor must not apply its old view after the user starts interacting.

@@ -14,8 +14,6 @@
       "openFile": "Open File...",
       "openFolder": "Open Folder...",
       "openRecent": "Open Recent",
-      "saveWorkspace": "Save Workspace…",
-      "openWorkspace": "Open Workspace…",
       "openRecentMore": "Search Recent...",
       "clearRecentlyUsed": "Clear Recently Used",
       "save": "Save",
@@ -805,11 +803,12 @@
     "copyrightContributors": "Made with <3 by Github Contributors"
   },
   "workspace": {
-    "name": "Workspace name",
-    "invalidName": "Enter a name of up to 100 characters.",
-    "replace": "Replace the saved workspace “{name}”?",
+    "menu": "Workspace",
+    "save": "Save Workspace",
+    "saveAs": "Save Workspace As…",
+    "open": "Open Workspace…",
+    "fileType": "MarkSpec Workspace",
     "saved": "Workspace saved",
-    "empty": "Save a workspace from the File menu to see it here.",
     "unavailablePaths": "Some workspace folders or files could not be opened.",
     "saveFailed": "MarkSpec could not save this workspace.",
     "openFailed": "MarkSpec could not open this workspace."

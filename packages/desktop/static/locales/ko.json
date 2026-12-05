@@ -8,8 +8,6 @@
       "tokens": "토큰(추정)"
     },
     "file": {
-      "saveWorkspace": "작업 공간 저장…",
-      "openWorkspace": "작업 공간 열기…",
       "file": "파일",
       "newTab": "새 탭",
       "newWindow": "새 창",
@@ -805,11 +803,12 @@
     "copyrightContributors": "저작권 기여자"
   },
   "workspace": {
-    "name": "작업 공간 이름",
-    "invalidName": "100자 이내의 이름을 입력하세요.",
-    "replace": "저장된 작업 공간 ‘{name}’을(를) 바꾸시겠습니까?",
+    "menu": "작업 공간",
+    "save": "작업 공간 저장",
+    "saveAs": "다른 이름으로 작업 공간 저장…",
+    "open": "작업 공간 열기…",
+    "fileType": "MarkSpec 작업 공간",
     "saved": "작업 공간을 저장했습니다",
-    "empty": "파일 메뉴에서 작업 공간을 저장하면 여기에 표시됩니다.",
     "unavailablePaths": "작업 공간의 일부 폴더 또는 파일을 열 수 없습니다.",
     "saveFailed": "MarkSpec에서 이 작업 공간을 저장할 수 없습니다.",
     "openFailed": "MarkSpec에서 이 작업 공간을 열 수 없습니다."

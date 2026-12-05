@@ -1,8 +1,9 @@
+import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
+import writeFileAtomic from 'write-file-atomic'
 import { containsPath } from 'common/filesystem/paths'
 import type { DocumentSnapshot, PaneLayoutState, WindowSnapshot } from '@shared/types/applicationState'
 import type { UserPreferences, UserPreferencesPatch } from '@shared/types/preferences'
-import { AtomicJsonFile, type StorageHooks } from './atomicJsonFile'
 import { parseWindowSnapshot, UnsupportedStateVersion } from './codec'
 
 const preferenceKeys = [
@@ -33,8 +34,9 @@ export const workspacePreferences = (preferences: object): UserPreferencesPatch 
     )
   )
 
-export interface NamedWorkspace {
-  name: string
+export const workspaceFileExtension = 'workspace'
+
+export interface WorkspaceSnapshot {
   window: WindowSnapshot
   preferences: UserPreferencesPatch
 }
@@ -81,66 +83,65 @@ export function remapWorkspaceDocuments(
   window.activeDocumentId = fallback?.id ?? null
 }
 
-interface WorkspaceFile {
-  schemaVersion: 1
-  workspaces: NamedWorkspace[]
+function parseWorkspaceSnapshot(value: unknown): WorkspaceSnapshot {
+  if (!record(value) || !record(value.window) || !record(value.preferences))
+    throw new Error('Invalid workspace')
+  const window = parseWindowSnapshot(value.window)
+  if (
+    !window ||
+    !Array.isArray(value.window.documents) ||
+    window.documents.length !== value.window.documents.length ||
+    (!window.workspace && value.window.workspace !== null) ||
+    window.documents.some((document) => document.content.kind !== 'disk')
+  ) throw new Error('Invalid workspace snapshot')
+  delete window.workspaceFilePath
+  return { window, preferences: workspacePreferences(value.preferences) }
 }
 
-const workspaceName = (input: unknown): string => {
-  if (typeof input !== 'string') throw new Error('Invalid workspace name')
-  const name = input.trim()
-  if (!name || name.length > 100 || name.split('').some((character) => character.charCodeAt(0) < 32))
-    throw new Error('Invalid workspace name')
-  return name
+function filePreferences({ customCss: _customCss, ...preferences }: UserPreferencesPatch): UserPreferencesPatch {
+  return preferences
 }
 
-const parseWorkspaceFile = (value: unknown): WorkspaceFile => {
-  if (!record(value) || !Array.isArray(value.workspaces)) throw new Error('Invalid workspaces file')
+export async function writeWorkspaceFile(pathname: string, snapshot: WorkspaceSnapshot): Promise<void> {
+  const window = structuredClone(snapshot.window)
+  delete window.workspaceFilePath
+  const directory = path.dirname(pathname)
+  const locations = [
+    ...(window.workspace?.roots ?? []).map((root) => root.location),
+    ...window.documents.flatMap((document) => document.resource.kind === 'file' ? [document.resource.location] : [])
+  ]
+  for (const location of locations) {
+    if (containsPath(directory, location.path))
+      location.path = path.relative(directory, location.path).split(path.sep).join('/') || '.'
+  }
+  const file = {
+    kind: 'markspec-workspace',
+    schemaVersion: 1,
+    window,
+    preferences: filePreferences(snapshot.preferences)
+  }
+  await writeFileAtomic(pathname, JSON.stringify(file, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 })
+}
+
+export async function readWorkspaceFile(pathname: string): Promise<WorkspaceSnapshot> {
+  if (!(await stat(pathname)).isFile()) throw new Error('Workspace path is not a file')
+  const value: unknown = JSON.parse(await readFile(pathname, 'utf8'))
+  if (!record(value) || value.kind !== 'markspec-workspace') throw new Error('Invalid workspace file')
   if (value.schemaVersion !== 1) throw new UnsupportedStateVersion()
-  const names = new Set<string>()
-  const workspaces = value.workspaces.map((entry: unknown): NamedWorkspace => {
-    if (!record(entry) || !record(entry.preferences)) throw new Error('Invalid workspace')
-    const name = workspaceName(entry.name)
-    const window = parseWindowSnapshot(entry.window)
-    if (!window || names.has(name) || window.documents.some((document) => document.content.kind !== 'disk'))
-      throw new Error('Invalid workspace snapshot')
-    names.add(name)
-    return { name, window, preferences: workspacePreferences(entry.preferences) }
-  })
-  return { schemaVersion: 1, workspaces }
-}
-
-export class NamedWorkspaceStore {
-  private readonly _file: AtomicJsonFile<WorkspaceFile>
-  private _writes = Promise.resolve<unknown>(undefined)
-
-  constructor(directory: string, hooks?: StorageHooks) {
-    this._file = new AtomicJsonFile(
-      path.join(directory, 'named-workspaces.json'),
-      parseWorkspaceFile,
-      () => ({ schemaVersion: 1, workspaces: [] }),
-      hooks
-    )
+  const directory = path.dirname(pathname)
+  if (record(value.window)) {
+    const { workspace, documents } = value.window
+    const expandLocation = (location: unknown): void => {
+      if (!record(location) || typeof location.path !== 'string' || !location.path || path.isAbsolute(location.path)) return
+      if (location.path.split(/[\\/]/).includes('..')) throw new Error('Invalid relative workspace path')
+      location.path = path.resolve(directory, location.path)
+    }
+    if (record(workspace) && Array.isArray(workspace.roots))
+      for (const root of workspace.roots) if (record(root)) expandLocation(root.location)
+    if (Array.isArray(documents))
+      for (const document of documents)
+        if (record(document) && record(document.resource)) expandLocation(document.resource.location)
   }
-
-  async list(): Promise<NamedWorkspace[]> {
-    const result = await this._file.load()
-    if (result.status === 'read-only-defaulted') throw new Error('Saved workspaces are unavailable')
-    return result.value.workspaces
-  }
-
-  save(workspace: NamedWorkspace, replace: boolean): Promise<'saved' | 'exists'> {
-    const entry = { ...workspace, name: workspaceName(workspace.name) }
-    const operation = this._writes.then(async() => {
-      const workspaces = await this.list()
-      const index = workspaces.findIndex((item) => item.name === entry.name)
-      if (index >= 0 && !replace) return 'exists' as const
-      if (index >= 0) workspaces[index] = entry
-      else workspaces.push(entry)
-      await this._file.write({ schemaVersion: 1, workspaces })
-      return 'saved' as const
-    })
-    this._writes = operation.catch(() => {})
-    return operation
-  }
+  const snapshot = parseWorkspaceSnapshot(value)
+  return { ...snapshot, preferences: filePreferences(snapshot.preferences) }
 }

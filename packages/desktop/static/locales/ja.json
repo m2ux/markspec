@@ -8,8 +8,6 @@
       "tokens": "トークン（概算）"
     },
     "file": {
-      "saveWorkspace": "ワークスペースを保存…",
-      "openWorkspace": "ワークスペースを開く…",
       "file": "ファイル",
       "newTab": "新しいタブ",
       "newWindow": "新しいウィンドウ",
@@ -805,11 +803,12 @@
     "copyrightContributors": "著作権貢献者"
   },
   "workspace": {
-    "name": "ワークスペース名",
-    "invalidName": "100文字以内の名前を入力してください。",
-    "replace": "保存済みのワークスペース「{name}」を置き換えますか？",
+    "menu": "ワークスペース",
+    "save": "ワークスペースを保存",
+    "saveAs": "ワークスペースに名前を付けて保存…",
+    "open": "ワークスペースを開く…",
+    "fileType": "MarkSpec ワークスペース",
     "saved": "ワークスペースを保存しました",
-    "empty": "ファイルメニューからワークスペースを保存すると、ここに表示されます。",
     "unavailablePaths": "ワークスペース内の一部のフォルダーまたはファイルを開けませんでした。",
     "saveFailed": "MarkSpecはこのワークスペースを保存できませんでした。",
     "openFailed": "MarkSpecはこのワークスペースを開けませんでした。"

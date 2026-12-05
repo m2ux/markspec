@@ -52,20 +52,6 @@ export default function(
       click(_menuItem, browserWindow) {
         actions.addFolder(browserWindow as BrowserWindow | undefined)
       }
-    },
-    {
-      id: 'saveWorkspace',
-      label: t('menu.file.saveWorkspace'),
-      click(_menuItem, browserWindow) {
-        (browserWindow as BrowserWindow | undefined)?.webContents.send('mt::workspace::show', 'save')
-      }
-    },
-    {
-      id: 'openWorkspace',
-      label: t('menu.file.openWorkspace'),
-      click(_menuItem, browserWindow) {
-        (browserWindow as BrowserWindow | undefined)?.webContents.send('mt::workspace::show', 'open')
-      }
     }
   ]
 

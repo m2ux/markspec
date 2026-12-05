@@ -132,6 +132,7 @@ export interface DocumentSnapshot {
 /** Serializable window identity, native placement, layout and ordered document membership. */
 export interface WindowSnapshot {
   id: WindowStateId
+  workspaceFilePath?: string
   updatedAtMs: TimestampMs
   // Fallback selection when activeWindowId no longer refers to a restored window.
   lastActivatedAtMs: TimestampMs

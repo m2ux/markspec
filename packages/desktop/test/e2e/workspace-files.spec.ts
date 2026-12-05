@@ -4,37 +4,46 @@ import { expect, test, type Page } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
 import { clickMenuById, expectNoRendererErrors, launchElectron, sendIpcToRenderer, waitForEditor, waitForMenuReady } from './helpers'
 
-const box = (page: Page) => page.locator('.el-message-box').last()
-const confirm = (page: Page) => box(page).locator('.el-message-box__btns button').last().click()
-const cancel = (page: Page) => box(page).locator('.el-message-box__btns button').first().click()
-
-async function nameWorkspace(app: ElectronApplication, page: Page, name: string): Promise<void> {
-  await expect(page.locator('.el-message-box')).toHaveCount(0)
-  await clickMenuById(app, 'saveWorkspace')
-  await box(page).getByRole('textbox').fill(name)
-  await confirm(page)
-}
-
-async function saveWorkspace(app: ElectronApplication, page: Page, name: string): Promise<void> {
-  await nameWorkspace(app, page, name)
+async function saveWorkspace(app: ElectronApplication, page: Page, pathname: string, saveAs = false): Promise<void> {
+  await app.evaluate(({ dialog }, destination) => {
+    dialog.showSaveDialog = async() => ({ canceled: false, filePath: destination })
+  }, pathname)
+  await clickMenuById(app, saveAs ? 'saveWorkspaceAs' : 'saveWorkspace')
+  const name = path.basename(pathname)
   await expect(page.locator('.el-notification').filter({ hasText: name })).toContainText('Workspace saved')
 }
 
-async function openWorkspace(app: ElectronApplication, page: Page, name: string): Promise<Page> {
-  await expect(page.locator('.el-message-box')).toHaveCount(0)
-  await clickMenuById(app, 'openWorkspace')
-  await box(page).getByRole('combobox').click()
-  await page.getByRole('option', { name, exact: true }).click()
+async function pickWorkspaceFile(app: ElectronApplication, pathname: string): Promise<void> {
+  await app.evaluate(({ dialog }, source) => {
+    dialog.showOpenDialog = async() => ({ canceled: false, filePaths: [source] })
+  }, pathname)
+}
+
+async function openWorkspace(app: ElectronApplication, pathname: string): Promise<Page> {
+  await pickWorkspaceFile(app, pathname)
   const opened = app.waitForEvent('window')
-  await confirm(page)
+  await clickMenuById(app, 'openWorkspace')
   return opened
 }
 
-test('restores named layouts, folder selection, tabs, modes and settings after restart', async() => {
+async function clickWorkspaceMenu(app: ElectronApplication, page: Page, id: string): Promise<void> {
+  const window = await app.browserWindow(page)
+  const windowId = await window.evaluate((native) => native.id)
+  await app.evaluate(({ Menu, BrowserWindow }, request) => {
+    const target = BrowserWindow.fromId(request.windowId)
+    const item = Menu.getApplicationMenu()?.getMenuItemById('workspaceMenu')?.submenu?.getMenuItemById(request.id)
+    if (!target || !item) throw new Error('Workspace menu or editor window is unavailable')
+    item.click(undefined, target, target.webContents)
+  }, { id, windowId })
+}
+
+test('opens moved workspace files with their layouts, folders, tabs, modes and settings', async() => {
   const info = test.info()
   const profile = info.outputPath('profile')
-  const notes = info.outputPath('Notes')
-  const drafts = info.outputPath('Drafts')
+  const bundle = info.outputPath('bundle')
+  const moved = info.outputPath('moved')
+  const notes = path.join(bundle, 'Notes')
+  const drafts = path.join(bundle, 'Drafts')
   fs.mkdirSync(notes, { recursive: true })
   fs.mkdirSync(drafts)
   const index = path.join(notes, 'index.md')
@@ -49,6 +58,10 @@ test('restores named layouts, folder selection, tabs, modes and settings after r
     const { app, page } = current
     await waitForEditor(page)
     await waitForMenuReady(app)
+    expect(await app.evaluate(({ Menu }) => {
+      const menu = Menu.getApplicationMenu()?.items.find((item) => item.id === 'workspaceMenu')
+      return { label: menu?.label, items: menu?.submenu?.items.map(({ id }) => id) }
+    })).toEqual({ label: 'Workspace', items: ['openWorkspace', 'saveWorkspace', 'saveWorkspaceAs'] })
     const icons = page.locator('.folder-rail__item')
     await expect(icons).toHaveCount(2)
     if (await icons.first().getAttribute('aria-current') !== 'true') await icons.first().click()
@@ -60,30 +73,34 @@ test('restores named layouts, folder selection, tabs, modes and settings after r
       theme: 'dark', followSystemTheme: false, zoom: 1.2, fontSize: 19,
       sideBarPosition: 'right', tocPosition: 'left'
     }))
-    await saveWorkspace(app, page, 'Reading')
+    const reading = path.join(bundle, 'Reading.workspace')
+    await saveWorkspace(app, page, reading)
+    const original = fs.readFileSync(reading, 'utf8')
 
     const split = page.getByRole('button', { name: 'Source and Preview' })
     await split.click()
     await expect(split).toHaveAttribute('aria-pressed', 'true')
-    await saveWorkspace(app, page, 'Source')
-
-    await nameWorkspace(app, page, 'Reading')
-    await expect(box(page)).toContainText('Replace the saved workspace')
-    await cancel(page)
+    await saveWorkspace(app, page, path.join(bundle, 'Source.workspace'), true)
+    expect(fs.readFileSync(reading, 'utf8')).toBe(original)
     await split.click()
     await icons.nth(1).click()
     await expect(icons.nth(1)).toHaveAttribute('aria-current', 'true')
-    await saveWorkspace(app, page, 'Empty folder')
+    await saveWorkspace(app, page, path.join(bundle, 'Empty folder.workspace'), true)
     await app.close()
+    fs.renameSync(bundle, moved)
 
-    current = await launchElectron([], { userDataDir: profile, suppressErrorDialog: true })
+    current = await launchElectron([], {
+      userDataDir: info.outputPath('other-profile'),
+      preferences: { language: 'en', restoreLayoutState: false, restoreEditors: false },
+      suppressErrorDialog: true
+    })
     const source = current.page
     await waitForEditor(source)
     await waitForMenuReady(current.app)
     await source.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', {
       theme: 'light', zoom: 1, fontSize: 15, urlPreviewWhitelist: ['https://example.com/*']
     }))
-    const restored = await openWorkspace(current.app, source, 'Reading')
+    const restored = await openWorkspace(current.app, path.join(moved, 'Reading.workspace'))
     await waitForEditor(restored)
     await expect(restored.locator('.document-pane[data-pane="0"] h1')).toContainText('Index')
     await expect(restored.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
@@ -97,14 +114,14 @@ test('restores named layouts, folder selection, tabs, modes and settings after r
       restoreLayoutState: false, restoreEditors: false, urlPreviewWhitelist: ['https://example.com/*']
     })
 
-    const preview = await openWorkspace(current.app, restored, 'Source')
+    const preview = await openWorkspace(current.app, path.join(moved, 'Source.workspace'))
     const previewToggle = preview.getByRole('button', { name: 'Source and Preview' })
     await expect(previewToggle).toHaveAttribute('aria-pressed', 'true')
     await previewToggle.click()
     await expect(preview.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
     await expect(preview.getByRole('button', { name: /^Reading Mode/ })).toHaveAttribute('aria-pressed', 'true')
 
-    const empty = await openWorkspace(current.app, preview, 'Empty folder')
+    const empty = await openWorkspace(current.app, path.join(moved, 'Empty folder.workspace'))
     await expect(empty.locator('.folder-rail__item').nth(1)).toHaveAttribute('aria-current', 'true')
     await expect(empty.locator('.tabs-container > li')).toHaveCount(0)
     await empty.locator('.folder-rail__item').first().click()
@@ -138,7 +155,10 @@ test('opens the surviving files and preserves dirty and untitled buffers in the 
     await editor(page).fill('Dirty file text')
     await sendIpcToRenderer(app, 'mt::new-untitled-tab', true)
     await editor(page).fill('Untitled draft text')
-    await saveWorkspace(app, page, 'Draft session')
+    const workspace = test.info().outputPath('Draft session.workspace')
+    await saveWorkspace(app, page, workspace.slice(0, -'.workspace'.length))
+    expect(fs.existsSync(workspace)).toBe(true)
+    expect(fs.readFileSync(workspace, 'utf8')).not.toMatch(/Dirty file text|Untitled draft text/)
     const recovery = path.join(profile, 'recovery')
     const records = () => fs.readdirSync(recovery, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile()).map(({ parentPath, name }) => path.join(parentPath, name)).sort()
@@ -155,7 +175,7 @@ test('opens the surviving files and preserves dirty and untitled buffers in the 
         return { response: 0, checkboxChecked: false }
       }
     })
-    const restored = await openWorkspace(app, page, 'Draft session')
+    const restored = await openWorkspace(app, workspace)
     await expect(editor(restored)).toContainText('Saved text')
     await expect(restored.locator('.tabs-container > li')).toHaveCount(1)
     await expect.poll(() => app.evaluate(() =>
@@ -170,27 +190,56 @@ test('opens the surviving files and preserves dirty and untitled buffers in the 
   }
 })
 
-test('restores a workspace with no folders or saved tabs', async() => {
-  const { app, page } = await launchElectron([], {
+test('saves back to the open workspace and preserves that destination after restart', async() => {
+  const info = test.info()
+  const workspace = info.outputPath('Blank canvas.workspace')
+  const profile = info.outputPath('profile')
+  let current = await launchElectron([], {
+    userDataDir: profile,
     preferences: { language: 'en', fontSize: 21 },
     suppressErrorDialog: true
   })
   try {
+    const { app, page } = current
     await waitForEditor(page)
     await waitForMenuReady(app)
     await clickMenuById(app, 'tabBarMenuItem')
     const tabBar = page.locator('.tabs-container')
     await expect(tabBar).toBeHidden()
-    await saveWorkspace(app, page, 'Blank canvas')
+    await saveWorkspace(app, page, workspace)
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { fontSize: 18 }))
-    const restored = await openWorkspace(app, page, 'Blank canvas')
+    const restored = await openWorkspace(app, workspace)
     await waitForEditor(restored)
     await expect(restored.locator('.folder-rail__item')).toHaveCount(0)
     await expect(restored.locator('.tabs-container')).toBeHidden()
     expect(await restored.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get')))
       .toMatchObject({ fontSize: 21 })
     await expectNoRendererErrors(app)
-  } finally {
     await app.close()
+
+    current = await launchElectron([], { userDataDir: profile, suppressErrorDialog: true })
+    await waitForEditor(current.page)
+    await waitForMenuReady(current.app)
+    await current.app.evaluate(({ dialog }) => {
+      dialog.showSaveDialog = async() => ({ canceled: true, filePath: '' })
+    })
+    await current.page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { fontSize: 23 }))
+    await expect(current.page.evaluate(() => window.electron.ipcRenderer.invoke('mt::workspace::save', true)))
+      .resolves.toBeNull()
+    await clickWorkspaceMenu(current.app, current.page, 'saveWorkspace')
+    await expect.poll(() => JSON.parse(fs.readFileSync(workspace, 'utf8')).preferences.fontSize).toBe(23)
+    await expect(current.page.locator('.el-notification').filter({ hasText: 'Workspace saved' })).toBeVisible()
+    const invalid = info.outputPath('Invalid.workspace')
+    fs.writeFileSync(invalid, JSON.stringify({ kind: 'markspec-workspace', schemaVersion: 99 }))
+    await pickWorkspaceFile(current.app, invalid)
+    const windows = current.app.windows().length
+    await clickWorkspaceMenu(current.app, current.page, 'openWorkspace')
+    await expect(current.page.locator('.el-notification').filter({ hasText: 'MarkSpec could not open this workspace.' }))
+      .toBeVisible()
+    expect(current.app.windows()).toHaveLength(windows)
+    expect(await current.page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get')))
+      .toMatchObject({ fontSize: 23 })
+  } finally {
+    await current.app.close()
   }
 })

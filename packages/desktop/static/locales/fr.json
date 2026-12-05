@@ -8,8 +8,6 @@
       "tokens": "Jetons (approx.)"
     },
     "file": {
-      "saveWorkspace": "Enregistrer l’espace de travail…",
-      "openWorkspace": "Ouvrir un espace de travail…",
       "file": "Fichier",
       "newTab": "Nouvel onglet",
       "newWindow": "Nouvelle fenêtre",
@@ -805,11 +803,12 @@
     "copyrightContributors": "Contributeurs aux droits d'auteur"
   },
   "workspace": {
-    "name": "Nom de l’espace de travail",
-    "invalidName": "Saisissez un nom de 100 caractères maximum.",
-    "replace": "Remplacer l’espace de travail enregistré « {name} » ?",
+    "menu": "Espace de travail",
+    "save": "Enregistrer l’espace de travail",
+    "saveAs": "Enregistrer l’espace de travail sous…",
+    "open": "Ouvrir un espace de travail…",
+    "fileType": "Espace de travail MarkSpec",
     "saved": "Espace de travail enregistré",
-    "empty": "Enregistrez un espace de travail depuis le menu Fichier pour le voir ici.",
     "unavailablePaths": "Certains dossiers ou fichiers de l’espace de travail n’ont pas pu être ouverts.",
     "saveFailed": "MarkSpec n’a pas pu enregistrer cet espace de travail.",
     "openFailed": "MarkSpec n’a pas pu ouvrir cet espace de travail."

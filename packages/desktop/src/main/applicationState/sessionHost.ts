@@ -38,7 +38,10 @@ import type {
 import type { DiskBaseline, SaveFormatState } from '@shared/types/files'
 import { ApplicationStateStore, RecoveryStore } from './storage'
 import { CheckpointService } from './checkpointService'
-import { NamedWorkspaceStore, remapWorkspaceDocuments, workspacePreferences } from './namedWorkspaces'
+import {
+  readWorkspaceFile, remapWorkspaceDocuments, workspaceFileExtension,
+  workspacePreferences, writeWorkspaceFile, type WorkspaceSnapshot
+} from './workspaces'
 import { CloseCoordinator } from './closeCoordinator'
 import { createStateId, createFileLocation, createWorkspaceDescriptor } from './identity'
 import { contentSha256 } from 'common/filesystem'
@@ -66,7 +69,6 @@ const primary = () => String(screen.getPrimaryDisplay().id)
 /** Owns native editor lifetimes and checkpoints within the current application session. */
 export class SessionHost {
   private readonly _metadata: ApplicationStateStore
-  private readonly _namedWorkspaces: NamedWorkspaceStore
   private readonly _recovery: RecoveryStore
   private readonly _loaded: Promise<ApplicationState>
   private _service: CheckpointService | null = null
@@ -97,7 +99,6 @@ export class SessionHost {
     windowManager: Pick<WindowManager, 'withIgnoredFileDeletions'>
   }) {
     this._metadata = new ApplicationStateStore(app.getPath('userData'))
-    this._namedWorkspaces = new NamedWorkspaceStore(app.getPath('userData'))
     this._recovery = new RecoveryStore(app.getPath('userData'))
     this._loaded = this._metadata.load().then((result) => result.value)
     this._coordinator = new CloseCoordinator({
@@ -521,15 +522,23 @@ export class SessionHost {
     }
   }
 
-  async prepareNamedWorkspace(sender: WebContents, name: string): Promise<{
+  async prepareWorkspace(sender: WebContents): Promise<{
     prepared: PreparedSessionWindow
     unavailable: string[]
-  }> {
-    if (!this._findEditor(sender)) throw new Error('Unrecognized editor window')
-    const saved = (await this._namedWorkspaces.list()).find((entry) => entry.name === name)
-    if (!saved) throw new Error('Workspace is unavailable')
+  } | null> {
+    const window = this._findEditor(sender)?.browserWindow
+    if (!window) throw new Error('Unrecognized editor window')
+    const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+      title: t('workspace.open'),
+      properties: ['openFile'],
+      filters: [{ name: t('workspace.fileType'), extensions: [workspaceFileExtension] }]
+    })
+    const pathname = filePaths[0]
+    if (canceled || !pathname) return null
+    const saved = await readWorkspaceFile(pathname)
 
     const snapshot = saved.window
+    snapshot.workspaceFilePath = pathname
     const unavailable = new Set<string>()
     const paths = []
     for (const { location } of snapshot.workspace?.roots ?? []) {
@@ -600,7 +609,53 @@ export class SessionHost {
     }
   }
 
-  private async _saveNamedWorkspace(editor: EditorWindow, name: string, replace: boolean) {
+  private async _saveWorkspaceFile(editor: EditorWindow, saveAs: boolean): Promise<string | null> {
+    const window = editor.browserWindow
+    if (!window) return null
+    const id = editor.sessionStateId
+    return this._enqueueWindowOperation(id, async() => {
+      const current = this._owner().getWindow(id)?.workspaceFilePath
+      let pathname = current
+      if (saveAs || !pathname) {
+        const { canceled, filePath } = await dialog.showSaveDialog(window, {
+          title: t('workspace.saveAs'),
+          defaultPath: current ?? 'workspace.' + workspaceFileExtension,
+          properties: ['showOverwriteConfirmation'],
+          filters: [{ name: t('workspace.fileType'), extensions: [workspaceFileExtension] }]
+        })
+        if (canceled || !filePath) return null
+        const suffix = '.' + workspaceFileExtension
+        pathname = filePath.toLowerCase().endsWith(suffix) ? filePath : filePath + suffix
+        // The native dialog confirms the chosen name. An appended suffix can select a different file.
+        if (pathname !== filePath && await stat(pathname).catch(() => null)) {
+          const { response } = await dialog.showMessageBox(window, {
+            type: 'warning',
+            message: t('dialog.fileExists', { filename: path.basename(pathname) }),
+            buttons: [t('dialog.cancel'), t('dialog.replace')],
+            defaultId: 0,
+            cancelId: 0
+          })
+          if (response !== 1) return null
+        }
+      }
+      const destination = pathname
+      await writeWorkspaceFile(destination, await this._captureWorkspace(editor))
+      if (destination !== current) {
+        await this._owner().commitState((state) => ({
+          ...state,
+          session: {
+            ...state.session,
+            windows: state.session.windows.map((entry) =>
+              entry.id === id ? { ...entry, workspaceFilePath: destination } : entry
+            )
+          }
+        }))
+      }
+      return path.basename(destination)
+    })
+  }
+
+  private async _captureWorkspace(editor: EditorWindow): Promise<WorkspaceSnapshot> {
     const snapshot = await this._requestCheckpoint(editor.sessionStateId)
     const savedDocuments = this._owner().getSavedDocuments()
     const documents = snapshot.documents.flatMap((document) => {
@@ -611,9 +666,7 @@ export class SessionHost {
       return [{ ...document, content, saveFormat: saved?.saveFormat ?? document.saveFormat }]
     })
     remapWorkspaceDocuments(snapshot, documents, new Map(documents.map(({ id }) => [id, id])))
-    return this._namedWorkspaces.save({
-      name, window: snapshot, preferences: workspacePreferences(this._accessor.preferences.getAll())
-    }, replace)
+    return { window: snapshot, preferences: workspacePreferences(this._accessor.preferences.getAll()) }
   }
 
   private _updatePreferences(patch: unknown) {
@@ -1487,12 +1540,8 @@ export class SessionHost {
     })
     ipcMain.handle('mt::preferences::get', () => this._accessor.preferences.getAll())
     ipcMain.handle('mt::preferences::update', (_event, patch) => this._updatePreferences(patch))
-    ipcMain.handle('mt::workspace::list', async(event) => {
-      editorFor(event.sender)
-      return (await this._namedWorkspaces.list()).map(({ name }) => name)
-    })
-    ipcMain.handle('mt::workspace::save', (event, name: string, replace: boolean) =>
-      this._saveNamedWorkspace(editorFor(event.sender), name, replace === true))
+    ipcMain.handle('mt::workspace::save', (event, saveAs: boolean) =>
+      this._saveWorkspaceFile(editorFor(event.sender), saveAs === true))
     ipcMain.handle('mt::preferences::choose-directory', async(event) => {
       const window = BrowserWindow.fromWebContents(event.sender)
       if (!window) return null

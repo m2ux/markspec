@@ -8,8 +8,6 @@
       "tokens": "Tokens (schatting)"
     },
     "file": {
-      "saveWorkspace": "Werkruimte opslaan…",
-      "openWorkspace": "Werkruimte openen…",
       "file": "Bestand",
       "newTab": "Nieuw tabblad",
       "newWindow": "Nieuw venster",
@@ -805,11 +803,12 @@
     "copyrightContributors": "Gemaakt met <3 door GitHub-bijdragers"
   },
   "workspace": {
-    "name": "Naam van de werkruimte",
-    "invalidName": "Voer een naam van maximaal 100 tekens in.",
-    "replace": "De opgeslagen werkruimte ‘{name}’ vervangen?",
+    "menu": "Werkruimte",
+    "save": "Werkruimte opslaan",
+    "saveAs": "Werkruimte opslaan als…",
+    "open": "Werkruimte openen…",
+    "fileType": "MarkSpec-werkruimte",
     "saved": "Werkruimte opgeslagen",
-    "empty": "Sla via het menu Bestand een werkruimte op om ze hier te zien.",
     "unavailablePaths": "Sommige mappen of bestanden in de werkruimte konden niet worden geopend.",
     "saveFailed": "MarkSpec kon deze werkruimte niet opslaan.",
     "openFailed": "MarkSpec kon deze werkruimte niet openen."

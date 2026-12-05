@@ -39,9 +39,8 @@ import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationSt
 import type { LinkPreviewDestination, LinkPreviewTarget, WebPreview } from './linkPreview'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
-  'mt::workspace::list': { args: []; ret: string[] }
-  'mt::workspace::save': { args: [name: string, replace: boolean]; ret: 'saved' | 'exists' }
-  'mt::workspace::open': { args: [name: string]; ret: void }
+  'mt::workspace::save': { args: [saveAs: boolean]; ret: string | null }
+  'mt::workspace::open': { args: []; ret: void }
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
   'mt::project-remove-root': { args: [key: string]; ret: boolean }
   'mt::project-retry-root': { args: [key: string]; ret: boolean }
@@ -239,7 +238,7 @@ export interface IpcMainEventChannels extends StateIpcMainEvents {
   'mt::editor-paragraph-action': [payload: { type: string }]
   'mt::editor-rename-file': []
   'mt::execute-command-by-id': [commandId: string]
-  'mt::workspace::show': [action: 'save' | 'open']
+  'mt::workspace::show': [action: 'save' | 'save-as' | 'open']
   'mt::export-success': [payload: { type: string; filePath: string; linksMedia?: boolean }]
   'mt::export-with-pandoc': [target: string]
   'mt::invalidate-image-cache': []
