@@ -14,6 +14,7 @@ Each `.workspace` file contains one versioned JSON snapshot. **Workspace → Sav
 | --- | --- |
 | [Issue body](issue.md) | Scope and acceptance criteria |
 | [Implementation plan](implementation.md) | Capture, restore and verification steps |
+| [Verification](verification.md) | Results for the PR revision |
 
 ## Links
 
