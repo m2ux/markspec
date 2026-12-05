@@ -27,18 +27,18 @@ Tab dragging works within the current folder view. The folder rail switches view
 
 ## Acceptance Criteria
 
-- [ ] **AC1.** Dropping a tab on another ready folder icon switches to that folder and selects the tab in its last active pane, even when a different pane is empty. Verify with an Electron pointer drag between two folder views in a split layout.
-- [ ] **AC2.** A drop into a single-pane view uses its sole pane, and a drop into a split view without valid remembered focus uses its first pane. Verify with focused pane-store tests.
-- [ ] **AC3.** A moved tab appears only in the destination view and retains its live buffer and file path. Verify with Electron drags of an edited file-backed tab and an untitled draft, then save the file-backed tab and check its original path.
-- [ ] **AC4.** Returning to the source view shows the next tab in the pane the moved tab vacated, or an empty pane when it had no other tab. Verify with focused pane-store tests.
-- [ ] **AC5.** Restoring the window with session restoration enabled opens the moved file-backed tab in its destination view and pane. Verify with an Electron restart test.
-- [ ] **AC6.** Dropping on the current folder, on an unavailable folder, or outside all drop targets leaves the tab in its original position. Verify with Electron pointer drags and rerun same-bar reorder and pane-to-pane drag coverage.
-- [ ] **AC7.** Dragging a pane by its grip to another folder carries its tabs and selects the same document in the receiving view. Verify with an Electron drag of a pane containing two tabs.
-- [ ] **AC8.** A pane drop grows a single-pane destination to two panes and grows a two-pane destination to four. Verify with Electron drags into both layouts.
-- [ ] **AC9.** Dropping a pane onto a full four-pane view places it first and saves the last pane with all its tabs. Verify with a four-pane Electron drag.
-- [ ] **AC10.** Dragging a visible pane out of a view with saved panes restores the most recently displaced pane and its selected tab, including after app restart. Verify with pane-store stack tests and an Electron restart.
-- [ ] **AC11.** Dragging a pane within its view moves it into a blank slot or swaps it with an occupied pane while preserving each tab bar, its selection, and the editable document. Verify with pane-store tests and Electron pointer drags.
-- [ ] **AC12.** After moving panes and reducing the view to one or two slots, expanding recovers the hidden panes, tab groups, and selections in their original slots. Verify with a pane-store layout cycle and an Electron restart while the view is reduced.
+- [x] **AC1.** Dropping a tab on another ready folder icon switches to that folder and selects the tab in its last active pane, even when a different pane is empty. Verify with an Electron pointer drag between two folder views in a split layout.
+- [x] **AC2.** A drop into a single-pane view uses its sole pane, and a drop into a split view without valid remembered focus uses its first pane. Verify with focused pane-store tests.
+- [x] **AC3.** A moved tab appears only in the destination view and retains its live buffer and file path. Verify with Electron drags of an edited file-backed tab and an untitled draft, then save the file-backed tab and check its original path.
+- [x] **AC4.** Returning to the source view shows the next tab in the pane the moved tab vacated, or an empty pane when it had no other tab. Verify with focused pane-store tests.
+- [x] **AC5.** Restoring the window with session restoration enabled opens the moved file-backed tab in its destination view and pane. Verify with an Electron restart test.
+- [x] **AC6.** Dropping on the current folder, on an unavailable folder, or outside all drop targets leaves the tab in its original position. Verify with Electron pointer drags and rerun same-bar reorder and pane-to-pane drag coverage.
+- [x] **AC7.** Dragging a pane by its grip to another folder carries its tabs and selects the same document in the receiving view. Verify with an Electron drag of a pane containing two tabs.
+- [x] **AC8.** A pane drop grows a single-pane destination to two panes and grows a two-pane destination to four. Verify with Electron drags into both layouts.
+- [x] **AC9.** Dropping a pane onto a full four-pane view places it first and saves the last pane with all its tabs. Verify with a four-pane Electron drag.
+- [x] **AC10.** Dragging a visible pane out of a view with saved panes restores the most recently displaced pane and its selected tab, including after app restart. Verify with pane-store stack tests and an Electron restart.
+- [x] **AC11.** Dragging a pane within its view moves it into a blank slot or swaps it with an occupied pane while preserving each tab bar, its selection, and the editable document. Verify with pane-store tests and Electron pointer drags.
+- [x] **AC12.** After moving panes and reducing the view to one or two slots, expanding recovers the hidden panes, tab groups, and selections in their original slots. Verify with a pane-store layout cycle and an Electron restart while the view is reduced.
 
 ## References
 

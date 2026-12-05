@@ -27,3 +27,9 @@ The complete desktop suite passed 1,843 tests with two skipped. The pane-store t
 ## Build and static checks
 
 The unpacked production build, locale validation, typecheck, and Git whitespace checks passed. ESLint reported zero errors and 155 existing warnings.
+
+## Delivery
+
+[Pull request #66](https://github.com/m2ux/markspec/pull/66) merged into `develop` on 2026-12-05 at `60fb233c6461896873ae1c210f556a11aaa92175`. The merge tree matches the verified pull request head.
+
+[Issue #64](https://github.com/m2ux/markspec/issues/64) closed as completed with AC1 through AC12 verified. Its [Markdown Management board card](https://github.com/users/m2ux/projects/20) is Done.
