@@ -38,6 +38,10 @@ import type {
 import type { DiskBaseline, SaveFormatState } from '@shared/types/files'
 import { ApplicationStateStore, RecoveryStore } from './storage'
 import { CheckpointService } from './checkpointService'
+import {
+  readWorkspaceFile, remapWorkspaceDocuments, workspaceFileExtension,
+  workspacePreferences, writeWorkspaceFile, type WorkspaceSnapshot
+} from './workspaces'
 import { CloseCoordinator } from './closeCoordinator'
 import { createStateId, createFileLocation, createWorkspaceDescriptor } from './identity'
 import { contentSha256 } from 'common/filesystem'
@@ -516,6 +520,166 @@ export class SessionHost {
       openable: true,
       rememberPaths: files
     }
+  }
+
+  async prepareWorkspace(sender: WebContents): Promise<{
+    prepared: PreparedSessionWindow
+    unavailable: string[]
+  } | null> {
+    const window = this._findEditor(sender)?.browserWindow
+    if (!window) throw new Error('Unrecognized editor window')
+    const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+      title: t('workspace.open'),
+      properties: ['openFile'],
+      filters: [{ name: t('workspace.fileType'), extensions: [workspaceFileExtension] }]
+    })
+    const pathname = filePaths[0]
+    if (canceled || !pathname) return null
+    const saved = await readWorkspaceFile(pathname)
+
+    const snapshot = saved.window
+    snapshot.workspaceFilePath = pathname
+    const unavailable = new Set<string>()
+    const paths = []
+    for (const { location } of snapshot.workspace?.roots ?? []) {
+      const info = await stat(location.path).catch(() => null)
+      if (info?.isDirectory()) paths.push(location.path)
+      else unavailable.add(location.path)
+    }
+    const workspace = createWorkspaceDescriptor(paths)
+    const rootIds = new Map(snapshot.workspace?.roots.flatMap((root) => {
+      const current = workspace?.roots.find((entry) => entry.location.path === root.location.path)
+      return current ? [[root.id, current.id] as const] : []
+    }))
+    const rootKeys = new Map(snapshot.workspace?.roots.flatMap((root) => {
+      const current = workspace?.roots.find((entry) => entry.location.path === root.location.path)
+      return current ? [[root.location.canonicalPath, current.location.canonicalPath] as const] : []
+    }))
+    snapshot.workspace = workspace
+    const activeRootId = snapshot.projectView.activeRootId
+    snapshot.projectView.activeRootId = activeRootId ? rootIds.get(activeRootId) : undefined
+    snapshot.projectView.roots = snapshot.projectView.roots.flatMap((entry) => {
+      const rootId = rootIds.get(entry.rootId)
+      return rootId ? [{ ...entry, rootId }] : []
+    })
+    snapshot.projectView.documentRoots = snapshot.projectView.documentRoots?.flatMap((entry) => {
+      const rootId = rootIds.get(entry.rootId)
+      return rootId ? [{ ...entry, rootId }] : []
+    })
+    const remapFolderKeys = <T>(entries: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(Object.entries(entries).flatMap(([key, value]) => {
+        const current = key === '' ? '' : rootKeys.get(key)
+        return current === undefined ? [] : [[current, value]]
+      }))
+    const remapFolderPanes = (panes: WindowSnapshot['layout']['panes']): void => {
+      panes.folderPanes = remapFolderKeys(panes.folderPanes)
+      if (panes.folderLayouts) panes.folderLayouts = remapFolderKeys(panes.folderLayouts)
+      if (panes.hiddenPanes) panes.hiddenPanes = remapFolderKeys(panes.hiddenPanes)
+      if (panes.collapsedPanes) panes.collapsedPanes = remapFolderKeys(panes.collapsedPanes)
+    }
+    remapFolderPanes(snapshot.layout.panes)
+    if (snapshot.layout.splitContext?.panes) remapFolderPanes(snapshot.layout.splitContext.panes)
+
+    const documents: DocumentSnapshot[] = []
+    const contents: RegisteredDocumentContent[] = []
+    const ids = new Map<string, string>()
+    for (const document of snapshot.documents) {
+      if (document.resource.kind !== 'file') continue
+      const pathname = document.resource.location.path
+      try {
+        const loaded = await this._readDocument(pathname, { readOnly: document.readOnly })
+        loaded.document.view = document.view
+        documents.push(loaded.document)
+        contents.push(loaded.content)
+        ids.set(document.id, loaded.document.id)
+      } catch {
+        unavailable.add(pathname)
+      }
+    }
+    remapWorkspaceDocuments(snapshot, documents, ids)
+    snapshot.id = createStateId()
+    snapshot.updatedAtMs = Date.now()
+    snapshot.lastActivatedAtMs = snapshot.updatedAtMs
+    if (!documents.length && !workspace) {
+      const blank = this._blankDocument()
+      documents.push(blank)
+      contents.push({ documentId: blank.id, markdown: '' })
+      snapshot.activeDocumentId = blank.id
+    }
+    const preferences = this._updatePreferences(saved.preferences)
+    if (preferences.status === 'failed') throw new Error('Could not apply workspace preferences')
+    return {
+      prepared: { snapshot, contents, restoreGeometry: true, statuses: [], openable: true },
+      unavailable: [...unavailable]
+    }
+  }
+
+  private async _saveWorkspaceFile(editor: EditorWindow, saveAs: boolean): Promise<string | null> {
+    const window = editor.browserWindow
+    if (!window) return null
+    const id = editor.sessionStateId
+    return this._enqueueWindowOperation(id, async() => {
+      const current = this._owner().getWindow(id)?.workspaceFilePath
+      let pathname = current
+      if (saveAs || !pathname) {
+        const { canceled, filePath } = await dialog.showSaveDialog(window, {
+          title: t('workspace.saveAs'),
+          defaultPath: current ?? 'markspec.' + workspaceFileExtension,
+          properties: ['showOverwriteConfirmation'],
+          filters: [{ name: t('workspace.fileType'), extensions: [workspaceFileExtension] }]
+        })
+        if (canceled || !filePath) return null
+        const suffix = '.' + workspaceFileExtension
+        pathname = filePath.toLowerCase().endsWith(suffix) ? filePath : filePath + suffix
+        // The native dialog confirms the chosen name. An appended suffix can select a different file.
+        if (pathname !== filePath && await stat(pathname).catch(() => null)) {
+          const { response } = await dialog.showMessageBox(window, {
+            type: 'warning',
+            message: t('dialog.fileExists', { filename: path.basename(pathname) }),
+            buttons: [t('dialog.cancel'), t('dialog.replace')],
+            defaultId: 0,
+            cancelId: 0
+          })
+          if (response !== 1) return null
+        }
+      }
+      const destination = pathname
+      await writeWorkspaceFile(destination, await this._captureWorkspace(editor))
+      if (destination !== current) {
+        await this._owner().commitState((state) => ({
+          ...state,
+          session: {
+            ...state.session,
+            windows: state.session.windows.map((entry) =>
+              entry.id === id ? { ...entry, workspaceFilePath: destination } : entry
+            )
+          }
+        }))
+      }
+      return path.basename(destination)
+    })
+  }
+
+  private async _captureWorkspace(editor: EditorWindow): Promise<WorkspaceSnapshot> {
+    const snapshot = await this._requestCheckpoint(editor.sessionStateId)
+    const savedDocuments = this._owner().getSavedDocuments()
+    const documents = snapshot.documents.flatMap((document) => {
+      if (document.resource.kind !== 'file' || document.resource.pendingCreation) return []
+      const saved = savedDocuments.get(document.id)
+      const content = document.content.kind === 'disk' ? document.content : saved?.content
+      if (content?.kind !== 'disk') return []
+      return [{ ...document, content, saveFormat: saved?.saveFormat ?? document.saveFormat }]
+    })
+    remapWorkspaceDocuments(snapshot, documents, new Map(documents.map(({ id }) => [id, id])))
+    return { window: snapshot, preferences: workspacePreferences(this._accessor.preferences.getAll()) }
+  }
+
+  private _updatePreferences(patch: unknown) {
+    const result = this._accessor.preferences.update(patch)
+    if (result.status === 'persisted')
+      for (const window of BrowserWindow.getAllWindows())
+        window.webContents.send('mt::preferences::changed', result.preferences)
+    return result
   }
 
   private async _prepareExplicitWorkspace(
@@ -1380,13 +1544,9 @@ export class SessionHost {
       return this._initialization(editor)
     })
     ipcMain.handle('mt::preferences::get', () => this._accessor.preferences.getAll())
-    ipcMain.handle('mt::preferences::update', (_event, patch) => {
-      const result = this._accessor.preferences.update(patch)
-      if (result.status === 'persisted')
-        for (const window of BrowserWindow.getAllWindows())
-          window.webContents.send('mt::preferences::changed', result.preferences)
-      return result
-    })
+    ipcMain.handle('mt::preferences::update', (_event, patch) => this._updatePreferences(patch))
+    ipcMain.handle('mt::workspace::save', (event, saveAs: boolean) =>
+      this._saveWorkspaceFile(editorFor(event.sender), saveAs === true))
     ipcMain.handle('mt::preferences::choose-directory', async(event) => {
       const window = BrowserWindow.fromWebContents(event.sender)
       if (!window) return null

@@ -28,6 +28,7 @@ import {
 } from './documentViewState'
 import notice from './notification'
 import { recordNavigation } from './navigationHistory'
+import { listenForWorkspaces } from './workspaces'
 import bus from '../bus'
 import { t } from '@/i18n'
 
@@ -66,6 +67,7 @@ class WindowSession {
 
   async start(): Promise<void> {
     const ipc = window.electron.ipcRenderer
+    this._stops.push(listenForWorkspaces())
     const interacted = (): void => {
       this._interactionEpoch++
       // An unready editor must not apply its old view after the user starts interacting.
@@ -276,14 +278,17 @@ class WindowSession {
       }
       return [file]
     })
-    const active = files.find((file) => file.id === initialized.snapshot.activeDocumentId) ?? files[0]
+    const activeId = initialized.snapshot.activeDocumentId
+    const active = activeId === null && initialized.snapshot.projectView.activeRootId
+      ? undefined
+      : files.find((file) => file.id === activeId) ?? files[0]
     if (initialized.projectRoots) this._project.APPLY_ROOTS(initialized.projectRoots)
     this._project.RESTORE_PROJECT_VIEW(
       initialized.snapshot.workspace,
       initialized.snapshot.projectView,
       active
     )
-    // The saved visible panes belong to the restored tab's folder view.
+    // The saved visible panes belong to the selected folder.
     this._layout.INITIALIZE_WINDOW_LAYOUT(initialized.snapshot.layout, () => this._schedule())
     this._editor.$patch((state) => {
       state.tabs = files

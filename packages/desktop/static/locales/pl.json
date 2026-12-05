@@ -802,6 +802,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "Stworzone z <3 przez współtwórców z GitHuba"
   },
+  "workspace": {
+    "openMenuItem": "Otwórz...",
+    "menu": "Obszar roboczy",
+    "save": "Zapisz obszar roboczy",
+    "saveAs": "Zapisz obszar roboczy jako…",
+    "open": "Otwórz obszar roboczy…",
+    "fileType": "Obszar roboczy MarkSpec",
+    "saved": "Zapisano obszar roboczy",
+    "unavailablePaths": "Nie udało się otworzyć niektórych folderów lub plików obszaru roboczego.",
+    "saveFailed": "MarkSpec nie mógł zapisać tego obszaru roboczego.",
+    "openFailed": "MarkSpec nie mógł otworzyć tego obszaru roboczego."
+  },
   "commands": {
     "mt": {
       "hide": "Ukryj MarkSpec",

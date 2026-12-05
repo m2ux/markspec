@@ -67,6 +67,10 @@ export interface WindowLayoutState {
   // splitPreview shows a rendered preview beside the source; it applies only with sourceCode.
   modes: { sourceCode: boolean; focus: boolean; typewriter: boolean; splitPreview: boolean }
   panes: PaneLayoutState
+  splitContext?: {
+    panes?: PaneLayoutState
+    mode?: { sourceCode: boolean; readingTabId?: DocumentId }
+  }
 }
 
 export type PaneArrangement = 'single' | 'halves' | 'quarters'
@@ -120,6 +124,7 @@ export interface DocumentRootState {
 /** Folding state for roots that still belong to the current workspace. */
 export interface ProjectViewState {
   roots: RootViewState[]
+  activeRootId?: RootId
   documentRoots?: DocumentRootState[]
 }
 
@@ -147,6 +152,7 @@ export interface DocumentSnapshot {
 /** Serializable window identity, native placement, layout and ordered document membership. */
 export interface WindowSnapshot {
   id: WindowStateId
+  workspaceFilePath?: string
   updatedAtMs: TimestampMs
   // Fallback selection when activeWindowId no longer refers to a restored window.
   lastActivatedAtMs: TimestampMs

@@ -14,13 +14,16 @@ interface LayoutPartial {
 
 const defaultLayout = createDefaultLayout()
 
-export interface SuspendedPanes {
-  arrangement: PaneArrangement
-  documentIds: Array<string | null>
-  focused: number
-  tabPanes: Record<string, number>
-  folderPanes: PaneLayoutState['folderPanes']
-}
+// A checkpoint crosses IPC, which cannot clone reactive proxies.
+const copyPanes = (panes: PaneLayoutState): PaneLayoutState => ({
+  arrangement: panes.arrangement,
+  documentIds: [...panes.documentIds],
+  focused: panes.focused,
+  tabPanes: { ...panes.tabPanes },
+  folderPanes: Object.fromEntries(Object.entries(panes.folderPanes).map(([key, entry]) => [
+    key, { documentIds: [...entry.documentIds], focused: entry.focused }
+  ]))
+})
 
 /** CSS pixels; mirrors `--folder-rail-width`. The folder rail is always shown. */
 export const FOLDER_RAIL_WIDTH = 48
@@ -60,9 +63,9 @@ export const useLayoutStore = defineStore('layout', () => {
       ...(collapsedPanes.value[key]?.hidden ?? []).flatMap((pane) => pane.tabIds)
     ])
   }
-  // The pane layout Source and Preview replaced, brought back when it closes. Not saved with the
-  // window, which restores Source and Preview without it.
-  const suspendedPanes = ref<SuspendedPanes | null>(null)
+  // Source and Preview suspends the document mode and pane layout until it closes.
+  const suspendedPanes = ref<PaneLayoutState | null>(null)
+  const modeBeforeSplit = ref<NonNullable<WindowLayoutState['splitContext']>['mode']>()
   const sideBarWidth = ref(defaultLayout.sidebar.preferredWidthPx)
   const viewportWidth = ref(window.innerWidth)
   const updateViewport = (): void => {
@@ -162,7 +165,6 @@ export const useLayoutStore = defineStore('layout', () => {
     preferencesStore.SET_MODE({ type: 'sourceCode', checked: state.modes.sourceCode })
     preferencesStore.SET_MODE({ type: 'focus', checked: state.modes.focus })
     preferencesStore.SET_MODE({ type: 'typewriter', checked: state.modes.typewriter })
-    // A restored window replaces any pane layout set aside in this one.
     suspendedPanes.value = null
     splitPreview.value = state.modes.splitPreview
     paneArrangement.value = state.panes.arrangement
@@ -173,7 +175,8 @@ export const useLayoutStore = defineStore('layout', () => {
     folderLayouts.value = state.panes.folderLayouts ?? {}
     hiddenPanes.value = state.panes.hiddenPanes ?? {}
     collapsedPanes.value = state.panes.collapsedPanes ?? {}
-    suspendedPanes.value = null
+    suspendedPanes.value = state.splitContext?.panes ?? null
+    modeBeforeSplit.value = state.splitContext?.mode
     changed = onChange
     initializing = false
   }
@@ -197,18 +200,12 @@ export const useLayoutStore = defineStore('layout', () => {
         typewriter: preferencesStore.typewriter,
         splitPreview: splitPreview.value
       },
+      splitContext: splitPreview.value && (suspendedPanes.value || modeBeforeSplit.value) ? {
+        panes: suspendedPanes.value ? copyPanes(suspendedPanes.value) : undefined,
+        mode: modeBeforeSplit.value ? { ...modeBeforeSplit.value } : undefined
+      } : undefined,
       panes: {
-        arrangement: paneArrangement.value,
-        documentIds: [...paneDocumentIds.value],
-        focused: focusedPane.value,
-        tabPanes: { ...(suspendedPanes.value?.tabPanes ?? tabPanes.value) },
-        // Plain copies: the saved state crosses IPC, which cannot clone reactive proxies.
-        folderPanes: Object.fromEntries(
-          Object.entries(suspendedPanes.value?.folderPanes ?? folderPanes.value).map(([key, entry]) => [
-            key,
-            { ...entry, documentIds: [...entry.documentIds] }
-          ])
-        ),
+        ...capturePanes(),
         ...(Object.keys(folderLayouts.value).length && { folderLayouts: { ...folderLayouts.value } }),
         ...(Object.keys(hiddenPanes.value).length && {
           hiddenPanes: Object.fromEntries(Object.entries(hiddenPanes.value).map(([key, panes]) => [
@@ -225,6 +222,16 @@ export const useLayoutStore = defineStore('layout', () => {
         })
       }
     }
+  }
+
+  function capturePanes(): PaneLayoutState {
+    return copyPanes({
+      arrangement: paneArrangement.value,
+      documentIds: paneDocumentIds.value,
+      focused: focusedPane.value,
+      tabPanes: suspendedPanes.value?.tabPanes ?? tabPanes.value,
+      folderPanes: suspendedPanes.value?.folderPanes ?? folderPanes.value
+    })
   }
 
   function SET_OUTLINE_WIDTH(width: number): void {
@@ -277,16 +284,11 @@ export const useLayoutStore = defineStore('layout', () => {
 
   // Source and Preview is already a two-way split, so it and the pane layouts exclude each other.
   watch(splitPreview, (enabled) => {
-    if (!enabled) return
-    if (paneArrangement.value !== 'single') {
-      suspendedPanes.value = {
-        arrangement: paneArrangement.value,
-        documentIds: [...paneDocumentIds.value],
-        focused: focusedPane.value,
-        tabPanes: { ...tabPanes.value },
-        folderPanes: { ...folderPanes.value }
-      }
+    if (!enabled) {
+      modeBeforeSplit.value = undefined
+      return
     }
+    suspendedPanes.value = capturePanes()
     paneArrangement.value = 'single'
     paneDocumentIds.value = []
     focusedPane.value = 0
@@ -319,6 +321,7 @@ export const useLayoutStore = defineStore('layout', () => {
     collapsedPanes,
     HIDDEN_TAB_IDS,
     suspendedPanes,
+    modeBeforeSplit,
     sideBarWidth,
     effectiveSideBarWidth,
     SET_LAYOUT,

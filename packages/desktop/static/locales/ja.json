@@ -802,6 +802,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "著作権貢献者"
   },
+  "workspace": {
+    "openMenuItem": "開く...",
+    "menu": "ワークスペース",
+    "save": "ワークスペースを保存",
+    "saveAs": "ワークスペースに名前を付けて保存…",
+    "open": "ワークスペースを開く…",
+    "fileType": "MarkSpec ワークスペース",
+    "saved": "ワークスペースを保存しました",
+    "unavailablePaths": "ワークスペース内の一部のフォルダーまたはファイルを開けませんでした。",
+    "saveFailed": "MarkSpecはこのワークスペースを保存できませんでした。",
+    "openFailed": "MarkSpecはこのワークスペースを開けませんでした。"
+  },
   "commands": {
     "mt": {
       "hide": "MarkSpec を隠す",

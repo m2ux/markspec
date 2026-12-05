@@ -166,6 +166,15 @@ const layout = (value: unknown): WindowLayoutState => {
       }
     }
   }
+  if (result.modes.splitPreview && object(value.splitContext)) {
+    const { panes, mode } = value.splitContext
+    result.splitContext = {
+      panes: object(panes) ? layout({ panes }).panes : undefined,
+      mode: object(mode) && typeof mode.sourceCode === 'boolean'
+        ? { sourceCode: mode.sourceCode, readingTabId: validIdentity(mode.readingTabId) ? mode.readingTabId : undefined }
+        : undefined
+    }
+  }
   return result
 }
 
@@ -220,6 +229,7 @@ const projectView = (value: unknown): WindowSnapshot['projectView'] => {
   }
   const assigned = object(value) ? documentRoots(value.documentRoots) : []
   if (assigned.length) result.documentRoots = assigned
+  if (object(value) && hash(value.activeRootId)) result.activeRootId = value.activeRootId
   return result
 }
 
@@ -376,13 +386,19 @@ export const parseWindowSnapshot = (value: unknown): WindowSnapshot | null => {
     }
   }
   const parsedProjectView = projectView(value.projectView)
+  const parsedWorkspace = workspace(value.workspace)
+  if (!parsedWorkspace?.roots.some((root) => root.id === parsedProjectView.activeRootId))
+    delete parsedProjectView.activeRootId
   if (parsedProjectView.documentRoots)
     parsedProjectView.documentRoots = parsedProjectView.documentRoots.filter((entry) => seen.has(entry.documentId))
   return {
     id: value.id,
+    ...(typeof value.workspaceFilePath === 'string' && path.isAbsolute(value.workspaceFilePath)
+      ? { workspaceFilePath: value.workspaceFilePath }
+      : {}),
     updatedAtMs: value.updatedAtMs,
     lastActivatedAtMs: value.lastActivatedAtMs,
-    workspace: workspace(value.workspace),
+    workspace: parsedWorkspace,
     layout: layout(value.layout),
     projectView: parsedProjectView,
     geometry: {
@@ -396,9 +412,11 @@ export const parseWindowSnapshot = (value: unknown): WindowSnapshot | null => {
       displayId: typeof value.geometry.displayId === 'string' ? value.geometry.displayId : null
     },
     documents: unique,
-    activeDocumentId: unique.some((document) => document.id === value.activeDocumentId)
-      ? (value.activeDocumentId as string)
-      : (unique[0]?.id ?? null)
+    activeDocumentId: value.activeDocumentId === null && parsedProjectView.activeRootId
+      ? null
+      : unique.some((document) => document.id === value.activeDocumentId)
+        ? (value.activeDocumentId as string)
+        : (unique[0]?.id ?? null)
   }
 }
 

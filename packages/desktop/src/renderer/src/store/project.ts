@@ -396,7 +396,9 @@ export const useProjectStore = defineStore('project', () => {
 
   function CAPTURE_PROJECT_VIEW(workspace: WorkspaceDescriptor | null): ProjectViewState {
     const descriptors = workspace?.roots ?? []
+    const selected = activeRoot.value
     return {
+      activeRootId: selected ? descriptors.find((root) => matchesWorkspaceRoot(selected, root))?.id : undefined,
       roots: descriptors.map((descriptor) => {
         const root = roots.value.find(root => matchesWorkspaceRoot(root, descriptor))
         return {
@@ -427,7 +429,13 @@ export const useProjectStore = defineStore('project', () => {
       if (root) assignments[entry.documentId] = { key: root.key, explicit: entry.explicit }
     }
     // Select the saved folder before installing assignments for the incoming tabs.
-    if (activeTab) activeRootKey.value = tabRootKey(activeTab.pathname, assignments[activeTab.id])
+    if (activeTab) {
+      activeRootKey.value = tabRootKey(activeTab.pathname, assignments[activeTab.id])
+    } else {
+      const selected = workspace?.roots.find((root) => root.id === state.activeRootId)
+      if (selected)
+        activeRootKey.value = roots.value.find((root) => matchesWorkspaceRoot(root, selected))?.key ?? null
+    }
     documentRoots.value = assignments
     for (const root of roots.value) {
       const descriptor = workspace?.roots.find(item => matchesWorkspaceRoot(root, item))

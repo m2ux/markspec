@@ -802,6 +802,18 @@
     "copyright": "Copyright © Luo Ran 2017-{year}",
     "copyrightContributors": "版权贡献者"
   },
+  "workspace": {
+    "openMenuItem": "打开…",
+    "menu": "工作区",
+    "save": "保存工作区",
+    "saveAs": "工作区另存为…",
+    "open": "打开工作区…",
+    "fileType": "MarkSpec 工作区",
+    "saved": "工作区已保存",
+    "unavailablePaths": "无法打开工作区中的某些文件夹或文件。",
+    "saveFailed": "MarkSpec 无法保存此工作区。",
+    "openFailed": "MarkSpec 无法打开此工作区。"
+  },
   "commands": {
     "mt": {
       "hide": "隐藏 MarkSpec",
