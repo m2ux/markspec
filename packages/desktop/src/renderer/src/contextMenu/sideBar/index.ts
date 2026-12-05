@@ -49,6 +49,13 @@ const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[])
   window.addEventListener('blur', cancel, { signal: pending.signal })
 }
 
+const resetHomeItem = (enabled: boolean): ContextMenuItem => ({
+  id: 'resetHomeMenuItem',
+  label: t('contextMenu.sideBar.resetHome'),
+  enabled,
+  click: () => { void setHome('') }
+})
+
 export const showContextMenu = (
   event: SidebarMenuTrigger,
   hasPathCache: boolean,
@@ -85,17 +92,23 @@ export const showContextMenu = (
   popupSidebarMenu(event, items)
 }
 
+export const showHomeContextMenu = (event: SidebarMenuTrigger, resetEnabled: boolean): void => {
+  popupSidebarMenu(event, [resetHomeItem(resetEnabled)])
+}
+
 export const showRootContextMenu = (
   event: SidebarMenuTrigger,
   hasClipboard: boolean,
   ready: boolean,
   remove: () => void,
-  retry: () => void
+  retry: () => void,
+  resetHomeEnabled?: boolean
 ): void => {
   const paste = getPASTE()
   const items: ContextMenuItem[] = ready
     ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR]
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
   items.push(getCopyPath(), getShowInFolder(), SEPARATOR, { label: t('sideBar.tree.removeFolder'), click: remove })
+  if (resetHomeEnabled !== undefined) items.push(resetHomeItem(resetHomeEnabled))
   popupSidebarMenu(event, items)
 }

@@ -1395,9 +1395,10 @@ export class SessionHost {
       return result.canceled ? null : (result.filePaths[0] ?? null)
     })
     ipcMain.handle('mt::preferences::set-home', (event, pathname: unknown) => {
-      if (!this._findEditor(event.sender) || typeof pathname !== 'string' || !path.isAbsolute(pathname)) return false
+      if (!this._findEditor(event.sender) || typeof pathname !== 'string' ||
+          (pathname !== '' && !path.isAbsolute(pathname))) return false
       try {
-        const folderRailHomeDirectory = resolveProjectDirectory(pathname)
+        const folderRailHomeDirectory = pathname === '' ? '' : resolveProjectDirectory(pathname)
         return this._accessor.preferences.update({ folderRailHomeDirectory }).status === 'persisted'
       } catch {
         return false

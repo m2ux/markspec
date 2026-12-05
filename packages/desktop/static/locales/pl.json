@@ -215,6 +215,7 @@
       "newDirectory": "Nowy folder",
       "addFolder": "Dodaj folder",
       "setAsHome": "Ustaw jako katalog domowy",
+      "resetHome": "Przywróć domyślny katalog domowy",
       "copy": "Kopiuj",
       "cut": "Wytnij",
       "paste": "Wklej",

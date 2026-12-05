@@ -28,8 +28,8 @@
             :aria-label="folderLabel(root, isHome)"
             :aria-current="root && root.key === activeRoot?.key ? 'true' : undefined"
             @click="selectFolder(root)"
-            @contextmenu.prevent="root && openFolderMenu($event, root)"
-            @keydown="handleKeydown($event, root)"
+            @contextmenu.prevent="openFolderMenu($event, root, isHome)"
+            @keydown="handleKeydown($event, root, isHome)"
             @mouseenter="requestFlyout(root, true)"
             @mouseleave="requestFlyout(root, false)"
             @focus="requestFlyout(root, true)"
@@ -88,7 +88,7 @@ import { useI18n } from 'vue-i18n'
 import { House, Plus, Setting } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
-import { showRootContextMenu, type SidebarMenuTrigger } from '@/contextMenu/sideBar'
+import { showHomeContextMenu, showRootContextMenu, type SidebarMenuTrigger } from '@/contextMenu/sideBar'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { useProjectStore, type RootView } from '@/store/project'
@@ -151,7 +151,12 @@ const requestFlyout = (root: RootView | undefined, open: boolean): void => {
   if (root && root.key === activeRoot.value?.key) bus.emit('SIDEBAR::flyout', open)
 }
 
-const openFolderMenu = (event: SidebarMenuTrigger, root: RootView): void => {
+const openFolderMenu = (event: SidebarMenuTrigger, root: RootView | undefined, isHome: boolean): void => {
+  const resetHomeEnabled = !!folderRailHomeDirectory.value
+  if (!root) {
+    if (isHome) showHomeContextMenu(event, resetHomeEnabled)
+    return
+  }
   projectStore.CHANGE_ACTIVE_ITEM(root.tree)
   showRootContextMenu(
     event,
@@ -162,17 +167,18 @@ const openFolderMenu = (event: SidebarMenuTrigger, root: RootView): void => {
     },
     () => {
       void window.electron.ipcRenderer.invoke('mt::project-retry-root', root.key)
-    }
+    },
+    isHome ? resetHomeEnabled : undefined
   )
 }
 
-const handleKeydown = (event: KeyboardEvent, root: RootView | undefined): void => {
+const handleKeydown = (event: KeyboardEvent, root: RootView | undefined, isHome: boolean): void => {
   if (event.key === 'Escape' && !showSideBar.value) {
     bus.emit('SIDEBAR::flyout', 'dismiss')
-  } else if (root && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
+  } else if ((root || isHome) && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
     event.preventDefault()
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-    openFolderMenu({ clientX: rect.right, clientY: rect.top }, root)
+    openFolderMenu({ clientX: rect.right, clientY: rect.top }, root, isHome)
   } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     const items = [...document.querySelectorAll<HTMLButtonElement>('.folder-rail__button')]

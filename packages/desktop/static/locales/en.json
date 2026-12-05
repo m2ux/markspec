@@ -215,6 +215,7 @@
       "newDirectory": "New Directory",
       "addFolder": "Add Folder",
       "setAsHome": "Set as Home",
+      "resetHome": "Reset Home to Default",
       "copy": "Copy",
       "cut": "Cut",
       "paste": "Paste",

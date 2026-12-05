@@ -30,6 +30,18 @@ const addFolder = async(app: ElectronApplication, page: Page, directory: string)
   await page.locator('.folder-rail .add-folder-button').click()
 }
 
+const chooseSidebarMenuItem = async(app: ElectronApplication, label: string): Promise<void> => {
+  await app.evaluate(({ ipcMain }, selected) => {
+    ipcMain.removeAllListeners('mt::menu::popup')
+    ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string; enabled?: boolean }>) => {
+      const item = items.find(item => item.label === selected)
+      if (!item?.id || item.enabled === false) throw new Error(`Unavailable menu item: ${selected}`)
+      event.sender.send('mt::menu::click', { id: item.id })
+      event.sender.send('mt::menu::closed')
+    })
+  }, label)
+}
+
 const openFromTree = async(page: Page, name: string): Promise<void> => {
   await page.locator('.project-tree .side-bar-file').filter({ hasText: name }).dblclick()
   await expect(page.locator('.tabs-container > li.active')).toContainText(name)
@@ -142,15 +154,7 @@ test('Add Folder pins a subfolder from the file tree and restores it after resta
   })
   let running = app
   try {
-    await app.evaluate(({ ipcMain }) => {
-      ipcMain.removeAllListeners('mt::menu::popup')
-      ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string }>) => {
-        const item = items.find(item => item.label === 'Add Folder')
-        if (!item?.id) throw new Error('Missing Add Folder menu item')
-        event.sender.send('mt::menu::click', { id: item.id })
-        event.sender.send('mt::menu::closed')
-      })
-    })
+    await chooseSidebarMenuItem(app, 'Add Folder')
 
     const folder = page.locator('.folder-name').filter({ hasText: /^notes$/ })
     await folder.click({ button: 'right' })
@@ -178,7 +182,7 @@ test('Add Folder pins a subfolder from the file tree and restores it after resta
   }
 })
 
-test('Set as Home opens the chosen folder from Home and remembers it after restart', async() => {
+test('Home remembers the chosen folder and can be reset to the system default', async() => {
   const { fixture, alpha } = makeFolders()
   const userDataDir = path.join(fixture, 'profile')
   const nested = path.join(alpha, 'notes')
@@ -192,15 +196,7 @@ test('Set as Home opens the chosen folder from Home and remembers it after resta
   })
   let running = app
   try {
-    await app.evaluate(({ ipcMain }) => {
-      ipcMain.removeAllListeners('mt::menu::popup')
-      ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string }>) => {
-        const item = items.find(item => item.label === 'Set as Home')
-        if (!item?.id) throw new Error('Missing Set as Home menu item')
-        event.sender.send('mt::menu::click', { id: item.id })
-        event.sender.send('mt::menu::closed')
-      })
-    })
+    await chooseSidebarMenuItem(app, 'Set as Home')
 
     await page.locator('.folder-name').filter({ hasText: /^notes$/ }).click({ button: 'right' })
     await expect.poll(() => page.evaluate(async() => {
@@ -222,12 +218,25 @@ test('Set as Home opens the chosen folder from Home and remembers it after resta
     await page.getByRole('button', { name: 'alpha', exact: true }).click()
     await app.close()
 
-    const restored = await launchElectron([], { userDataDir })
+    const restored = await launchElectron([], {
+      userDataDir,
+      env: { HOME: fixture, USERPROFILE: fixture }
+    })
     running = restored.app
     const restoredHome = restored.page.getByRole('button', { name: 'Home', exact: true })
     await expect(restoredHome).toHaveAttribute('data-folder-key', destination)
     await restoredHome.click()
     await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+
+    await chooseSidebarMenuItem(restored.app, 'Reset Home to Default')
+    await restoredHome.click({ button: 'right' })
+    await expect(restoredHome).not.toHaveAttribute('data-folder-key', destination)
+    const preferences = JSON.parse(fs.readFileSync(path.join(userDataDir, 'preferences.json'), 'utf8'))
+    expect(preferences.folderRailHomeDirectory).toBe('')
+
+    const homePath = fs.realpathSync(await restored.app.evaluate(({ app }) => app.getPath('home')))
+    await restoredHome.click()
+    await expect(restoredHome).toHaveAttribute('data-folder-key', homePath)
   } finally {
     await running.close().catch(() => {})
     fs.rmSync(fixture, { recursive: true, force: true })

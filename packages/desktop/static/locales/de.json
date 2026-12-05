@@ -215,6 +215,7 @@
       "newDirectory": "Neuer Ordner",
       "addFolder": "Ordner hinzufügen",
       "setAsHome": "Als persönlichen Ordner festlegen",
+      "resetHome": "Persönlichen Ordner zurücksetzen",
       "copy": "Kopieren",
       "cut": "Ausschneiden",
       "paste": "Einfügen",

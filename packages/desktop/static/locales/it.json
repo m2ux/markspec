@@ -215,6 +215,7 @@
       "newDirectory": "Nuova cartella",
       "addFolder": "Aggiungi cartella",
       "setAsHome": "Imposta come cartella personale",
+      "resetHome": "Ripristina la cartella personale predefinita",
       "copy": "Copia",
       "cut": "Taglia",
       "paste": "Incolla",

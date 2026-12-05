@@ -215,6 +215,7 @@
       "newDirectory": "Nouveau dossier",
       "addFolder": "Ajouter un dossier",
       "setAsHome": "Définir comme dossier personnel",
+      "resetHome": "Rétablir le dossier personnel par défaut",
       "copy": "Copier",
       "cut": "Couper",
       "paste": "Coller",

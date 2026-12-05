@@ -215,6 +215,7 @@
       "newDirectory": "Nieuwe map",
       "addFolder": "Map toevoegen",
       "setAsHome": "Instellen als persoonlijke map",
+      "resetHome": "Standaard persoonlijke map herstellen",
       "copy": "Kopiëren",
       "cut": "Knippen",
       "paste": "Plakken",
