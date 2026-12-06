@@ -49,12 +49,25 @@ const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[])
   window.addEventListener('blur', cancel, { signal: pending.signal })
 }
 
-const resetHomeItem = (enabled: boolean): ContextMenuItem => ({
-  id: 'resetHomeMenuItem',
-  label: t('contextMenu.sideBar.resetHome'),
-  enabled,
-  click: () => { void setHome('') }
-})
+interface HomeMenuOptions {
+  resetEnabled: boolean
+  previousEnabled: boolean
+}
+
+const homeItems = ({ resetEnabled, previousEnabled }: HomeMenuOptions): ContextMenuItem[] => [
+  {
+    id: 'previousHomeMenuItem',
+    label: t('contextMenu.sideBar.previousHome'),
+    enabled: previousEnabled,
+    click: () => { void setHome(null) }
+  },
+  {
+    id: 'resetHomeMenuItem',
+    label: t('contextMenu.sideBar.resetHome'),
+    enabled: resetEnabled,
+    click: () => { void setHome('') }
+  }
+]
 
 export const showContextMenu = (
   event: SidebarMenuTrigger,
@@ -92,8 +105,8 @@ export const showContextMenu = (
   popupSidebarMenu(event, items)
 }
 
-export const showHomeContextMenu = (event: SidebarMenuTrigger, resetEnabled: boolean): void => {
-  popupSidebarMenu(event, [resetHomeItem(resetEnabled)])
+export const showHomeContextMenu = (event: SidebarMenuTrigger, home: HomeMenuOptions): void => {
+  popupSidebarMenu(event, homeItems(home))
 }
 
 export const showRootContextMenu = (
@@ -102,13 +115,13 @@ export const showRootContextMenu = (
   ready: boolean,
   remove: () => void,
   retry: () => void,
-  resetHomeEnabled?: boolean
+  home?: HomeMenuOptions
 ): void => {
   const paste = getPASTE()
   const items: ContextMenuItem[] = ready
     ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR]
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
   items.push(getCopyPath(), getShowInFolder(), SEPARATOR, { label: t('sideBar.tree.removeFolder'), click: remove })
-  if (resetHomeEnabled !== undefined) items.push(resetHomeItem(resetHomeEnabled))
+  if (home) items.push(...homeItems(home))
   popupSidebarMenu(event, items)
 }

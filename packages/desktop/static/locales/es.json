@@ -216,6 +216,7 @@
       "addFolder": "Agregar carpeta",
       "setAsHome": "Establecer como carpeta personal",
       "resetHome": "Restablecer la carpeta personal predeterminada",
+      "previousHome": "Carpeta personal anterior",
       "copy": "Copiar",
       "cut": "Cortar",
       "paste": "Pegar",

@@ -40,6 +40,7 @@ export interface UserPreferences extends RecoveryPreferences {
   tocPosition: 'left' | 'right'
   sideBarPosition: 'left' | 'right'
   folderRailHomeDirectory: string
+  previousFolderRailHomeDirectory: string | null
   treePathExcludePatterns: string[]
   fileSortBy: 'modified' | 'created' | 'title'
   fileSortOrder: 'asc' | 'desc'

@@ -91,6 +91,17 @@ describe('window project roots (#2222)', () => {
     expect(closeWatch).toHaveBeenCalledOnce()
   })
 
+  it('keeps a Home shortcut distinct from an explicitly added root', () => {
+    project.add(a, false, true)
+    project.restore(project.roots)
+    expect(project.roots[0].homeShortcut).toBe(true)
+
+    project.add(a)
+    project.add(a, false, true)
+    expect(project.roots).toHaveLength(1)
+    expect(project.roots[0].homeShortcut).toBe(false)
+  })
+
   it('removes only its target and ignores a removed watcher after readding the same path', () => {
     project.add(a)
     project.add(b)

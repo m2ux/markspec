@@ -98,7 +98,7 @@ const projectStore = useProjectStore()
 const layoutStore = useLayoutStore()
 const { roots, activeRoot, clipboard } = storeToRefs(projectStore)
 const { showSideBar, rightColumn } = storeToRefs(layoutStore)
-const { sideBarPosition, folderRailHomeDirectory } = storeToRefs(usePreferencesStore())
+const { sideBarPosition, folderRailHomeDirectory, previousFolderRailHomeDirectory } = storeToRefs(usePreferencesStore())
 const onRight = computed(() => sideBarPosition.value === 'right')
 
 const homeDirectory = computed(() =>
@@ -107,7 +107,12 @@ const homeDirectory = computed(() =>
 const railFolders = computed(() => {
   const pathname = homeDirectory.value
   const home = pathname ? roots.value.find(root => window.fileUtils.isSamePathSync(root.key, pathname)) : undefined
-  const folders = roots.value.filter(root => root !== home).map(root => ({ key: root.key, root, isHome: false }))
+  const previous = previousFolderRailHomeDirectory.value
+  const previousPath = previous === '' ? window.electron.paths.home : previous
+  const folders = roots.value
+    .filter(root => root !== home && !root.homeShortcut &&
+      (root.homeShortcut === false || !previousPath || !window.fileUtils.isSamePathSync(root.key, previousPath)))
+    .map(root => ({ key: root.key, root, isHome: false }))
   return pathname ? [{ key: pathname, root: home, isHome: true }, ...folders] : folders
 })
 
@@ -135,7 +140,7 @@ const filesShown = (): boolean => showSideBar.value && rightColumn.value === 'fi
 // and always shows them.
 const selectFolder = (root: RootView | undefined): void => {
   if (!root) {
-    if (homeDirectory.value) window.electron.ipcRenderer.send('mt::project-add-root', homeDirectory.value)
+    window.electron.ipcRenderer.send('mt::project-open-home')
     return
   }
   if (root.key === activeRoot.value?.key && filesShown()) {
@@ -152,9 +157,12 @@ const requestFlyout = (root: RootView | undefined, open: boolean): void => {
 }
 
 const openFolderMenu = (event: SidebarMenuTrigger, root: RootView | undefined, isHome: boolean): void => {
-  const resetHomeEnabled = !!folderRailHomeDirectory.value
+  const home = isHome ? {
+    resetEnabled: !!folderRailHomeDirectory.value,
+    previousEnabled: previousFolderRailHomeDirectory.value !== null
+  } : undefined
   if (!root) {
-    if (isHome) showHomeContextMenu(event, resetHomeEnabled)
+    if (home) showHomeContextMenu(event, home)
     return
   }
   projectStore.CHANGE_ACTIVE_ITEM(root.tree)
@@ -168,7 +176,7 @@ const openFolderMenu = (event: SidebarMenuTrigger, root: RootView | undefined, i
     () => {
       void window.electron.ipcRenderer.invoke('mt::project-retry-root', root.key)
     },
-    isHome ? resetHomeEnabled : undefined
+    home
   )
 }
 

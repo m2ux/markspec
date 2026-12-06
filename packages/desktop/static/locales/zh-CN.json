@@ -216,6 +216,7 @@
       "addFolder": "添加文件夹",
       "setAsHome": "设为主文件夹",
       "resetHome": "恢复默认主文件夹",
+      "previousHome": "上一个主文件夹",
       "copy": "复制",
       "cut": "剪切",
       "paste": "粘贴",

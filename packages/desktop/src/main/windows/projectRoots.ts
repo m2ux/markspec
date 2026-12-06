@@ -97,10 +97,11 @@ export class ProjectRoots {
     }
   }
 
-  add(pathname: string, replace = false): void {
+  add(pathname: string, replace = false, homeShortcut = false): void {
     const resolved = resolveProjectDirectory(pathname)
     const duplicate = this.roots.find((root) => path.relative(root.key, resolved) === '')
     if (duplicate && !replace) {
+      if (!homeShortcut) duplicate.homeShortcut = false
       this._publish('reveal', duplicate.key)
       return
     }
@@ -108,7 +109,8 @@ export class ProjectRoots {
       key: resolved,
       pathname: path.resolve(pathname),
       watchToken: randomUUID(),
-      status: 'ready'
+      status: 'ready',
+      homeShortcut
     }
     if (replace) this.clear()
     this.roots.push(root)
@@ -152,7 +154,7 @@ export class ProjectRoots {
     this._publish('status', key)
   }
 
-  restore(entries: Pick<ProjectRoot, 'pathname'>[]): void {
+  restore(entries: Pick<ProjectRoot, 'pathname' | 'homeShortcut'>[]): void {
     this.clear()
     for (const entry of entries) {
       const pathname = path.resolve(entry.pathname)
@@ -169,6 +171,7 @@ export class ProjectRoots {
         pathname,
         watchToken: randomUUID(),
         status: error ? 'unavailable' : 'ready',
+        homeShortcut: entry.homeShortcut,
         error
       })
     }

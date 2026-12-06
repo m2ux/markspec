@@ -237,6 +237,67 @@ test('Home remembers the chosen folder and can be reset to the system default', 
     const homePath = fs.realpathSync(await restored.app.evaluate(({ app }) => app.getPath('home')))
     await restoredHome.click()
     await expect(restoredHome).toHaveAttribute('data-folder-key', homePath)
+
+    await chooseSidebarMenuItem(restored.app, 'Previous Home')
+    await restoredHome.click({ button: 'right' })
+    await expect(restoredHome).toHaveAttribute('data-folder-key', destination)
+    await chooseSidebarMenuItem(restored.app, 'Previous Home')
+    await restoredHome.click({ button: 'right' })
+    await expect(restoredHome).toHaveAttribute('data-folder-key', homePath)
+    await expect(restored.page.locator('.folder-rail__list button')).toHaveCount(2)
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('changing Home keeps pins and documents and offers the previous location after restart', async() => {
+  const { fixture, alpha } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  const notes = path.join(alpha, 'notes')
+  const next = path.join(notes, 'next')
+  fs.mkdirSync(next, { recursive: true })
+  fs.writeFileSync(path.join(notes, 'note.md'), '# Note')
+  const firstHome = fs.realpathSync(notes)
+  const secondHome = fs.realpathSync(next)
+  const { app, page } = await launchElectron([alpha], {
+    userDataDir,
+    windowLayout: { showSideBar: true, showTabBar: true },
+    preferences: PREFERENCES
+  })
+  let running = app
+  const location = (page: Page) => page.evaluate(async() =>
+    (await window.electron.ipcRenderer.invoke('mt::preferences::get')).folderRailHomeDirectory
+  )
+  try {
+    const home = page.getByRole('button', { name: 'Home', exact: true })
+    await chooseSidebarMenuItem(app, 'Set as Home')
+    await page.locator('.folder-name').filter({ hasText: /^notes$/ }).click({ button: 'right' })
+    await expect.poll(() => location(page)).toBe(firstHome)
+    await home.click()
+    await expect(home).toHaveAttribute('data-folder-key', firstHome)
+    await openFromTree(page, 'note.md')
+
+    await page.locator('.folder-name').filter({ hasText: /^next$/ }).click({ button: 'right' })
+    await expect.poll(() => location(page)).toBe(secondHome)
+    await expect(page.locator('.folder-rail__list button')).toHaveCount(2)
+    await expect(page.getByRole('button', { name: 'alpha', exact: true })).toBeVisible()
+    await expect(page.locator('.tabs-container > li.active')).toContainText('note.md')
+    await home.click()
+    await expect(home).toHaveAttribute('data-folder-key', secondHome)
+    await app.close()
+
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    const restoredHome = restored.page.getByRole('button', { name: 'Home', exact: true })
+    await expect(restoredHome).toHaveAttribute('data-folder-key', secondHome)
+    await chooseSidebarMenuItem(restored.app, 'Previous Home')
+    await restoredHome.click({ button: 'right' })
+    await expect.poll(() => location(restored.page)).toBe(firstHome)
+    await expect(restored.page.locator('.folder-rail__list button')).toHaveCount(2)
+    await restoredHome.click()
+    await expect(restoredHome).toHaveAttribute('data-folder-key', firstHome)
+    await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
   } finally {
     await running.close().catch(() => {})
     fs.rmSync(fixture, { recursive: true, force: true })

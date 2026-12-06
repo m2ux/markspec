@@ -17,6 +17,7 @@ export interface ProjectRoot {
   watchToken: string
   status: 'loading' | 'ready' | 'unavailable'
   error?: string
+  homeShortcut?: boolean
 }
 
 export interface ProjectRootsSnapshot {
