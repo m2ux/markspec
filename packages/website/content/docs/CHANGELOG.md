@@ -1,3 +1,10 @@
+## MarkSpec 0.7.6
+
+### Folder rail
+
+- Keep the folder rail divider visible beside Home on either side of the window ([#74](https://github.com/m2ux/markspec/pull/74)).
+- Set Home to the parent folder of a Markdown file opened from the file manager or command line. Use **Previous Home** to return to the prior location ([#75](https://github.com/m2ux/markspec/pull/75)).
+
 ## MarkSpec 0.7.5
 
 ### Folder rail
