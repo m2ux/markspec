@@ -217,6 +217,7 @@
       "setAsHome": "Establecer como carpeta personal",
       "resetHome": "Restablecer la carpeta personal predeterminada",
       "previousHome": "Carpeta personal anterior",
+      "showHiddenFiles": "Mostrar archivos ocultos",
       "copy": "Copiar",
       "cut": "Cortar",
       "paste": "Pegar",

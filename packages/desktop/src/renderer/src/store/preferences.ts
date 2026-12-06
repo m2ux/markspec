@@ -30,6 +30,7 @@ export interface PreferencesState {
   sideBarPosition: 'left' | 'right'
   folderRailHomeDirectory: string
   previousFolderRailHomeDirectory: string | null
+  showHiddenSidebarFiles: boolean
   fileSortBy: FileSortBy | string
   fileSortOrder: FileSortOrder | string
   defaultOpenMode: 'edit' | 'read'
@@ -159,6 +160,7 @@ export const usePreferencesStore = defineStore('preferences', {
     sideBarPosition: 'left',
     folderRailHomeDirectory: '',
     previousFolderRailHomeDirectory: null,
+    showHiddenSidebarFiles: true,
     fileSortBy: 'created',
     fileSortOrder: 'asc',
     defaultOpenMode: 'read',

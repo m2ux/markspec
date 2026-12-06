@@ -217,6 +217,7 @@
       "setAsHome": "Définir comme dossier personnel",
       "resetHome": "Rétablir le dossier personnel par défaut",
       "previousHome": "Dossier personnel précédent",
+      "showHiddenFiles": "Afficher les fichiers cachés",
       "copy": "Copier",
       "cut": "Couper",
       "paste": "Coller",

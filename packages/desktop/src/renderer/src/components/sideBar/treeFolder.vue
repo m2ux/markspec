@@ -37,7 +37,7 @@
       class="folder-contents"
     >
       <tree-folder
-        v-for="childFolder of folder.folders"
+        v-for="childFolder of folder.folders.filter(projectStore.IS_TREE_ENTRY_VISIBLE)"
         :key="childFolder.id"
         :folder="childFolder"
         :depth="depth + 1"
@@ -52,7 +52,7 @@
         @keypress.enter="handleInputEnter"
       >
       <File
-        v-for="file of folder.files"
+        v-for="file of folder.files.filter(projectStore.IS_TREE_ENTRY_VISIBLE)"
         :key="file.id"
         :file="file"
         :depth="depth + 1"
@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useProjectStore } from '@/store/project'
 import { showContextMenu } from '../../contextMenu/sideBar'
@@ -145,6 +145,11 @@ onMounted(() => {
   }
   bus.on('SIDEBAR::show-new-input', handleInputFocus)
   bus.on('SIDEBAR::show-rename-input', focusRenameInput)
+})
+
+onUnmounted(() => {
+  bus.off('SIDEBAR::show-new-input', handleInputFocus)
+  bus.off('SIDEBAR::show-rename-input', focusRenameInput)
 })
 </script>
 

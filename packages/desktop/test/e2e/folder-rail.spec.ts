@@ -30,16 +30,21 @@ const addFolder = async(app: ElectronApplication, page: Page, directory: string)
   await page.locator('.folder-rail .add-folder-button').click()
 }
 
-const chooseSidebarMenuItem = async(app: ElectronApplication, label: string): Promise<void> => {
-  await app.evaluate(({ ipcMain }, selected) => {
+const chooseSidebarMenuItem = async(app: ElectronApplication, label: string, checked?: boolean): Promise<void> => {
+  await app.evaluate(({ ipcMain }, expected) => {
     ipcMain.removeAllListeners('mt::menu::popup')
-    ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string; enabled?: boolean }>) => {
-      const item = items.find(item => item.label === selected)
-      if (!item?.id || item.enabled === false) throw new Error(`Unavailable menu item: ${selected}`)
+    ipcMain.on('mt::menu::popup', (event, items: Array<{
+      id?: string; label?: string; enabled?: boolean; type?: string; checked?: boolean
+    }>) => {
+      const item = items.find(item => item.label === expected.label)
+      if (!item?.id || item.enabled === false) throw new Error(`Unavailable menu item: ${expected.label}`)
+      if (expected.checked !== undefined && (item.type !== 'checkbox' || item.checked !== expected.checked)) {
+        throw new Error(`Unexpected checkbox state: ${JSON.stringify(item)}`)
+      }
       event.sender.send('mt::menu::click', { id: item.id })
       event.sender.send('mt::menu::closed')
     })
-  }, label)
+  }, { label, checked })
 }
 
 const openFromTree = async(page: Page, name: string): Promise<void> => {
@@ -308,6 +313,56 @@ test('changing Home keeps pins and documents and offers the previous location af
     await restoredHome.click()
     await expect(restoredHome).toHaveAttribute('data-folder-key', firstHome)
     await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('Show Hidden Files updates the tree and remembers its state after restart', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  const nested = path.join(alpha, 'notes')
+  fs.mkdirSync(nested)
+  fs.mkdirSync(path.join(alpha, '.private'))
+  for (const folder of [alpha, beta, nested]) {
+    fs.writeFileSync(path.join(folder, '.hidden.md'), '# Hidden')
+  }
+  const { app, page } = await launchElectron([alpha], {
+    userDataDir,
+    windowLayout: { showSideBar: true },
+    preferences: PREFERENCES
+  })
+  let running = app
+  const hiddenFiles = (page: Page) => page.locator('.side-bar-file[title$=".hidden.md"]')
+  try {
+    await addFolder(app, page, beta)
+    const alphaIcon = page.getByRole('button', { name: 'alpha', exact: true })
+    const betaIcon = page.getByRole('button', { name: 'beta', exact: true })
+    await alphaIcon.click()
+    await page.locator('.folder-name').filter({ hasText: /^notes$/ }).click()
+    await expect(hiddenFiles(page)).toHaveCount(2)
+    const hiddenFolder = page.locator('.folder-name').filter({ hasText: /^\.private$/ })
+    await expect(hiddenFolder).toBeVisible()
+
+    await chooseSidebarMenuItem(app, 'Show Hidden Files', true)
+    await alphaIcon.click({ button: 'right' })
+    await expect(hiddenFiles(page)).toHaveCount(0)
+    await expect(hiddenFolder).toHaveCount(0)
+    await expect(page.locator('.side-bar-file[title$="a.md"]')).toBeVisible()
+
+    await betaIcon.click()
+    await expect(page.locator('.side-bar-file[title$="b.md"]')).toBeVisible()
+    await expect(hiddenFiles(page)).toHaveCount(0)
+    await app.close()
+
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    await expect(restored.page.locator('.project-tree .side-bar-file').first()).toBeVisible()
+    await expect(hiddenFiles(restored.page)).toHaveCount(0)
+    await chooseSidebarMenuItem(restored.app, 'Show Hidden Files', false)
+    await restored.page.getByRole('button', { name: 'Home', exact: true }).click({ button: 'right' })
+    await expect(hiddenFiles(restored.page).first()).toBeVisible()
   } finally {
     await running.close().catch(() => {})
     fs.rmSync(fixture, { recursive: true, force: true })

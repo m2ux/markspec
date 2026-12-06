@@ -217,6 +217,7 @@
       "setAsHome": "設為家目錄",
       "resetHome": "還原預設家目錄",
       "previousHome": "上一個家目錄",
+      "showHiddenFiles": "顯示隱藏檔案",
       "copy": "複製",
       "cut": "剪下",
       "paste": "貼上",

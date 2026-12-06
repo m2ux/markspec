@@ -69,6 +69,19 @@ const homeItems = ({ resetEnabled, previousEnabled }: HomeMenuOptions): ContextM
   }
 ]
 
+interface HiddenFilesControl {
+  checked: boolean
+  toggle: () => void
+}
+
+const hiddenFilesItem = ({ checked, toggle }: HiddenFilesControl): ContextMenuItem => ({
+  id: 'showHiddenFilesMenuItem',
+  label: t('contextMenu.sideBar.showHiddenFiles'),
+  type: 'checkbox',
+  checked,
+  click: toggle
+})
+
 export const showContextMenu = (
   event: SidebarMenuTrigger,
   hasPathCache: boolean,
@@ -105,8 +118,12 @@ export const showContextMenu = (
   popupSidebarMenu(event, items)
 }
 
-export const showHomeContextMenu = (event: SidebarMenuTrigger, home: HomeMenuOptions): void => {
-  popupSidebarMenu(event, homeItems(home))
+export const showHomeContextMenu = (
+  event: SidebarMenuTrigger,
+  home: HomeMenuOptions,
+  hiddenFiles: HiddenFilesControl
+): void => {
+  popupSidebarMenu(event, [hiddenFilesItem(hiddenFiles), SEPARATOR, ...homeItems(home)])
 }
 
 export const showRootContextMenu = (
@@ -115,13 +132,14 @@ export const showRootContextMenu = (
   ready: boolean,
   remove: () => void,
   retry: () => void,
-  home?: HomeMenuOptions
+  { hiddenFiles, home }: { hiddenFiles: HiddenFilesControl; home?: HomeMenuOptions }
 ): void => {
   const paste = getPASTE()
   const items: ContextMenuItem[] = ready
     ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR]
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
-  items.push(getCopyPath(), getShowInFolder(), SEPARATOR, { label: t('sideBar.tree.removeFolder'), click: remove })
+  items.push(hiddenFilesItem(hiddenFiles), SEPARATOR, getCopyPath(), getShowInFolder(), SEPARATOR,
+    { label: t('sideBar.tree.removeFolder'), click: remove })
   if (home) items.push(...homeItems(home))
   popupSidebarMenu(event, items)
 }
