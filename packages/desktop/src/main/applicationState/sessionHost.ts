@@ -964,6 +964,15 @@ export class SessionHost {
     return document
   }
 
+  setFolderRailHome(pathname: string): boolean {
+    try {
+      const folderRailHomeDirectory = resolveProjectDirectory(pathname)
+      return this._accessor.preferences.update({ folderRailHomeDirectory }).status === 'persisted'
+    } catch {
+      return false
+    }
+  }
+
   async changeFolder(editor: EditorWindow, pathname: string, replace: boolean): Promise<void> {
     await editor.sessionReady
     const id = editor.sessionStateId
@@ -1556,12 +1565,7 @@ export class SessionHost {
     })
     ipcMain.handle('mt::preferences::set-home', (event, pathname: unknown) => {
       if (!this._findEditor(event.sender) || typeof pathname !== 'string' || !path.isAbsolute(pathname)) return false
-      try {
-        const folderRailHomeDirectory = resolveProjectDirectory(pathname)
-        return this._accessor.preferences.update({ folderRailHomeDirectory }).status === 'persisted'
-      } catch {
-        return false
-      }
+      return this.setFolderRailHome(pathname)
     })
     ipcMain.handle(
       'mt::state::register-untitled',
