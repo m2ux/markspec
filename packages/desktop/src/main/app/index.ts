@@ -313,6 +313,7 @@ class App {
     const createWindow = (): void => {
       const host = this._accessor.sessionHost
       const paths = _openFilesCache.splice(0)
+      this._setHomeFromExternalFiles(paths)
       void host.start(paths, prepared => this._createEditorWindow(null, [], [], {}, {}, prepared), args['--new-window'] === true)
         .catch(error => host.report(error))
     }
@@ -398,8 +399,14 @@ class App {
     this._openPathList(this._openFilesCache, false)
   }
 
+  private _setHomeFromExternalFiles(paths: PathInfo[]): void {
+    const file = paths.find(({ isDir, allowMissing }) => !isDir && !allowMissing)
+    if (file) this._accessor.sessionHost.setFolderRailHome(path.dirname(file.path))
+  }
+
   /** CLI --new-window groups the explicit targets in one fresh window. */
   private _openPathList(pathsToOpen: PathInfo[], forceNewWindow: boolean = false): void {
+    this._setHomeFromExternalFiles(pathsToOpen)
     const { _windowManager } = this
     const openFilesInNewWindow = this._accessor.preferences.getItem<boolean>('openFilesInNewWindow')
 

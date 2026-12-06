@@ -141,6 +141,27 @@ test('the active folder icon collapses and expands the file pane', async() => {
   }
 })
 
+test('an OS open-file event points Home at the file’s folder', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const { app, page } = await launchElectron([alpha], {
+    preferences: { ...PREFERENCES, folderRailHomeDirectory: alpha }
+  })
+  try {
+    const home = page.getByRole('button', { name: 'Home', exact: true })
+    await expect(home).toHaveAttribute('data-folder-key', fs.realpathSync(alpha))
+    await app.evaluate(({ app }, pathname) => {
+      app.emit('open-file', { preventDefault() {} }, pathname)
+    }, path.join(beta, 'b.md'))
+    await expect(page.locator('.tabs-container > li.active')).toContainText('b.md')
+    await home.click()
+    await expect(page.locator('.project-tree')).toHaveAttribute('data-tree-root', fs.realpathSync(beta))
+    await expect(page.getByRole('button', { name: 'alpha', exact: true })).toBeVisible()
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('Add Folder pins a subfolder from the file tree and restores it after restart', async() => {
   const { fixture, alpha } = makeFolders()
   const userDataDir = path.join(fixture, 'profile')
