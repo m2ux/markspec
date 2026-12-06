@@ -1,3 +1,10 @@
+## MarkSpec 0.7.5
+
+### Folder rail
+
+- Use **Show Hidden Files** in the folder rail menu to show or hide dot-prefixed files and folders. MarkSpec remembers the setting across restarts ([#71](https://github.com/m2ux/markspec/pull/71)).
+- Changing Home keeps the Home icon selected if it was active and refreshes the file list. Pinned folders and open documents stay in place, and **Previous Home** restores the last location ([#73](https://github.com/m2ux/markspec/pull/73)).
+
 ## MarkSpec 0.7.4
 
 ### Folder rail
