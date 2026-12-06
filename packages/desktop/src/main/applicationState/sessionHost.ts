@@ -831,6 +831,12 @@ export class SessionHost {
     return resolveExistingPath(path.isAbsolute(preference) ? preference : app.getPath('home'))
   }
 
+  setFolderRailHome(pathname: string | null): Promise<boolean> {
+    const result = this._homeChanges.then(() => this._setHome(pathname))
+    this._homeChanges = result.catch(() => {})
+    return result
+  }
+
   private async _setHome(pathname: string | null): Promise<boolean> {
     const preferences = this._accessor.preferences.getAll()
     const target = pathname ?? preferences.previousFolderRailHomeDirectory
@@ -1453,9 +1459,7 @@ export class SessionHost {
     })
     ipcMain.handle('mt::preferences::set-home', (event, pathname: unknown) => {
       if (!this._findEditor(event.sender) || (typeof pathname !== 'string' && pathname !== null)) return false
-      const result = this._homeChanges.then(() => this._setHome(pathname))
-      this._homeChanges = result.catch(() => {})
-      return result
+      return this.setFolderRailHome(pathname)
     })
     ipcMain.handle(
       'mt::state::register-untitled',

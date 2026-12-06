@@ -90,7 +90,7 @@ class App {
       }
 
       if (args['--new-window']) {
-        this._openPathList(buf, true)
+        void this._openPathList(buf, true).catch(error => this._accessor.sessionHost.report(error))
         return
       }
 
@@ -313,7 +313,8 @@ class App {
     const createWindow = (): void => {
       const host = this._accessor.sessionHost
       const paths = _openFilesCache.splice(0)
-      void host.start(paths, prepared => this._createEditorWindow(null, [], [], {}, {}, prepared), args['--new-window'] === true)
+      void this._setHomeFromExternalFiles(paths)
+        .then(() => host.start(paths, prepared => this._createEditorWindow(null, [], [], {}, {}, prepared), args['--new-window'] === true))
         .catch(error => host.report(error))
     }
 
@@ -395,11 +396,18 @@ class App {
   }
 
   private _openFilesToOpen(): void {
-    this._openPathList(this._openFilesCache, false)
+    void this._openPathList(this._openFilesCache.splice(0), false)
+      .catch(error => this._accessor.sessionHost.report(error))
+  }
+
+  private async _setHomeFromExternalFiles(paths: PathInfo[]): Promise<void> {
+    const file = paths.find(({ isDir, allowMissing }) => !isDir && !allowMissing)
+    if (file) await this._accessor.sessionHost.setFolderRailHome(path.dirname(file.path))
   }
 
   /** CLI --new-window groups the explicit targets in one fresh window. */
-  private _openPathList(pathsToOpen: PathInfo[], forceNewWindow: boolean = false): void {
+  private async _openPathList(pathsToOpen: PathInfo[], forceNewWindow: boolean = false): Promise<void> {
+    await this._setHomeFromExternalFiles(pathsToOpen)
     const { _windowManager } = this
     const openFilesInNewWindow = this._accessor.preferences.getItem<boolean>('openFilesInNewWindow')
 
@@ -518,8 +526,6 @@ class App {
         this._createEditorWindow(rootDirectory, fileList, [], {}, fileOptions)
       }
     }
-
-    pathsToOpen.length = 0
   }
 
   private _openSettingsWindow(category?: string | null): void {
