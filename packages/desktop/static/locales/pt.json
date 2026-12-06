@@ -216,6 +216,7 @@
       "addFolder": "Adicionar pasta",
       "setAsHome": "Definir como pasta pessoal",
       "resetHome": "Restaurar a pasta pessoal padrão",
+      "previousHome": "Pasta pessoal anterior",
       "showHiddenFiles": "Mostrar arquivos ocultos",
       "copy": "Copiar",
       "cut": "Cortar",

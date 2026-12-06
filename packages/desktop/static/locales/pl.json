@@ -216,6 +216,7 @@
       "addFolder": "Dodaj folder",
       "setAsHome": "Ustaw jako katalog domowy",
       "resetHome": "Przywróć domyślny katalog domowy",
+      "previousHome": "Poprzedni katalog domowy",
       "showHiddenFiles": "Pokaż ukryte pliki",
       "copy": "Kopiuj",
       "cut": "Wytnij",

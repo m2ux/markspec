@@ -49,12 +49,25 @@ const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[])
   window.addEventListener('blur', cancel, { signal: pending.signal })
 }
 
-const resetHomeItem = (enabled: boolean): ContextMenuItem => ({
-  id: 'resetHomeMenuItem',
-  label: t('contextMenu.sideBar.resetHome'),
-  enabled,
-  click: () => { void setHome('') }
-})
+interface HomeMenuOptions {
+  resetEnabled: boolean
+  previousEnabled: boolean
+}
+
+const homeItems = ({ resetEnabled, previousEnabled }: HomeMenuOptions): ContextMenuItem[] => [
+  {
+    id: 'previousHomeMenuItem',
+    label: t('contextMenu.sideBar.previousHome'),
+    enabled: previousEnabled,
+    click: () => { void setHome(null) }
+  },
+  {
+    id: 'resetHomeMenuItem',
+    label: t('contextMenu.sideBar.resetHome'),
+    enabled: resetEnabled,
+    click: () => { void setHome('') }
+  }
+]
 
 interface HiddenFilesControl {
   checked: boolean
@@ -107,10 +120,10 @@ export const showContextMenu = (
 
 export const showHomeContextMenu = (
   event: SidebarMenuTrigger,
-  resetEnabled: boolean,
+  home: HomeMenuOptions,
   hiddenFiles: HiddenFilesControl
 ): void => {
-  popupSidebarMenu(event, [hiddenFilesItem(hiddenFiles), SEPARATOR, resetHomeItem(resetEnabled)])
+  popupSidebarMenu(event, [hiddenFilesItem(hiddenFiles), SEPARATOR, ...homeItems(home)])
 }
 
 export const showRootContextMenu = (
@@ -119,7 +132,7 @@ export const showRootContextMenu = (
   ready: boolean,
   remove: () => void,
   retry: () => void,
-  { hiddenFiles, resetHomeEnabled }: { hiddenFiles: HiddenFilesControl; resetHomeEnabled?: boolean }
+  { hiddenFiles, home }: { hiddenFiles: HiddenFilesControl; home?: HomeMenuOptions }
 ): void => {
   const paste = getPASTE()
   const items: ContextMenuItem[] = ready
@@ -127,6 +140,6 @@ export const showRootContextMenu = (
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
   items.push(hiddenFilesItem(hiddenFiles), SEPARATOR, getCopyPath(), getShowInFolder(), SEPARATOR,
     { label: t('sideBar.tree.removeFolder'), click: remove })
-  if (resetHomeEnabled !== undefined) items.push(resetHomeItem(resetHomeEnabled))
+  if (home) items.push(...homeItems(home))
   popupSidebarMenu(event, items)
 }

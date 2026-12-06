@@ -216,6 +216,7 @@
       "addFolder": "Aggiungi cartella",
       "setAsHome": "Imposta come cartella personale",
       "resetHome": "Ripristina la cartella personale predefinita",
+      "previousHome": "Cartella personale precedente",
       "showHiddenFiles": "Mostra file nascosti",
       "copy": "Copia",
       "cut": "Taglia",

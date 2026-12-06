@@ -6,7 +6,7 @@ import debounce from 'lodash/debounce'
 import type Preference from '../preferences'
 import type AppMenu from '../menu'
 import type EditorWindow from '../windows/editor'
-import { resolveProjectDirectory } from '../windows/projectRoots'
+import { resolveExistingPath, resolveProjectDirectory } from '../windows/projectRoots'
 import type WindowManager from '../app/windowManager'
 import type { FileOpenOptions } from '../windows/editor'
 import { loadMarkdownFile, loadCliMarkdownFile, writeMarkdownFile } from '../filesystem/markdown'
@@ -84,8 +84,10 @@ export class SessionHost {
   private readonly _startupWindowIds = new Set<string>()
   private _tabClosePending = false
   private _startQueue: Promise<void> = Promise.resolve()
+  private _homeChanges: Promise<unknown> = Promise.resolve()
   private readonly _windowOperations = new Map<string, Promise<unknown>>()
   private readonly _checkpointQueues = new Map<string, Promise<WindowSnapshot>>()
+  private readonly _activeProjectRoots = new Map<string, string>()
   private readonly _previewRequests = new Map<string, number>()
   private readonly _previews = new Map<string, string>()
   private readonly _untitledNumbers = new Map<string, number>()
@@ -125,6 +127,7 @@ export class SessionHost {
         this._geometryWriters.delete(id)
         this._windowOperations.delete(id)
         this._checkpointQueues.delete(id)
+        this._activeProjectRoots.delete(id)
         this._previews.delete(id)
         this._previewRequests.delete(id)
         this._untitledNumbers.delete(id)
@@ -593,10 +596,11 @@ export class SessionHost {
     if (!this._contexts.has(id)) await this._attachPrepared(prepared)
     if (prepared.restoreGeometry)
       applyWindowGeometry(native, prepared.snapshot.geometry, displays(), primary())
+    const homeDirectory = this._homeDirectory()
     editor.projectRoots.restore(
-      prepared.snapshot.workspace?.roots.map((root) => ({
-        pathname: root.location.path
-      })) ?? []
+      prepared.snapshot.workspace?.roots
+        .filter(root => !root.homeShortcut || path.relative(root.location.canonicalPath, homeDirectory) === '')
+        .map(root => ({ pathname: root.location.path, homeShortcut: root.homeShortcut })) ?? []
     )
     for (const document of prepared.snapshot.documents) {
       if (document.resource.kind === 'file' && !document.resource.pendingCreation)
@@ -800,13 +804,14 @@ export class SessionHost {
     return document
   }
 
-  async changeFolder(editor: EditorWindow, pathname: string, replace: boolean): Promise<void> {
+  async changeFolder(editor: EditorWindow, pathname: string, replace: boolean, homeShortcut = false): Promise<void> {
     await editor.sessionReady
     const id = editor.sessionStateId
     if (!id) return
     await this._enqueueWindowOperation(id, async() => {
       await this._requestCheckpoint(id)
-      editor.projectRoots.add(pathname, replace)
+      if (homeShortcut && path.relative(pathname, this._homeDirectory()) !== '') return
+      editor.projectRoots.add(pathname, replace, homeShortcut)
       await this._synchronizeRoots(editor)
     })
   }
@@ -814,7 +819,7 @@ export class SessionHost {
   async removeRoot(editor: EditorWindow, key: string): Promise<boolean> {
     await editor.sessionReady
     return this._enqueueWindowOperation(editor.sessionStateId!, async() => {
-      if (!editor.projectRoots.roots.some((root) => root.key === key)) return false
+      if (!editor.projectRoots.roots.some(root => root.key === key)) return false
       await this._requestCheckpoint(editor.sessionStateId!)
       editor.projectRoots.remove(key)
       await this._synchronizeRoots(editor)
@@ -822,11 +827,55 @@ export class SessionHost {
     })
   }
 
+  private _homeDirectory(preference = this._accessor.preferences.getAll().folderRailHomeDirectory): string {
+    return resolveExistingPath(path.isAbsolute(preference) ? preference : app.getPath('home'))
+  }
+
+  private async _setHome(pathname: string | null): Promise<boolean> {
+    const preferences = this._accessor.preferences.getAll()
+    const target = pathname ?? preferences.previousFolderRailHomeDirectory
+    if (target === null || (target !== '' && !path.isAbsolute(target))) return false
+
+    let folderRailHomeDirectory: string
+    try {
+      folderRailHomeDirectory = target === '' ? '' : resolveProjectDirectory(target)
+    } catch {
+      return false
+    }
+
+    const previous = preferences.folderRailHomeDirectory
+    const previousPath = this._homeDirectory(previous)
+    const nextPath = this._homeDirectory(folderRailHomeDirectory)
+    const changed = path.relative(previousPath, nextPath) !== ''
+    const patch = changed
+      ? { folderRailHomeDirectory, previousFolderRailHomeDirectory: previous }
+      : { folderRailHomeDirectory }
+    if (this._accessor.preferences.update(patch).status !== 'persisted') return false
+
+    if (changed) {
+      await Promise.all([...this._editors].map(([id, editor]) =>
+        this._enqueueWindowOperation(id, async() => {
+          const root = editor.projectRoots.roots.find(entry => path.relative(entry.key, previousPath) === '')
+          if (!root) return
+          await this._requestCheckpoint(id)
+          const selected = this._activeProjectRoots.get(id) === root.key
+          if (editor.projectRoots.changeHome(root, selected ? nextPath : undefined)) {
+            await this._synchronizeRoots(editor)
+          }
+        }).catch(error => this.report(error, id))
+      ))
+    }
+    return true
+  }
+
   private async _synchronizeRoots(editor: EditorWindow): Promise<void> {
     const id = editor.sessionStateId!
     const workspace = createWorkspaceDescriptor(
       editor.projectRoots.roots.map((root) => root.pathname)
     )
+    for (const root of workspace?.roots ?? []) {
+      root.homeShortcut = editor.projectRoots.roots.find(entry => entry.pathname === root.location.path)?.homeShortcut
+    }
     await this._owner().commitState((state) => ({
       ...state,
       session: {
@@ -906,6 +955,7 @@ export class SessionHost {
     const id = editor.sessionStateId
     if (!id) return
     this._readyRenderers.delete(id)
+    this._activeProjectRoots.delete(id)
     const pending = this._waiting.get(id)
     if (pending) {
       clearTimeout(pending.timeout)
@@ -1376,7 +1426,7 @@ export class SessionHost {
       const editor = editorFor(event.sender)
       if (this.isRendererInitialized(editor.sessionStateId)) {
         // A replacement renderer needs the initial directory scan, not only future changes.
-        editor.projectRoots.restore(editor.projectRoots.roots.map(({ pathname }) => ({ pathname })))
+        editor.projectRoots.restore(editor.projectRoots.roots)
       }
       return this._initialization(editor)
     })
@@ -1394,15 +1444,18 @@ export class SessionHost {
       const result = await dialog.showOpenDialog(window, { properties: ['openDirectory'] })
       return result.canceled ? null : (result.filePaths[0] ?? null)
     })
-    ipcMain.handle('mt::preferences::set-home', (event, pathname: unknown) => {
-      if (!this._findEditor(event.sender) || typeof pathname !== 'string' ||
-          (pathname !== '' && !path.isAbsolute(pathname))) return false
-      try {
-        const folderRailHomeDirectory = pathname === '' ? '' : resolveProjectDirectory(pathname)
-        return this._accessor.preferences.update({ folderRailHomeDirectory }).status === 'persisted'
-      } catch {
-        return false
+    ipcMain.on('mt::project-open-home', (event) => {
+      const editor = this._findEditor(event.sender)
+      if (editor) {
+        void this.changeFolder(editor, this._homeDirectory(), false, true)
+          .catch(error => this.report(error, editor.sessionStateId))
       }
+    })
+    ipcMain.handle('mt::preferences::set-home', (event, pathname: unknown) => {
+      if (!this._findEditor(event.sender) || (typeof pathname !== 'string' && pathname !== null)) return false
+      const result = this._homeChanges.then(() => this._setHome(pathname))
+      this._homeChanges = result.catch(() => {})
+      return result
     })
     ipcMain.handle(
       'mt::state::register-untitled',
@@ -1435,6 +1488,10 @@ export class SessionHost {
         const id = editor.sessionStateId!
         const result = await this._owner().checkpoint(id, request)
         if (result.status === 'persisted') {
+          const key = request.activeProjectRootKey
+          if (typeof key === 'string' && editor.projectRoots.roots.some(root => root.key === key)) {
+            this._activeProjectRoots.set(id, key)
+          } else this._activeProjectRoots.delete(id)
           if (
             request.previewDocumentId &&
             this._owner()

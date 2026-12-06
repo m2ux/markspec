@@ -87,7 +87,7 @@ Use `File → Add Folder…`, the plus button on the folder rail, or the command
 
 Right-click a subfolder in the file pane and choose **Add Folder** to pin it to the rail and show its contents.
 
-The **Home** icon at the top of the rail opens your OS home directory by default. Right-click a folder in the file pane and choose **Set as Home** to open that folder from the Home icon. MarkSpec remembers the choice across restarts. Right-click the **Home** icon and choose **Reset Home to Default** to restore the OS home directory.
+The **Home** icon at the top of the rail opens your OS home directory by default. Right-click a folder in the file pane and choose **Set as Home** to open that folder from the Home icon. Right-click the **Home** icon and choose **Previous Home** to restore the last location or **Reset Home to Default** to restore the OS home directory. MarkSpec remembers both Home locations across restarts.
 
 Right-click a folder rail icon and clear **Show Hidden Files** to hide dot-prefixed files and folders in the file pane. MarkSpec remembers this setting across restarts.
 

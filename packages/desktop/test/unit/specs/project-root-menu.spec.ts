@@ -26,21 +26,26 @@ describe('sidebar context menu trigger', () => {
     expect(popup.mock.lastCall?.[0]).not.toContainEqual(expect.objectContaining({ label: 'Reset Home to Default' }))
   })
 
-  it('offers reset on the Home icon before and after opening its folder', () => {
+  it('offers Home history and reset before and after opening its folder', () => {
     const position = { clientX: 10, clientY: 12 }
     const reset = { label: 'Reset Home to Default' }
-    showHomeContextMenu(position, false, hiddenFiles)
+    const previous = { label: 'Previous Home' }
+    const home = { resetEnabled: true, previousEnabled: true }
+    showHomeContextMenu(position, { resetEnabled: false, previousEnabled: false }, hiddenFiles)
     expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: false }))
-    showHomeContextMenu(position, true, hiddenFiles)
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...previous, enabled: false }))
+    showHomeContextMenu(position, home, hiddenFiles)
     expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: true }))
-    showRootContextMenu(position, false, true, vi.fn(), vi.fn(), { hiddenFiles, resetHomeEnabled: true })
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...previous, enabled: true }))
+    showRootContextMenu(position, false, true, vi.fn(), vi.fn(), { hiddenFiles, home })
     expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: true }))
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...previous, enabled: true }))
   })
 
   it('offers a native checkbox for hidden files on Home and folder rail menus', () => {
     const position = { clientX: 10, clientY: 12 }
     const checkbox = { label: 'Show Hidden Files', type: 'checkbox' }
-    showHomeContextMenu(position, false, hiddenFiles)
+    showHomeContextMenu(position, { resetEnabled: false, previousEnabled: false }, hiddenFiles)
     expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...checkbox, checked: true }))
 
     showRootContextMenu(position, false, true, vi.fn(), vi.fn(), {
@@ -64,6 +69,7 @@ describe('root folder context menu (#2222)', () => {
     expect(labels).not.toContain('Move to Trash')
     expect(labels).not.toContain('Rename')
     expect(labels).not.toContain('Cut')
+    expect(labels).not.toContain('Previous Home')
     items.find((item) => item.label === 'Remove from Sidebar')?.click?.()
     expect(remove).toHaveBeenCalledOnce()
     expect(items.find((item) => item.label === 'Paste')?.enabled).toBe(false)

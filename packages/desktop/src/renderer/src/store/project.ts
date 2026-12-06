@@ -111,7 +111,9 @@ export const useProjectStore = defineStore('project', () => {
   const nameInputValue = ref<string>('')
   const clipboard = ref<ClipboardEntry | null>(null)
   const restoringSession = ref(false)
-  const roots = ref<RootView[]>([])
+  const rootSelection = ref<{ roots: RootView[]; key: string | null }>({ roots: [], key: null })
+  let followingHome = false
+  const roots = computed(() => rootSelection.value.roots)
   const availableRoots = computed(() => roots.value.filter((root) => root.status === 'ready'))
   const projectTree = computed<ProjectTree | null>(() => {
     const currentFile = useEditorStore().currentFile
@@ -124,9 +126,8 @@ export const useProjectStore = defineStore('project', () => {
   const movingSource = ref<string | null>(null)
 
   // The folder whose files and tabs are shown; an unknown key falls back to the first root.
-  const activeRootKey = ref<string | null>(null)
   const activeRoot = computed<RootView | null>(
-    () => roots.value.find((root) => root.key === activeRootKey.value) ?? roots.value[0] ?? null
+    () => roots.value.find((root) => root.key === rootSelection.value.key) ?? roots.value[0] ?? null
   )
   const treeWatching = ref(false)
   let watchedRootToken: string | undefined
@@ -207,7 +208,12 @@ export const useProjectStore = defineStore('project', () => {
 
   function SELECT_ROOT(key: string): void {
     if (!roots.value.some((root) => root.key === key) || activeRoot.value?.key === key) return
-    activeRootKey.value = key
+    rootSelection.value.key = key
+    selectFolderTab(key)
+    scheduleWindowCheckpoint()
+  }
+
+  function selectFolderTab(key: string): void {
     const editorStore = useEditorStore()
     const folderTabs = editorStore.folderTabs
     const next = folderTabs.find((tab) => tab.id === lastTabByRoot.get(key)) ?? folderTabs[0]
@@ -215,7 +221,6 @@ export const useProjectStore = defineStore('project', () => {
     else editorStore.CLEAR_CURRENT_FILE()
     CLEAR_NAME_INPUT_STATE()
     activeItem.value = {}
-    scheduleWindowCheckpoint()
   }
 
   // New tabs outside every root join the active folder, and tabs of a removed folder move there.
@@ -246,7 +251,7 @@ export const useProjectStore = defineStore('project', () => {
       const [id, key] = current
       if (!key) return
       lastTabByRoot.set(key, id)
-      if (key !== activeRoot.value?.key) activeRootKey.value = key
+      if (!followingHome && key !== activeRoot.value?.key) rootSelection.value.key = key
     },
     { flush: 'sync' }
   )
@@ -307,12 +312,18 @@ export const useProjectStore = defineStore('project', () => {
     revision = snapshot.revision
     if (snapshot.reason === 'restore') restoringSession.value = true
     const removedIndex = roots.value.findIndex((root) => root.key === snapshot.targetKey)
+    const homeChanged = snapshot.reason === 'home'
+    const selected = snapshot.targetKey === activeRoot.value?.key
+    const nextHome = homeChanged && selected ? snapshot.nextHomeKey : undefined
+    let activeKey = rootSelection.value.key
     // The removed folder's tabs, including the current one, join the neighbour that takes its place.
-    if (snapshot.reason === 'remove' && snapshot.targetKey === activeRoot.value?.key) {
+    if (nextHome) activeKey = nextHome
+    else if (selected && (snapshot.reason === 'remove' || homeChanged) &&
+             !snapshot.roots.some(root => root.key === snapshot.targetKey)) {
       const neighbour = snapshot.roots[Math.min(Math.max(removedIndex, 0), snapshot.roots.length - 1)]
-      activeRootKey.value = neighbour?.key ?? null
+      activeKey = neighbour?.key ?? null
     }
-    roots.value = snapshot.roots.map((root) => {
+    const nextRoots = snapshot.roots.map((root) => {
       const existing = roots.value.find(
         (item) => item.key === root.key && item.watchToken === root.watchToken
       )
@@ -327,9 +338,14 @@ export const useProjectStore = defineStore('project', () => {
         expandedPaths: previous?.expandedPaths ?? new Set<string>()
       }
     })
+    // The old tab can acquire a new owner while the selected Home changes.
+    followingHome = !!nextHome
+    rootSelection.value = { roots: nextRoots, key: activeKey }
+    followingHome = false
     treeVersion.value++
     if (activeItem.value?.pathname && !FIND_ROOT(activeItem.value.pathname)) activeItem.value = {}
     if (snapshot.reason === 'replace' || snapshot.reason === 'remove') CLEAR_NAME_INPUT_STATE()
+    if (nextHome) selectFolderTab(nextHome)
     if (['add', 'replace', 'reveal'].includes(snapshot.reason) && snapshot.targetKey)
       SELECT_ROOT(snapshot.targetKey)
     if (['add', 'replace', 'reveal'].includes(snapshot.reason)) {
