@@ -230,6 +230,7 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
 <style scoped>
 /* Like the file pane, the rail starts below the title bar. */
 .folder-rail {
+  position: relative;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -240,12 +241,20 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
   box-sizing: border-box;
   padding: 6px 0 8px;
   background: var(--sideBarBgColor);
-  /* An inset shadow rather than a border, so the icons centre on the expand button above them. */
-  box-shadow: inset -1px 0 var(--itemBgColor);
   user-select: none;
 }
 
-.folder-rail.is-right {
+/* The divider overlays the sticky Home row and keeps the rail's content centered. */
+.folder-rail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  box-shadow: inset -1px 0 var(--itemBgColor);
+  pointer-events: none;
+}
+
+.folder-rail.is-right::after {
   box-shadow: inset 1px 0 var(--itemBgColor);
 }
 
