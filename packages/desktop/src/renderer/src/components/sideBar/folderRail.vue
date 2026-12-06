@@ -92,13 +92,14 @@ import { showHomeContextMenu, showRootContextMenu, type SidebarMenuTrigger } fro
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { useProjectStore, type RootView } from '@/store/project'
+import notice from '@/services/notification'
 
 const { t } = useI18n()
 const projectStore = useProjectStore()
 const layoutStore = useLayoutStore()
 const { roots, activeRoot, clipboard } = storeToRefs(projectStore)
 const { showSideBar, rightColumn } = storeToRefs(layoutStore)
-const { sideBarPosition, folderRailHomeDirectory } = storeToRefs(usePreferencesStore())
+const { sideBarPosition, folderRailHomeDirectory, showHiddenSidebarFiles } = storeToRefs(usePreferencesStore())
 const onRight = computed(() => sideBarPosition.value === 'right')
 
 const homeDirectory = computed(() =>
@@ -151,10 +152,24 @@ const requestFlyout = (root: RootView | undefined, open: boolean): void => {
   if (root && root.key === activeRoot.value?.key) bus.emit('SIDEBAR::flyout', open)
 }
 
+const toggleHiddenFiles = async(): Promise<void> => {
+  const result = await window.electron.ipcRenderer.invoke('mt::preferences::update', {
+    showHiddenSidebarFiles: !showHiddenSidebarFiles.value
+  }).catch(() => null)
+  if (result?.status !== 'persisted') {
+    await notice.notify({
+      title: t('contextMenu.sideBar.showHiddenFiles'),
+      message: t('preferences.general.recovery.failure'),
+      type: 'error'
+    })
+  }
+}
+
 const openFolderMenu = (event: SidebarMenuTrigger, root: RootView | undefined, isHome: boolean): void => {
   const resetHomeEnabled = !!folderRailHomeDirectory.value
+  const hiddenFiles = { checked: showHiddenSidebarFiles.value, toggle: () => { void toggleHiddenFiles() } }
   if (!root) {
-    if (isHome) showHomeContextMenu(event, resetHomeEnabled)
+    if (isHome) showHomeContextMenu(event, resetHomeEnabled, hiddenFiles)
     return
   }
   projectStore.CHANGE_ACTIVE_ITEM(root.tree)
@@ -168,7 +183,7 @@ const openFolderMenu = (event: SidebarMenuTrigger, root: RootView | undefined, i
     () => {
       void window.electron.ipcRenderer.invoke('mt::project-retry-root', root.key)
     },
-    isHome ? resetHomeEnabled : undefined
+    { hiddenFiles, resetHomeEnabled: isHome ? resetHomeEnabled : undefined }
   )
 }
 

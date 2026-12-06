@@ -89,6 +89,8 @@ Right-click a subfolder in the file pane and choose **Add Folder** to pin it to 
 
 The **Home** icon at the top of the rail opens your OS home directory by default. Right-click a folder in the file pane and choose **Set as Home** to open that folder from the Home icon. MarkSpec remembers the choice across restarts. Right-click the **Home** icon and choose **Reset Home to Default** to restore the OS home directory.
 
+Right-click a folder rail icon and clear **Show Hidden Files** to hide dot-prefixed files and folders in the file pane. MarkSpec remembers this setting across restarts.
+
 Select a folder's icon to show its files in the file pane. Each folder keeps its own set of tabs: files inside a folder open in its tab set, and untitled documents or files from outside every folder join the folder that is selected when you open them. Selecting another icon switches both the file list and the tabs, and returns to the tab you last used in that folder; the other folders' tabs stay open in the background. Selecting the current folder's icon again collapses or expands the file pane; a ring around the icon shows the pane is open. While the pane is collapsed, hover over or focus the current folder's icon to preview the pane. Opening a file that belongs to another folder, for example from Quick Open, switches to that folder.
 
 Right-click a folder's icon for its context menu, which can create files, remove the folder from the window (this does not delete it from disk), or retry an unavailable folder. When a folder is removed, its open tabs move to the folder that takes its place on the rail. Session restoration restores every folder, its collapsed directories and the folder each tab belongs to.

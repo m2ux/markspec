@@ -57,6 +57,11 @@
     "type": "string",
     "default": ""
   },
+  "showHiddenSidebarFiles": {
+    "description": "General--Show dot-prefixed files and folders in the file sidebar.",
+    "type": "boolean",
+    "default": true
+  },
   "treePathExcludePatterns": {
     "description": "General--Glob patterns excluded from the sidebar file tree.",
     "type": "array",

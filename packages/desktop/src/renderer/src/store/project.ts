@@ -97,6 +97,7 @@ interface ClipboardEntry {
 }
 
 export const useProjectStore = defineStore('project', () => {
+  const preferencesStore = usePreferencesStore()
   // Heterogeneous UI state: assigned file nodes, folder nodes, and the empty
   // "no selection" object/null across sidebar components; a single non-`any`
   // union breaks both the assignments and the field reads, so it stays a hatch.
@@ -139,7 +140,7 @@ export const useProjectStore = defineStore('project', () => {
       directories.push(folder.pathname)
       if (!folder.isCollapsed) {
         for (const child of folder.folders) {
-          if (!child.isCollapsed) visit(child)
+          if (!child.isCollapsed && IS_TREE_ENTRY_VISIBLE(child)) visit(child)
         }
       }
     }
@@ -167,7 +168,9 @@ export const useProjectStore = defineStore('project', () => {
   const documentRootKeys = ref<Record<string, string>>({})
   const lastTabByRoot = new Map<string, string>()
 
-  const preferencesStore = usePreferencesStore()
+  function IS_TREE_ENTRY_VISIBLE(entry: Pick<TreeNode, 'name'>): boolean {
+    return preferencesStore.showHiddenSidebarFiles || !entry.name.startsWith('.')
+  }
 
   watch(
     [() => preferencesStore.fileSortBy, () => preferencesStore.fileSortOrder],
@@ -793,6 +796,7 @@ export const useProjectStore = defineStore('project', () => {
     roots,
     availableRoots,
     activeRoot,
+    IS_TREE_ENTRY_VISIBLE,
     FIND_ROOT,
     TAB_ROOT_KEY,
     SELECT_ROOT,
