@@ -273,6 +273,7 @@ export interface WindowCheckpointRequest {
   activeDocumentId: DocumentId | null
   dirtyContents: DirtyContentUpdate[]
   previewDocumentId?: DocumentId | null
+  activeProjectRootKey?: string | null
 }
 
 /** Metadata revision durably committed by this operation. */

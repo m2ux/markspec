@@ -482,7 +482,8 @@ class WindowSession {
       documents,
       activeDocumentId: this._editor.currentFile?.id ?? null,
       dirtyContents: contents,
-      previewDocumentId: this._editor.tabs.find((file) => file.isPreview)?.id ?? null
+      previewDocumentId: this._editor.tabs.find((file) => file.isPreview)?.id ?? null,
+      activeProjectRootKey: this._project.activeRoot?.key ?? null
     }
     const result = await window.electron.ipcRenderer.invoke('mt::state::checkpoint', request)
     if (result.status !== 'persisted') {

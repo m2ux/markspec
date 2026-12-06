@@ -7,7 +7,7 @@
     <ul class="folder-rail__list">
       <li
         v-for="({ root, isHome, key }, index) of railFolders"
-        :key="key"
+        :key="isHome ? 'home' : key"
         :class="{ 'folder-rail__home': isHome }"
       >
         <icon-tooltip

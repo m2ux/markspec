@@ -42,6 +42,14 @@ export const resolveProjectDirectory = (pathname: string): string => {
   return resolved
 }
 
+const readyRoot = (pathname: string, key: string, homeShortcut: boolean): ProjectRoot => ({
+  key,
+  pathname: path.resolve(pathname),
+  watchToken: randomUUID(),
+  status: 'ready',
+  homeShortcut
+})
+
 export class ProjectRoots {
   roots: ProjectRoot[] = []
   private _revision = 0
@@ -53,12 +61,13 @@ export class ProjectRoots {
     return { revision: this._revision, reason: 'restore', roots: this.roots.map(root => ({ ...root })) }
   }
 
-  private _publish(reason: ProjectRootsSnapshot['reason'], targetKey?: string): void {
+  private _publish(reason: ProjectRootsSnapshot['reason'], targetKey?: string, nextHomeKey?: string): void {
     this._effects.publish({
       revision: ++this._revision,
       roots: this.roots.map((root) => ({ ...root })),
       reason,
-      targetKey
+      targetKey,
+      ...(nextHomeKey ? { nextHomeKey } : {})
     })
   }
 
@@ -105,13 +114,7 @@ export class ProjectRoots {
       this._publish('reveal', duplicate.key)
       return
     }
-    const root: ProjectRoot = {
-      key: resolved,
-      pathname: path.resolve(pathname),
-      watchToken: randomUUID(),
-      status: 'ready',
-      homeShortcut
-    }
+    const root = readyRoot(pathname, resolved, homeShortcut)
     if (replace) this.clear()
     this.roots.push(root)
     this._effects.remember(root.pathname)
@@ -119,12 +122,31 @@ export class ProjectRoots {
   }
 
   remove(key: string): boolean {
-    const root = this.roots.find((root) => root.key === key)
-    if (!root) return false
-    this.roots = this.roots.filter((entry) => entry.key !== key)
-    this._closeRootWatches(root.key)
+    if (!this.roots.some(root => root.key === key)) return false
+    this._detachRoot(key)
     this._publish('remove', key)
     return true
+  }
+
+  changeHome(previous: ProjectRoot, pathname?: string): boolean {
+    let next: ProjectRoot | undefined
+    if (pathname) {
+      const key = resolveProjectDirectory(pathname)
+      next = this.roots.find(root => path.relative(root.key, key) === '')
+      if (!next) {
+        next = readyRoot(pathname, key, true)
+        this.roots.push(next)
+      }
+    }
+    if (previous.homeShortcut !== false) this._detachRoot(previous.key)
+    else if (!next) return false
+    this._publish('home', previous.key, next?.key)
+    return true
+  }
+
+  private _detachRoot(key: string): void {
+    this.roots = this.roots.filter(root => root.key !== key)
+    this._closeRootWatches(key)
   }
 
   retry(key: string): boolean {
