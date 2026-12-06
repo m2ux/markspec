@@ -240,9 +240,14 @@ test('Home remembers the chosen folder and can be reset to the system default', 
 
     await chooseSidebarMenuItem(restored.app, 'Previous Home')
     await restoredHome.click({ button: 'right' })
-    await expect(restoredHome).toHaveAttribute('data-folder-key', destination)
+    const homePreference = () => restored.page.evaluate(async() =>
+      (await window.electron.ipcRenderer.invoke('mt::preferences::get')).folderRailHomeDirectory
+    )
+    await expect.poll(homePreference).toBe(destination)
     await chooseSidebarMenuItem(restored.app, 'Previous Home')
     await restoredHome.click({ button: 'right' })
+    await expect.poll(homePreference).toBe('')
+    await restoredHome.click()
     await expect(restoredHome).toHaveAttribute('data-folder-key', homePath)
     await expect(restored.page.locator('.folder-rail__list button')).toHaveCount(2)
   } finally {
