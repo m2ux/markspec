@@ -27,12 +27,16 @@ describe('sidebar context menu trigger', () => {
   it('offers reset on the Home icon before and after opening its folder', () => {
     const position = { clientX: 10, clientY: 12 }
     const reset = { label: 'Reset Home to Default' }
-    showHomeContextMenu(position, false)
+    const previous = { label: 'Previous Home' }
+    showHomeContextMenu(position, { resetEnabled: false, previousEnabled: false })
     expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: false }))
-    showHomeContextMenu(position, true)
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...previous, enabled: false }))
+    showHomeContextMenu(position, { resetEnabled: true, previousEnabled: true })
     expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: true }))
-    showRootContextMenu(position, false, true, vi.fn(), vi.fn(), true)
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...previous, enabled: true }))
+    showRootContextMenu(position, false, true, vi.fn(), vi.fn(), { resetEnabled: true, previousEnabled: true })
     expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...reset, enabled: true }))
+    expect(popup.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ ...previous, enabled: true }))
   })
 })
 
@@ -46,6 +50,7 @@ describe('root folder context menu (#2222)', () => {
     expect(labels).not.toContain('Move to Trash')
     expect(labels).not.toContain('Rename')
     expect(labels).not.toContain('Cut')
+    expect(labels).not.toContain('Previous Home')
     items.find((item) => item.label === 'Remove from Sidebar')?.click?.()
     expect(remove).toHaveBeenCalledOnce()
     expect(items.find((item) => item.label === 'Paste')?.enabled).toBe(false)

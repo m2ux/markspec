@@ -13,7 +13,7 @@ export const newDirectory = (_menuItem?: MenuItemArg, _browserWindow?: BrowserWi
   bus.emit('SIDEBAR::new', 'directory')
 }
 
-export const setHome = async(pathname: string): Promise<void> => {
+export const setHome = async(pathname: string | null): Promise<void> => {
   const saved = await window.electron.ipcRenderer.invoke('mt::preferences::set-home', pathname).catch(() => false)
   if (!saved) await notice.notify({ title: t('sideBar.folders.setHomeFailed'), type: 'error' })
 }

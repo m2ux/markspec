@@ -216,6 +216,7 @@
       "addFolder": "Ajouter un dossier",
       "setAsHome": "Définir comme dossier personnel",
       "resetHome": "Rétablir le dossier personnel par défaut",
+      "previousHome": "Dossier personnel précédent",
       "copy": "Copier",
       "cut": "Couper",
       "paste": "Coller",

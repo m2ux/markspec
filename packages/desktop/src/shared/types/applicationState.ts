@@ -31,6 +31,7 @@ export interface FileLocation {
 export interface WorkspaceRoot {
   id: RootId
   location: FileLocation
+  homeShortcut?: boolean
 }
 
 /** An ordered set of roots whose identity is independent of presentation order. */
@@ -272,6 +273,7 @@ export interface WindowCheckpointRequest {
   activeDocumentId: DocumentId | null
   dirtyContents: DirtyContentUpdate[]
   previewDocumentId?: DocumentId | null
+  activeProjectRootKey?: string | null
 }
 
 /** Metadata revision durably committed by this operation. */
@@ -346,7 +348,7 @@ export interface StateIpcInvokeChannels {
     ret: PreferenceUpdateResult
   }
   'mt::preferences::choose-directory': { args: []; ret: string | null }
-  'mt::preferences::set-home': { args: [pathname: string]; ret: boolean }
+  'mt::preferences::set-home': { args: [pathname: string | null]; ret: boolean }
   'mt::state::save-document': { args: [contextToken: string, documentId: string, saveAs: boolean]; ret: ManagedSaveResult }
   'mt::state::close-documents': { args: [contextToken: string, documentIds: string[]]; ret: { status: 'closed' | 'canceled' | 'failed' } }
 }
