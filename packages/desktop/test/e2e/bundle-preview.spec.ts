@@ -646,6 +646,46 @@ test('regeneration keeps a pinned section in its private run alongside an older 
   }
 })
 
+test('regeneration preserves an input document inside the destination bundle', async() => {
+  test.skip(process.platform === 'win32', 'The fixture exercises a private POSIX temp run.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-input-'))
+  const source = path.join(fixture, 'source')
+  const index = path.join(source, 'index.md')
+  const entry = path.join(source, 'entry.md')
+  const body = '---\nprosiform: {}\n---\n# Entry\n\n'
+  fs.mkdirSync(source)
+  fs.writeFileSync(index, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(entry, body)
+  const original = seedBundle(source, '', source)
+  const generated = path.join(original, 'entry.bundle.md')
+  const previous = fs.readFileSync(generated, 'utf8')
+  const notes = path.join(original, 'notes.md')
+  const authored = '---\nprosiform: {}\n---\n# Notes\n\nAuthored text.\n'
+  fs.writeFileSync(notes, authored)
+  fs.writeFileSync(entry, body + '[Notes](' + path.relative(source, notes) + ')\n')
+  const { app, page } = await launchElectron([source, index], {
+    userDataDir: path.join(fixture, 'profile'),
+    env: { TMPDIR: source },
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    const output = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(output.getByRole('status')).toHaveText('Bundle generation failed')
+    await expect(output.locator('.bundle-output-detail')).toContainText('The bundle destination contains an input file')
+    await expect(output.locator('.bundle-output-detail')).toContainText(fs.realpathSync(notes))
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+    expect(fs.readFileSync(notes, 'utf8')).toBe(authored)
+    expect(fs.readFileSync(generated, 'utf8')).toBe(previous)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('regeneration publishes the variant pf compiled when a preset is renamed during the command', async() => {
   test.skip(process.platform === 'win32', 'The fixture uses an executable shell script on PATH.')
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
