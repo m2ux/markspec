@@ -646,6 +646,70 @@ test('regeneration keeps a pinned section in its private run alongside an older 
   }
 })
 
+test('regeneration publishes the variant pf compiled when a preset is renamed during the command', async() => {
+  test.skip(process.platform === 'win32', 'The fixture uses an executable shell script on PATH.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-save-'))
+  const source = path.join(fixture, 'source')
+  const profile = path.join(fixture, 'profile')
+  const temp = path.join(fixture, 'temp')
+  const bin = path.join(fixture, 'bin')
+  for (const folder of [source, temp, bin]) fs.mkdirSync(folder)
+  const entry = path.join(source, 'entry.md')
+  const index = path.join(source, 'index.md')
+  const ref = '[Run](entry.md "alpha")'
+  const body = (preset: string, heading: string) =>
+    ['---', 'prosiform:', '  ' + preset + ':', '    levels: {review: opus}', '---', '# ' + heading, ''].join('\n')
+  fs.writeFileSync(index, '# Source\n\n' + ref + '\n')
+  fs.writeFileSync(entry, body('Alpha', 'Original legacy bundle'))
+  const legacy = seedBundle(source, '', temp, 0o700, ref)
+  const profileKey = createHash('sha256').update(JSON.stringify([process.getuid?.(), profile])).digest('hex')
+  const privateRoot = path.join(temp, 'markspec-bundles-' + profileKey.slice(0, 32))
+  fs.mkdirSync(privateRoot, { mode: 0o700 })
+  fs.writeFileSync(entry, body('alpha', 'Original private bundle'))
+  const pinned = seedBundle(source, '', privateRoot, 0o700, ref)
+  fs.writeFileSync(entry, body('Alpha', 'Before save'))
+  fs.writeFileSync(path.join(bin, 'pf'), [
+    '#!/usr/bin/env node',
+    'const { spawnSync } = require("node:child_process")',
+    'const { writeFileSync } = require("node:fs")',
+    'const args = process.argv.slice(2)',
+    'const save = () => writeFileSync(' + JSON.stringify(entry) + ', ' + JSON.stringify(body('alpha', 'After save')) + ')',
+    'if (!args.includes("-c")) save()',
+    'const result = spawnSync("pf", args, { stdio: "inherit", env: { ...process.env, PATH: ' + JSON.stringify(process.env.PATH) + ' } })',
+    'if (args.includes("-c")) save()',
+    'process.exitCode = result.status ?? 1',
+    ''
+  ].join('\n'), { mode: 0o700 })
+  const { app, page } = await launchElectron([source, index], {
+    userDataDir: profile,
+    env: { TMPDIR: temp, PATH: bin + path.delimiter + process.env.PATH },
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
+  })
+  try {
+    await interceptBundleMenu(app)
+    for (const folder of [legacy, pinned]) {
+      await page.evaluate(root => window.electron.ipcRenderer.send('mt::project-add-root', root), folder)
+      await expect(railFolder(page, folder)).toBeVisible()
+    }
+    await railFolder(page, source).click()
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(pinned))
+    await expect(transcript.locator('.bundle-command')).toHaveCount(1)
+    await expect(pane(page, 1).getByRole('heading', { name: 'After save' })).toBeVisible()
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    expect(fs.readdirSync(path.dirname(legacy))).toEqual([path.basename(legacy)])
+    expect(fs.readFileSync(path.join(pinned, 'entry-alpha.bundle.md'), 'utf8')).toContain('# After save')
+    expect(fs.readdirSync(privateRoot)).toEqual([path.basename(path.dirname(pinned))])
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('a link with two pf picks publishes and replaces its bundle in the next pane', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
