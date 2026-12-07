@@ -44,7 +44,6 @@
       >
         <icon-tooltip
           :content="exitLabel"
-          :disabled="!command.exit"
           placement="top-start"
         >
           <summary
@@ -60,21 +59,16 @@
             </span>
           </summary>
         </icon-tooltip>
-        <icon-tooltip
+        <div
           v-for="(response, responseIndex) in command.responses"
           :key="responseIndex"
-          :content="response.kind === 'stderr' ? exitLabel : 'pf stdout'"
-          placement="top-start"
+          class="bundle-response"
+          :class="response.kind"
+          role="group"
+          :aria-label="'pf ' + response.kind"
         >
-          <div
-            class="bundle-response"
-            :class="response.kind"
-            role="group"
-            :aria-label="response.kind === 'stderr' ? exitLabel : 'pf stdout'"
-          >
-            <bundle-response :content="response.text" />
-          </div>
-        </icon-tooltip>
+          <bundle-response :content="response.text" />
+        </div>
         <pre
           v-if="index === commands.length - 1 && transcript?.detail"
           class="bundle-output-detail"
