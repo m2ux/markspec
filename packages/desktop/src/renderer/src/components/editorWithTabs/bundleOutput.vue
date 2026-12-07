@@ -35,26 +35,30 @@
       tabindex="0"
       @scroll="onScroll"
     >
-      <template
+      <details
         v-for="({ command, exitLabel, severity, commandTooltip }, index) in commands"
         :key="index"
+        class="bundle-process"
+        :open="!command.collapsed"
+        @toggle="command.collapsed = !($event.currentTarget as HTMLDetailsElement).open"
       >
         <icon-tooltip
           :content="commandTooltip"
           :disabled="!commandTooltip"
           placement="top-start"
         >
-          <div
+          <summary
             class="bundle-command"
             :class="commandTooltip && severity"
-            role="group"
-            :aria-label="commandTooltip || undefined"
+            :aria-description="commandTooltip || undefined"
           >
-            <div class="bundle-output-meta">
-              {{ t('bundles.workingDirectory') }} · {{ command.cwd }}
-            </div>
-            <pre>{{ formatCommand(command.executable, command.args) }}</pre>
-          </div>
+            <span class="bundle-command-text">
+              <span class="bundle-output-meta">
+                {{ t('bundles.workingDirectory') }} · {{ command.cwd }}
+              </span>
+              <code>{{ formatCommand(command.executable, command.args) }}</code>
+            </span>
+          </summary>
         </icon-tooltip>
         <icon-tooltip
           v-for="(response, responseIndex) in command.responses"
@@ -71,9 +75,13 @@
             <pre>{{ response.text }}</pre>
           </div>
         </icon-tooltip>
-      </template>
+        <pre
+          v-if="index === commands.length - 1 && transcript?.detail"
+          class="bundle-output-detail"
+        >{{ transcript.detail }}</pre>
+      </details>
       <pre
-        v-if="transcript?.detail"
+        v-if="!commands.length && transcript?.detail"
         class="bundle-output-detail"
       >{{ transcript.detail }}</pre>
     </div>
@@ -88,7 +96,7 @@ import { useLayoutStore } from '@/store/layout'
 import type { BundleTranscript } from '@/services/bundlePreview'
 
 const props = defineProps<{ transcript: BundleTranscript | null }>()
-const commands = computed(() => props.transcript?.commands.map(command => {
+const commands = computed(() => (props.transcript?.commands ?? []).map(command => {
   const { exit } = command
   const hasDiagnostics = command.responses.some(response => response.kind === 'stderr')
   let exitLabel = t('bundles.generating')
@@ -101,7 +109,8 @@ const commands = computed(() => props.transcript?.commands.map(command => {
     if (exit.code !== 0 || exit.signal) severity = 'is-error'
     else if (hasDiagnostics) severity = 'is-warning'
   }
-  return { command, exitLabel, severity, commandTooltip: exit && !hasDiagnostics ? exitLabel : '' }
+  const commandTooltip = exit && (command.collapsed || !hasDiagnostics) ? exitLabel : ''
+  return { command, exitLabel, severity, commandTooltip }
 }))
 const layout = useLayoutStore()
 const MIN_HEIGHT = 64
@@ -202,6 +211,7 @@ watch(() => {
 }
 
 .bundle-output-meta {
+  display: block;
   color: color-mix(in srgb, var(--editorColor), var(--editorBgColor) 15%);
   font-style: italic;
 }
@@ -225,15 +235,53 @@ watch(() => {
   overflow-wrap: anywhere;
 }
 
+.bundle-process + .bundle-process {
+  margin-block-start: 4px;
+}
+
+.bundle-process > .bundle-response,
+.bundle-process > .bundle-output-detail {
+  margin-inline-start: 13px;
+}
+
 .bundle-command {
+  display: flex;
+  gap: 8px;
   padding: 4px 8px;
   background: var(--inputBgColor);
   border-inline-start: 2px solid var(--themeColor);
+  cursor: pointer;
+}
+
+.bundle-command::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-block-start: 5px;
+  border-block-start: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.bundle-process[open] > .bundle-command::before {
+  transform: rotate(135deg);
+}
+
+.bundle-command:focus-visible {
+  outline: 1px solid var(--themeColor);
+  outline-offset: -1px;
+}
+
+.bundle-command-text {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.bundle-command pre {
+.bundle-command code {
+  font: inherit;
   font-weight: 600;
+  white-space: pre-wrap;
 }
 
 .bundle-response {

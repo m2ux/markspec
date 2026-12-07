@@ -16,6 +16,7 @@ export const bundleChoicePrompt = shallowRef<{
 } | null>(null)
 type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
   responses: Extract<BundleProcessEvent, { text: string }>[]
+  collapsed: boolean
   exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
 }
 export interface BundleTranscript {
@@ -46,7 +47,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
   stopOutput = ipc.on('mt::bundle::output', (_event, startedAt, output) => {
     if (startedAt !== transcript.startedAt || bundleTranscript.value !== transcript) return
     if (output.kind === 'command') {
-      transcript.commands.push({ ...output, responses: [] })
+      transcript.commands.push({ ...output, responses: [], collapsed: false })
       return
     }
     const command = transcript.commands.at(-1)
