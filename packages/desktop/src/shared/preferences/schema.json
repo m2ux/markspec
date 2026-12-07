@@ -57,6 +57,11 @@
     "type": "string",
     "default": ""
   },
+  "bundleOutputRoot": {
+    "description": "General--The absolute output path or path template for Prosiform bundles.",
+    "type": "string",
+    "default": ""
+  },
   "treePathExcludePatterns": {
     "description": "General--Glob patterns excluded from the sidebar file tree.",
     "type": "array",

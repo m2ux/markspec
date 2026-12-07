@@ -362,16 +362,6 @@ export const useEditorStore = defineStore('editor', {
         markdown,
         filename
       } = data
-      const newFileState = createDocumentState({
-        markdown,
-        filename,
-        pathname,
-        encoding,
-        lineEnding,
-        adjustLineEndingOnSave,
-        trimTrailingNewline
-      })
-
       const tab = tabs.find((t) => window.fileUtils.isSamePathSync(t.pathname, pathname))
       if (!tab) {
         console.error('loadChange: Cannot find tab in tab list.')
@@ -385,11 +375,19 @@ export const useEditorStore = defineStore('editor', {
         return
       }
 
-      const oldId = tab.id
+      const newFileState = createDocumentState({
+        markdown,
+        filename,
+        pathname,
+        encoding,
+        lineEnding,
+        adjustLineEndingOnSave,
+        trimTrailingNewline,
+        readOnly: tab.readOnly
+      }, tab.id)
       const oldNotifications = tab.notifications.filter(
         (item) => item.exclusiveType !== 'file_changed'
       )
-      const readOnly = tab.readOnly
       // Preserve scroll across external reload so the editor stays put.
       const oldScrollTop = tab.scrollTop
       let oldHistory: IFileState['history'] | null = null
@@ -408,11 +406,9 @@ export const useEditorStore = defineStore('editor', {
       }
 
       Object.assign(tab, newFileState)
-      tab.readOnly = readOnly
       tab.acceptedDiskSha256 = data.rawBaseline?.rawSha256
       tab.diskMissing = false
       tab.diskConflict = false
-      tab.id = oldId
       tab.notifications = oldNotifications
       tab.scrollTop = oldScrollTop
       if (oldHistory) {
@@ -1071,6 +1067,12 @@ export const useEditorStore = defineStore('editor', {
       }
       const next = tabs[nextTabIndex]
       if (!next) return
+      if (options.bundlePreview) {
+        const { origin, entry } = options.bundlePreview
+        usePaneStore().OPEN_BUNDLE_TAB(next.id, origin, entry)
+        scheduleWindowCheckpoint()
+        return
+      }
       if (options.readOnly === true && !next.readOnly) {
         void this.SET_READ_ONLY(next.id, true)
       }

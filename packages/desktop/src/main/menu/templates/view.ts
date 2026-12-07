@@ -161,6 +161,15 @@ export default function(keybindings: Keybindings, preferences: Preference): Menu
         actions.showTableOfContents(focusedWindow as BrowserWindow | undefined)
       }
     },
+    {
+      label: t('bundles.outputPanel'),
+      id: 'bundleOutputMenuItem',
+      type: 'checkbox',
+      checked: false,
+      click(_item, focusedWindow) {
+        actions.toggleBundleOutput(focusedWindow as BrowserWindow | undefined)
+      }
+    },
     panePositionsMenu(sideBarPosition, tocPosition),
     pageWidthMenu(editorLineWidth),
     {

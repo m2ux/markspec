@@ -1,9 +1,7 @@
 import { parse as parseToml } from 'smol-toml'
 import { isScalar, parseAllDocuments, visit } from 'yaml'
-import type prism from '@muyajs/core/utils/prism/index'
 import { isConfigFilePath, webPreviewUrl, type LinkPreviewDestination } from '@shared/types/linkPreview'
-
-export type SyntaxToken = ReturnType<typeof prism.tokenize>[number]
+import type { SyntaxToken } from '@/util/prismTokens'
 
 export interface ConfigPreviewValue {
   start: number

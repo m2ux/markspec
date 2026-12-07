@@ -30,6 +30,12 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "label": "linkPreview.useGitHubCli",
     "notes": "preferences.general.webPreviews.githubCliNote"
   },
+  "bundleOutputRoot": {
+    "category": "general",
+    "label": "bundles.output",
+    "notes": "bundles.pathNote",
+    "aliases": ["pf", "Prosiform", "bundle", "template"]
+  },
   "autoSave": {
     "category": "files",
     "label": "preferences.general.autoSave.description"

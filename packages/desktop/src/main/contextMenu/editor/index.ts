@@ -39,7 +39,9 @@ type ContextMenuEvent = {
   readonly defaultPrevented?: boolean
 }
 
-const getContextItems = (): MenuItemConstructorOptions[] => [
+const selectionItems = new Set(['cutMenuItem', 'copyMenuItem', 'copyAsHtmlMenuItem', 'copyAsRichMenuItem'])
+
+export const editContextItems = (canCopy: boolean): MenuItemConstructorOptions[] => [
   getInsertBefore(),
   getInsertAfter(),
   SEPARATOR,
@@ -50,7 +52,7 @@ const getContextItems = (): MenuItemConstructorOptions[] => [
   getCopyAsRich(),
   getCopyAsHtml(),
   getPasteAsPlainText()
-]
+].map(item => item.id && selectionItems.has(item.id) ? { ...item, enabled: canCopy } : item)
 
 const isInsideEditor = (params: ContextMenuParams): boolean => {
   const { isEditable, editFlags, inputFieldType } = params
@@ -102,19 +104,7 @@ export const showEditorContextMenu = (
       menu.append(new MenuItem(SEPARATOR))
     }
 
-    const contextItems = getContextItems()
-    const copyItemIds = new Set([
-      'cutMenuItem',
-      'copyMenuItem',
-      'copyAsHtmlMenuItem',
-      'copyAsRichMenuItem'
-    ])
-    contextItems.forEach((item) => {
-      if (item.id && copyItemIds.has(item.id)) {
-        item.enabled = canCopy
-      }
-      menu.append(new MenuItem(item))
-    })
+    for (const item of editContextItems(canCopy)) menu.append(new MenuItem(item))
     // The original JS passes an array literal here, which Electron treats as
     // the options object. Cast to satisfy the typed overload.
     // The original JS passed an array literal — Electron tolerated it. The

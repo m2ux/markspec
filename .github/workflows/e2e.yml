@@ -40,5 +40,18 @@ jobs:
       - name: Build app
         run: pnpm build
 
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.13'
+
+      - name: Install Prosiform for the bundle integration test
+        run: |
+          curl --fail --silent --show-error --location --output /tmp/prosiform-0.40.2-py3-none-any.whl https://github.com/m2ux/prosiform/releases/download/python/v0.40.2/prosiform-0.40.2-py3-none-any.whl
+          printf '%s\n' '3248331c7014fdb9446abab271245e3e6e5b15a8ec09872c8882349df08caf21  /tmp/prosiform-0.40.2-py3-none-any.whl' | sha256sum --check
+          python -m pip install /tmp/prosiform-0.40.2-py3-none-any.whl
+          pf --version
+
       - name: Run E2E Tests
         run: xvfb-run --auto-servernum pnpm test:e2e
+        env:
+          MARKSPEC_REQUIRE_PF: '1'

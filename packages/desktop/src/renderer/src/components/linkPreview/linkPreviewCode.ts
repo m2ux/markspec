@@ -1,20 +1,11 @@
 import { computed, defineComponent, h, shallowRef, watchEffect, type VNode, type VNodeChild } from 'vue'
 import prism, { loadLanguage } from '@muyajs/core/utils/prism/index'
-import { configPreviewValues, type ConfigPreviewValue, type SyntaxToken } from './configPreviewValues'
+import { renderSyntaxToken, type SyntaxToken } from '@/util/prismTokens'
+import { configPreviewValues, type ConfigPreviewValue } from './configPreviewValues'
 
 const languageForPath = (pathname: string): string | undefined => {
   const extension = /\.(json|ya?ml|toml)$/i.exec(pathname)?.[1].toLowerCase()
   return extension === 'yml' ? 'yaml' : extension
-}
-
-const renderToken = (token: SyntaxToken, slice?: string): string | VNode => {
-  if (typeof token === 'string') return slice ?? token
-  const { content } = token
-  return h(
-    'span',
-    { class: ['token', token.type, token.alias] },
-    slice ?? (Array.isArray(content) ? content.map(part => renderToken(part)) : renderToken(content))
-  )
 }
 
 const renderCode = (
@@ -31,7 +22,7 @@ const renderCode = (
       const tokenEnd = tokenStart + token.length
       const next = Math.min(tokenEnd, end)
       const piece = offset === tokenStart && next === tokenEnd ? undefined : source.slice(offset, next)
-      children.push(renderToken(token, piece))
+      children.push(renderSyntaxToken(token, piece))
       offset = next
       if (offset === tokenEnd) {
         tokenStart = offset

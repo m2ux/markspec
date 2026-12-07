@@ -97,7 +97,7 @@ describe('icon-only controls have an accessible name (#4997)', () => {
     expect(unnamed, `\n  ${unnamed.join('\n  ')}\n`).toEqual([])
   })
 
-  it('each icon tooltip wraps one control named with the tooltip text', () => {
+  it('each icon tooltip names its control or describes a textual disclosure', () => {
     const mismatched: string[] = []
     for (const file of vueFiles) {
       for (const el of elementsOf(file)) {
@@ -110,7 +110,9 @@ describe('icon-only controls have an accessible name (#4997)', () => {
           control = nested.length === 1 && ['button', 'el-button'].includes(nested[0].tag ?? '') ? nested[0] : undefined
         }
         const label = control ? attr(control, 'aria-label') : null
-        if (!content || label !== content) mismatched.push(where(file, el))
+        const describesSummary = control?.tag === 'summary' && hasText(control) &&
+          label === null && attr(control, 'aria-description') === content
+        if (!content || (label !== content && !describesSummary)) mismatched.push(where(file, el))
       }
     }
     expect(mismatched, `\n  ${mismatched.join('\n  ')}\n`).toEqual([])

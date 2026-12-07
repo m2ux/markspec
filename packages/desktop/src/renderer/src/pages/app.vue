@@ -33,6 +33,15 @@
         :text-direction="textDirection"
         :platform="platform"
       />
+      <bundle-output
+        v-if="init && showBundleOutput"
+        :key="bundleFolderKey ?? undefined"
+        :transcript="bundleTranscript"
+      />
+      <bundle-choices
+        v-if="bundleChoicePrompt"
+        v-bind="bundleChoicePrompt"
+      />
       <command-palette />
       <about-dialog />
       <export-setting-dialog />
@@ -49,6 +58,8 @@ import { storeToRefs } from 'pinia'
 import { addStyles, addThemeStyle, addCustomStyle, type AddStylesOptions } from '@/util/theme'
 import Recent from '@/components/recent/index.vue'
 import EditorWithTabs from '@/components/editorWithTabs/index.vue'
+import BundleChoices from '@/components/editorWithTabs/bundleChoices.vue'
+import BundleOutput from '@/components/editorWithTabs/bundleOutput.vue'
 import TitleBar from '@/components/titleBar/index.vue'
 import SideBar from '@/components/sideBar/index.vue'
 import FolderRail from '@/components/sideBar/folderRail.vue'
@@ -68,6 +79,7 @@ import { useProjectStore } from '@/store/project'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { useNotificationStore } from '@/store/notification'
 import { startWindowSession } from '@/services/windowSession'
+import { adoptUnfiledBundleHistory, bundleChoicePrompt, bundleTranscripts } from '@/services/bundlePreview'
 
 const mainStore = useMainStore()
 const editorStore = useEditorStore()
@@ -82,10 +94,15 @@ const notificationStore = useNotificationStore()
 const timer = ref<ReturnType<typeof setTimeout> | null>(null)
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
-const { showTabBar } = storeToRefs(layoutStore)
+const { showTabBar, showBundleOutput } = storeToRefs(layoutStore)
 const { sourceCode, theme, customCss, textDirection, zoom, sideBarPosition } = storeToRefs(preferencesStore)
 const { projectTree } = storeToRefs(projectStore)
 const { currentFile, selectionWordCount } = storeToRefs(editorStore)
+const bundleFolderKey = computed(() => projectStore.activeRoot?.key ?? null)
+const bundleTranscript = computed(() => bundleTranscripts.get(bundleFolderKey.value))
+watch(bundleFolderKey, (key, previous) => {
+  if (previous === null && key !== null) adoptUnfiledBundleHistory(key)
+}, { flush: 'sync' })
 
 watch(
   () => [currentFile.value?.id, currentFile.value?.readOnly],

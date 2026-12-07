@@ -5,6 +5,7 @@
       { typewriter: typewriter, focus: focus, source: sourceCode, 'viewer-open': viewerOpen }
     ]"
     :dir="textDirection"
+    @contextmenu.capture="onEditorContextMenu"
   >
     <div
       ref="editorRef"
@@ -114,7 +115,8 @@ import {
   type ISearchOption,
   type ISerializedHistory,
   type IHeadingFoldState,
-  type ILinkHover
+  type ILinkHover,
+  renderedLinkAt
 } from '@muyajs/core'
 import { getMuyaLocale } from '@/util/muyaLocale'
 import { createMuyaShortcutResolvers } from '@/util/muyaShortcuts'
@@ -128,6 +130,7 @@ import { DEFAULT_EDITOR_FONT_FAMILY, DEFAULT_CODE_FONT_FAMILY } from '@/config'
 import notice from '@/services/notification'
 import { beforeImageDrop } from '@/services/imageDrop'
 import { hoverLink, leaveLink } from '@/services/linkPreview'
+import { bundleMenuItem, showBundleMenu } from '@/services/bundlePreview'
 import Printer from '@/services/printService'
 import { SpellcheckerLanguageCommand } from '@/commands'
 import { SpellChecker } from '@/spellchecker'
@@ -151,6 +154,7 @@ import {
 } from '../../services/documentMode'
 import { registerNavigationView } from '../../services/navigationHistory'
 import { popupContextMenu } from '../../contextMenu/popupMenu'
+import { afterContextMenuRelease } from '../../contextMenu/afterRelease'
 import { useEditorStore } from '@/store/editor'
 import { useProjectStore } from '@/store/project'
 import { storeToRefs } from 'pinia'
@@ -237,6 +241,10 @@ const {
 
 const { currentFile, tabs } = storeToRefs(editorStore)
 const sourceCode = computed(() => sourceCodePreference.value && !currentFile.value?.readOnly)
+const onEditorContextMenu = (event: MouseEvent): void => {
+  if (currentFile.value?.readOnly || !(event.target instanceof Element)) return
+  if (event.target.closest('.editor-component')) showBundleMenu(event, currentFile.value?.pathname)
+}
 const typewriter = computed(() => typewriterPreference.value && !currentFile.value?.readOnly)
 const focus = computed(() => focusPreference.value && !currentFile.value?.readOnly)
 let loadingContent = false
@@ -1841,45 +1849,46 @@ onMounted(() => {
     'reading-context-menu',
     ({ event, href, image }: { event: MouseEvent; href?: string; image?: string }) => {
       const hasSelection = document.getSelection()?.isCollapsed === false
-      popupContextMenu(
-        [
-          {
-            label: t('menu.edit.copy'),
-            enabled: hasSelection,
-            click: () => {
-              document.execCommand('copy')
-            }
-          },
-          {
-            label: t('menu.edit.copyAsRich'),
-            enabled: hasSelection,
-            click: () => muya.copyAsRich()
-          },
-          {
-            label: t('menu.edit.copyAsHtml'),
-            enabled: hasSelection,
-            click: () => muya.copyAsHtml()
-          },
-          { label: t('menu.edit.selectAll'), click: () => muya.selectAll() },
-          ...(href
-            ? [
-                {
-                  label: t('readingMode.copyLink'),
-                  click: () => window.electron.clipboard.writeText(href)
-                }
-              ]
-            : []),
-          ...(image
-            ? [
-                {
-                  label: t('readingMode.viewImage'),
-                  click: () => mediaViewer.value?.openImage(image)
-                }
-              ]
-            : [])
-        ],
-        { x: event.clientX, y: event.clientY }
-      )
+      const items = [
+        {
+          label: t('menu.edit.copy'),
+          enabled: hasSelection,
+          click: () => {
+            document.execCommand('copy')
+          }
+        },
+        {
+          label: t('menu.edit.copyAsRich'),
+          enabled: hasSelection,
+          click: () => muya.copyAsRich()
+        },
+        {
+          label: t('menu.edit.copyAsHtml'),
+          enabled: hasSelection,
+          click: () => muya.copyAsHtml()
+        },
+        { label: t('menu.edit.selectAll'), click: () => muya.selectAll() },
+        bundleMenuItem(renderedLinkAt(event.target), currentFile.value?.pathname),
+        ...(href
+          ? [
+              {
+                label: t('readingMode.copyLink'),
+                click: () => window.electron.clipboard.writeText(href)
+              }
+            ]
+          : []),
+        ...(image
+          ? [
+              {
+                label: t('readingMode.viewImage'),
+                click: () => mediaViewer.value?.openImage(image)
+              }
+            ]
+          : [])
+      ]
+      afterContextMenuRelease(event, ({ clientX, clientY }) => {
+        popupContextMenu(items, { x: clientX, y: clientY })
+      })
     }
   )
   document.addEventListener('selectionchange', readingSelectionChanged)

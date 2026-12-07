@@ -1,0 +1,402 @@
+import { execFile } from 'node:child_process'
+import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat } from 'node:fs/promises'
+import { homedir, tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { move } from 'fs-extra'
+import { parse } from 'yaml'
+import writeFileAtomic from 'write-file-atomic'
+import { contentSha256 } from 'common/filesystem'
+import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
+import { expandBundlePath } from '@shared/types/bundles'
+import { resolveLocalLinkTarget } from '../filesystem'
+import { resolveCommand } from '../utils/resolveCommand'
+import { readBundleChoices, requestedChoiceLabels } from './choices'
+
+type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
+type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }>
+type GenerationResult = UnpublishedBundle | GeneratedBundle
+type LedgerBundle = { file?: unknown; role?: unknown; document?: unknown; selected?: unknown; deferrals?: unknown }
+
+const bundleFolderSuffix = '.bundles'
+
+const exec = promisify(execFile)
+const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
+const publishing = new Map<string, Promise<GenerationResult>>()
+
+export function temporaryBundleRoot(userData: string): string {
+  const profile = contentSha256(JSON.stringify([process.getuid?.(), userData]))
+  return path.join(tmpdir(), 'markspec-bundles-' + profile.slice(0, 32))
+}
+
+const privateMode = (mode: number): boolean => (mode & 0o077) === 0
+
+async function ensurePrivateBundleDirectory(directory: string): Promise<void> {
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  const folder = await lstat(directory)
+  const owner = process.getuid?.()
+  if (!folder.isDirectory() || (owner !== undefined && (folder.uid !== owner || !privateMode(folder.mode)))) {
+    throw new Error('The temporary bundle directory is unavailable.')
+  }
+}
+
+const segment = (value: string): string => {
+  const name = Array.from(value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-'))
+    .slice(0, 80).join('').replace(/^-+|-+$/g, '')
+  return !name || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name) ? 'bundle-' + (name || 'source') : name
+}
+
+export function bundleOutputPath(template: string, source: string, filename: string, link: string, root: string | null, time: Date): string {
+  if (!template.trim()) return tmpdir()
+  const folderName = path.basename(path.dirname(source))
+  const date = [time.getFullYear(), time.getMonth() + 1, time.getDate()]
+    .map(part => String(part).padStart(2, '0')).join('-')
+  const clock = [time.getHours(), time.getMinutes(), time.getSeconds()]
+    .map(part => String(part).padStart(2, '0')).join('-')
+  const destination = expandBundlePath(template.trim(), {
+    project: segment((root && path.basename(root)) || folderName),
+    sourceFolder: segment(folderName),
+    filename: segment(filename),
+    link: segment(link.trim() || filename),
+    date,
+    dateTime: date + '_' + clock
+  })
+  if (!path.isAbsolute(destination)) throw new Error('Enter an absolute bundle output path in Settings.')
+  return path.normalize(destination)
+}
+
+function entryFor(source: string, href: string, title: string, label: string): { cwd: string; ref: string; pathname: string; filename: string } {
+  if (!path.isAbsolute(source)) throw new Error('Save the source document before generating a bundle.')
+  const cwd = path.dirname(source)
+  const target = href.trim()
+  const fileUrl = /^file:/i.test(target) ? new URL(target) : null
+  if (!target || (!fileUrl && (/^(?![a-z]:[/\\])[a-z][a-z0-9+.-]*:/i.test(target) || /^[/\\]{2}/.test(target))))
+    throw new Error('Choose a link to a local Prosiform Markdown document.')
+  const { pathname, anchor } = fileUrl
+    ? { pathname: fileURLToPath(fileUrl), anchor: fileUrl.hash.slice(1) }
+    : target.startsWith('#')
+      ? { pathname: source, anchor: target.slice(1) }
+      : resolveLocalLinkTarget(target, cwd)
+  const extension = path.extname(pathname)
+  if (!['.md', '.markdown'].includes(extension.toLowerCase())) {
+    throw new Error('Choose a link to a local Prosiform Markdown document.')
+  }
+  const encoded = encodePfPath(path.relative(cwd, pathname))
+  const fragment = anchor ? '#' + anchor.replace(/[\s<>\\]/g, encodeURIComponent) : ''
+  const destination = encoded + fragment
+  const linkTarget = /[()]/.test(destination) ? '<' + destination + '>' : destination
+  const linkLabel = label.replace(/[\r\n]+/g, ' ').replace(/[\\[\]&<>\x60*_~!]/g, '\\$&')
+  const escaped = title.replaceAll('&', '&amp;').replaceAll('\\', '\\\\').replaceAll('"', '\\"')
+  return {
+    cwd,
+    pathname,
+    ref: '[' + linkLabel + '](' + linkTarget + (title ? ' "' + escaped + '"' : '') + ')',
+    filename: path.basename(pathname, extension)
+  }
+}
+
+const encodePfPath = (pathname: string): string => pathname.split(path.sep).map(encodeURIComponent).join('/')
+
+const inside = (root: string, file: string): boolean => {
+  const relative = path.relative(root, file)
+  return !!relative && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
+}
+
+const lstatIfExists = (pathname: string) =>
+  lstat(pathname).catch(error => {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  })
+
+async function bundleStage(parent: string): Promise<{ root: string; output: string }> {
+  let ancestor = parent
+  const levels: string[] = []
+  let denied: NodeJS.ErrnoException | undefined
+  for (;;) {
+    const folder = await stat(ancestor).catch(error => {
+      if (error.code === 'ENOENT') return undefined
+      throw error
+    })
+    if (folder) {
+      if (!folder.isDirectory()) throw new Error('The bundle output path is not a directory.')
+      const root = await mkdtemp(path.join(ancestor, '.bundle-stage-')).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'EACCES' && error.code !== 'EPERM' && error.code !== 'EROFS') throw error
+        denied ??= error
+      })
+      // Deferred links leave this staging tree at the same depth as the final bundle.
+      if (root) return { root, output: path.join(root, ...levels) }
+    }
+    const above = path.dirname(ancestor)
+    if (above === ancestor) throw denied ?? new Error('The bundle output path is unavailable.')
+    levels.unshift(path.basename(ancestor))
+    ancestor = above
+  }
+}
+
+async function bundleFolders(directory: string): Promise<string[]> {
+  const folder = await lstatIfExists(directory)
+  if (!folder) return []
+  if (!folder.isDirectory()) throw new Error('The bundle run path is not a directory.')
+  const entries = await readdir(directory, { withFileTypes: true })
+  return entries
+    .filter(entry => entry.isDirectory() && entry.name.endsWith(bundleFolderSuffix))
+    .map(entry => path.join(directory, entry.name))
+}
+
+async function legacyBundleFolders(directory: string): Promise<string[]> {
+  const owner = process.getuid?.()
+  const folder = await lstat(directory).catch(() => undefined)
+  if (!folder?.isDirectory()) return []
+  if (owner === undefined) {
+    const home = await realpath(homedir()).catch(() => undefined)
+    const parent = await realpath(path.dirname(directory)).catch(() => undefined)
+    if (!home || !parent || !inside(home, parent)) return []
+  } else if (folder.uid !== owner || !privateMode(folder.mode)) {
+    return []
+  }
+  return bundleFolders(directory)
+}
+
+function bundleLedger(text: string) {
+  const ledger = parse(text, { maxAliasCount: 0 }) as {
+    bundles?: LedgerBundle[]
+    sources?: unknown
+  } | null
+  const records = ledger?.bundles
+  const entries = Array.isArray(records) ? records.filter(record => record?.role === 'entry') : []
+  const [entry] = entries
+  if (!records || entries.length !== 1 || typeof entry?.file !== 'string')
+    throw new Error('The pf ledger does not identify the entry bundle.')
+  return { records, entry, sources: ledger?.sources }
+}
+
+function bundleVariant({ document, selected }: LedgerBundle): string {
+  if (typeof document !== 'string' || !document || !Array.isArray(selected) || selected.some(name => typeof name !== 'string')) {
+    throw new Error('The pf ledger does not identify the bundle selection.')
+  }
+  return JSON.stringify([document, [...selected].sort()])
+}
+
+async function readBundleLedger(folder: string) {
+  return bundleLedger(await readFile(path.join(folder, 'ledger.yaml'), 'utf8'))
+}
+
+async function findBundle(folders: string[], variant: string): Promise<string | undefined> {
+  for (const folder of folders) {
+    try {
+      const { entry } = await readBundleLedger(folder)
+      if (bundleVariant(entry) === variant) return folder
+    } catch {
+      // An unreadable publication has no verified variant identity.
+    }
+  }
+}
+
+async function newBundlePath(directory: string, basename: string, variant: string): Promise<string> {
+  const preferred = path.join(directory, basename)
+  const occupied = await lstatIfExists(preferred)
+  if (!occupied) return preferred
+  const stem = path.basename(basename, bundleFolderSuffix).slice(0, 40)
+  const suffix = contentSha256(variant).slice(0, 32)
+  return path.join(directory, stem + '-' + suffix + bundleFolderSuffix)
+}
+
+async function protectBundleInputs(target: string, cwd: string, sources: unknown): Promise<void> {
+  if (!Array.isArray(sources) || !sources.length) throw new Error('The pf ledger does not identify the input files.')
+  const folder = await realpath(target)
+  for (const source of sources) {
+    if (typeof source?.path !== 'string' || !source.path) throw new Error('Invalid input path in the pf ledger.')
+    const pathname = path.resolve(cwd, source.path)
+    const resolved = await realpath(pathname).catch(error => {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return pathname
+      throw error
+    })
+    if ([pathname, resolved].some(file => !path.relative(folder, file) || inside(folder, file))) {
+      throw new Error('The bundle destination contains an input file.\n' + resolved)
+    }
+  }
+}
+
+async function replaceBundle(staged: string, target: string, variant: string, cwd: string, sources: unknown): Promise<void> {
+  const transaction = await mkdtemp(path.join(path.dirname(target), '.bundle-publish-'))
+  const incoming = path.join(transaction, 'incoming')
+  const backup = path.join(transaction, 'previous')
+  let keepBackup = false
+  try {
+    // Complete any cross-volume copy before moving the published folder.
+    await move(staged, incoming)
+    const current = await lstatIfExists(target)
+    if (current) {
+      if (!current.isDirectory()) throw new Error('The published bundle path is not a directory.')
+      // pf protects its staging destination. The final folder needs the same check before replacement.
+      await protectBundleInputs(target, cwd, sources)
+      const { entry } = await readBundleLedger(target)
+      if (bundleVariant(entry) !== variant) throw new Error('The destination belongs to a different bundle selection.')
+      await rename(target, backup)
+    }
+    try {
+      await rename(incoming, target)
+    } catch (error) {
+      if (current) {
+        try {
+          await rename(backup, target)
+        } catch {
+          keepBackup = true
+          throw new Error('Could not restore the previous bundle. It is saved at ' + backup, { cause: error })
+        }
+      }
+      throw error
+    }
+  } finally {
+    if (!keepBackup) await rm(transaction, { recursive: true, force: true }).catch(() => {})
+  }
+}
+
+async function readBundle(pathname: string) {
+  const folder = await realpath(pathname)
+  const { records, entry, sources } = await readBundleLedger(folder)
+  const variant = bundleVariant(entry)
+  const files = await Promise.all([entry, ...records.filter(record => record !== entry)].map(async record => {
+    if (typeof record?.file !== 'string' || !record.file.endsWith('.bundle.md') || path.isAbsolute(record.file))
+      throw new Error('Invalid bundle path in the pf ledger.')
+    const pathname = path.resolve(folder, record.file)
+    if (!inside(folder, pathname) || await realpath(pathname) !== pathname || !(await stat(pathname)).isFile())
+      throw new Error('A file in the pf ledger is outside the published bundle folder.')
+    return pathname
+  }))
+  const bundle: GeneratedBundle = { status: 'published', folder, files }
+  const hasDeferrals = records.some(record => Array.isArray(record.deferrals) && record.deferrals.length > 0)
+  return { bundle, variant, sources, hasDeferrals }
+}
+
+async function rememberBundleParent(userData: string, id: string, parent: string): Promise<string> {
+  const file = path.join(userData, 'bundle-destinations', id)
+  try {
+    const stored = await readFile(file, 'utf8')
+    if (!path.isAbsolute(stored)) throw new Error('Invalid saved bundle destination.')
+    return stored
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFileAtomic(file, parent, { encoding: 'utf8', mode: 0o600 })
+    return parent
+  }
+}
+
+async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<UnpublishedBundle> {
+  const stderr = (error as { stderr?: string })?.stderr?.trim()
+  const fallback = error instanceof Error ? error.message : String(error)
+  if (!stderr) return { status: 'failed', message: fallback }
+  const diagnostics: Array<{ severity?: string; code?: string; message?: string; remedy?: string; resolved?: string }> = []
+  for (const line of stderr.split('\n')) {
+    try {
+      diagnostics.push(JSON.parse(line))
+    } catch { /* An unrecognized CLI still reports its original error below. */ }
+  }
+  const errors = diagnostics.filter(item => item?.severity === 'error')
+  const [first] = errors
+  if (!first) return { status: 'failed', message: stderr }
+  const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
+  if (errors.length === 1 && labels.length && first.resolved) {
+    const { stdout } = await runPf(['--presets=' + encodePfPath(first.resolved)])
+    return { status: 'choices', groups: readBundleChoices(stdout, labels) }
+  }
+  return { status: 'failed', message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n') }
+}
+
+export async function generateBundle(
+  request: BundleRequest,
+  template: string,
+  userData: string,
+  report: (output: BundleProcessEvent) => void
+): Promise<GenerationResult> {
+  try {
+    if (!request || !request.source) throw new Error('Save the source document before generating a bundle.')
+    const { href, source, title, label, origin, startedAt, picks } = request
+    if (!Array.isArray(picks) || picks.length > 256 || picks.some(pick => typeof pick !== 'string' || pick.length > 1024)
+      || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
+    const entry = entryFor(source, href, title, label)
+    const executable = await resolveCommand('pf')
+    if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
+    // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
+    const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
+    const { cwd } = entry
+    const sourceRoot = await realpath(cwd)
+    const runPf = (args: string[]) => {
+      report({ kind: 'command', executable, args })
+      const completion = exec(executable, args, { cwd: sourceRoot, env, ...pfOptions })
+      const { child } = completion
+      child.stdout?.on('data', (text: string) => report({ kind: 'stdout', text }))
+      child.stderr?.on('data', (text: string) => report({ kind: 'stderr', text }))
+      return completion.finally(() => {
+        report({ kind: 'exit', code: child.exitCode, signal: child.signalCode })
+      })
+    }
+    const temporaryRoot = template.trim() ? undefined : temporaryBundleRoot(userData)
+    const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, origin.root, time)
+    const sourceIdentity = [sourceRoot, path.relative(cwd, entry.pathname)]
+    // The source's variants share this destination and its publication lock.
+    const idFor = (parent: string): string => contentSha256(JSON.stringify([template.trim(), parent, ...sourceIdentity]))
+    const id = idFor(parentAt(new Date(2000, 0, 1)))
+    const previous = publishing.get(id)
+    const operation = (previous ?? Promise.resolve()).catch(() => {}).then(async() => {
+      const destination = parentAt(new Date(startedAt))
+      const parent = /\{date(?:Time)?\}/.test(template)
+        ? await rememberBundleParent(userData, id, destination)
+        : destination
+      const directory = path.join(parent, 'run-' + id.slice(0, 32))
+      const systemTemp = tmpdir()
+      const legacyDirectory = path.join(systemTemp, 'run-' + idFor(systemTemp).slice(0, 32))
+      const selection = [...picks.map(pick => '--pick=' + pick), entry.ref]
+      if (temporaryRoot) await ensurePrivateBundleDirectory(temporaryRoot)
+      const stages: string[] = []
+      const compile = async(stageParent: string) => {
+        const stage = await bundleStage(stageParent)
+        stages.push(stage.root)
+        try {
+          await runPf(['-d', 'json', '--ledger', '-o', stage.output, ...selection])
+        } catch (error) {
+          return await readFailure(runPf, error)
+        }
+        const generated = await bundleFolders(stage.output)
+        if (generated.length !== 1) throw new Error('pf did not publish a single bundle folder.')
+        return await readBundle(generated[0])
+      }
+      try {
+        const staged = await compile(parent)
+        if ('status' in staged) return staged
+        const { bundle, variant } = staged
+        const existing = await findBundle(await bundleFolders(directory), variant)
+        const legacy = temporaryRoot && !existing
+          ? await findBundle(await legacyBundleFolders(legacyDirectory), variant)
+          : undefined
+        const target = existing ?? legacy ?? await newBundlePath(directory, path.basename(bundle.folder), variant)
+        let publication = staged
+        if (legacy && staged.hasDeferrals) {
+          // A legacy run lives a level closer to the system temp folder.
+          const rebased = await compile(systemTemp)
+          if ('status' in rebased) return rebased
+          if (rebased.variant !== variant) throw new Error('The bundle selection changed during generation. Try again.')
+          publication = rebased
+        }
+        if (!legacy) {
+          if (temporaryRoot) await ensurePrivateBundleDirectory(directory)
+          else await mkdir(directory, { recursive: true })
+        }
+        await replaceBundle(publication.bundle.folder, target, variant, sourceRoot, publication.sources)
+        return (await readBundle(target)).bundle
+      } finally {
+        await Promise.all(stages.map(stage => rm(stage, { recursive: true, force: true }).catch(() => {})))
+      }
+    })
+    publishing.set(id, operation)
+    try {
+      return await operation
+    } finally {
+      if (publishing.get(id) === operation) publishing.delete(id)
+    }
+  } catch (error) {
+    return { status: 'failed', message: error instanceof Error ? error.message : String(error) }
+  }
+}

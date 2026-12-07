@@ -97,6 +97,10 @@
       :bool="persistedPreferences.useGitHubCliForPreviews"
       :on-change="saveGitHubCli"
     />
+    <bundle-output-setting
+      v-if="show('bundles') && persistedPreferences"
+      :value="persistedPreferences.bundleOutputRoot"
+    />
     <compound v-if="show('save')">
       <template #head>
         <h6 class="title">
@@ -283,6 +287,7 @@ import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import type { InputTagInstance } from 'element-plus'
 import RecoverySettings from './recoverySettings.vue'
+import BundleOutputSetting from './bundleOutputSetting.vue'
 import ExcludePatterns from './excludePatterns.vue'
 import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
 import { webPreviewRule } from '@shared/types/linkPreview'
@@ -449,7 +454,7 @@ const probePandoc = async (): Promise<void> => {
 }
 
 onMounted(async () => {
-  if (show('recovery') || show('navigation') || show('webPreviews')) {
+  if (show('recovery') || show('navigation') || show('webPreviews') || show('bundles')) {
     acceptPreferences(await window.electron.ipcRenderer.invoke('mt::preferences::get'))
     stopPreferences = window.electron.ipcRenderer.on('mt::preferences::changed', (_event, preferences) => acceptPreferences(preferences))
   }

@@ -208,6 +208,17 @@ export class SessionHost {
     return saved || this._accessor.preferences.getAll().defaultOpenMode === 'read'
   }
 
+  private _loadMarkdown(pathname: string): ReturnType<typeof loadMarkdownFile> {
+    const preferences = this._accessor.preferences.getAll()
+    return loadMarkdownFile(
+      pathname,
+      this._accessor.preferences.getPreferredEol(),
+      preferences.autoGuessEncoding,
+      preferences.trimTrailingNewline,
+      preferences.autoNormalizeLineEndings
+    )
+  }
+
   private async _readDocument(
     pathname: string,
     options: FileOpenOptions = {},
@@ -224,13 +235,7 @@ export class SessionHost {
           preferences.trimTrailingNewline,
           preferences.autoNormalizeLineEndings
         )
-        : await loadMarkdownFile(
-          pathname,
-          this._accessor.preferences.getPreferredEol(),
-          preferences.autoGuessEncoding,
-          preferences.trimTrailingNewline,
-          preferences.autoNormalizeLineEndings
-        )
+        : await this._loadMarkdown(pathname)
     const document: DocumentSnapshot = {
       id,
       title: raw.filename,
@@ -874,11 +879,26 @@ export class SessionHost {
             document.resource.kind === 'file' && document.resource.location.key === location.key
         )
       if (existing) {
-        this._native(id).webContents.send(
-          'mt::switch-tab-by-file_path',
-          existing.resource.kind === 'file' ? existing.resource.location.path : pathname,
-          options
-        )
+        let openedPath = existing.resource.kind === 'file' ? existing.resource.location.path : pathname
+        if (options.bundlePreview) {
+          const published = await this._loadMarkdown(pathname)
+          if (openedPath !== location.path && createFileLocation(openedPath).key !== location.key) {
+            const result = await this._owner().relocateDocument(id, existing.id, location, path.basename(location.path))
+            editor.changeOpenedFilePath(location.path, openedPath)
+            openedPath = location.path
+            this._native(id).webContents.send(
+              'mt::state::document-relocated',
+              this._owner().getDocument(existing.id),
+              this._owner().getState().revision
+            )
+            if (result.status !== 'persisted') this.report(new Error('Recovery metadata unavailable after bundle refresh'), id)
+          }
+          const data = { ...published, pathname: openedPath, filename: path.basename(openedPath) }
+          const payload = { type: 'change', change: { pathname: openedPath, data } }
+          await this.observeFile(id, payload)
+          this._native(id).webContents.send('mt::update-file', payload)
+        }
+        this._native(id).webContents.send('mt::switch-tab-by-file_path', openedPath, options)
         return
       }
       const loaded = await this._readDocument(pathname, options)
@@ -973,13 +993,13 @@ export class SessionHost {
     }
   }
 
-  async changeFolder(editor: EditorWindow, pathname: string, replace: boolean): Promise<void> {
+  async changeFolder(editor: EditorWindow, pathname: string, replace: boolean, select = true): Promise<void> {
     await editor.sessionReady
     const id = editor.sessionStateId
     if (!id) return
     await this._enqueueWindowOperation(id, async() => {
       await this._requestCheckpoint(id)
-      editor.projectRoots.add(pathname, replace)
+      editor.projectRoots.add(pathname, replace, select)
       await this._synchronizeRoots(editor)
     })
   }

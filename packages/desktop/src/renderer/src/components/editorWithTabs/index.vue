@@ -1,6 +1,7 @@
 <template>
   <div
     class="editor-with-tabs"
+    :class="{ 'has-bundle-output': showBundleOutput }"
     :style="{ 'max-width': `calc(100vw - ${effectiveSideBarWidth}px)`, '--editor-min-width': `${MIN_EDITOR_WIDTH}px` }"
   >
     <tabs v-show="showTabBar && !isSplit" />
@@ -116,7 +117,7 @@ defineProps<{
   platform: string
 }>()
 
-const { effectiveSideBarWidth, splitPreview, paneArrangement, paneDocumentIds, focusedPane } =
+const { effectiveSideBarWidth, showBundleOutput, splitPreview, paneArrangement, paneDocumentIds, focusedPane } =
   storeToRefs(useLayoutStore())
 const editorStore = useEditorStore()
 const { currentFile } = storeToRefs(editorStore)
@@ -195,6 +196,9 @@ const paneFilename = (pane: number): string => {
     overflow-x: auto;
     overflow-y: hidden;
   }
+}
+.editor-with-tabs.has-bundle-output > .container {
+  scrollbar-width: none;
 }
 .document-body {
   flex: 1;
