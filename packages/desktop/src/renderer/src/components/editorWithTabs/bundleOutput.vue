@@ -72,7 +72,7 @@
             role="group"
             :aria-label="response.kind === 'stderr' ? exitLabel : 'pf stdout'"
           >
-            <pre>{{ response.text }}</pre>
+            <bundle-response :content="response.text" />
           </div>
         </icon-tooltip>
         <pre
@@ -94,6 +94,7 @@ import IconTooltip from '@/components/iconTooltip/index.vue'
 import { t } from '@/i18n'
 import { useLayoutStore } from '@/store/layout'
 import type { BundleTranscript } from '@/services/bundlePreview'
+import BundleResponse from './bundleResponse'
 
 const props = defineProps<{ transcript: BundleTranscript | null }>()
 const commands = computed(() => (props.transcript?.commands ?? []).map(command => {

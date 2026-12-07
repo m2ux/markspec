@@ -92,6 +92,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   const release = path.join(fixture, 'finish')
   const invocation = path.join(fixture, 'invocation.json')
   const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
+  const warning = 'Diagnostic from pf\n' + JSON.stringify({ severity: 'warning', message: 'Check <b>this</b>', line: 4 }) + '\n{"incomplete":\n'
+  const result = JSON.stringify({ published: true }, null, 2) + '\n'
   fs.writeFileSync(path.join(fixture, 'pf'), [
     '#!/usr/bin/env node',
     'const fs = require("node:fs")',
@@ -102,7 +104,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     '  fs.mkdirSync(folder, { recursive: true })',
     '  fs.writeFileSync(path.join(folder, "warning.bundle.md"), "# Bundle with a warning\\n")',
     '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "bundles: [{file: warning.bundle.md, role: entry}]\\n")',
-    '  process.stderr.write("A warning from pf\\n")',
+    '  process.stdout.write(' + JSON.stringify(result) + ')',
+    '  process.stderr.write(' + JSON.stringify(warning) + ')',
     '  return',
     '}',
     'fs.writeFileSync(' + JSON.stringify(invocation) + ', JSON.stringify(args))',
@@ -145,6 +148,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(stdout.locator('pre')).toHaveCSS('font-style', 'normal')
     await expect(transcript.getByRole('heading', { name: 'Bundle Output' })).toHaveCount(0)
     await expect(stdout.locator('b')).toHaveCount(0)
+    await expect(stdout.locator('.token')).toHaveCount(0)
     await expect(stderr).toHaveText('Diagnostic from pf')
     const tooltip = page.getByRole('tooltip')
     await stdout.hover()
@@ -195,11 +199,17 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
     await page.getByRole('link', { name: 'Warning' }).click({ button: 'right' })
     await expect(status).toHaveText('Bundle ready')
-    await expect(stderr).toHaveText('A warning from pf')
+    await expect(diagnosticText.locator('.token.property')).toHaveText(['"severity"', '"message"', '"line"'])
+    await expect(diagnosticText.locator('.token.number')).toHaveText('4')
+    await expect(diagnosticText.locator('b')).toHaveCount(0)
+    expect(await diagnosticText.textContent()).toBe(warning)
+    await expect(stdout.locator('.token.boolean')).toHaveText('true')
+    expect(await stdout.locator('pre').textContent()).toBe(result)
     await expect(command).toHaveCSS('border-inline-start-color', 'rgb(255, 136, 0)')
     await expect(diagnosticText).toHaveCSS('font-style', 'italic')
     const commandColor = await command.locator('code').evaluate(element => getComputedStyle(element).color)
     await expect(diagnosticText).toHaveCSS('color', commandColor)
+    await expect(diagnosticText.locator('.token.property').first()).not.toHaveCSS('color', commandColor)
     await stderr.hover()
     await expect(tooltip.filter({ hasText: 'pf exited with code 0' })).toBeVisible()
     expect(app.windows()).toEqual([page])
@@ -357,6 +367,7 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(status).toHaveText('Waiting for alternatives')
     await expect(commands).toHaveText([/pf -d json --ledger/, presets])
     await expect(transcript.locator('.stderr pre')).toContainText('E_ALTERNATIVE_UNRESOLVED')
+    await expect(transcript.locator('.stderr .token.property').filter({ hasText: '"severity"' }).first()).toHaveText('"severity"')
     await expect(transcript.locator('.stdout pre')).toContainText('Use beta.')
     const darkSurface = await expectChooserTheme(chooser)
     await chooser.getByRole('button', { name: 'Cancel' }).click()
