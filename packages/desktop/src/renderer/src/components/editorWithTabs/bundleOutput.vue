@@ -205,16 +205,22 @@ watch(() => {
 }
 
 .bundle-output-controls {
+  position: relative;
+  flex: 0 0 8px;
   display: flex;
   border-top: 1px solid var(--editorColor30);
 }
 
 .bundle-output-close {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 12px;
+  z-index: 1;
   display: grid;
   place-items: center;
-  inline-size: 28px;
+  inline-size: 24px;
   block-size: 24px;
-  margin-inline-end: 4px;
+  border-radius: 4px;
 }
 
 .bundle-output-close:hover {
@@ -263,6 +269,7 @@ watch(() => {
   min-height: 0;
   overflow: auto;
   padding: 8px 12px;
+  padding-inline-end: 40px;
   background: var(--editorBgColor);
   font: 12px ui-monospace, monospace;
   user-select: text;

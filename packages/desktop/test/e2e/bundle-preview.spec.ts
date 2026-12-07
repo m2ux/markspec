@@ -457,6 +457,8 @@ test('Bundle Output starts closed after restart and keeps its resized height', a
     const initialHeight = Number(await resizer.getAttribute('aria-valuenow'))
     const handle = await resizer.boundingBox()
     if (!handle) throw new Error('Bundle output resize handle is missing')
+    expect(handle.height).toBeLessThanOrEqual(10)
+    await expect(transcript.getByRole('button', { name: 'Close', exact: true })).toHaveCSS('height', '24px')
     const x = handle.x + handle.width / 2
     const y = handle.y + handle.height / 2
     await first.page.mouse.move(x, y)
