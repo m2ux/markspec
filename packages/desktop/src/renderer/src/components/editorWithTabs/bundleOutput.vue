@@ -289,6 +289,10 @@ watch(() => {
   border-inline-start: 2px solid var(--editorColor30);
 }
 
+.bundle-response pre {
+  font-size: 11px;
+}
+
 .bundle-response.stderr pre {
   font-style: italic;
 }
