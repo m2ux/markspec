@@ -23,14 +23,15 @@ async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
 }
 
 test('a link with two pf picks publishes every bundle and opens its tabs in the next pane', async() => {
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-'))
   const source = path.join(fixture, 'source')
   const output = path.join(fixture, 'output')
   fs.mkdirSync(source)
-  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Make Bundle](<entry file.md> "?harness, ?profile")\n\n[Open Followup](followup.md)\n')
-  fs.writeFileSync(path.join(source, 'followup.md'), '# Followup\n\n[Run Preset](<entry file.md> "beta, live")\n')
-  fs.writeFileSync(path.join(source, 'entry file.md'), [
+  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Make Bundle](<entry %23file.md> "?harness, ?profile")\n\n[Open Followup](followup.md)\n')
+  fs.writeFileSync(path.join(source, 'followup.md'), '# Followup\n\n[Run Preset](<entry %23file.md> "beta, live")\n')
+  fs.writeFileSync(path.join(source, 'entry #file.md'), [
     '---', 'prosiform:',
     '  default:', '    levels: {review: opus}',
     '  alpha:', '    choice: {group: harness, states: Use alpha.}',
@@ -64,6 +65,7 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     await expect(chooser).toHaveCount(0)
     await expect(page.locator('.document-pane')).toHaveCount(1)
     await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+    expect(fs.existsSync(output)).toBe(false)
 
     await link.click({ button: 'right' })
     await chooser.getByLabel('harness').selectOption('beta')
@@ -71,7 +73,7 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
     await expect(page.locator('.document-pane')).toHaveCount(2)
     await expect(tabs(page, 0)).toHaveText(['index.md'])
-    await expect(tabs(page, 1)).toHaveText(['entry file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(pane(page, 1).getByRole('heading', { name: 'Bundle Entry' })).toBeVisible()
     await expect(page.locator('.folder-rail__item')).toHaveCount(2)
     const activeFolder = page.locator('.folder-rail__item[aria-current="true"]')
@@ -79,15 +81,15 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     const destination = path.join(output, 'source', 'make-bundle')
     const runs = fs.readdirSync(destination)
     expect(runs).toHaveLength(1)
-    const published = path.join(destination, runs[0], 'entry file-beta+live.bundles')
+    const published = path.join(destination, runs[0], 'entry #file-beta+live.bundles')
     expect(fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')).toContain('picks: ["beta", "live"]')
 
     await pane(page, 0).getByRole('link', { name: 'Open Followup' }).click()
     await pane(page, 1).getByRole('link', { name: 'Run Preset' }).click({ button: 'right' })
     await expect(page.locator('.document-pane')).toHaveCount(4)
     await expect(tabs(page, 0)).toHaveText(['index.md'])
-    await expect(tabs(page, 1)).toHaveText(['entry file-beta+live.bundle.md', 'worker.bundle.md', 'followup.md'])
-    await expect(tabs(page, 2)).toHaveText(['entry file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md', 'followup.md'])
+    await expect(tabs(page, 2)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
     await expect(page.locator('.folder-rail__item')).toHaveCount(3)
     await expectNoRendererErrors(app)

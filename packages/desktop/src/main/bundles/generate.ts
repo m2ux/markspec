@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -58,7 +58,7 @@ function entryFor(source: string, href: string, title: string): { cwd: string; r
   if (!['.md', '.markdown'].includes(extension.toLowerCase())) {
     throw new Error('Choose a link to a local Prosiform Markdown document.')
   }
-  const encoded = path.relative(cwd, pathname).split(path.sep).map(encodeURIComponent).join('/')
+  const encoded = encodePfPath(path.relative(cwd, pathname))
   const fragment = anchor ? '#' + anchor.replace(/[\s<>\\]/g, encodeURIComponent) : ''
   const escaped = title.replaceAll('&', '&amp;').replaceAll('\\', '\\\\').replaceAll('"', '\\"')
   return {
@@ -67,6 +67,8 @@ function entryFor(source: string, href: string, title: string): { cwd: string; r
     filename: path.basename(pathname, extension)
   }
 }
+
+const encodePfPath = (pathname: string): string => pathname.split(path.sep).map(encodeURIComponent).join('/')
 
 const inside = (root: string, file: string): boolean => {
   const relative = path.relative(root, file)
@@ -113,7 +115,7 @@ async function readFailure(executable: string, cwd: string, env: NodeJS.ProcessE
   if (!first) return { status: 'failed', message: stderr }
   const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
   if (errors.length === 1 && labels.length && first.resolved) {
-    const { stdout } = await exec(executable, ['--presets=' + first.resolved], { cwd, env, ...pfOptions })
+    const { stdout } = await exec(executable, ['--presets=' + encodePfPath(first.resolved)], { cwd, env, ...pfOptions })
     return { status: 'choices', groups: readBundleChoices(stdout, labels) }
   }
   return { status: 'failed', message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n') }
@@ -132,15 +134,22 @@ export async function generateBundle(request: BundleRequest, template: string): 
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
     const parent = bundleOutputPath(template, source, entry.filename, label, origin.root, new Date(startedAt))
+    const options = { cwd: entry.cwd, env, ...pfOptions }
+    const args = ['-d', 'json', ...picks.map(pick => '--pick=' + pick), entry.ref]
+    const checkDirectory = await mkdtemp(path.join(tmpdir(), 'markspec-pf-check-'))
+    try {
+      await exec(executable, ['-c', '-o', checkDirectory, ...args], options)
+    } catch (error) {
+      return await readFailure(executable, entry.cwd, env, error)
+    } finally {
+      await rmdir(checkDirectory).catch(() => {})
+    }
     await mkdir(parent, { recursive: true })
     // pf can replace a run with the same derived name. A private output parent
     // lets concurrent runs and repeated timestamps publish independently.
     directory = await mkdtemp(path.join(parent, 'run-'))
     try {
-      await exec(executable, [
-        '-d', 'json', '--ledger', '-o', directory,
-        ...picks.map(pick => '--pick=' + pick), entry.ref
-      ], { cwd: entry.cwd, env, ...pfOptions })
+      await exec(executable, ['--ledger', '-o', directory, ...args], options)
     } catch (error) {
       return await readFailure(executable, entry.cwd, env, error)
     }
