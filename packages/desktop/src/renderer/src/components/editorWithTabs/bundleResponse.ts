@@ -1,14 +1,10 @@
-import { computed, defineComponent, h, shallowRef, type ButtonHTMLAttributes } from 'vue'
+import { computed, defineComponent, h, shallowRef } from 'vue'
 import prism, { loadLanguage } from '@muyajs/core/utils/prism/index'
-import IconTooltip from '@/components/iconTooltip/index.vue'
-import { t } from '@/i18n'
 import { renderSyntaxToken } from '@/util/prismTokens'
 
 const jsonGrammar = shallowRef(prism.languages.json)
 let jsonLoading: Promise<void> | undefined
 const MAX_INDENT_SPACES = 80
-const MIN_FONT_SIZE = 8
-const MAX_FONT_SIZE = 28
 
 function isJson(source: string): boolean {
   const first = source.trimStart()[0]
@@ -44,27 +40,12 @@ function indentJson(source: string): string {
   return formatted.join('') + source.slice(source.trimEnd().length)
 }
 
-function responseButton(label: string, path: string, attrs: ButtonHTMLAttributes) {
-  return h(IconTooltip, { content: label, placement: 'top-end' }, {
-    default: () => h('button', {
-      ...attrs,
-      type: 'button',
-      class: 'plain-button bundle-response-button',
-      'aria-label': label
-    }, [h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, [h('path', { d: path })])])
-  })
-}
-
 export default defineComponent({
   props: {
     content: { type: String, required: true },
-    fontSize: { type: Number, default: 11 },
     pretty: { type: Boolean, default: false }
   },
-  emits: {
-    'update:fontSize': (size: number) => Number.isInteger(size) && size >= MIN_FONT_SIZE && size <= MAX_FONT_SIZE
-  },
-  setup(props, { emit }) {
+  setup(props) {
     if (!jsonGrammar.value) {
       jsonLoading ??= loadLanguage('json').then(() => {
         jsonGrammar.value = prism.languages.json
@@ -84,18 +65,6 @@ export default defineComponent({
       const text = props.pretty ? indentJson(source) : source
       return grammar ? prism.tokenize(text, grammar).map(token => renderSyntaxToken(token)) : [text]
     }))
-    return () => h('div', { style: { '--bundle-response-font-size': props.fontSize + 'px' } }, [
-      h('pre', content.value),
-      h('div', { class: 'bundle-response-tools' }, [
-        responseButton(t('bundles.decreaseFontSize'), 'M3.5 8h9', {
-          disabled: props.fontSize <= MIN_FONT_SIZE,
-          onClick: () => emit('update:fontSize', props.fontSize - 1)
-        }),
-        responseButton(t('bundles.increaseFontSize'), 'M3.5 8h9M8 3.5v9', {
-          disabled: props.fontSize >= MAX_FONT_SIZE,
-          onClick: () => emit('update:fontSize', props.fontSize + 1)
-        })
-      ])
-    ])
+    return () => h('div', [h('pre', content.value)])
   }
 })

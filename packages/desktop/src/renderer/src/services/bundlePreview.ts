@@ -15,7 +15,7 @@ export const bundleChoicePrompt = shallowRef<{
   finish: (picks: string[] | null) => void
 } | null>(null)
 export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
-  responses: (Extract<BundleProcessEvent, { text: string }> & { fontSize?: number })[]
+  responses: Extract<BundleProcessEvent, { text: string }>[]
   collapsed: boolean
   exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
   choiceRequired?: boolean
@@ -24,6 +24,7 @@ export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
 export interface BundleTranscript {
   commands: BundleCommand[]
   pretty: boolean
+  fontSize: number
   status?: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
   detail: string
 }
@@ -31,27 +32,29 @@ export interface BundleTranscript {
 export const bundleTranscripts = reactive(new Map<string | null, BundleTranscript>())
 export const bundleReadyFolder = shallowRef<{ folder: string; startedAt: number }>()
 let generatingBundle = false
-let stopOutput: (() => void) | undefined
 
 async function generateBundle(link: BundleLink): Promise<void> {
   if (generatingBundle) return
   generatingBundle = true
-  stopOutput?.()
   const layout = useLayoutStore()
   const project = useProjectStore()
   const startedAt = Date.now()
   const root = link.projectRoot
   layout.SHOW_BUNDLE_OUTPUT_ON_FIRST_RUN(root)
-  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '', pretty: false })
+  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({
+    commands: [], detail: '', pretty: false, fontSize: 11
+  })
   transcript.status = 'generating'
   transcript.detail = ''
   bundleTranscripts.set(root, transcript)
   let command: BundleCommand | undefined
+  let stderr = ''
   const ipc = window.electron.ipcRenderer
-  stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
+  const stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
     if (runStartedAt !== startedAt) return
     if (output.kind === 'command') {
       for (const previous of transcript.commands) previous.collapsed = true
+      stderr = ''
       command = reactive({ ...output, responses: [], collapsed: false })
       transcript.commands.push(command)
       return
@@ -60,11 +63,21 @@ async function generateBundle(link: BundleLink): Promise<void> {
     if (output.kind === 'exit') {
       command.exit = output
     } else {
+      if (output.kind === 'stderr') stderr += output.text
+      if (transcript.commands.at(-1) !== command) {
+        command.responses.length = 0
+        command.collapsed = false
+        transcript.commands.push(command)
+      }
       const last = command.responses.at(-1)
       if (last?.kind === output.kind) last.text += output.text
       else command.responses.push(output)
     }
   })
+  const showDetail = (detail: string): void => {
+    if (command && transcript.commands.at(-1) === command) command.detail = detail
+    else transcript.detail = detail
+  }
   const picks: string[] = []
   try {
     for (;;) {
@@ -72,8 +85,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
         ...link, startedAt, picks
       })
       if (result.status === 'published') {
-        if (command) command.detail = result.folder
-        else transcript.detail = result.folder
+        showDetail(result.folder)
         transcript.status = 'published'
         bundleReadyFolder.value = { folder: result.folder, startedAt }
         return
@@ -95,8 +107,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    if (!command) transcript.detail = detail
-    else if (!command.responses.some(response => response.text.trim() === detail)) command.detail = detail
+    if (stderr.trim() !== detail && !command?.responses.some(response => response.text.trim() === detail)) showDetail(detail)
     transcript.status = 'failed'
     if (!layout.showBundleOutput || bundleTranscripts.get(project.activeRoot?.key ?? null) !== transcript) {
       void notice.notify({
@@ -106,6 +117,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
       })
     }
   } finally {
+    stopOutput()
     bundleChoicePrompt.value = null
     generatingBundle = false
   }

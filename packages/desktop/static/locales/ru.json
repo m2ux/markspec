@@ -1105,6 +1105,7 @@
     "failed": "Не удалось создать пакет",
     "outputPanel": "Вывод сборки пакета",
     "resizeOutput": "Изменить размер панели вывода",
+    "clearOutput": "Очистить вывод",
     "prettifyJson": "Форматировать JSON",
     "showRawOutput": "Показать оригинал",
     "decreaseFontSize": "Уменьшить размер шрифта",

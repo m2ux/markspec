@@ -1105,6 +1105,7 @@
     "failed": "Paket oluşturulamadı",
     "outputPanel": "Paket çıktısı",
     "resizeOutput": "Paket çıktısını yeniden boyutlandır",
+    "clearOutput": "Çıktıyı temizle",
     "prettifyJson": "JSON’u biçimlendir",
     "showRawOutput": "Özgün çıktıyı göster",
     "decreaseFontSize": "Yazı boyutunu küçült",

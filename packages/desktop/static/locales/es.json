@@ -1105,6 +1105,7 @@
     "failed": "No se pudo generar el bundle",
     "outputPanel": "Salida del bundle",
     "resizeOutput": "Cambiar el tamaño de la salida del bundle",
+    "clearOutput": "Borrar salida",
     "prettifyJson": "Formatear JSON",
     "showRawOutput": "Mostrar original",
     "decreaseFontSize": "Reducir tamaño de letra",

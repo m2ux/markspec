@@ -11,7 +11,7 @@ import { contentSha256 } from 'common/filesystem'
 import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
 import { BUNDLE_FOLDER_SUFFIX, expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
-import { resolveCommand } from '../utils/resolveCommand'
+import { findOnPath, resolveCommand } from '../utils/resolveCommand'
 import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
 
 type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
@@ -332,10 +332,11 @@ export async function generateBundle(
     }
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
+    const executablePath = path.isAbsolute(executable) ? executable : findOnPath(executable, process.platform, env) ?? executable
     const { cwd } = entry
     const sourceRoot = await realpath(cwd)
     const runPf = (args: string[]) => {
-      report({ kind: 'command', executable, args })
+      report({ kind: 'command', executable: executablePath, args })
       const completion = exec(executable, args, { cwd: sourceRoot, env, ...pfOptions })
       const { child } = completion
       child.stdout?.on('data', (text: string) => report({ kind: 'stdout', text }))

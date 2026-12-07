@@ -1105,6 +1105,7 @@
     "failed": "번들을 생성하지 못했습니다",
     "outputPanel": "번들 출력",
     "resizeOutput": "번들 출력 크기 조절",
+    "clearOutput": "출력 지우기",
     "prettifyJson": "JSON 서식 지정",
     "showRawOutput": "원본 보기",
     "decreaseFontSize": "글자 크기 줄이기",
