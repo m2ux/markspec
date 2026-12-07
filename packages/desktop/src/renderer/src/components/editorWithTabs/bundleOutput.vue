@@ -269,8 +269,7 @@ watch(() => {
 
 .bundle-response {
   margin-top: 4px;
-  padding-inline-start: 8px;
-  border-inline-start: 2px solid var(--editorColor30);
+  padding-inline-start: 10px;
 }
 
 .bundle-response pre {

@@ -166,7 +166,6 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(command).toHaveCSS('border-inline-start-color', 'rgb(144, 147, 153)')
     await expect(diagnosticText).toHaveCSS('font-style', 'italic')
     const neutralDiagnostic = await diagnosticText.evaluate(element => getComputedStyle(element).color)
-    const neutralOutputStripe = await stderr.evaluate(element => getComputedStyle(element).borderInlineStartColor)
     await expect(status).toHaveText('Generating bundle…')
     await expect.poll(() => bundleOutputChecked(app)).toBe(true)
     const args = JSON.parse(fs.readFileSync(invocation, 'utf8')) as string[]
@@ -194,7 +193,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
     await expect(stderr).toContainText('Final diagnostic from pf')
     await expect(command).toHaveCSS('border-inline-start-color', 'rgb(255, 105, 105)')
-    await expect(stderr).toHaveCSS('border-inline-start-color', neutralOutputStripe)
+    await expect(stdout).toHaveCSS('border-inline-start-width', '0px')
+    await expect(stderr).toHaveCSS('border-inline-start-width', '0px')
     await expect(diagnosticText).toHaveCSS('font-style', 'italic')
     await expect(diagnosticText).toHaveCSS('color', neutralDiagnostic)
     await command.hover()
