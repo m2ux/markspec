@@ -39,6 +39,7 @@
         v-for="({ command, exitLabel, severity }, index) in commands"
         :key="index"
         class="bundle-process"
+        :class="severity"
         :open="!command.collapsed"
         @toggle="command.collapsed = !($event.currentTarget as HTMLDetailsElement).open"
       >
@@ -48,7 +49,6 @@
         >
           <summary
             class="bundle-command"
-            :class="severity"
             :aria-description="exitLabel"
           >
             <code>{{ formatCommand(command.executable, command.args) }}</code>
@@ -221,6 +221,11 @@ watch(() => {
   overflow-wrap: anywhere;
 }
 
+.bundle-process {
+  background: var(--inputBgColor);
+  border-inline-start: 2px solid var(--notificationInfoBg);
+}
+
 .bundle-process + .bundle-process {
   margin-block-start: 4px;
 }
@@ -234,8 +239,6 @@ watch(() => {
   display: flex;
   gap: 8px;
   padding: 4px 8px;
-  background: var(--inputBgColor);
-  border-inline-start: 2px solid var(--notificationInfoBg);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -269,7 +272,11 @@ watch(() => {
 
 .bundle-response {
   margin-top: 4px;
-  padding-inline-start: 10px;
+  padding-inline: 8px;
+}
+
+.bundle-response:last-child {
+  padding-block-end: 4px;
 }
 
 .bundle-response pre {
@@ -280,15 +287,15 @@ watch(() => {
   font-style: italic;
 }
 
-.bundle-command.is-success {
+.bundle-process.is-success {
   border-inline-start-color: #2e9e58;
 }
 
-.bundle-command.is-warning {
+.bundle-process.is-warning {
   border-inline-start-color: var(--notificationWarningBg);
 }
 
-.bundle-command.is-error {
+.bundle-process.is-error {
   border-inline-start-color: var(--notificationErrorBg);
 }
 
