@@ -1,0 +1,153 @@
+import { execFile } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { parse } from 'yaml'
+import type { BundleRequest, BundleResult } from '@shared/types/bundles'
+import { expandBundlePath } from '@shared/types/bundles'
+import { resolveLocalLinkTarget } from '../filesystem'
+import { resolveCommand } from '../utils/resolveCommand'
+import { readBundleChoices, requestedChoiceLabels } from './choices'
+
+type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
+type GenerationResult = Exclude<BundleResult, { status: 'published' }> | GeneratedBundle
+
+const exec = promisify(execFile)
+const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
+
+const segment = (value: string): string => {
+  const name = Array.from(value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-'))
+    .slice(0, 80).join('').replace(/^-+|-+$/g, '')
+  return !name || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(name) ? 'bundle-' + (name || 'source') : name
+}
+
+export function bundleOutputPath(template: string, source: string, filename: string, link: string, root: string | null, time: Date): string {
+  if (!template.trim()) return path.join(homedir(), 'MarkSpec Bundles')
+  const folderName = path.basename(path.dirname(source))
+  const date = [time.getFullYear(), time.getMonth() + 1, time.getDate()]
+    .map(part => String(part).padStart(2, '0')).join('-')
+  const clock = [time.getHours(), time.getMinutes(), time.getSeconds()]
+    .map(part => String(part).padStart(2, '0')).join('-')
+  const destination = expandBundlePath(template.trim(), {
+    project: segment((root && path.basename(root)) || folderName),
+    sourceFolder: segment(folderName),
+    filename: segment(filename),
+    link: segment(link.trim() || filename),
+    date,
+    dateTime: date + '_' + clock
+  })
+  if (!path.isAbsolute(destination)) throw new Error('Enter an absolute bundle output path in Settings.')
+  return path.normalize(destination)
+}
+
+function entryFor(source: string, href: string, title: string): { cwd: string; ref: string; filename: string } {
+  if (!path.isAbsolute(source)) throw new Error('Save the source document before generating a bundle.')
+  const cwd = path.dirname(source)
+  let target = href.trim()
+  if (/^file:/i.test(target)) {
+    const url = new URL(target)
+    target = fileURLToPath(url).split(path.sep).map(encodeURIComponent).join(path.sep) + url.hash
+  } else if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target) || /^[/\\]{2}/.test(target)) {
+    throw new Error('Choose a link to a local Prosiform Markdown document.')
+  }
+  const { pathname, anchor } = target.startsWith('#')
+    ? { pathname: source, anchor: target.slice(1) }
+    : resolveLocalLinkTarget(target, cwd)
+  const extension = path.extname(pathname)
+  if (!['.md', '.markdown'].includes(extension.toLowerCase())) {
+    throw new Error('Choose a link to a local Prosiform Markdown document.')
+  }
+  const encoded = path.relative(cwd, pathname).split(path.sep).map(encodeURIComponent).join('/')
+  const fragment = anchor ? '#' + anchor.replace(/[\s<>\\]/g, encodeURIComponent) : ''
+  const escaped = title.replaceAll('&', '&amp;').replaceAll('\\', '\\\\').replaceAll('"', '\\"')
+  return {
+    cwd,
+    ref: '[bundle](<' + encoded + fragment + '>' + (title ? ' "' + escaped + '"' : '') + ')',
+    filename: path.basename(pathname, extension)
+  }
+}
+
+const inside = (root: string, file: string): boolean => {
+  const relative = path.relative(root, file)
+  return !!relative && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
+}
+
+async function publishedBundle(directory: string): Promise<GeneratedBundle> {
+  const runs = await readdir(directory, { withFileTypes: true })
+  const [run] = runs
+  if (runs.length !== 1 || !run?.isDirectory() || !run.name.endsWith('.bundles'))
+    throw new Error('pf did not publish a bundle folder.')
+  const folder = await realpath(path.join(directory, run.name))
+  const ledger = parse(await readFile(path.join(folder, 'ledger.yaml'), 'utf8'), { maxAliasCount: 0 }) as {
+    bundles?: Array<{ file?: unknown; role?: unknown }>
+  } | null
+  const records = ledger?.bundles
+  const entries = Array.isArray(records) ? records.filter(record => record?.role === 'entry') : []
+  const [entry] = entries
+  if (!records || entries.length !== 1 || !entry)
+    throw new Error('The pf ledger does not identify the entry bundle.')
+  const files = await Promise.all([entry, ...records.filter(record => record !== entry)].map(async record => {
+    if (typeof record?.file !== 'string' || !record.file.endsWith('.bundle.md') || path.isAbsolute(record.file))
+      throw new Error('Invalid bundle path in the pf ledger.')
+    const pathname = path.resolve(folder, record.file)
+    if (!inside(folder, pathname) || await realpath(pathname) !== pathname || !(await stat(pathname)).isFile())
+      throw new Error('A file in the pf ledger is outside the published bundle folder.')
+    return pathname
+  }))
+  return { status: 'published', folder, files }
+}
+
+async function readFailure(executable: string, cwd: string, error: unknown): Promise<GenerationResult> {
+  const stderr = (error as { stderr?: string })?.stderr?.trim()
+  const fallback = error instanceof Error ? error.message : String(error)
+  if (!stderr) return { status: 'failed', message: fallback }
+  const diagnostics: Array<{ severity?: string; code?: string; message?: string; remedy?: string; resolved?: string }> = []
+  for (const line of stderr.split('\n')) {
+    try {
+      diagnostics.push(JSON.parse(line))
+    } catch { /* An unrecognized CLI still reports its original error below. */ }
+  }
+  const errors = diagnostics.filter(item => item?.severity === 'error')
+  const [first] = errors
+  if (!first) return { status: 'failed', message: stderr }
+  const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
+  if (errors.length === 1 && labels.length && first.resolved) {
+    const { stdout } = await exec(executable, ['--presets=' + first.resolved], { cwd, ...pfOptions })
+    return { status: 'choices', groups: readBundleChoices(stdout, labels) }
+  }
+  return { status: 'failed', message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n') }
+}
+
+export async function generateBundle(request: BundleRequest, template: string): Promise<GenerationResult> {
+  let directory: string | undefined
+  try {
+    if (!request || !request.source) throw new Error('Save the source document before generating a bundle.')
+    const { href, source, title, label, origin, startedAt, picks } = request
+    if (!Array.isArray(picks) || picks.length > 256 || picks.some(pick => typeof pick !== 'string' || pick.length > 1024)
+      || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
+    const entry = entryFor(source, href, title)
+    const executable = await resolveCommand('pf')
+    if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
+    const parent = bundleOutputPath(template, source, entry.filename, label, origin.root, new Date(startedAt))
+    await mkdir(parent, { recursive: true })
+    // pf can replace a run with the same derived name. A private output parent
+    // lets concurrent runs and repeated timestamps publish independently.
+    directory = await mkdtemp(path.join(parent, 'run-'))
+    try {
+      await exec(executable, [
+        '-d', 'json', '--ledger', '-o', directory,
+        ...picks.map(pick => '--pick=' + pick), entry.ref
+      ], { cwd: entry.cwd, ...pfOptions })
+    } catch (error) {
+      return await readFailure(executable, entry.cwd, error)
+    }
+    return await publishedBundle(directory)
+  } catch (error) {
+    return { status: 'failed', message: error instanceof Error ? error.message : String(error) }
+  } finally {
+    // An empty reservation is disposable. A published set always stays put.
+    if (directory) await rmdir(directory).catch(() => {})
+  }
+}
