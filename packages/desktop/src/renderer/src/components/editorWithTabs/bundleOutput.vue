@@ -246,13 +246,20 @@ watch(() => {
   border-inline-start-color: var(--editorColor60);
 }
 
+.bundle-response.stderr pre {
+  color: color-mix(in srgb, var(--editorColor), var(--bundle-diagnostic-tint, var(--editorBgColor)) 20%);
+  font-style: italic;
+}
+
 .bundle-response.stderr.is-warning {
-  border-inline-start-color: var(--notificationWarningBg);
+  --bundle-diagnostic-tint: var(--notificationWarningBg);
+  border-inline-start-color: var(--bundle-diagnostic-tint);
 }
 
 .bundle-response.stderr.is-error,
 .bundle-command.is-error {
-  border-inline-start-color: var(--notificationErrorBg);
+  --bundle-diagnostic-tint: var(--notificationErrorBg);
+  border-inline-start-color: var(--bundle-diagnostic-tint);
 }
 
 .bundle-output-detail {
