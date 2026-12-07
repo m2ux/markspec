@@ -128,23 +128,43 @@ export const usePaneStore = defineStore('panes', () => {
     const activeRoot = project.activeRoot?.key
     const key = project.roots.find(root => root.key === origin.root)?.key ?? activeRoot
     const background = key !== undefined && key !== activeRoot
-    const current = background ? folderLayouts.value[key] ?? 'single' : paneArrangement.value
+    if (!background) splitPreview.value = false
+    const suspended = suspendedPanes.value
+    const savedFolders = suspended?.folderPanes ?? folderPanes.value
+    const saved = background ? savedFolders[key] : undefined
+    const savedCount = saved?.documentIds.length
+    const current = background
+      ? folderLayouts.value[key] ?? (savedCount === 4 ? 'quarters' : savedCount === 2 ? 'halves' : 'single')
+      : paneArrangement.value
     const pane = nextPaneIndex(origin.pane, PANE_COUNT.quarters)
     const arrangement = pane < PANE_COUNT[current] ? current : pane === 1 ? 'halves' : 'quarters'
     if (background) {
-      const saved = folderPanes.value[key]
       folderLayouts.value[key] = arrangement
-      if (entry) {
-        const documentIds = Array.from({ length: PANE_COUNT[arrangement] }, (_, index) =>
-          index === pane ? id : saved?.documentIds[index] ?? null
+      let focused = saved?.focused ?? 0
+      let documentIds = [...(saved?.documentIds ?? [])]
+      const assigned = { ...(suspended?.tabPanes ?? tabPanes.value) }
+      if (arrangement !== current) {
+        const hidden = layout.HIDDEN_TAB_IDS(key)
+        const visible = editor.tabs.filter(tab =>
+          tab.id !== id && project.TAB_ROOT_KEY(tab) === key && !hidden.has(tab.id)
         )
-        folderPanes.value[key] = { documentIds, focused: saved?.focused ?? 0 }
+        const groups = paneGroups(current, documentIds, visible.map(tab => tab.id), assigned)
+        const resized = resizeGroups(key, groups, focused, PANE_COUNT[arrangement])
+        assignGroups(resized.groups, assigned)
+        documentIds = resized.groups.map(group => group.documentId)
+        focused = Math.max(0, resized.focused)
       }
+      assigned[id] = pane
+      if (entry) documentIds[pane] = id
+      savedFolders[key] = { documentIds, focused }
+      if (suspended) suspendedPanes.value = { ...suspended, tabPanes: assigned }
+      else tabPanes.value = assigned
+      return
     } else if (arrangement !== current) {
       SET_ARRANGEMENT(arrangement)
     }
     tabPanes.value = { ...tabPanes.value, [id]: pane }
-    if (entry && !background) SHOW_IN_PANE(pane, id)
+    if (entry) SHOW_IN_PANE(pane, id)
   }
 
   /** Makes a pane's document the editable current file. */
@@ -217,21 +237,26 @@ export const usePaneStore = defineStore('panes', () => {
   }
 
   const paneGroups = (
-    arrangement: PaneArrangement, documents: Array<string | null>, ids: string[]
+    arrangement: PaneArrangement, documents: Array<string | null>, ids: string[],
+    assigned = tabPanes.value
   ): HiddenPaneState[] => Array.from({ length: PANE_COUNT[arrangement] }, (_, pane) => {
     const tabIds = ids.filter((id) => {
-      const assigned = tabPanes.value[id] ?? 0
-      return (assigned < PANE_COUNT[arrangement] ? assigned : 0) === pane
+      const index = assigned[id] ?? 0
+      return (index < PANE_COUNT[arrangement] ? index : 0) === pane
     })
     const shown = documents[pane]
     return { tabIds, documentId: shown && tabIds.includes(shown) ? shown : tabIds[0] ?? null }
   })
 
-  const applyGroups = (groups: HiddenPaneState[], arrangement: PaneArrangement, focused: number): void => {
-    const assigned = { ...tabPanes.value }
+  const assignGroups = (groups: HiddenPaneState[], assigned: Record<string, number>): void => {
     for (const [pane, group] of groups.entries()) {
       for (const id of group.tabIds) assigned[id] = pane
     }
+  }
+
+  const applyGroups = (groups: HiddenPaneState[], arrangement: PaneArrangement, focused: number): void => {
+    const assigned = { ...tabPanes.value }
+    assignGroups(groups, assigned)
     tabPanes.value = assigned
     paneDocumentIds.value = arrangement === 'single' ? [] :
       Array.from({ length: PANE_COUNT[arrangement] }, (_, pane) => groups[pane]?.documentId ?? null)

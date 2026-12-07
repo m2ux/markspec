@@ -92,6 +92,37 @@ describe('document panes', () => {
     expect(usePaneStore().linkTargetPane()).toBeUndefined()
   })
 
+  it('restores tabs held in a pane when a background bundle opens that pane', () => {
+    const project = useProjectStore()
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    project.APPLY_ROOTS({
+      reason: 'restore',
+      revision: 1,
+      roots: ['/source', '/other', '/generated'].map(key => ({
+        key, pathname: key, watchToken: key, status: 'ready'
+      }))
+    })
+    editor.UPDATE_CURRENT_FILE(fileAt('/source/origin.md'))
+    const held = addTab('/source/held.md')
+    panes.SET_ARRANGEMENT('halves')
+    panes.SHOW_IN_PANE(1, held.id)
+    panes.SET_ARRANGEMENT('single')
+    project.SELECT_ROOT('/other')
+
+    const bundle = addTab('/generated/entry.bundle.md')
+    project.ASSIGN_TABS_TO_ROOT([bundle.id], '/source')
+    panes.OPEN_BUNDLE_TAB(bundle.id, { root: '/source', pane: 0 }, true)
+    expect(project.activeRoot?.key).toBe('/other')
+
+    project.SELECT_ROOT('/source')
+    expect(layout.paneArrangement).toBe('halves')
+    expect(layout.paneDocumentIds[1]).toBe(bundle.id)
+    expect(editor.tabsInPane(1).map(tab => tab.id)).toEqual([held.id, bundle.id])
+    expect(layout.HIDDEN_TAB_IDS('/source').has(held.id)).toBe(false)
+  })
+
   it('makes a pane editable when it is focused, leaving the previous document in its pane', () => {
     const editor = useEditorStore()
     const layout = useLayoutStore()
