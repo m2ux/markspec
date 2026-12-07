@@ -63,6 +63,8 @@ export interface WindowLayoutState {
     preferredWidthPx: number
   }
   tabBar: { visible: boolean }
+  /** An unset panel opens automatically on the first bundle run. */
+  bundleOutputVisible?: boolean
   // Store intent before focus/read-only modes temporarily suppress UI elements.
   // splitPreview shows a rendered preview beside the source; it applies only with sourceCode.
   modes: { sourceCode: boolean; focus: boolean; typewriter: boolean; splitPreview: boolean }

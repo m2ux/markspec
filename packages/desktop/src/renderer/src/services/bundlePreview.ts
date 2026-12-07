@@ -25,16 +25,12 @@ export const bundleTranscript = shallowRef<BundleTranscript | null>(null)
 let generatingBundle = false
 let stopOutput: (() => void) | undefined
 
-export function closeBundleOutput(): void {
-  stopOutput?.()
-  stopOutput = undefined
-  bundleTranscript.value = null
-}
-
 async function generateBundle(link: BundleLink): Promise<void> {
   if (generatingBundle) return
   generatingBundle = true
-  closeBundleOutput()
+  stopOutput?.()
+  const layout = useLayoutStore()
+  layout.showBundleOutput ??= true
   const transcript = reactive<BundleTranscript>({
     startedAt: Date.now(),
     events: [],
@@ -80,7 +76,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
   } catch (error) {
     transcript.detail = error instanceof Error ? error.message : String(error)
     transcript.status = 'failed'
-    if (bundleTranscript.value !== transcript) {
+    if (!layout.showBundleOutput) {
       void notice.notify({
         title: t('bundles.failed'),
         type: 'error',

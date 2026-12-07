@@ -7,12 +7,15 @@
       <h2 id="bundle-output-title">
         {{ t('bundles.outputPanel') }}
       </h2>
-      <span role="status">{{ t('bundles.' + transcript.status) }}</span>
+      <span
+        v-if="transcript"
+        role="status"
+      >{{ t('bundles.' + transcript.status) }}</span>
       <button
         type="button"
         class="plain-button bundle-output-close"
-        :aria-label="t('bundles.closeOutput')"
-        @click="$emit('close')"
+        :aria-label="t('bundles.hideOutput')"
+        @click="$emit('hide')"
       >
         <el-icon><Close /></el-icon>
       </button>
@@ -26,8 +29,14 @@
       tabindex="0"
       @scroll="onScroll"
     >
+      <div
+        v-if="!transcript"
+        class="bundle-output-meta"
+      >
+        {{ t('bundles.noOutput') }}
+      </div>
       <template
-        v-for="(entry, index) in transcript.events"
+        v-for="(entry, index) in transcript?.events"
         :key="index"
       >
         <div
@@ -59,7 +68,7 @@
         </div>
       </template>
       <pre
-        v-if="transcript.detail"
+        v-if="transcript?.detail"
         class="bundle-output-detail"
       >{{ transcript.detail }}</pre>
     </div>
@@ -72,8 +81,8 @@ import { Close } from '@element-plus/icons-vue'
 import { t } from '@/i18n'
 import type { BundleTranscript } from '@/services/bundlePreview'
 
-const props = defineProps<{ transcript: BundleTranscript }>()
-defineEmits<{ close: [] }>()
+const props = defineProps<{ transcript: BundleTranscript | null }>()
+defineEmits<{ hide: [] }>()
 const log = ref<HTMLElement | null>(null)
 let follow = true
 
@@ -87,8 +96,8 @@ function formatCommand(executable: string, args: string[]): string {
 }
 
 watch(() => {
-  const last = props.transcript.events.at(-1)
-  return [log.value, props.transcript.events.length, last && 'text' in last ? last.text : '', props.transcript.detail]
+  const last = props.transcript?.events.at(-1)
+  return [log.value, props.transcript?.events.length, last && 'text' in last ? last.text : '', props.transcript?.detail]
 }, () => {
   if (follow && log.value) log.value.scrollTop = log.value.scrollHeight
 }, { flush: 'post' })

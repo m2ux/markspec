@@ -4,11 +4,14 @@ import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from 'playwright'
-import { expectNoRendererErrors, launchElectron, launchWithMarkdown } from './helpers'
+import { clickMenuById, expectNoRendererErrors, launchElectron, launchWithMarkdown, waitForMenuReady } from './helpers'
 
 const hasPf = spawnSync('pf', ['-v'], { encoding: 'utf8' }).stdout?.includes('(prosiform-markdown)')
 const pane = (page: Page, index: number) => page.locator('.document-pane[data-pane="' + index + '"]')
 const tabs = (page: Page, index: number) => pane(page, index).locator('.tabs-container > li')
+const bundleOutputMenuId = 'bundleOutputMenuItem'
+const bundleOutputChecked = (app: ElectronApplication) => app.evaluate(({ Menu }, id) =>
+  Menu.getApplicationMenu()?.getMenuItemById(id)?.checked, bundleOutputMenuId)
 
 async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ ipcMain }) => {
@@ -83,7 +86,7 @@ for (const mode of ['read', 'edit'] as const) {
   })
 }
 
-test('the bundle transcript shows live pf output before the process exits', async() => {
+test('Bundle Output opens on the first run and collects output while hidden', async() => {
   test.skip(process.platform === 'win32', 'The fixture uses an executable shebang.')
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pf-output-'))
   const release = path.join(fixture, 'finish')
@@ -96,6 +99,7 @@ test('the bundle transcript shows live pf output before the process exits', asyn
     '  if (!fs.existsSync(' + JSON.stringify(release) + ')) return',
     '  clearInterval(waiting)',
     '  clearTimeout(timeout)',
+    '  process.stderr.write("Final diagnostic from pf\\n")',
     '  process.exitCode = 1',
     '}, 25)',
     'const timeout = setTimeout(() => process.exit(1), 15000)',
@@ -107,15 +111,27 @@ test('the bundle transcript shows live pf output before the process exits', asyn
   })
   try {
     await interceptBundleMenu(app)
-    await page.getByRole('link', { name: 'Bundle input' }).click({ button: 'right' })
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
     const status = transcript.getByRole('status')
+    await expect(transcript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(app)).toBe(false)
+    await page.getByRole('link', { name: 'Bundle input' }).click({ button: 'right' })
     await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
     await expect(transcript.locator('.stdout b')).toHaveCount(0)
     await expect(transcript.locator('.stderr pre')).toHaveText('Diagnostic from pf')
     await expect(status).toHaveText('Generating bundle…')
+    await expect.poll(() => bundleOutputChecked(app)).toBe(true)
+
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(transcript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(app)).toBe(false)
 
     fs.writeFileSync(release, '')
+    await expect(page.getByText('Bundle generation failed', { exact: true })).toBeVisible()
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
+    await expect(transcript.locator('.stderr pre')).toContainText('Final diagnostic from pf')
     await expect(transcript.locator('.bundle-exit')).toHaveText('pf exited with code 1')
     await expect(status).toHaveText('Bundle generation failed')
     expect(app.windows()).toEqual([page])
@@ -123,6 +139,37 @@ test('the bundle transcript shows live pf output before the process exits', asyn
     fs.writeFileSync(release, '')
     await app.close()
     fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('the View menu restores Bundle Output visibility across restart', async() => {
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-layout-'))
+  let running: ElectronApplication | undefined
+  try {
+    const first = await launchElectron([], { userDataDir, preferences: { language: 'en' } })
+    running = first.app
+    await waitForMenuReady(first.app)
+    const transcript = first.page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(first.app, bundleOutputMenuId)
+    await expect(transcript.getByText('Bundle commands and their output will appear here.')).toBeVisible()
+    const statePath = path.join(userDataDir, 'state', 'application-state.json')
+    const savedVisibility = () => JSON.parse(fs.readFileSync(statePath, 'utf8'))
+      .session.windows[0]?.layout.bundleOutputVisible
+    await expect.poll(savedVisibility).toBe(true)
+    await first.app.close()
+    running = undefined
+
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    await expect(restored.page.getByRole('region', { name: 'Bundle Output' })).toBeVisible()
+    await expect.poll(() => bundleOutputChecked(restored.app)).toBe(true)
+    await clickMenuById(restored.app, bundleOutputMenuId)
+    await expect(restored.page.getByRole('region', { name: 'Bundle Output' })).toHaveCount(0)
+    await expect.poll(savedVisibility).toBe(false)
+  } finally {
+    await running?.close()
+    fs.rmSync(userDataDir, { recursive: true, force: true })
   }
 })
 
@@ -227,8 +274,9 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     const published = path.join(originalParent, runs[0], 'entry #file-beta+live.bundles')
     expect(fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')).toContain('picks: ["beta", "live"]')
     await expect(transcript.locator('.bundle-output-detail')).toContainText(path.basename(published))
-    await transcript.getByRole('button', { name: 'Close bundle output' }).click()
+    await transcript.getByRole('button', { name: 'Hide bundle output' }).click()
     await expect(transcript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(app)).toBe(false)
 
     const firstFinishedSecond = Math.floor(Date.now() / 1000)
     await expect.poll(() => Math.floor(Date.now() / 1000)).toBeGreaterThan(firstFinishedSecond)
@@ -236,9 +284,11 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     fs.writeFileSync(entrySource, fs.readFileSync(entrySource, 'utf8').replace('# Bundle Entry', '# Updated Bundle'))
     await link.click({ button: 'right' })
     await choosePresets()
+    await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(app, bundleOutputMenuId)
     await expect(status).toHaveText('Bundle ready')
     await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(published))
-    await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
     await expect(tabs(page, 0)).toHaveText(['index.md'])
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(page.locator('.folder-rail__item')).toHaveCount(2)
@@ -253,6 +303,7 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md', 'followup.md'])
     await expect(tabs(page, 2)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(commands).toHaveText([/pf -d json --ledger/])
+    await expect.poll(() => bundleOutputChecked(app)).toBe(true)
     await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
     await expect(page.locator('.folder-rail__item')).toHaveCount(3)
     expect(openedWindows).toHaveLength(0)
