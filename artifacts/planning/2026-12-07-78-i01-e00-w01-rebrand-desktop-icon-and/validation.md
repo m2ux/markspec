@@ -1,0 +1,25 @@
+# Desktop and Packaging Validation
+
+The checked candidate is [`26a2c502e2a532b6eda4e9fb470b807b08c60f4c`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c) in [pull request #84](https://github.com/m2ux/markspec/pull/84).
+
+## Desktop Checks
+
+- `pnpm run lint` reported zero errors and 153 warnings. The final Windows association spec also passed focused lint.
+- `pnpm run typecheck` and `pnpm run build:unpack` passed.
+- `pnpm run test` passed 1,845 tests with five skipped across 163 passing and two skipped files.
+
+## Linux Upgrade Smoke
+
+The checksum-verified v0.7.6 Debian package and the candidate Debian package were extracted into separate temporary directories. Both declare package `markspec` and architecture `amd64`. The candidate file is `markspec_0.8.0-dev_amd64.deb` with SHA-256 `1af22f7c4691c4b45befa48f273ef904adf9b51b06f379c74732f15c566ba263`.
+
+The v0.7.6 package opened on a virtual display with a disposable XDG configuration root and reported its profile under `MarkSpec`. The candidate launched against that same root. Its renderer reported the same profile path and returned the seeded dark theme and font size 19 through the preferences IPC. The preferences file retained both values. The packaged renderer title, About dialog, CLI version output, and desktop entry each displayed Prosiform Studio. The desktop entry invoked the packaged `markspec` executable through a quoted path and retained `Icon=markspec` and `StartupWMClass=markspec`.
+
+This check exercises packaged startup and profile reuse from the extracted installers. Applying distribution package-manager hooks and native Windows and macOS upgrades requires the corresponding installer environments.
+
+## Hosted Candidate Manifest
+
+The [PR Build run](https://github.com/m2ux/markspec/actions/runs/47789678814) builds the platform matrix and assembles the candidate manifest. Local Linux output contains the branded AppImage, RPM, and tar archive, the stable Debian filename, and `latest-linux.yml`. The packaged `app-update.yml` names `m2ux/prosiform-studio` and the existing updater cache.
+
+## Packaged Icons
+
+The [original SVG](https://github.com/m2ux/markspec/blob/26a2c502e2a532b6eda4e9fb470b807b08c60f4c/packages/desktop/static/icon.svg) supplies the icon family. The Linux package installed the same 512-pixel PNG used by the app. Both copies matched the source PNG byte for byte. The checked-in ICO has seven sizes and the ICNS has eleven chunks. Windows and macOS installer inspection is pending the hosted artifacts.

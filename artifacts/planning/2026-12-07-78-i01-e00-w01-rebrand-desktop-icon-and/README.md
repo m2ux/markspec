@@ -14,6 +14,7 @@ The packaged app keeps its installed profile while the displayed name, original 
 | --- | --- |
 | [Desktop Identity](w01.md) | App branding, icon, and installed profile scope |
 | [Release Pipeline](w02.md) | Package and CI artifact scope |
+| [Validation](validation.md) | Results for the desktop and packaging candidate |
 
 ## Links
 
@@ -22,3 +23,4 @@ The packaged app keeps its installed profile while the displayed name, original 
 | Initiative | [Prosiform Studio Rebrand](https://github.com/m2ux/markspec/issues/77) |
 | Epic | [Rebrand Preparation](https://github.com/m2ux/markspec/issues/78) |
 | Task branch | [Desktop identity and packaging](https://github.com/m2ux/markspec/tree/i01/e00/w01-rebrand-desktop-icon-and) |
+| Task pull request | [Brand the Desktop and Release Candidate](https://github.com/m2ux/markspec/pull/84) |
