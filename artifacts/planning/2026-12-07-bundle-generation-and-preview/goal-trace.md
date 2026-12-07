@@ -14,3 +14,4 @@
 - Bundle Generation delivers the complete path for a link with all required selections already supplied. Bundle Choices extends that path with the chooser.
 - Each task consumes the preceding task's link context, destination, or run result.
 - The user approved Backlog publication, sequential delivery with no lanes, and priorities 2 for Bundle Generation and 1 for Bundle Choices.
+- The dependency check found no unresolved task links or within-epic joins. The choices epic extends the generation service and pane handoff after the generation epic lands.

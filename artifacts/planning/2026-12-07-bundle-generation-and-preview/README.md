@@ -1,6 +1,6 @@
 # Bundle Generation and Preview — December 2026
 
-> Initiative draft · Created 2026-12-07
+> Initiative plan · Created 2026-12-07
 
 ## Executive Summary
 
@@ -13,7 +13,7 @@ The installed `pf` produces the bundles. MarkSpec presents the alternatives for 
 | Artifact | What It Holds |
 | --- | --- |
 | [Goal and Design](goal.md) | Scope, decisions, and the verified `pf` contract |
-| [Initiative](initiative.md) | Proposed I02 scope and acceptance criteria |
+| [Initiative](initiative.md) | I02 scope and acceptance criteria |
 | [Bundle Generation](e00.md) | Link action, destination templates, installed CLI, and preview |
 | [Bundle Choices](e01.md) | Single and multiple choice groups in one run |
 | [Link Context](e00/w01.md) | Context menu and origin document |
@@ -29,4 +29,7 @@ The installed `pf` produces the bundles. MarkSpec presents the alternatives for 
 | Resource | Link |
 | --- | --- |
 | Theme board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
+| Initiative | [I02 Bundle Preview](https://github.com/m2ux/markspec/issues/80) |
+| Generation | [I02:E00 Bundle Generation](https://github.com/m2ux/markspec/issues/81) |
+| Choices | [I02:E01 Bundle Choices](https://github.com/m2ux/markspec/issues/82) |
 | Bundler interface | [Prosiform 0.40.2 Invocation](https://github.com/m2ux/prosiform/blob/492bbe24b2c6481eaeb23406546f2bb8a61f5ecf/invocation.md) |

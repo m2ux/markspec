@@ -24,8 +24,8 @@ Generate a Prosiform bundle from a link in MarkSpec and preview the published Ma
 
 | Epic | Description | Coverage | Depends on | Done |
 | --- | --- | --- | --- | --- |
-| [E00](e00.md) | Bundle Generation | AC1, AC2, AC3, AC5, AC6 | | |
-| [E01](e01.md) | Bundle Choices | AC4 | [E00](e00.md) | |
+| [E00](https://github.com/m2ux/markspec/issues/81) | Bundle Generation | AC1, AC2, AC3, AC5, AC6 | | |
+| [E01](https://github.com/m2ux/markspec/issues/82) | Bundle Choices | AC4 | [E00](https://github.com/m2ux/markspec/issues/81) | |
 
 ## Acceptance Criteria
 
@@ -43,5 +43,5 @@ Generate a Prosiform bundle from a link in MarkSpec and preview the published Ma
 
 ## References
 
-- **R1.** [Planning Record](README.md) — Scope and delivery evidence.
-- **R2.** **Source.** [Goal and Design](goal.md) — User requirements and verified CLI behavior.
+- **R1.** [Planning Record](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-07-bundle-generation-and-preview/README.md) — Scope and delivery evidence.
+- **R2.** **Source.** [Goal and Design](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-07-bundle-generation-and-preview/goal.md) — User requirements and verified CLI behavior.
