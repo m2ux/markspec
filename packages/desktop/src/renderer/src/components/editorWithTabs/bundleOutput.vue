@@ -150,7 +150,7 @@ const formatCommandPart = (arg: string): string => /^[\w./:=+~-]+$/.test(arg) ? 
 
 function commandParts(executable: string, args: string[]): Array<{ text: string; style?: string }> {
   const parts: Array<{ text: string; style?: string }> = [
-    { text: formatCommandPart(executable), style: 'token function' }
+    { text: formatCommandPart(executable), style: 'bundle-command-executable' }
   ]
   for (const arg of args) {
     const display = formatCommandPart(arg)
@@ -159,10 +159,10 @@ function commandParts(executable: string, args: string[]): Array<{ text: string;
       const equals = display.indexOf('=')
       const start = display.startsWith('"') ? 1 : 0
       if (start) parts.push({ text: display[0] })
-      parts.push({ text: display.slice(start, equals < 0 ? display.length : equals), style: 'token keyword' })
+      parts.push({ text: display.slice(start, equals < 0 ? display.length : equals), style: 'bundle-command-option' })
       if (equals >= 0) parts.push({ text: display.slice(equals) })
     } else {
-      parts.push({ text: display, style: arg.startsWith('[') ? 'token string' : undefined })
+      parts.push({ text: display, style: arg.startsWith('[') ? 'bundle-command-reference' : undefined })
     }
   }
   return parts
@@ -290,8 +290,16 @@ watch(() => {
   white-space: pre-wrap;
 }
 
-.bundle-command .token.function {
-  font-weight: 600;
+.bundle-command-executable {
+  font-weight: 500;
+}
+
+.bundle-command-option {
+  color: color-mix(in srgb, var(--editorColor), var(--themeColor) 30%);
+}
+
+.bundle-command-reference {
+  font-style: italic;
 }
 
 .bundle-response {
