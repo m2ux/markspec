@@ -11,6 +11,12 @@ The [current candidate](https://github.com/m2ux/markspec/commit/e414a23bbd521f88
 - The macOS x64 app bundle and disk-image volume both use the source ICNS, SHA-256 `ad077401c7a38287520ff45a7ca49436dae319f47d965a3f28a7868285b72d8d`. Foundation reported the display name Prosiform Studio for the packaged app. [macOS artifact](https://github.com/m2ux/markspec/actions/runs/47845045719/artifacts/16073000277) · [macOS display-name check](https://github.com/m2ux/markspec/actions/runs/47845045719/job/146718755334)
 - All five required package jobs passed. The manifest includes four updater YAML files and 23 SHA-256 entries. The downloaded Windows and macOS installers, archives and blockmaps match the manifest. [Manifest check](https://github.com/m2ux/markspec/actions/runs/47845045719/job/146725439042) · [Candidate manifest](https://github.com/m2ux/markspec/actions/runs/47845045719/artifacts/16071304754)
 
+### Full Desktop End-to-End Suite
+
+The first hosted attempt on `e414a23bb` finished with 758 passed, six skipped and one timeout. The timed-out reading-mode test checks cancelling a dirty tab close, then unlocking and saving the edit. [First attempt](https://github.com/m2ux/markspec/actions/runs/47845045619/attempts/1)
+
+The first five isolated local runs on the candidate produced four passes and one timeout. Ten further repetitions passed on the candidate, and ten passed on the rebuilt epic base `24cedf7c2`. GitHub is rerunning the full suite on the same candidate commit. [Second attempt](https://github.com/m2ux/markspec/actions/runs/47845045619/attempts/2)
+
 ## Review Fixes
 
 - The macOS bundle retains `MarkSpec.app` and supplies Prosiform Studio through its localized bundle metadata. Foundation reported `Prosiform Studio` for the packaged app on the macOS runner. [macOS display-name check](https://github.com/m2ux/markspec/actions/runs/47813233316/job/146608745713)
