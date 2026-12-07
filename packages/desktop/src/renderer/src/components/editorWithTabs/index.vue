@@ -87,6 +87,13 @@
         </template>
       </div>
     </div>
+    <div
+      v-if="generatingBundle && !bundleChoicePrompt"
+      class="bundle-progress"
+      role="status"
+    >
+      {{ $t('bundles.generating') }}
+    </div>
     <tab-notifications />
     <link-preview :document-area="documentArea" />
   </div>
@@ -108,7 +115,7 @@ import SplitPreview from './splitPreview.vue'
 import PanePreview from './panePreview.vue'
 import LinkPreview from '../linkPreview/index.vue'
 import BundleChoices from './bundleChoices.vue'
-import { bundleChoicePrompt } from '@/services/bundlePreview'
+import { bundleChoicePrompt, generatingBundle } from '@/services/bundlePreview'
 import TabNotifications from './notifications.vue'
 
 defineProps<{
@@ -217,6 +224,14 @@ const paneFilename = (pane: number): string => {
 }
 .document-body.is-quarters {
   grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.bundle-progress {
+  flex: none;
+  padding: 6px 12px;
+  color: var(--editorColor);
+  background: var(--floatBgColor);
+  border-top: 1px solid var(--editorColor10);
+  font-size: 12px;
 }
 .document-pane {
   position: relative;

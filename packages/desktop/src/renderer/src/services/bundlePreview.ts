@@ -14,7 +14,7 @@ export const bundleChoicePrompt = shallowRef<{
   groups: BundleChoice[]
   finish: (picks: string[] | null) => void
 } | null>(null)
-const generatingBundle = ref(false)
+export const generatingBundle = ref(false)
 
 async function generateBundle(link: BundleLink): Promise<void> {
   if (generatingBundle.value) return

@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { randomUUID } from 'node:crypto'
+import { readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -134,22 +135,13 @@ export async function generateBundle(request: BundleRequest, template: string): 
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
     const parent = bundleOutputPath(template, source, entry.filename, label, origin.root, new Date(startedAt))
-    const options = { cwd: entry.cwd, env, ...pfOptions }
-    const args = ['-d', 'json', ...picks.map(pick => '--pick=' + pick), entry.ref]
-    const checkDirectory = await mkdtemp(path.join(tmpdir(), 'markspec-pf-check-'))
+    // pf resolves choices before creating the output directory and can replace an existing run.
+    directory = path.join(parent, 'run-' + randomUUID())
     try {
-      await exec(executable, ['-c', '-o', checkDirectory, ...args], options)
-    } catch (error) {
-      return await readFailure(executable, entry.cwd, env, error)
-    } finally {
-      await rmdir(checkDirectory).catch(() => {})
-    }
-    await mkdir(parent, { recursive: true })
-    // pf can replace a run with the same derived name. A private output parent
-    // lets concurrent runs and repeated timestamps publish independently.
-    directory = await mkdtemp(path.join(parent, 'run-'))
-    try {
-      await exec(executable, ['--ledger', '-o', directory, ...args], options)
+      await exec(executable, [
+        '-d', 'json', '--ledger', '-o', directory,
+        ...picks.map(pick => '--pick=' + pick), entry.ref
+      ], { cwd: entry.cwd, env, ...pfOptions })
     } catch (error) {
       return await readFailure(executable, entry.cwd, env, error)
     }
@@ -157,7 +149,7 @@ export async function generateBundle(request: BundleRequest, template: string): 
   } catch (error) {
     return { status: 'failed', message: error instanceof Error ? error.message : String(error) }
   } finally {
-    // An empty reservation is disposable. A published set always stays put.
+    // pf may create an empty run directory if publication fails.
     if (directory) await rmdir(directory).catch(() => {})
   }
 }

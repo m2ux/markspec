@@ -1091,6 +1091,7 @@
   },
   "bundles": {
     "generate": "Generate Bundle",
+    "generating": "Generating bundle…",
     "failed": "Bundle generation failed",
     "choose": "Choose Bundle Alternatives",
     "alternative": "Alternative",
