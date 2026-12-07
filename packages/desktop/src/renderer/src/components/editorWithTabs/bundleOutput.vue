@@ -103,8 +103,8 @@ function describeCommand(command: BundleCommand) {
     else if (exit.code === null) exitLabel = t('bundles.exitUnavailable')
     else exitLabel = t('bundles.exitCode', { code: exit.code })
 
-    if (exit.code !== 0 || exit.signal) severity = 'is-error'
-    else severity = hasDiagnostics ? 'is-warning' : 'is-success'
+    if (exit.signal || (exit.code !== 0 && !command.choiceRequired)) severity = 'is-error'
+    else if (exit.code === 0) severity = hasDiagnostics ? 'is-warning' : 'is-success'
   }
   return { command, parts: commandParts(command.executable, command.args), exitLabel, severity }
 }
