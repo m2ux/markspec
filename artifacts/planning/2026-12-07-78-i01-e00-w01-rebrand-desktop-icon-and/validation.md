@@ -1,12 +1,16 @@
 # Desktop and Packaging Validation
 
-The local desktop and Linux results are from [`26a2c502e2a532b6eda4e9fb470b807b08c60f4c`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c). The [current candidate](https://github.com/m2ux/markspec/commit/eb1de7a388444b9b90b4298ba20fd768b1b3099c) adds the macOS disk image volume title. The installed electron-builder computed `Prosiform Studio 0.8.0-dev` for that revision. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+The local desktop and Linux results are from [`26a2c502e2a532b6eda4e9fb470b807b08c60f4c`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c). The [disk image title change](https://github.com/m2ux/markspec/commit/eb1de7a388444b9b90b4298ba20fd768b1b3099c) sets the macOS volume title. The [current candidate](https://github.com/m2ux/markspec/commit/396123d4197ece4fefafeb1ad6bb648adf4b0201) sets the PR packaging matrix to the required release targets. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
 
 ## Desktop Checks
 
 - `pnpm run lint` reported zero errors and 153 warnings. The final Windows association spec also passed focused lint.
 - `pnpm run typecheck` and `pnpm run build:unpack` passed.
 - `pnpm run test` passed 1,845 tests with five skipped across 163 passing and two skipped files.
+
+## Desktop End-to-End Checks
+
+The local end-to-end run on `eb1de7a38` passed 15 of 16 tests across startup, sidebar drag and workspace files. The workspace recovery case read one of two expected asynchronous recovery records at `workspace-files.spec.ts:213`. It passed once in three isolated repetitions. Repeating the case on clean `24cedf7c2` reproduced the same result in three of five runs at the same assertion. Recovery coverage is tracked by AC6 in [Workspace Files #63](https://github.com/m2ux/markspec/issues/63).
 
 ## Linux Upgrade Smoke
 
@@ -21,6 +25,8 @@ This check exercises packaged startup and profile reuse from the extracted insta
 Local Linux output contains the branded AppImage, RPM, and tar archive, the stable Debian filename, and `latest-linux.yml`. The packaged `app-update.yml` names `m2ux/prosiform-studio` and the existing updater cache. Hosted matrix evidence for the current revision is pending.
 
 The release merger accepted the five required platform artifacts from the [initial PR Build](https://github.com/m2ux/markspec/actions/runs/47789678814). It checked both Windows architectures, macOS x64, and both Linux architectures, including updater paths, sizes and SHA-512 digests. Both Debian packages reported `markspec` and the expected architecture.
+
+All five required jobs passed for `eb1de7a38`. The optional macOS arm64 job was cancelled without runner steps, and the dependent manifest job was skipped. The PR matrix now matches the five required release targets. The tag release workflow retains macOS arm64 as optional. [Build with the cancelled optional job](https://github.com/m2ux/markspec/actions/runs/47791125499)
 
 | Target | Public installer filename |
 | --- | --- |
@@ -37,3 +43,5 @@ The release merger accepted the five required platform artifacts from the [initi
 The [original SVG](https://github.com/m2ux/markspec/blob/26a2c502e2a532b6eda4e9fb470b807b08c60f4c/packages/desktop/static/icon.svg) supplies the icon family. The Linux package installed the same 512-pixel PNG used by the app. Both copies matched the source PNG byte for byte.
 
 The hosted Windows x64 app and NSIS installer each contained all seven source ICO sizes byte for byte in their executable resources. The macOS x64 archive retained `MarkSpec.app` and `com.github.m2ux.markspec`. Its `Info.plist` displayed `Prosiform Studio`. The archive's app ICNS and the DMG's volume ICNS both matched the source ICNS byte for byte. These artifacts came from [`26a2c50`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c). [Windows artifact](https://github.com/m2ux/markspec/actions/runs/47789678814/artifacts/16045817805), [macOS artifact](https://github.com/m2ux/markspec/actions/runs/47789678814/artifacts/16045843057)
+
+The corrected macOS x64 disk image volume reads `Prosiform Studio 0.8.0-dev` and contains `MarkSpec.app`. The volume icon and bundle icon both matched SHA-256 `b3ff3c20c800c2c0f532bec1b505111601f2caab1e7227997304bfac0babbb99`. The correction changes one macOS disk-image setting and leaves the checked icon bytes identical. [Corrected macOS artifact](https://github.com/m2ux/markspec/actions/runs/47791125499/artifacts/16047856310)
