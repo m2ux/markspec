@@ -1093,6 +1093,10 @@
     "resumed": "Edit Mode is on. Auto-save has resumed."
   },
   "bundles": {
+    "executable": "pf executable",
+    "executableNote": "Enter the absolute path to a local pf build. Leave blank to use pf from your PATH.",
+    "invalidExecutable": "Enter the absolute path to an executable file.",
+    "executableSaveFailed": "Could not save the pf executable path.",
     "generate": "Generate Bundle",
     "generating": "Generating bundle…",
     "waitingForChoices": "Waiting for alternatives",

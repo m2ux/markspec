@@ -307,7 +307,7 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
 
 export async function generateBundle(
   request: BundleRequest,
-  template: string,
+  { template, pfExecutablePath }: { template: string; pfExecutablePath: string },
   userData: string,
   report: (output: BundleProcessEvent) => void
 ): Promise<GenerationResult> {
@@ -317,8 +317,14 @@ export async function generateBundle(
     if (!Array.isArray(picks) || picks.length > 256 || picks.some(pick => typeof pick !== 'string' || pick.length > 1024)
       || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
     const entry = entryFor(source, href, title, label)
-    const executable = await resolveCommand('pf')
-    if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
+    if (pfExecutablePath && !path.isAbsolute(pfExecutablePath))
+      throw new Error('Enter an absolute path for the pf executable in Settings.')
+    const executable = await resolveCommand('pf', { override: pfExecutablePath })
+    if (!executable) {
+      throw new Error(pfExecutablePath
+        ? 'The pf executable selected in Settings is unavailable or cannot be executed.\n' + pfExecutablePath
+        : 'Prosiform pf was not found. Set the pf executable in Settings or install pf on your PATH.')
+    }
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
     const { cwd } = entry

@@ -1093,6 +1093,10 @@
     "resumed": "편집 모드가 켜졌습니다. 자동 저장이 재개되었습니다."
   },
   "bundles": {
+    "executable": "pf 실행 파일",
+    "executableNote": "로컬 pf 빌드의 절대 경로를 입력하세요. 비워 두면 PATH에 있는 pf를 사용합니다.",
+    "invalidExecutable": "실행 파일의 절대 경로를 입력하세요.",
+    "executableSaveFailed": "pf 실행 파일의 경로를 저장할 수 없습니다.",
     "generate": "번들 생성",
     "generating": "번들 생성 중…",
     "waitingForChoices": "대안 선택 대기 중",
