@@ -576,12 +576,15 @@ export const usePaneStore = defineStore('panes', () => {
       const open = new Set(ids)
       const assigned: Record<string, number> = {}
       for (const id of ids) assigned[id] = tabPanes.value[id] ?? focusedPane.value
+      // The visible panes in a restored layout belong to the selected folder.
+      const restoredTabs = previous.length === 0 ? new Set(editor.folderTabs.map((tab) => tab.id)) : null
       const shown = paneDocumentIds.value.map((id, pane) => {
-        if (id === null || open.has(id)) return id
+        if (id === null) return null
+        if (open.has(id)) return restoredTabs && !restoredTabs.has(id) ? null : id
         if (pane === focusedPane.value) return null
-        const before = previous.filter((tabId) => tabPanes.value[tabId] === pane)
-        const remaining = before.filter((tabId) => open.has(tabId))
-        return remaining[Math.min(before.indexOf(id), remaining.length - 1)] ?? null
+        const visibleTabs = new Set(editor.tabsInPane(pane).map((tab) => tab.id))
+        const before = previous.filter((tabId) => tabId === id || visibleTabs.has(tabId))
+        return nextTabInBar(before, id)
       })
       const changedTabs = Object.keys(assigned).length !== Object.keys(tabPanes.value).length ||
         ids.some((id) => tabPanes.value[id] !== assigned[id])

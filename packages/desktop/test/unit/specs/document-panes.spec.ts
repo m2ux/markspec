@@ -229,6 +229,31 @@ describe('document panes', () => {
     expect(layout.paneDocumentIds[1]).toBeNull()
   })
 
+  it('clears a saved visible pane that points at another folder', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    usePaneStore()
+    project.APPLY_ROOTS({
+      reason: 'restore',
+      revision: 1,
+      roots: ['/source', '/other'].map(key => ({
+        key, pathname: key, watchToken: key, status: 'ready'
+      }))
+    })
+    project.SELECT_ROOT('/source')
+    const source = fileAt('/source/index.md')
+    const foreign = fileAt('/other/preview.bundle.md')
+    layout.paneArrangement = 'halves'
+    layout.paneDocumentIds = [source.id, foreign.id]
+    layout.tabPanes = { [source.id]: 0, [foreign.id]: 1 }
+
+    editor.tabs = [source, foreign]
+
+    expect(layout.paneDocumentIds).toEqual([source.id, null])
+    expect(editor.tabs).toHaveLength(2)
+  })
+
   it('moves the editable document into a remaining pane when going from quarters to halves', () => {
     const editor = useEditorStore()
     const layout = useLayoutStore()

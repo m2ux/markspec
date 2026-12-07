@@ -17,7 +17,7 @@ async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ ipcMain }) => {
     ipcMain.removeAllListeners('mt::menu::popup')
     ipcMain.on('mt::menu::popup', (event, items: Array<{ label?: string; id: string }>) => {
-      const item = items.find(item => item.label === 'Generate Bundle')
+      const item = items.find(item => item.label === 'Generate Bundle' || item.label === 'Close all tabs')
       if (!item) return
       event.sender.send('mt::menu::click', { id: item.id })
       event.sender.send('mt::menu::closed')
@@ -231,7 +231,12 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-'))
   const source = path.join(fixture, 'source')
   const output = path.join(fixture, 'output')
+  const other = path.join(fixture, 'other')
   fs.mkdirSync(source)
+  fs.mkdirSync(other)
+  fs.writeFileSync(path.join(other, 'index.md'), '# Other Folder\n\n[Other Step](step.md)\n')
+  fs.writeFileSync(path.join(other, 'step.md'), '# Other Step\n\n[Other Preview](preview.md)\n')
+  fs.writeFileSync(path.join(other, 'preview.md'), '# Other Preview\n')
   fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Make Bundle](<entry %23file.md> "?harness, ?profile")\n\n[Open Followup](followup.md)\n')
   fs.writeFileSync(path.join(source, 'followup.md'), '# Followup\n\n[Run Preset](<entry %23file.md> "beta, live")\n')
   fs.writeFileSync(path.join(source, 'entry #file.md'), [
@@ -360,6 +365,24 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect.poll(() => bundleOutputChecked(app)).toBe(true)
     await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
     await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+
+    await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), other)
+    await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(other))
+    await page.locator('.project-tree .side-bar-file').getByText('index.md', { exact: true }).dblclick()
+    await pane(page, 0).getByRole('link', { name: 'Other Step', exact: true }).click()
+    await pane(page, 1).getByRole('link', { name: 'Other Preview', exact: true }).click()
+    await expect(pane(page, 2).getByRole('heading', { name: 'Other Preview' })).toBeVisible()
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(source)) + ']').click()
+    await expect(pane(page, 2).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+    await expect(pane(page, 2)).not.toHaveClass(/is-focused/)
+    await tabs(page, 2).first().click({ button: 'right' })
+    await expect(tabs(page, 2)).toHaveCount(0)
+    await expect(pane(page, 2)).toBeVisible()
+    await expect(pane(page, 2).getByRole('document')).toHaveCount(0)
+    await expect(pane(page, 0).getByRole('heading', { name: 'Source' })).toBeVisible()
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(other)) + ']').click()
+    await expect(pane(page, 2).getByRole('heading', { name: 'Other Preview' })).toBeVisible()
+
     expect(openedWindows).toHaveLength(0)
     expect(app.windows()).toEqual([page])
     await expectNoRendererErrors(app)
