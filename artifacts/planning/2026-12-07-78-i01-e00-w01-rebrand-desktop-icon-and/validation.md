@@ -1,8 +1,12 @@
 # Desktop and Packaging Validation
 
-The [current candidate](https://github.com/m2ux/markspec/commit/5d82b99a340af1cdf50ebcf402f7437b2df6607c) includes the review fixes below. The desktop, upgrade and artifact sections preserve evidence from earlier candidate revisions. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+The [current candidate](https://github.com/m2ux/markspec/commit/e414a23bbd521f88738d25dfa421fa299924480e) includes the Prosiform mark and the review fixes. The later sections record checks on earlier revisions. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
 
-AC6 calls for the pinned Prosiform mark. The packaged icon results below record the artwork in the builds they inspected. Acceptance requires inspecting packaged builds derived from the [Prosiform source SVG](https://github.com/m2ux/prosiform/blob/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg).
+## Prosiform Mark
+
+- The desktop SVG matches the Prosiform README artwork byte for byte. Its Git blob is `b14945342b62165bfa601c4c93fa242002e8d887`. About uses the theme-aware SVG. The static platform icons use the SVG's default blue, and the installed resources include the source license. [Pinned Prosiform SVG](https://github.com/m2ux/prosiform/blob/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg)
+- The rebuilt Debian package contains the matching launcher PNG, window PNG, SVG and license. The packaged About image decoded at its natural width of 200 pixels and retained both theme colors. The launcher, window title and CLI showed Prosiform Studio. The app retained the seeded v0.7.6 profile and preferences and created `Crashpad` inside that profile. The Debian SHA-256 is `25d943d632193271f4d89a5fef040d6692ac6cdb56001747dcd519fcff921753`.
+- The desktop renderer build, typecheck, focused lint and three startup tests passed. The startup tests exercised the window title, the active crash profile and the About image.
 
 ## Review Fixes
 
