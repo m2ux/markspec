@@ -70,6 +70,25 @@ function table(): TSelectionState {
 }
 
 describe('unified selection state', () => {
+    it('checks image selection without reading the native text range', () => {
+        const selection = muya.editor.selection;
+        const readNativeSelection = vi.spyOn(document, 'getSelection');
+        try {
+            for (const state of [null, text()]) {
+                expect(muya.setSelection(state)).toBe(true);
+                readNativeSelection.mockClear();
+                expect(selection.getImageSelection()).toBeNull();
+                expect(readNativeSelection).not.toHaveBeenCalled();
+            }
+
+            expect(muya.setSelection(image())).toBe(true);
+            expect(selection.getImageSelection()?.kind).toBe(SelectionType.IMAGE);
+        }
+        finally {
+            readNativeSelection.mockRestore();
+        }
+    });
+
     it('round-trips every kind without runtime references or shared arrays', () => {
         for (const state of [text(4, 1), image(), table()]) {
             expect(muya.setSelection(state)).toBe(true);
