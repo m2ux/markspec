@@ -26,6 +26,7 @@ export type BundleProcessEvent =
   | { kind: 'stdout' | 'stderr'; text: string }
   | { kind: 'exit'; code: number | null; signal: string | null }
 
+export const BUNDLE_FOLDER_SUFFIX = '.bundles'
 export const BUNDLE_PATH_TOKENS = ['project', 'sourceFolder', 'filename', 'link', 'date', 'dateTime'] as const
 
 export function expandBundlePath(template: string, values: Record<typeof BUNDLE_PATH_TOKENS[number], string>): string {

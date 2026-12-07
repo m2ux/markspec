@@ -121,6 +121,41 @@ test('Home stays at the top and opens the OS home directory alongside pinned fol
   }
 })
 
+test('bundle views stay together at the bottom of the folder rail', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const first = path.join(fixture, 'first.bundles')
+  const second = path.join(fixture, 'second.bundles')
+  fs.mkdirSync(first)
+  fs.mkdirSync(second)
+  const { app, page } = await launchElectron([alpha], { preferences: PREFERENCES })
+  try {
+    for (const directory of [first, second, beta]) {
+      await addFolder(app, page, directory)
+      await expect(page.getByRole('button', { name: path.basename(directory), exact: true }))
+        .toHaveAttribute('aria-current', 'true')
+    }
+
+    const rail = page.getByRole('navigation', { name: 'Folders' })
+    const folders = rail.locator('.folder-rail__button')
+    await expect(folders).toHaveCount(5)
+    expect(await folders.evaluateAll(items => items.map(item => item.getAttribute('aria-label'))))
+      .toEqual(['Home', 'alpha', 'beta', 'first.bundles', 'second.bundles'])
+    const [lastRegular, bundleList, footer] = await Promise.all([
+      folders.nth(2).boundingBox(),
+      rail.locator('.folder-rail__list--bundles').boundingBox(),
+      rail.locator('.folder-rail__footer').boundingBox()
+    ])
+    if (!lastRegular || !bundleList || !footer) throw new Error('The folder rail sections must be visible')
+    expect(bundleList.y - (lastRegular.y + lastRegular.height)).toBeGreaterThan(40)
+    expect(bundleList.y + bundleList.height).toBe(footer.y)
+    await folders.nth(2).press('ArrowDown')
+    await expect(folders.nth(3)).toBeFocused()
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('the active folder icon collapses and expands the file pane', async() => {
   const { fixture, alpha } = makeFolders()
   const { app, page } = await launchElectron([alpha], {

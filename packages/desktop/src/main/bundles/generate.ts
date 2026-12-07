@@ -9,7 +9,7 @@ import { parse } from 'yaml'
 import writeFileAtomic from 'write-file-atomic'
 import { contentSha256 } from 'common/filesystem'
 import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
-import { expandBundlePath } from '@shared/types/bundles'
+import { BUNDLE_FOLDER_SUFFIX, expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
 import { resolveCommand } from '../utils/resolveCommand'
 import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
@@ -18,8 +18,6 @@ type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
 type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }>
 type GenerationResult = UnpublishedBundle | GeneratedBundle
 type LedgerBundle = { file?: unknown; role?: unknown; document?: unknown; selected?: unknown; deferrals?: unknown }
-
-const bundleFolderSuffix = '.bundles'
 
 const exec = promisify(execFile)
 const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
@@ -140,7 +138,7 @@ async function bundleFolders(directory: string): Promise<string[]> {
   if (!folder.isDirectory()) throw new Error('The bundle run path is not a directory.')
   const entries = await readdir(directory, { withFileTypes: true })
   return entries
-    .filter(entry => entry.isDirectory() && entry.name.endsWith(bundleFolderSuffix))
+    .filter(entry => entry.isDirectory() && entry.name.endsWith(BUNDLE_FOLDER_SUFFIX))
     .map(entry => path.join(directory, entry.name))
 }
 
@@ -197,9 +195,9 @@ async function newBundlePath(directory: string, basename: string, variant: strin
   const preferred = path.join(directory, basename)
   const occupied = await lstatIfExists(preferred)
   if (!occupied) return preferred
-  const stem = path.basename(basename, bundleFolderSuffix).slice(0, 40)
+  const stem = path.basename(basename, BUNDLE_FOLDER_SUFFIX).slice(0, 40)
   const suffix = contentSha256(variant).slice(0, 32)
-  return path.join(directory, stem + '-' + suffix + bundleFolderSuffix)
+  return path.join(directory, stem + '-' + suffix + BUNDLE_FOLDER_SUFFIX)
 }
 
 async function protectBundleInputs(target: string, cwd: string, sources: unknown): Promise<void> {
