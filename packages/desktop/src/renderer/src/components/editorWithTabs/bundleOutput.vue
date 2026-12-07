@@ -36,7 +36,7 @@
       @scroll="onScroll"
     >
       <details
-        v-for="({ command, exitLabel, severity }, index) in commands"
+        v-for="({ command, parts, exitLabel, severity }, index) in commands"
         :key="index"
         class="bundle-process"
         :class="severity"
@@ -51,7 +51,11 @@
             class="bundle-command"
             :aria-description="exitLabel"
           >
-            <code>{{ formatCommand(command.executable, command.args) }}</code>
+            <code><span
+              v-for="(part, partIndex) in parts"
+              :key="partIndex"
+              :class="part.style"
+            >{{ part.text }}</span></code>
           </summary>
         </icon-tooltip>
         <div
@@ -101,7 +105,7 @@ function describeCommand(command: BundleCommand) {
     if (exit.code !== 0 || exit.signal) severity = 'is-error'
     else severity = hasDiagnostics ? 'is-warning' : 'is-success'
   }
-  return { command, exitLabel, severity }
+  return { command, parts: commandParts(command.executable, command.args), exitLabel, severity }
 }
 
 const layout = useLayoutStore()
@@ -142,8 +146,26 @@ function onScroll(): void {
   if (element) follow = element.scrollTop + element.clientHeight >= element.scrollHeight - 4
 }
 
-function formatCommand(executable: string, args: string[]): string {
-  return [executable, ...args].map(arg => /^[\w./:=+~-]+$/.test(arg) ? arg : JSON.stringify(arg)).join(' ')
+const formatCommandPart = (arg: string): string => /^[\w./:=+~-]+$/.test(arg) ? arg : JSON.stringify(arg)
+
+function commandParts(executable: string, args: string[]): Array<{ text: string; style?: string }> {
+  const parts: Array<{ text: string; style?: string }> = [
+    { text: formatCommandPart(executable), style: 'token function' }
+  ]
+  for (const arg of args) {
+    const display = formatCommandPart(arg)
+    parts.push({ text: ' ' })
+    if (arg.startsWith('-')) {
+      const equals = display.indexOf('=')
+      const start = display.startsWith('"') ? 1 : 0
+      if (start) parts.push({ text: display[0] })
+      parts.push({ text: display.slice(start, equals < 0 ? display.length : equals), style: 'token keyword' })
+      if (equals >= 0) parts.push({ text: display.slice(equals) })
+    } else {
+      parts.push({ text: display, style: arg.startsWith('[') ? 'token string' : undefined })
+    }
+  }
+  return parts
 }
 
 watch(() => {
@@ -265,8 +287,11 @@ watch(() => {
 .bundle-command code {
   min-width: 0;
   font: inherit;
-  font-weight: 600;
   white-space: pre-wrap;
+}
+
+.bundle-command .token.function {
+  font-weight: 600;
 }
 
 .bundle-response {
