@@ -38,9 +38,9 @@ async function generateBundle(link: BundleLink): Promise<void> {
   stopOutput?.()
   const layout = useLayoutStore()
   const project = useProjectStore()
-  layout.showBundleOutput ??= true
   const startedAt = Date.now()
   const root = link.projectRoot
+  layout.SHOW_BUNDLE_OUTPUT_ON_FIRST_RUN(root)
   const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '' })
   transcript.status = 'generating'
   transcript.detail = ''
