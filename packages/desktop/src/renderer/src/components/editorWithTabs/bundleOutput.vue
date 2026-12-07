@@ -48,16 +48,20 @@
           </div>
           <pre>{{ formatCommand(entry.executable, entry.args) }}</pre>
         </div>
-        <div
+        <icon-tooltip
           v-else-if="entry.kind === 'stdout' || entry.kind === 'stderr'"
-          class="bundle-response"
-          :class="entry.kind"
+          :content="'pf ' + entry.kind"
+          placement="top-start"
         >
-          <div class="bundle-output-meta">
-            pf {{ entry.kind }}
+          <div
+            class="bundle-response"
+            :class="entry.kind"
+            role="group"
+            :aria-label="'pf ' + entry.kind"
+          >
+            <pre>{{ entry.text }}</pre>
           </div>
-          <pre>{{ entry.text }}</pre>
-        </div>
+        </icon-tooltip>
         <div
           v-else-if="entry.kind === 'exit'"
           class="bundle-exit"
@@ -78,6 +82,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import IconTooltip from '@/components/iconTooltip/index.vue'
 import { t } from '@/i18n'
 import { useLayoutStore } from '@/store/layout'
 import type { BundleTranscript } from '@/services/bundlePreview'
@@ -228,10 +233,6 @@ watch(() => {
 
 .bundle-response.stderr {
   border-inline-start-color: var(--editorColor60);
-}
-
-.bundle-response.stderr .bundle-output-meta {
-  font-weight: 600;
 }
 
 .bundle-exit {
