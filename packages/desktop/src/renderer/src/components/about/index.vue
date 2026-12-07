@@ -45,7 +45,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useMainStore } from '@/store'
 import bus from '../../bus'
-import productIcon from '../../../../../static/icon.svg'
+import productIcon from '../../../../../static/icon.svg?url'
 import { APP_NAME } from '@shared/product'
 import { useI18n } from 'vue-i18n'
 

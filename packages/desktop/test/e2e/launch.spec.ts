@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import path from 'node:path'
 import type { ElectronApplication, Page } from 'playwright'
-import { launchElectron } from './helpers'
+import { launchElectron, sendIpcToRenderer } from './helpers'
 
 test.describe('Prosiform Studio startup', () => {
   let app: ElectronApplication
@@ -28,5 +28,12 @@ test.describe('Prosiform Studio startup', () => {
       crashDumps: app.getPath('crashDumps')
     }))
     expect(path.dirname(crashDumps)).toBe(userData)
+  })
+
+  test('renders the product logo in the About dialog', async() => {
+    await sendIpcToRenderer(app, 'mt::about-dialog')
+    const logo = page.locator('.about-dialog img.logo')
+    await expect(logo).toBeVisible()
+    await expect(logo).toHaveJSProperty('naturalWidth', 200)
   })
 })
