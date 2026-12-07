@@ -151,6 +151,34 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   }
 })
 
+test('Bundle Output hides the editor pane horizontal scrollbar', async() => {
+  const { app, page } = await launchWithMarkdown('# Bundle source\n', {
+    windowLayout: { showSideBar: true },
+    preferences: { language: 'en' }
+  })
+  try {
+    const window = await app.browserWindow(page)
+    await window.evaluate(native => native.setContentSize(550, 800))
+    const panes = page.locator('.editor-with-tabs > .container')
+    await expect.poll(() => panes.evaluate(element => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0)
+    await expect(panes).toHaveCSS('scrollbar-width', 'auto')
+
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(page.getByRole('region', { name: 'Bundle Output' })).toBeVisible()
+    await expect(panes).toHaveCSS('scrollbar-width', 'none')
+    const scrollOffset = await panes.evaluate(element => {
+      element.scrollLeft = element.scrollWidth
+      return element.scrollLeft
+    })
+    expect(scrollOffset).toBeGreaterThan(0)
+
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(panes).toHaveCSS('scrollbar-width', 'auto')
+  } finally {
+    await app.close()
+  }
+})
+
 test('Bundle Output keeps its resized height and visibility across restart', async() => {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-layout-'))
   let running: ElectronApplication | undefined
