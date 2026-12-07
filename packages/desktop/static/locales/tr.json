@@ -1090,6 +1090,10 @@
     "resumed": "Düzenleme Modu açık. Otomatik kaydetme devam ediyor."
   },
   "bundles": {
+    "executable": "pf yürütülebilir dosyası",
+    "executableNote": "Yerel pf derlemesinin mutlak yolunu girin. PATH üzerindeki pf’yi kullanmak için boş bırakın.",
+    "invalidExecutable": "Bir yürütülebilir dosyanın mutlak yolunu girin.",
+    "executableSaveFailed": "pf yürütülebilir dosyasının yolu kaydedilemedi.",
     "generate": "Paket oluştur",
     "generating": "Paket oluşturuluyor…",
     "waitingForChoices": "Seçenekler bekleniyor",

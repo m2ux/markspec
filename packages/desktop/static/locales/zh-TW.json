@@ -1090,6 +1090,10 @@
     "resumed": "已切換至編輯模式，自動儲存已恢復。"
   },
   "bundles": {
+    "executable": "pf 執行檔",
+    "executableNote": "輸入本機 pf 組建的絕對路徑。留空時使用 PATH 中的 pf。",
+    "invalidExecutable": "請輸入執行檔的絕對路徑。",
+    "executableSaveFailed": "無法儲存 pf 執行檔的路徑。",
     "generate": "產生套件",
     "generating": "正在產生套件…",
     "waitingForChoices": "等待選擇替代項目",

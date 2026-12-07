@@ -36,6 +36,12 @@ export const preferenceDefinitions: Record<string, PreferenceDefinition> = {
     "notes": "bundles.pathNote",
     "aliases": ["pf", "Prosiform", "bundle", "template"]
   },
+  "pfExecutablePath": {
+    "category": "general",
+    "label": "bundles.executable",
+    "notes": "bundles.executableNote",
+    "aliases": ["Prosiform", "local build"]
+  },
   "autoSave": {
     "category": "files",
     "label": "preferences.general.autoSave.description"

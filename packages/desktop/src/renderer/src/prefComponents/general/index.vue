@@ -101,6 +101,10 @@
       v-if="show('bundles') && persistedPreferences"
       :value="persistedPreferences.bundleOutputRoot"
     />
+    <pf-executable-setting
+      v-if="show('bundles') && persistedPreferences"
+      :value="persistedPreferences.pfExecutablePath"
+    />
     <compound v-if="show('save')">
       <template #head>
         <h6 class="title">
@@ -288,6 +292,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import type { InputTagInstance } from 'element-plus'
 import RecoverySettings from './recoverySettings.vue'
 import BundleOutputSetting from './bundleOutputSetting.vue'
+import PfExecutableSetting from './pfExecutableSetting.vue'
 import ExcludePatterns from './excludePatterns.vue'
 import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
 import { webPreviewRule } from '@shared/types/linkPreview'

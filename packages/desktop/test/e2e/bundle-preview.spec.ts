@@ -30,6 +30,77 @@ function seedBundle(source: string, template: string, parent: string, mode = 0o7
   return path.join(run, published)
 }
 
+test('the saved pf executable takes precedence over PATH until cleared', async() => {
+  test.skip(process.platform === 'win32', 'The fixtures use executable shebangs.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pf-executable-'))
+  const localBuild = path.join(fixture, 'local pf build')
+  const pathBuild = path.join(fixture, 'pf')
+  fs.writeFileSync(localBuild, '#!/bin/sh\necho local build\nexit 1\n', { mode: 0o755 })
+  fs.writeFileSync(pathBuild, '#!/bin/sh\necho PATH build\nexit 1\n', { mode: 0o755 })
+  const { app, page } = await launchWithMarkdown('[Run](entry.md)\n', {
+    preferences: { language: 'en', defaultOpenMode: 'read' },
+    env: { PATH: fixture + path.delimiter + process.env.PATH }
+  })
+  const openSettings = async() => {
+    const opened = app.waitForEvent('window')
+    await page.evaluate(() => window.electron.ipcRenderer.send('mt::open-setting-window'))
+    return opened
+  }
+  const closeSettings = async(settings: Page) => {
+    const native = await app.browserWindow(settings)
+    const closed = settings.waitForEvent('close')
+    await native.evaluate(window => window.close())
+    await closed
+  }
+  const setting = (settings: Page) => settings.locator('#setting-pfExecutablePath')
+  const savedPath = () => page.evaluate(async() => {
+    const preferences = await window.electron.ipcRenderer.invoke('mt::preferences::get')
+    return preferences.pfExecutablePath
+  })
+  try {
+    await interceptBundleMenu(app)
+    const firstSettings = await openSettings()
+    const row = setting(firstSettings)
+    const executable = row.getByRole('textbox', { name: 'pf executable' })
+    const save = row.getByRole('button', { name: 'Save', exact: true })
+    await executable.fill('pf')
+    await save.click()
+    await expect(row.getByRole('alert')).toHaveText('Enter the absolute path to an executable file.')
+    await executable.fill(localBuild)
+    await save.click()
+    await expect.poll(savedPath).toBe(localBuild)
+    await closeSettings(firstSettings)
+
+    const link = page.getByRole('link', { name: 'Run', exact: true })
+    const output = page.getByRole('region', { name: 'Bundle Output' })
+    const commands = output.locator('.bundle-process')
+    await link.click({ button: 'right' })
+    await expect(commands.first().getByRole('group', { name: 'pf stdout' })).toHaveText('local build')
+    await expect(output.getByRole('status')).toHaveText('Bundle generation failed')
+
+    fs.unlinkSync(localBuild)
+    await link.click({ button: 'right' })
+    await expect(output.getByText('The pf executable selected in Settings is unavailable or cannot be executed.', { exact: false }))
+      .toContainText(localBuild)
+    await expect(commands).toHaveCount(1)
+
+    const reopened = await openSettings()
+    const reopenedRow = setting(reopened)
+    const savedExecutable = reopenedRow.getByRole('textbox', { name: 'pf executable' })
+    await expect(savedExecutable).toHaveValue(localBuild)
+    await savedExecutable.fill('')
+    await reopenedRow.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect.poll(savedPath).toBe('')
+    await closeSettings(reopened)
+
+    await link.click({ button: 'right' })
+    await expect(commands.nth(1).getByRole('group', { name: 'pf stdout' })).toHaveText('PATH build')
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ ipcMain }) => {
     ipcMain.removeAllListeners('mt::menu::popup')

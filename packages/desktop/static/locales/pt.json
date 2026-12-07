@@ -1090,6 +1090,10 @@
     "resumed": "O modo de edição está ativado. O salvamento automático foi retomado."
   },
   "bundles": {
+    "executable": "Executável do pf",
+    "executableNote": "Introduza o caminho absoluto para uma compilação local do pf. Deixe em branco para usar o pf do PATH.",
+    "invalidExecutable": "Introduza o caminho absoluto para um ficheiro executável.",
+    "executableSaveFailed": "Não foi possível guardar o caminho do executável do pf.",
     "generate": "Gerar bundle",
     "generating": "Gerando o bundle…",
     "waitingForChoices": "Aguardando alternativas",

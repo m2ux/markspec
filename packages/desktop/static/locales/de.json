@@ -1090,6 +1090,10 @@
     "resumed": "Der Bearbeitungsmodus ist aktiviert. Das automatische Speichern wurde fortgesetzt."
   },
   "bundles": {
+    "executable": "pf-Programmdatei",
+    "executableNote": "Gib den absoluten Pfad zu einem lokalen pf-Build ein. Lass das Feld leer, um pf aus deinem PATH zu verwenden.",
+    "invalidExecutable": "Gib den absoluten Pfad zu einer ausführbaren Datei ein.",
+    "executableSaveFailed": "Der Pfad zur pf-Programmdatei konnte nicht gespeichert werden.",
     "generate": "Bundle erstellen",
     "generating": "Bundle wird erstellt…",
     "waitingForChoices": "Warten auf Alternativen",

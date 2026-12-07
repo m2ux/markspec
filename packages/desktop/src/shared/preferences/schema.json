@@ -62,6 +62,11 @@
     "type": "string",
     "default": ""
   },
+  "pfExecutablePath": {
+    "description": "General--The absolute path to the Prosiform executable. An empty value uses executable discovery.",
+    "type": "string",
+    "default": ""
+  },
   "treePathExcludePatterns": {
     "description": "General--Glob patterns excluded from the sidebar file tree.",
     "type": "array",
