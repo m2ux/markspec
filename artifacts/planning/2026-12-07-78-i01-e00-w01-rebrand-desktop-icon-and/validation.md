@@ -20,6 +20,18 @@ This check exercises packaged startup and profile reuse from the extracted insta
 
 Local Linux output contains the branded AppImage, RPM, and tar archive, the stable Debian filename, and `latest-linux.yml`. The packaged `app-update.yml` names `m2ux/prosiform-studio` and the existing updater cache. Hosted matrix evidence for the current revision is pending.
 
+The release merger accepted the five required platform artifacts from the [initial PR Build](https://github.com/m2ux/markspec/actions/runs/47789678814). It checked both Windows architectures, macOS x64, and both Linux architectures, including updater paths, sizes and SHA-512 digests. Both Debian packages reported `markspec` and the expected architecture.
+
+| Target | Public installer filename |
+| --- | --- |
+| Windows x64 and arm64 | `prosiform-studio-win-<arch>-<version>-setup.exe` |
+| macOS x64 and arm64 | `prosiform-studio-mac-<arch>-<version>.dmg` |
+| Linux AppImage | `prosiform-studio-linux-<x86_64\|arm64>-<version>.AppImage` |
+| Linux Debian | `markspec_<version>_<amd64\|arm64>.deb` |
+| Linux RPM | `prosiform-studio-linux-<x86_64\|aarch64>-<version>.rpm` |
+| Linux Snap x64 | `prosiform-studio-linux-amd64-<version>.snap` |
+| Linux tar archive | `prosiform-studio-linux-<x64\|arm64>-<version>.tar.gz` |
+
 ## Packaged Icons
 
 The [original SVG](https://github.com/m2ux/markspec/blob/26a2c502e2a532b6eda4e9fb470b807b08c60f4c/packages/desktop/static/icon.svg) supplies the icon family. The Linux package installed the same 512-pixel PNG used by the app. Both copies matched the source PNG byte for byte.
