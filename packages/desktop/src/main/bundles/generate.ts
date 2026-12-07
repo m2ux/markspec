@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, stat } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +15,11 @@ import { resolveCommand } from '../utils/resolveCommand'
 import { readBundleChoices, requestedChoiceLabels } from './choices'
 
 type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
-type GenerationResult = Exclude<BundleResult, { status: 'published' }> | GeneratedBundle
+type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }>
+type GenerationResult = UnpublishedBundle | GeneratedBundle
+type LedgerBundle = { file?: unknown; role?: unknown; document?: unknown; selected?: unknown; deferrals?: unknown }
+
+const bundleFolderSuffix = '.bundles'
 
 const exec = promisify(execFile)
 const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
@@ -99,40 +103,60 @@ const inside = (root: string, file: string): boolean => {
   return !!relative && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
 }
 
-async function bundleFolders(directory: string): Promise<Map<string, string>> {
-  try {
-    if (!(await lstat(directory)).isDirectory()) throw new Error('The bundle run path is not a directory.')
-    const entries = await readdir(directory, { withFileTypes: true })
-    const runs = entries.filter(entry => entry.isDirectory() && entry.name.endsWith('.bundles'))
-    return new Map(await Promise.all(runs.map(async run => {
-      const pathname = path.join(directory, run.name)
-      const { ino, birthtimeNs, mtimeNs } = await lstat(pathname, { bigint: true })
-      return [pathname, [ino, birthtimeNs, mtimeNs].join(':')] as const
-    })))
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Map()
+const lstatIfExists = (pathname: string) =>
+  lstat(pathname).catch(error => {
+    if (error.code === 'ENOENT') return undefined
     throw error
+  })
+
+async function bundleStage(parent: string): Promise<{ root: string; output: string }> {
+  let ancestor = parent
+  const missing: string[] = []
+  for (;;) {
+    const folder = await stat(ancestor).catch(error => {
+      if (error.code === 'ENOENT') return undefined
+      throw error
+    })
+    if (folder) {
+      if (!folder.isDirectory()) throw new Error('The bundle output path is not a directory.')
+      const root = await mkdtemp(path.join(ancestor, '.bundle-stage-'))
+      // Deferred links leave this staging tree at the same depth as the final bundle.
+      return { root, output: path.join(root, ...missing) }
+    }
+    const above = path.dirname(ancestor)
+    if (above === ancestor) throw new Error('The bundle output path is unavailable.')
+    missing.unshift(path.basename(ancestor))
+    ancestor = above
   }
 }
 
-async function existingTemporaryBundleRun(directory: string): Promise<Map<string, string> | undefined> {
+async function bundleFolders(directory: string): Promise<string[]> {
+  const folder = await lstatIfExists(directory)
+  if (!folder) return []
+  if (!folder.isDirectory()) throw new Error('The bundle run path is not a directory.')
+  const entries = await readdir(directory, { withFileTypes: true })
+  return entries
+    .filter(entry => entry.isDirectory() && entry.name.endsWith(bundleFolderSuffix))
+    .map(entry => path.join(directory, entry.name))
+}
+
+async function legacyBundleFolders(directory: string): Promise<string[]> {
   const owner = process.getuid?.()
   const folder = await lstat(directory).catch(() => undefined)
-  if (!folder?.isDirectory()) return undefined
+  if (!folder?.isDirectory()) return []
   if (owner === undefined) {
     const home = await realpath(homedir()).catch(() => undefined)
     const parent = await realpath(path.dirname(directory)).catch(() => undefined)
-    if (!home || !parent || !inside(home, parent)) return undefined
+    if (!home || !parent || !inside(home, parent)) return []
   } else if (folder.uid !== owner || !privateMode(folder.mode)) {
-    return undefined
+    return []
   }
-  const published = await bundleFolders(directory)
-  return published.size ? published : undefined
+  return bundleFolders(directory)
 }
 
 function bundleLedger(text: string) {
   const ledger = parse(text, { maxAliasCount: 0 }) as {
-    bundles?: Array<{ file?: unknown; role?: unknown }>
+    bundles?: LedgerBundle[]
     sources?: unknown
   } | null
   const records = ledger?.bundles
@@ -143,15 +167,35 @@ function bundleLedger(text: string) {
   return { records, entry, sources: ledger?.sources }
 }
 
-async function findBundle(folders: Map<string, string> | undefined, entryFile: string): Promise<string | undefined> {
-  for (const folder of folders?.keys() ?? []) {
+function bundleVariant({ document, selected }: LedgerBundle): string {
+  if (typeof document !== 'string' || !document || !Array.isArray(selected) || selected.some(name => typeof name !== 'string')) {
+    throw new Error('The pf ledger does not identify the bundle selection.')
+  }
+  return JSON.stringify([document, [...selected].sort()])
+}
+
+async function readBundleLedger(folder: string) {
+  return bundleLedger(await readFile(path.join(folder, 'ledger.yaml'), 'utf8'))
+}
+
+async function findBundle(folders: string[], variant: string): Promise<string | undefined> {
+  for (const folder of folders) {
     try {
-      const text = await readFile(path.join(folder, 'ledger.yaml'), 'utf8')
-      if (bundleLedger(text).entry.file === entryFile) return folder
+      const { entry } = await readBundleLedger(folder)
+      if (bundleVariant(entry) === variant) return folder
     } catch {
       // An unreadable publication has no verified variant identity.
     }
   }
+}
+
+async function newBundlePath(directory: string, basename: string, variant: string): Promise<string> {
+  const preferred = path.join(directory, basename)
+  const occupied = await lstatIfExists(preferred)
+  if (!occupied) return preferred
+  const stem = path.basename(basename, bundleFolderSuffix).slice(0, 40)
+  const suffix = contentSha256(variant).slice(0, 32)
+  return path.join(directory, stem + '-' + suffix + bundleFolderSuffix)
 }
 
 async function protectBundleInputs(target: string, cwd: string, sources: unknown): Promise<void> {
@@ -170,7 +214,7 @@ async function protectBundleInputs(target: string, cwd: string, sources: unknown
   }
 }
 
-async function replaceBundle(staged: string, target: string, cwd: string, sources: unknown): Promise<void> {
+async function replaceBundle(staged: string, target: string, variant: string, cwd: string, sources: unknown): Promise<void> {
   const transaction = await mkdtemp(path.join(path.dirname(target), '.bundle-publish-'))
   const incoming = path.join(transaction, 'incoming')
   const backup = path.join(transaction, 'previous')
@@ -178,13 +222,13 @@ async function replaceBundle(staged: string, target: string, cwd: string, source
   try {
     // Complete any cross-volume copy before moving the published folder.
     await move(staged, incoming)
-    const current = await lstat(target).catch(error => {
-      if (error.code !== 'ENOENT') throw error
-    })
+    const current = await lstatIfExists(target)
     if (current) {
       if (!current.isDirectory()) throw new Error('The published bundle path is not a directory.')
       // pf protects its staging destination. The final folder needs the same check before replacement.
       await protectBundleInputs(target, cwd, sources)
+      const { entry } = await readBundleLedger(target)
+      if (bundleVariant(entry) !== variant) throw new Error('The destination belongs to a different bundle selection.')
       await rename(target, backup)
     }
     try {
@@ -205,9 +249,10 @@ async function replaceBundle(staged: string, target: string, cwd: string, source
   }
 }
 
-async function readBundle(pathname: string): Promise<{ bundle: GeneratedBundle; sources: unknown }> {
+async function readBundle(pathname: string) {
   const folder = await realpath(pathname)
-  const { records, entry, sources } = bundleLedger(await readFile(path.join(folder, 'ledger.yaml'), 'utf8'))
+  const { records, entry, sources } = await readBundleLedger(folder)
+  const variant = bundleVariant(entry)
   const files = await Promise.all([entry, ...records.filter(record => record !== entry)].map(async record => {
     if (typeof record?.file !== 'string' || !record.file.endsWith('.bundle.md') || path.isAbsolute(record.file))
       throw new Error('Invalid bundle path in the pf ledger.')
@@ -216,7 +261,9 @@ async function readBundle(pathname: string): Promise<{ bundle: GeneratedBundle; 
       throw new Error('A file in the pf ledger is outside the published bundle folder.')
     return pathname
   }))
-  return { bundle: { status: 'published', folder, files }, sources }
+  const bundle: GeneratedBundle = { status: 'published', folder, files }
+  const hasDeferrals = records.some(record => Array.isArray(record.deferrals) && record.deferrals.length > 0)
+  return { bundle, variant, sources, hasDeferrals }
 }
 
 async function rememberBundleParent(userData: string, id: string, parent: string): Promise<string> {
@@ -233,7 +280,7 @@ async function rememberBundleParent(userData: string, id: string, parent: string
   }
 }
 
-async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<GenerationResult> {
+async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<UnpublishedBundle> {
   const stderr = (error as { stderr?: string })?.stderr?.trim()
   const fallback = error instanceof Error ? error.message : String(error)
   if (!stderr) return { status: 'failed', message: fallback }
@@ -285,7 +332,7 @@ export async function generateBundle(
     const temporaryRoot = template.trim() ? undefined : temporaryBundleRoot(userData)
     const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, origin.root, time)
     const sourceIdentity = [sourceRoot, path.relative(cwd, entry.pathname)]
-    // pf names each effective selection within a destination shared by this source.
+    // The source's variants share this destination and its publication lock.
     const idFor = (parent: string): string => contentSha256(JSON.stringify([template.trim(), parent, ...sourceIdentity]))
     const id = idFor(parentAt(new Date(2000, 0, 1)))
     const previous = publishing.get(id)
@@ -297,42 +344,46 @@ export async function generateBundle(
       const directory = path.join(parent, 'run-' + id.slice(0, 32))
       const systemTemp = tmpdir()
       const legacyDirectory = path.join(systemTemp, 'run-' + idFor(systemTemp).slice(0, 32))
-      let staging: string | undefined
       const selection = [...picks.map(pick => '--pick=' + pick), entry.ref]
-      if (temporaryRoot) {
-        await ensurePrivateBundleDirectory(temporaryRoot)
-        const legacy = await existingTemporaryBundleRun(legacyDirectory)
-        if (legacy) {
-          // Choose the destination from the same pf result that will be published.
-          staging = await mkdtemp(path.join(temporaryRoot, '.bundle-stage-'))
-        } else {
-          await ensurePrivateBundleDirectory(directory)
-        }
-      }
-      const output = staging ?? directory
-      try {
-        const before = await bundleFolders(output)
+      if (temporaryRoot) await ensurePrivateBundleDirectory(temporaryRoot)
+      const stages: string[] = []
+      const compile = async(stageParent: string) => {
+        const stage = await bundleStage(stageParent)
+        stages.push(stage.root)
         try {
-          await runPf(['-d', 'json', '--ledger', '-o', output, ...selection])
+          await runPf(['-d', 'json', '--ledger', '-o', stage.output, ...selection])
         } catch (error) {
-          if (!staging && before.size === 0) await rmdir(output).catch(() => {})
           return await readFailure(runPf, error)
         }
-        const after = await bundleFolders(output)
-        const changed = [...after].filter(([folder, identity]) => before.get(folder) !== identity)
-        if (changed.length !== 1) throw new Error('pf did not publish a single bundle folder.')
-        const { bundle, sources } = await readBundle(changed[0][0])
-        if (!staging) return bundle
-
-        const entryFile = path.relative(bundle.folder, bundle.files[0]).split(path.sep).join('/')
-        const existing = await findBundle(await existingTemporaryBundleRun(directory), entryFile)
-          ?? await findBundle(await existingTemporaryBundleRun(legacyDirectory), entryFile)
-        const target = existing ?? path.join(directory, path.basename(bundle.folder))
-        if (path.dirname(target) === directory) await ensurePrivateBundleDirectory(directory)
-        await replaceBundle(bundle.folder, target, sourceRoot, sources)
+        const generated = await bundleFolders(stage.output)
+        if (generated.length !== 1) throw new Error('pf did not publish a single bundle folder.')
+        return await readBundle(generated[0])
+      }
+      try {
+        const staged = await compile(parent)
+        if ('status' in staged) return staged
+        const { bundle, variant } = staged
+        const existing = await findBundle(await bundleFolders(directory), variant)
+        const legacy = temporaryRoot && !existing
+          ? await findBundle(await legacyBundleFolders(legacyDirectory), variant)
+          : undefined
+        const target = existing ?? legacy ?? await newBundlePath(directory, path.basename(bundle.folder), variant)
+        let publication = staged
+        if (legacy && staged.hasDeferrals) {
+          // A legacy run lives a level closer to the system temp folder.
+          const rebased = await compile(systemTemp)
+          if ('status' in rebased) return rebased
+          if (rebased.variant !== variant) throw new Error('The bundle selection changed during generation. Try again.')
+          publication = rebased
+        }
+        if (!legacy) {
+          if (temporaryRoot) await ensurePrivateBundleDirectory(directory)
+          else await mkdir(directory, { recursive: true })
+        }
+        await replaceBundle(publication.bundle.folder, target, variant, sourceRoot, publication.sources)
         return (await readBundle(target)).bundle
       } finally {
-        if (staging) await rm(staging, { recursive: true, force: true }).catch(() => {})
+        await Promise.all(stages.map(stage => rm(stage, { recursive: true, force: true }).catch(() => {})))
       }
     })
     publishing.set(id, operation)

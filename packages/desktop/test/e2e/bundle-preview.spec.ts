@@ -125,7 +125,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     '  const folder = path.join(args[args.indexOf("-o") + 1], "warning.bundles")',
     '  fs.mkdirSync(folder, { recursive: true })',
     '  fs.writeFileSync(path.join(folder, "warning.bundle.md"), "# Bundle with a warning\\n")',
-    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "bundles: [{file: warning.bundle.md, role: entry}]\\n")',
+    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "sources: [{path: warning.md}]\\nbundles: [{file: warning.bundle.md, role: entry, document: warning.md, selected: []}]\\n")',
     '  process.stdout.write(' + JSON.stringify(result) + ')',
     '  process.stderr.write(' + JSON.stringify(warning) + ')',
     '  return',
@@ -470,7 +470,7 @@ test('an unfiled run opens with its history after folders are switched during ge
     '  const folder = path.join(args[args.indexOf("-o") + 1], "entry.bundles")',
     '  fs.mkdirSync(folder, { recursive: true })',
     '  fs.writeFileSync(path.join(folder, "entry.bundle.md"), "# Generated Entry\\n")',
-    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "bundles: [{file: entry.bundle.md, role: entry}]\\n")',
+    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "sources: [{path: entry.md}]\\nbundles: [{file: entry.bundle.md, role: entry, document: entry.md, selected: []}]\\n")',
     '}, 20)',
     ''
   ].join('\n'), { mode: 0o755 })
@@ -749,6 +749,84 @@ test('regeneration publishes the variant pf compiled when a preset is renamed du
     fs.rmSync(fixture, { recursive: true, force: true })
   }
 })
+
+for (const destination of ['default', 'configured', 'legacy'] as const) {
+  test(`distinct selections with the same pf filename keep separate ${destination} bundle folders`, async() => {
+    test.skip(process.platform === 'win32' && destination === 'legacy', 'The fixture uses a private POSIX temp run.')
+    if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+    test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+    const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-collision-'))
+    const source = path.join(fixture, 'source')
+    const temp = path.join(fixture, 'temp')
+    const index = path.join(source, 'index.md')
+    const entry = path.join(source, 'entry.md')
+    const followup = path.join(source, 'followup.md')
+    const first = '[Build Fast Section](entry.md#review-fast)'
+    const second = '[Build Review With Fast Preset](entry.md#review "fast")'
+    const body = (version: string) => [
+      '---', 'prosiform:', '  fast:', '    levels: {review: opus}', '---',
+      '# Entry', '', '## Review', '', version + ' review content.', '', '[¬ Followup](followup.md)', '',
+      '## Review Fast', '', version + ' fast section content.', '', '[¬ Followup](followup.md)', ''
+    ].join('\n')
+    fs.mkdirSync(source)
+    fs.mkdirSync(temp)
+    fs.writeFileSync(index, '# Source\n\n' + first + '\n\n' + second + '\n')
+    fs.writeFileSync(entry, body('Original'))
+    fs.writeFileSync(followup, '---\nprosiform: {}\n---\n# Followup\n')
+    const outputRoot = destination === 'configured' ? path.join(fixture, 'output') : ''
+    const legacy = destination === 'legacy' ? seedBundle(source, '', temp, 0o700, first) : undefined
+    const { app, page } = await launchElectron([source, index], {
+      userDataDir: path.join(fixture, 'profile'),
+      env: { TMPDIR: temp, TEMP: temp },
+      preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: outputRoot }
+    })
+    try {
+      await interceptBundleMenu(app)
+      const output = page.getByRole('region', { name: 'Bundle Output' })
+      const details = output.locator('.bundle-output-detail')
+      let commandCount = 0
+      const generate = async(name: string, commands = 1) => {
+        await pane(page, 0).getByRole('link', { name }).click({ button: 'right' })
+        commandCount += commands
+        await expect(output.locator('.bundle-command')).toHaveCount(commandCount)
+        await expect(output.getByRole('status')).toHaveText('Bundle ready')
+        return details.last().innerText()
+      }
+      if (legacy) {
+        await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), legacy)
+        await expect(railFolder(page, legacy)).toBeVisible()
+        await railFolder(page, source).click()
+      }
+      const fastSection = legacy ? fs.realpathSync(legacy) : await generate('Build Fast Section')
+      const fastPreset = await generate('Build Review With Fast Preset')
+      expect(fastPreset).not.toBe(fastSection)
+      const file = 'entry__review-fast.bundle.md'
+      const content = (folder: string) => fs.readFileSync(path.join(folder, file), 'utf8')
+      const checkFollowup = (folder: string) => {
+        const href = content(folder).match(/\[Followup\]\(([^) ]+)(?: "[^"]*")?\)/)?.[1]
+        expect(href).toBeDefined()
+        expect(path.resolve(folder, href ?? '')).toBe(fs.realpathSync(followup))
+      }
+      expect(content(fastSection)).toContain('Original fast section content.')
+      expect(content(fastPreset)).toContain('Original review content.')
+      checkFollowup(fastSection)
+      checkFollowup(fastPreset)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+
+      fs.writeFileSync(entry, body('Updated'))
+      expect(await generate('Build Fast Section', legacy ? 2 : 1)).toBe(fastSection)
+      expect(await generate('Build Review With Fast Preset')).toBe(fastPreset)
+      expect(content(fastSection)).toContain('Updated fast section content.')
+      expect(content(fastPreset)).toContain('Updated review content.')
+      checkFollowup(fastSection)
+      checkFollowup(fastPreset)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    } finally {
+      await app.close()
+      fs.rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+}
 
 test('a link with two pf picks publishes and replaces its bundle in the next pane', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
