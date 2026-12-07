@@ -35,7 +35,7 @@
       />
       <bundle-output
         v-if="init && showBundleOutput"
-        :key="bundleTranscript?.startedAt"
+        :key="bundleFolderKey ?? undefined"
         :transcript="bundleTranscript"
       />
       <bundle-choices
@@ -79,7 +79,7 @@ import { useProjectStore } from '@/store/project'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { useNotificationStore } from '@/store/notification'
 import { startWindowSession } from '@/services/windowSession'
-import { bundleChoicePrompt, bundleTranscript } from '@/services/bundlePreview'
+import { bundleChoicePrompt, bundleTranscripts } from '@/services/bundlePreview'
 
 const mainStore = useMainStore()
 const editorStore = useEditorStore()
@@ -98,6 +98,8 @@ const { showTabBar, showBundleOutput } = storeToRefs(layoutStore)
 const { sourceCode, theme, customCss, textDirection, zoom, sideBarPosition } = storeToRefs(preferencesStore)
 const { projectTree } = storeToRefs(projectStore)
 const { currentFile, selectionWordCount } = storeToRefs(editorStore)
+const bundleFolderKey = computed(() => projectStore.activeRoot?.key ?? null)
+const bundleTranscript = computed(() => bundleTranscripts.get(bundleFolderKey.value))
 
 watch(
   () => [currentFile.value?.id, currentFile.value?.readOnly],

@@ -1098,7 +1098,6 @@
     "failed": "Bundle generation failed",
     "outputPanel": "Bundle Output",
     "resizeOutput": "Resize bundle output",
-    "workingDirectory": "Working directory",
     "exitCode": "pf exited with code {code}",
     "exitSignal": "pf stopped by {signal}",
     "exitUnavailable": "pf finished without an exit code",

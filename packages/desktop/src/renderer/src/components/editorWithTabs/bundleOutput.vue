@@ -21,7 +21,7 @@
       @keydown="resizeWithKeyboard"
     />
     <span
-      v-if="transcript"
+      v-if="transcript?.status"
       class="bundle-output-status"
       role="status"
     >{{ t('bundles.' + transcript.status) }}</span>
@@ -51,12 +51,7 @@
             :class="severity"
             :aria-description="exitLabel"
           >
-            <span class="bundle-command-text">
-              <span class="bundle-output-meta">
-                {{ t('bundles.workingDirectory') }} · {{ command.cwd }}
-              </span>
-              <code>{{ formatCommand(command.executable, command.args) }}</code>
-            </span>
+            <code>{{ formatCommand(command.executable, command.args) }}</code>
           </summary>
         </icon-tooltip>
         <div
@@ -70,12 +65,12 @@
           <bundle-response :content="response.text" />
         </div>
         <pre
-          v-if="index === commands.length - 1 && transcript?.detail"
+          v-if="command.detail"
           class="bundle-output-detail"
-        >{{ transcript.detail }}</pre>
+        >{{ command.detail }}</pre>
       </details>
       <pre
-        v-if="!commands.length && transcript?.detail"
+        v-if="transcript?.detail"
         class="bundle-output-detail"
       >{{ transcript.detail }}</pre>
     </div>
@@ -87,11 +82,13 @@ import { computed, ref, watch } from 'vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import { t } from '@/i18n'
 import { useLayoutStore } from '@/store/layout'
-import type { BundleTranscript } from '@/services/bundlePreview'
+import type { BundleCommand, BundleTranscript } from '@/services/bundlePreview'
 import BundleResponse from './bundleResponse'
 
-const props = defineProps<{ transcript: BundleTranscript | null }>()
-const commands = computed(() => (props.transcript?.commands ?? []).map(command => {
+const props = defineProps<{ transcript?: BundleTranscript }>()
+const commands = computed(() => props.transcript?.commands.map(describeCommand))
+
+function describeCommand(command: BundleCommand) {
   const { exit } = command
   const hasDiagnostics = command.responses.some(response => response.kind === 'stderr')
   let exitLabel = t('bundles.generating')
@@ -105,7 +102,8 @@ const commands = computed(() => (props.transcript?.commands ?? []).map(command =
     else severity = hasDiagnostics ? 'is-warning' : 'is-success'
   }
   return { command, exitLabel, severity }
-}))
+}
+
 const layout = useLayoutStore()
 const MIN_HEIGHT = 64
 const maximumHeight = computed(() => Math.max(MIN_HEIGHT, Math.floor(layout.viewportHeight * 0.75)))
@@ -149,9 +147,9 @@ function formatCommand(executable: string, args: string[]): string {
 }
 
 watch(() => {
-  const commands = props.transcript?.commands
-  const responses = commands?.at(-1)?.responses
-  return [log.value, height.value, commands?.length, responses?.length, responses?.at(-1)?.text, props.transcript?.detail]
+  const last = props.transcript?.commands.at(-1)
+  const responses = last?.responses
+  return [log.value, height.value, last, responses?.length, responses?.at(-1)?.text, last?.detail, props.transcript?.detail]
 }, () => {
   if (follow && log.value) log.value.scrollTop = log.value.scrollHeight
 }, { flush: 'post' })
@@ -204,12 +202,6 @@ watch(() => {
   white-space: nowrap;
 }
 
-.bundle-output-meta {
-  display: block;
-  color: color-mix(in srgb, var(--editorColor), var(--editorBgColor) 15%);
-  font-style: italic;
-}
-
 .bundle-output-log {
   flex: 1;
   min-height: 0;
@@ -245,6 +237,7 @@ watch(() => {
   background: var(--inputBgColor);
   border-inline-start: 2px solid var(--notificationInfoBg);
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
 .bundle-command::before {
@@ -267,12 +260,8 @@ watch(() => {
   outline-offset: -1px;
 }
 
-.bundle-command-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .bundle-command code {
+  min-width: 0;
   font: inherit;
   font-weight: 600;
   white-space: pre-wrap;

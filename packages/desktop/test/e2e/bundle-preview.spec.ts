@@ -94,6 +94,10 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
   const warning = 'Diagnostic from pf\n' + JSON.stringify({ severity: 'warning', message: 'Check <b>this</b>', line: 4 }) + '\n{"incomplete":\n'
   const result = JSON.stringify({ published: true }, null, 2) + '\n'
+  const source = path.join(fixture, 'source')
+  const entry = path.join(source, 'index.md')
+  fs.mkdirSync(source)
+  fs.writeFileSync(entry, reference + '\n\n[Warning](warning.md)\n')
   fs.writeFileSync(path.join(fixture, 'pf'), [
     '#!/usr/bin/env node',
     'const fs = require("node:fs")',
@@ -121,7 +125,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     'const timeout = setTimeout(() => process.exit(1), 15000)',
     ''
   ].join('\n'), { mode: 0o755 })
-  const { app, page } = await launchWithMarkdown(reference + '\n\n[Warning](warning.md)\n', {
+  const { app, page } = await launchElectron([source, entry], {
     preferences: {
       language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false
     },
@@ -134,14 +138,15 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
     await page.getByRole('link', { name: '¬ workflow' }).click({ button: 'right' })
-    const stdout = transcript.getByRole('group', { name: 'pf stdout' })
-    const stderr = transcript.getByRole('group', { name: 'pf stderr' })
+    const sections = transcript.locator('.bundle-process')
+    const section = sections.last()
+    const stdout = section.getByRole('group', { name: 'pf stdout' })
+    const stderr = section.getByRole('group', { name: 'pf stderr' })
     const diagnosticText = stderr.locator('pre')
-    const section = transcript.locator('.bundle-process')
     const command = section.locator('summary')
     await expect(section).toHaveJSProperty('open', true)
     await expect(command.locator('code')).toHaveCSS('font-size', '12px')
-    await expect(command.locator('.bundle-output-meta')).toHaveCSS('font-size', '12px')
+    await expect(transcript.getByText('Working directory')).toHaveCount(0)
     await expect(stdout).toHaveText('Raw <b>pf response</b>')
     await expect(stdout.locator('pre')).toHaveCSS('font-size', '11px')
     await expect(diagnosticText).toHaveCSS('font-size', '11px')
@@ -202,6 +207,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
     await page.getByRole('link', { name: 'Warning' }).click({ button: 'right' })
     await expect(status).toHaveText('Bundle ready')
+    await expect(sections).toHaveCount(2)
     await expect(diagnosticText.locator('.token.property')).toHaveText(['"severity"', '"message"', '"line"'])
     await expect(diagnosticText.locator('.token.number')).toHaveText('4')
     await expect(diagnosticText.locator('b')).toHaveCount(0)
@@ -314,11 +320,12 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
   const other = path.join(fixture, 'other')
   fs.mkdirSync(source)
   fs.mkdirSync(other)
+  fs.mkdirSync(path.join(source, 'nested'))
   fs.writeFileSync(path.join(other, 'index.md'), '# Other Folder\n\n[Other Step](step.md)\n')
-  fs.writeFileSync(path.join(other, 'step.md'), '# Other Step\n\n[Other Preview](preview.md)\n')
+  fs.writeFileSync(path.join(other, 'step.md'), '---\nprosiform: {}\n---\n# Other Step\n\n[Other Preview](preview.md)\n')
   fs.writeFileSync(path.join(other, 'preview.md'), '# Other Preview\n')
-  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Make Bundle](<entry %23file.md> "?harness, ?profile")\n\n[Open Followup](followup.md)\n')
-  fs.writeFileSync(path.join(source, 'followup.md'), '# Followup\n\n[Run Preset](<entry %23file.md> "beta, live")\n')
+  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Make Bundle](<entry %23file.md> "?harness, ?profile")\n\n[Open Followup](nested/followup.md)\n')
+  fs.writeFileSync(path.join(source, 'nested', 'followup.md'), '# Followup\n\n[Run Preset](<../entry %23file.md> "beta, live")\n')
   fs.writeFileSync(path.join(source, 'entry #file.md'), [
     '---', 'prosiform:',
     '  default:', '    levels: {review: opus}',
@@ -395,15 +402,15 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(pane(page, 1).getByRole('heading', { name: 'Bundle Entry' })).toBeVisible()
     await expect(status).toHaveText('Bundle ready')
-    await expect(commands).toHaveText([/pf -d json --ledger/, presets, /--pick=beta --pick=live/])
-    const presetCommand = transcript.locator('.bundle-command').filter({ hasText: presets })
+    await expect(commands).toHaveText([/pf -d json --ledger/, presets, /pf -d json --ledger/, presets, /--pick=beta --pick=live/])
+    const presetCommand = transcript.locator('.bundle-command').filter({ hasText: presets }).first()
     await expect(presetCommand).toHaveAttribute('aria-description', 'pf exited with code 0')
     await expect(presetCommand).toHaveCSS('border-inline-start-color', 'rgb(46, 158, 88)')
     const sections = transcript.locator('.bundle-process')
     const firstCommand = sections.first().locator('summary')
     await expect(firstCommand).toHaveAttribute('aria-description', /pf exited with code [1-9]/)
     await expect(firstCommand).toHaveCSS('border-inline-start-color', 'rgb(255, 105, 105)')
-    await expect(sections).toHaveCount(3)
+    await expect(sections).toHaveCount(5)
     await expect(sections.first()).toHaveJSProperty('open', true)
     await expect(sections.nth(1)).toHaveJSProperty('open', true)
     await firstCommand.click()
@@ -441,7 +448,7 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(transcript).toHaveCount(0)
     await clickMenuById(app, bundleOutputMenuId)
     await expect(status).toHaveText('Bundle ready')
-    await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(published))
+    await expect(transcript.locator('.bundle-output-detail')).toHaveText([fs.realpathSync(published), fs.realpathSync(published)])
     await expect(tabs(page, 0)).toHaveText(['index.md'])
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(page.locator('.folder-rail__item')).toHaveCount(2)
@@ -455,18 +462,22 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(tabs(page, 0)).toHaveText(['index.md'])
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md', 'followup.md'])
     await expect(tabs(page, 2)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
-    await expect(commands).toHaveText([/pf -d json --ledger/])
+    await expect(commands).toHaveCount(9)
+    await expect(commands.last()).toContainText('pf -d json --ledger')
     await expect.poll(() => bundleOutputChecked(app)).toBe(true)
     await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
     await expect(page.locator('.folder-rail__item')).toHaveCount(3)
 
     await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), other)
     await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(other))
+    await expect(transcript.getByRole('log')).toBeEmpty()
+    await expect(status).toHaveCount(0)
     await page.locator('.project-tree .side-bar-file').getByText('index.md', { exact: true }).dblclick()
     await pane(page, 0).getByRole('link', { name: 'Other Step', exact: true }).click()
     await pane(page, 1).getByRole('link', { name: 'Other Preview', exact: true }).click()
     await expect(pane(page, 2).getByRole('heading', { name: 'Other Preview' })).toBeVisible()
     await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(source)) + ']').click()
+    await expect(commands).toHaveCount(9)
     await expect(pane(page, 2).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
     await expect(pane(page, 2)).not.toHaveClass(/is-focused/)
     await tabs(page, 2).first().click({ button: 'right' })
@@ -476,6 +487,20 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(pane(page, 0).getByRole('heading', { name: 'Source' })).toBeVisible()
     await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(other)) + ']').click()
     await expect(pane(page, 2).getByRole('heading', { name: 'Other Preview' })).toBeVisible()
+
+    await pane(page, 0).getByRole('link', { name: 'Other Step', exact: true }).click({ button: 'right' })
+    await expect(commands).toHaveCount(1)
+    await expect(commands.first()).toContainText('Other Step')
+    await expect(status).toHaveText('Bundle ready')
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(source)) + ']').click()
+    await link.click({ button: 'right' })
+    await expect(chooser).toBeVisible()
+    await expect(commands).toHaveCount(11)
+    await chooser.getByRole('button', { name: 'Cancel' }).click()
+    await expect(status).toHaveText('Bundle generation cancelled')
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(other)) + ']').click()
+    await expect(commands).toHaveCount(1)
+    await expect(status).toHaveText('Bundle ready')
 
     expect(openedWindows).toHaveLength(0)
     expect(app.windows()).toEqual([page])

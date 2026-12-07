@@ -14,19 +14,19 @@ export const bundleChoicePrompt = shallowRef<{
   groups: BundleChoice[]
   finish: (picks: string[] | null) => void
 } | null>(null)
-type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
+export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
   responses: Extract<BundleProcessEvent, { text: string }>[]
   collapsed: boolean
   exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
+  detail?: string
 }
 export interface BundleTranscript {
-  startedAt: number
   commands: BundleCommand[]
-  status: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
+  status?: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
   detail: string
 }
 
-export const bundleTranscript = shallowRef<BundleTranscript | null>(null)
+export const bundleTranscripts = reactive(new Map<string | null, BundleTranscript>())
 let generatingBundle = false
 let stopOutput: (() => void) | undefined
 
@@ -35,22 +35,23 @@ async function generateBundle(link: BundleLink): Promise<void> {
   generatingBundle = true
   stopOutput?.()
   const layout = useLayoutStore()
+  const project = useProjectStore()
   layout.showBundleOutput ??= true
-  const transcript = reactive<BundleTranscript>({
-    startedAt: Date.now(),
-    commands: [],
-    status: 'generating',
-    detail: ''
-  })
-  bundleTranscript.value = transcript
+  const startedAt = Date.now()
+  const { root } = link.origin
+  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '' })
+  transcript.status = 'generating'
+  transcript.detail = ''
+  bundleTranscripts.set(root, transcript)
+  let command: BundleCommand | undefined
   const ipc = window.electron.ipcRenderer
-  stopOutput = ipc.on('mt::bundle::output', (_event, startedAt, output) => {
-    if (startedAt !== transcript.startedAt || bundleTranscript.value !== transcript) return
+  stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
+    if (runStartedAt !== startedAt) return
     if (output.kind === 'command') {
-      transcript.commands.push({ ...output, responses: [], collapsed: false })
+      command = reactive({ ...output, responses: [], collapsed: false })
+      transcript.commands.push(command)
       return
     }
-    const command = transcript.commands.at(-1)
     if (!command) return
     if (output.kind === 'exit') {
       command.exit = output
@@ -64,10 +65,11 @@ async function generateBundle(link: BundleLink): Promise<void> {
   try {
     for (;;) {
       const result = await ipc.invoke('mt::bundle::generate', {
-        ...link, startedAt: transcript.startedAt, picks
+        ...link, startedAt, picks
       })
       if (result.status === 'published') {
-        transcript.detail = result.folder
+        if (command) command.detail = result.folder
+        else transcript.detail = result.folder
         transcript.status = 'published'
         return
       }
@@ -86,13 +88,15 @@ async function generateBundle(link: BundleLink): Promise<void> {
       transcript.status = 'generating'
     }
   } catch (error) {
-    transcript.detail = error instanceof Error ? error.message : String(error)
+    const detail = error instanceof Error ? error.message : String(error)
+    if (command) command.detail = detail
+    else transcript.detail = detail
     transcript.status = 'failed'
-    if (!layout.showBundleOutput) {
+    if (!layout.showBundleOutput || (project.activeRoot?.key ?? null) !== root) {
       void notice.notify({
         title: t('bundles.failed'),
         type: 'error',
-        message: transcript.detail
+        message: detail
       })
     }
   } finally {

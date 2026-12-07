@@ -172,7 +172,7 @@ export async function generateBundle(
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
     const { cwd } = entry
     const runPf = (args: string[]) => {
-      report({ kind: 'command', executable, args, cwd })
+      report({ kind: 'command', executable, args })
       const completion = exec(executable, args, { cwd, env, ...pfOptions })
       const { child } = completion
       child.stdout?.on('data', (text: string) => report({ kind: 'stdout', text }))
