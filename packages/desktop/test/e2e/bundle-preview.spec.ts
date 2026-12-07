@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import type { ElectronApplication, Page } from 'playwright'
+import type { ElectronApplication, Locator, Page } from 'playwright'
 import { expectNoRendererErrors, launchElectron, launchWithMarkdown } from './helpers'
 
 const hasPf = spawnSync('pf', ['-v'], { encoding: 'utf8' }).stdout?.includes('(prosiform-markdown)')
@@ -20,6 +20,30 @@ async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
       event.sender.send('mt::menu::closed')
     })
   })
+}
+
+async function expectChooserTheme(chooser: Locator): Promise<string> {
+  const colours = await chooser.evaluate(dialog => {
+    const probe = document.createElement('span')
+    dialog.append(probe)
+    const colour = (property: string): string => {
+      probe.style.color = 'var(' + property + ')'
+      return getComputedStyle(probe).color
+    }
+    const palette = {
+      text: colour('--editorColor'),
+      surface: colour('--floatBgColor'),
+      input: colour('--inputBgColor'),
+      action: colour('--buttonPrimaryBgColor')
+    }
+    probe.remove()
+    return palette
+  })
+  await expect(chooser.locator('.bundle-choice-dialog')).toHaveCSS('background-color', colours.surface)
+  await expect(chooser.locator('.el-dialog__title')).toHaveCSS('color', colours.text)
+  await expect(chooser.locator('.el-select__wrapper').first()).toHaveCSS('background-color', colours.input)
+  await expect(chooser.getByRole('button', { name: 'Generate Bundle' })).toHaveCSS('background-color', colours.action)
+  return colours.surface
 }
 
 for (const mode of ['read', 'edit'] as const) {
@@ -90,7 +114,10 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
   const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
     windowLayout: { showSideBar: true, showTabBar: true },
     suppressErrorDialog: true,
-    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(output, '{sourceFolder}', '{link}') }
+    preferences: {
+      language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false,
+      bundleOutputRoot: path.join(output, '{sourceFolder}', '{link}')
+    }
   })
   try {
     await interceptBundleMenu(app)
@@ -98,15 +125,26 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     const chooser = page.getByRole('dialog', { name: 'Choose Bundle Alternatives' })
     await link.click({ button: 'right' })
     await expect(chooser).toBeVisible()
+    const darkSurface = await expectChooserTheme(chooser)
     await chooser.getByRole('button', { name: 'Cancel' }).click()
     await expect(chooser).toHaveCount(0)
     await expect(page.locator('.document-pane')).toHaveCount(1)
     await expect(page.locator('.folder-rail__item')).toHaveCount(1)
     expect(fs.existsSync(output)).toBe(false)
 
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
     await link.click({ button: 'right' })
-    await chooser.getByLabel('harness').selectOption('beta')
-    await chooser.getByLabel('profile').selectOption('live')
+    await expect(chooser).toBeVisible()
+    expect(await expectChooserTheme(chooser)).not.toBe(darkSurface)
+    await chooser.locator('.bundle-field').filter({ hasText: 'harness' }).locator('.el-select').click()
+    const beta = page.getByRole('option', { name: /^beta/ })
+    await expect(beta).toContainText('Use beta.')
+    await beta.click()
+    const profile = chooser.getByRole('combobox', { name: 'profile' })
+    await profile.press('ArrowDown')
+    await expect(page.getByRole('option', { name: /^live/ })).toBeVisible()
+    await profile.press('End')
+    await profile.press('Enter')
     await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
     await expect(page.locator('.document-pane')).toHaveCount(2)
     await expect(tabs(page, 0)).toHaveText(['index.md'])
