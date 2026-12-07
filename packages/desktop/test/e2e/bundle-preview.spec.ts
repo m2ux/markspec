@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Locator, Page } from 'playwright'
+import type { ApplicationState } from '../../src/shared/types/applicationState'
 import { clickMenuById, expectNoRendererErrors, launchElectron, launchWithMarkdown, waitForMenuReady } from './helpers'
 
 const hasPf = spawnSync('pf', ['-v'], { encoding: 'utf8' }).stdout?.includes('(prosiform-markdown)')
@@ -12,6 +14,19 @@ const tabs = (page: Page, index: number) => pane(page, index).locator('.tabs-con
 const bundleOutputMenuId = 'bundleOutputMenuItem'
 const bundleOutputChecked = (app: ElectronApplication) => app.evaluate(({ Menu }, id) =>
   Menu.getApplicationMenu()?.getMenuItemById(id)?.checked, bundleOutputMenuId)
+const railFolder = (page: Page, folder: string) =>
+  page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(folder)) + ']')
+
+function seedBundle(source: string, template: string, parent: string, mode = 0o700): string {
+  const identity = JSON.stringify([template, parent, fs.realpathSync(source), 'entry.md'])
+  const id = createHash('sha256').update(identity).digest('hex')
+  const run = path.join(parent, 'run-' + id.slice(0, 32))
+  fs.mkdirSync(run, { recursive: true, mode })
+  fs.chmodSync(run, mode)
+  const result = spawnSync('pf', ['-d', 'json', '--ledger', '-o', run, '[Run](entry.md)'], { cwd: source, encoding: 'utf8' })
+  expect(result.status, result.stderr).toBe(0)
+  return path.join(run, 'entry.bundles')
+}
 
 async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ ipcMain }) => {
@@ -431,6 +446,136 @@ test('a standalone file keeps its bundle transcript when the first folder is pin
     fs.rmSync(fixture, { recursive: true, force: true })
   }
 })
+
+test('an unfiled run opens with its history after folders are switched during generation', async() => {
+  test.skip(process.platform === 'win32', 'The fixture uses an executable shebang.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-switch-'))
+  const source = path.join(fixture, 'index.md')
+  const first = path.join(fixture, 'first')
+  const second = path.join(fixture, 'second')
+  const release = path.join(fixture, 'release')
+  fs.mkdirSync(first)
+  fs.mkdirSync(second)
+  fs.writeFileSync(source, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(path.join(fixture, 'pf'), [
+    '#!/usr/bin/env node',
+    'const fs = require("node:fs")',
+    'const path = require("node:path")',
+    'const args = process.argv.slice(2)',
+    'const timer = setInterval(() => {',
+    '  if (!fs.existsSync(' + JSON.stringify(release) + ')) return',
+    '  clearInterval(timer)',
+    '  const folder = path.join(args[args.indexOf("-o") + 1], "entry.bundles")',
+    '  fs.mkdirSync(folder, { recursive: true })',
+    '  fs.writeFileSync(path.join(folder, "entry.bundle.md"), "# Generated Entry\\n")',
+    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "bundles: [{file: entry.bundle.md, role: entry}]\\n")',
+    '}, 20)',
+    ''
+  ].join('\n'), { mode: 0o755 })
+  const { app, page } = await launchElectron([source], {
+    env: { PATH: fixture + path.delimiter + process.env.PATH },
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(fixture, 'output') }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    await expect(page.locator('.bundle-command')).toBeVisible()
+    await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), first)
+    await expect(railFolder(page, first)).toHaveAttribute('aria-current', 'true')
+    await expect(pane(page, 0).getByRole('heading', { name: 'Source' })).toBeVisible()
+    await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), second)
+    await expect(railFolder(page, second)).toHaveAttribute('aria-current', 'true')
+    fs.writeFileSync(release, '')
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'))
+    const checkpoint = path.join(userData, 'state', 'application-state.json')
+    await expect.poll(() => {
+      const state: ApplicationState = JSON.parse(fs.readFileSync(checkpoint, 'utf8'))
+      const [window] = state.session.windows
+      const document = window?.documents.find(tab => tab.title === 'entry.bundle.md')
+      const owner = window?.projectView.documentRoots?.find(({ documentId }) => documentId === document?.id)
+      return window?.workspace?.roots.find(root => root.id === owner?.rootId)?.location.canonicalPath
+    }).toBe(fs.realpathSync(first))
+    await railFolder(page, first).click()
+    await expect(page.getByRole('region', { name: 'Bundle Output' }).getByRole('status')).toHaveText('Bundle ready')
+    await expect(pane(page, 1).getByRole('heading', { name: 'Generated Entry' })).toBeVisible()
+    await railFolder(page, second).click()
+    await expect(page.getByRole('heading', { name: 'Generated Entry' })).toHaveCount(0)
+  } finally {
+    fs.writeFileSync(release, '')
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('regeneration refreshes a bundle tab opened through a directory symlink', async() => {
+  test.skip(process.platform === 'win32', 'The fixture creates a directory symlink.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-alias-'))
+  const source = path.join(fixture, 'source')
+  const parent = path.join(fixture, 'output')
+  const entry = path.join(source, 'entry.md')
+  fs.mkdirSync(source)
+  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Open Preview](../alias/entry.bundle.md)\n\n[Run](entry.md)\n')
+  fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Original Bundle\n')
+  const output = seedBundle(source, parent, parent)
+  fs.symlinkSync(output, path.join(fixture, 'alias'), 'dir')
+  const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: parent }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await page.getByRole('button', { name: 'Split into Halves' }).click()
+    await pane(page, 0).getByRole('link', { name: 'Open Preview' }).click()
+    await expect(pane(page, 1).getByRole('heading', { name: 'Original Bundle' })).toBeVisible()
+    fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Updated Bundle\n')
+    await pane(page, 0).getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    await expect(page.getByRole('region', { name: 'Bundle Output' }).getByRole('status')).toHaveText('Bundle ready')
+    await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+    await expect(tabs(page, 1)).toHaveCount(1)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+for (const mode of [0o700, 0o755]) {
+  test(`regeneration ${mode === 0o700 ? 'reuses a private' : 'bypasses a shared'} existing default temp run`, async() => {
+    test.skip(process.platform === 'win32', 'The fixture exercises POSIX directory permissions.')
+    if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+    test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+    const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-temp-'))
+    const source = path.join(fixture, 'source')
+    const tempRoot = path.join(fixture, 'temp')
+    const entry = path.join(source, 'entry.md')
+    fs.mkdirSync(source)
+    fs.mkdirSync(tempRoot)
+    fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Run](entry.md)\n')
+    fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Original Bundle\n')
+    const original = seedBundle(source, '', tempRoot, mode)
+    const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
+      env: { TMPDIR: tempRoot },
+      preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
+    })
+    try {
+      await interceptBundleMenu(app)
+      await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), original)
+      await expect(railFolder(page, original)).toBeVisible()
+      await railFolder(page, source).click()
+      fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Updated Bundle\n')
+      await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+      await expect(page.getByRole('region', { name: 'Bundle Output' }).getByRole('status')).toHaveText('Bundle ready')
+      await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+      const reusable = mode === 0o700
+      expect(fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')).toContain(reusable ? '# Updated Bundle' : '# Original Bundle')
+      await expect(page.locator('.folder-rail__item')).toHaveCount(reusable ? 2 : 3)
+    } finally {
+      await app.close()
+      fs.rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+}
 
 test('a link with two pf picks publishes and replaces its bundle in the next pane', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)

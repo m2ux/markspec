@@ -9,6 +9,7 @@ export interface BundleLink {
 export interface BundleOrigin {
   root: string | null
   pane: number
+  startedAt?: number
 }
 
 export interface BundleChoice {

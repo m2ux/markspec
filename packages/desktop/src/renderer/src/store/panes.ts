@@ -6,6 +6,7 @@ import { scheduleWindowCheckpoint } from './checkpoint'
 import { useProjectStore } from './project'
 import type { CollapsedPaneState, HiddenPaneState, PaneArrangement, PaneLayoutState } from '@shared/types/applicationState'
 import type { BundleOrigin } from '@shared/types/bundles'
+import { bundleHistoryRoot } from '@/services/bundlePreview'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
 export const PANE_DRAG_TYPE = 'application/x-markspec-pane'
@@ -128,7 +129,8 @@ export const usePaneStore = defineStore('panes', () => {
     const tab = editor.tabs.find(file => file.id === id)
     if (!tab) return
     const activeRoot = project.activeRoot?.key
-    const key = project.roots.find(root => root.key === origin.root)?.key ?? activeRoot
+    const originRoot = origin.root ?? (origin.startedAt === undefined ? null : bundleHistoryRoot(origin.startedAt))
+    const key = project.roots.find(root => root.key === originRoot)?.key ?? activeRoot
     const background = key !== undefined && key !== activeRoot
     if (!background) splitPreview.value = false
     const previousRoot = project.TAB_ROOT_KEY(tab) ?? undefined

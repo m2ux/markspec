@@ -22,6 +22,7 @@ export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
 }
 export interface BundleTranscript {
   commands: BundleCommand[]
+  startedAt: number
   status?: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
   detail: string
 }
@@ -39,6 +40,13 @@ export function adoptUnfiledBundleHistory(root: string): void {
   bundleTranscripts.delete(null)
 }
 
+export function bundleHistoryRoot(startedAt: number): string | null {
+  for (const [root, transcript] of bundleTranscripts) {
+    if (transcript.startedAt === startedAt) return root
+  }
+  return null
+}
+
 async function generateBundle(link: BundleLink): Promise<void> {
   if (generatingBundle) return
   generatingBundle = true
@@ -48,7 +56,8 @@ async function generateBundle(link: BundleLink): Promise<void> {
   layout.showBundleOutput ??= true
   const startedAt = Date.now()
   const { root } = link.origin
-  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '' })
+  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '', startedAt })
+  transcript.startedAt = startedAt
   transcript.status = 'generating'
   transcript.detail = ''
   bundleTranscripts.set(root, transcript)

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { lstat, mkdir, readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -25,11 +25,13 @@ export function temporaryBundleRoot(userData: string): string {
   return path.join(tmpdir(), 'markspec-bundles-' + profile.slice(0, 32))
 }
 
+const privateMode = (mode: number): boolean => (mode & 0o077) === 0
+
 async function ensurePrivateBundleDirectory(directory: string): Promise<void> {
   await mkdir(directory, { recursive: true, mode: 0o700 })
   const folder = await lstat(directory)
   const owner = process.getuid?.()
-  if (!folder.isDirectory() || (owner !== undefined && (folder.uid !== owner || (folder.mode & 0o077) !== 0))) {
+  if (!folder.isDirectory() || (owner !== undefined && (folder.uid !== owner || !privateMode(folder.mode)))) {
     throw new Error('The temporary bundle directory is unavailable.')
   }
 }
@@ -110,6 +112,21 @@ async function bundleFolders(directory: string): Promise<Map<string, string>> {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Map()
     throw error
   }
+}
+
+async function existingTemporaryBundleRun(directory: string): Promise<Map<string, string> | undefined> {
+  const owner = process.getuid?.()
+  const folder = await lstat(directory).catch(() => undefined)
+  if (!folder?.isDirectory()) return undefined
+  if (owner === undefined) {
+    const home = await realpath(homedir()).catch(() => undefined)
+    const parent = await realpath(path.dirname(directory)).catch(() => undefined)
+    if (!home || !parent || !inside(home, parent)) return undefined
+  } else if (folder.uid !== owner || !privateMode(folder.mode)) {
+    return undefined
+  }
+  const published = await bundleFolders(directory)
+  return published.size ? published : undefined
 }
 
 async function publishedBundle(pathname: string): Promise<GeneratedBundle> {
@@ -197,22 +214,30 @@ export async function generateBundle(
     }
     const temporaryRoot = template.trim() ? undefined : temporaryBundleRoot(userData)
     const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, origin.root, time)
+    const sourceIdentity = [await realpath(cwd), path.relative(cwd, entry.pathname)]
     // pf names each effective selection within a destination shared by this source.
-    const id = contentSha256(JSON.stringify([
-      template.trim(), parentAt(new Date(2000, 0, 1)), await realpath(cwd), path.relative(cwd, entry.pathname)
-    ]))
+    const idFor = (parent: string): string => contentSha256(JSON.stringify([template.trim(), parent, ...sourceIdentity]))
+    const id = idFor(parentAt(new Date(2000, 0, 1)))
     const previous = publishing.get(id)
     const operation = (previous ?? Promise.resolve()).catch(() => {}).then(async() => {
       const destination = parentAt(new Date(startedAt))
       const parent = /\{date(?:Time)?\}/.test(template)
         ? await rememberBundleParent(userData, id, destination)
         : destination
-      const directory = path.join(parent, 'run-' + id.slice(0, 32))
+      let directory = path.join(parent, 'run-' + id.slice(0, 32))
+      let before: Map<string, string> | undefined
       if (temporaryRoot) {
-        await ensurePrivateBundleDirectory(temporaryRoot)
-        await ensurePrivateBundleDirectory(directory)
+        // Keep existing private publications at their stable destination.
+        const systemTemp = tmpdir()
+        const existingDirectory = path.join(systemTemp, 'run-' + idFor(systemTemp).slice(0, 32))
+        before = await existingTemporaryBundleRun(existingDirectory)
+        if (before) directory = existingDirectory
+        else {
+          await ensurePrivateBundleDirectory(temporaryRoot)
+          await ensurePrivateBundleDirectory(directory)
+        }
       }
-      const before = await bundleFolders(directory)
+      before ??= await bundleFolders(directory)
       try {
         await runPf([
           '-d', 'json', '--ledger', '-o', directory,

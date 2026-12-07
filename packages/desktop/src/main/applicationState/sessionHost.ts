@@ -879,17 +879,15 @@ export class SessionHost {
             document.resource.kind === 'file' && document.resource.location.key === location.key
         )
       if (existing) {
+        const openedPath = existing.resource.kind === 'file' ? existing.resource.location.path : pathname
         if (options.bundlePreview) {
-          const data = await this._loadMarkdown(pathname)
-          const payload = { type: 'change', change: { pathname, data } }
+          const published = await this._loadMarkdown(pathname)
+          const data = { ...published, pathname: openedPath, filename: path.basename(openedPath) }
+          const payload = { type: 'change', change: { pathname: openedPath, data } }
           await this.observeFile(id, payload)
           this._native(id).webContents.send('mt::update-file', payload)
         }
-        this._native(id).webContents.send(
-          'mt::switch-tab-by-file_path',
-          existing.resource.kind === 'file' ? existing.resource.location.path : pathname,
-          options
-        )
+        this._native(id).webContents.send('mt::switch-tab-by-file_path', openedPath, options)
         return
       }
       const loaded = await this._readDocument(pathname, options)
