@@ -14,6 +14,8 @@ Both Windows applications and NSIS installers contain all seven source ICO frame
 
 All five platform jobs passed. The updater manifest contains four YAML files and 23 checksums. The downloaded Windows and macOS installers, archives and blockmaps match the manifest. [Manifest check](https://github.com/m2ux/markspec/actions/runs/47864203020/job/146792346334) · [Candidate manifest](https://github.com/m2ux/markspec/actions/runs/47864203020/artifacts/16079278906)
 
+The first hosted end-to-end attempt on the integrated candidate finished with 778 passed, six skipped and one timeout in the reading-mode Cancel-and-Save test. The existing race and its base reproduction are documented below. [First attempt](https://github.com/m2ux/markspec/actions/runs/47864203069/attempts/1)
+
 The sections below record package, startup and end-to-end evidence from earlier candidate revisions. The integrated candidate has its own hosted checks. [PR Build](https://github.com/m2ux/markspec/actions/runs/47864203020) · [Desktop E2E](https://github.com/m2ux/markspec/actions/runs/47864203069)
 
 ## Prosiform Mark
