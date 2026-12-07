@@ -4,9 +4,14 @@
     :class="{ 'is-right': onRight }"
     :aria-label="t('sideBar.folders.title')"
   >
-    <ul class="folder-rail__list">
+    <ul
+      v-for="section in railSections"
+      :key="section.id"
+      class="folder-rail__list"
+      :class="{ 'folder-rail__list--bundles': section.id === 'bundles' }"
+    >
       <li
-        v-for="({ root, isHome, key }, index) of railFolders"
+        v-for="({ root, isHome, key }, index) of section.folders"
         :key="isHome ? 'home' : key"
         :class="{ 'folder-rail__home': isHome }"
       >
@@ -24,7 +29,7 @@
               'is-unavailable': root?.status === 'unavailable',
               'is-pane-drop-target': !!draggedPane && paneDropTarget === root?.key
             }"
-            :style="{ '--folder-mix': gradientStop(index) }"
+            :style="{ '--folder-mix': gradientStop(section.offset + index) }"
             :data-folder-key="root?.key"
             :data-tab-drop-folder="root?.status === 'ready' && root.key !== activeRoot?.key ? root.key : undefined"
             :aria-label="folderLabel(root, isHome)"
@@ -94,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { House, Plus, Setting } from '@element-plus/icons-vue'
@@ -107,6 +112,7 @@ import { PANE_DRAG_TYPE, usePaneStore } from '@/store/panes'
 import { useProjectStore, type RootView } from '@/store/project'
 import notice from '@/services/notification'
 import { bundleReadyFolder } from '@/services/bundlePreview'
+import { BUNDLE_FOLDER_SUFFIX } from '@shared/types/bundles'
 
 const { t } = useI18n()
 const projectStore = useProjectStore()
@@ -154,16 +160,23 @@ const dropPane = (event: DragEvent, root: RootView): void => {
 const homeDirectory = computed(() =>
   window.path.isAbsolute(folderRailHomeDirectory.value) ? folderRailHomeDirectory.value : window.electron.paths.home
 )
-const railFolders = computed(() => {
+const railSections = computed(() => {
   const pathname = homeDirectory.value
   const home = pathname ? roots.value.find(root => window.fileUtils.isSamePathSync(root.key, pathname)) : undefined
   const previous = previousFolderRailHomeDirectory.value
   const previousPath = previous === '' ? window.electron.paths.home : previous
-  const folders = roots.value
-    .filter(root => root !== home && !root.homeShortcut &&
-      (root.homeShortcut === false || !previousPath || !window.fileUtils.isSamePathSync(root.key, previousPath)))
-    .map(root => ({ key: root.key, root, isHome: false }))
-  return pathname ? [{ key: pathname, root: home, isHome: true }, ...folders] : folders
+  const folders: Array<{ key: string; root: RootView | undefined; isHome: boolean }> =
+    pathname ? [{ key: pathname, root: home, isHome: true }] : []
+  const bundles: typeof folders = []
+  for (const root of roots.value) {
+    if (root === home || root.homeShortcut ||
+      (root.homeShortcut !== false && previousPath && window.fileUtils.isSamePathSync(root.key, previousPath))) continue
+    const section = window.path.basename(root.key).endsWith(BUNDLE_FOLDER_SUFFIX) ? bundles : folders
+    section.push({ key: root.key, root, isHome: false })
+  }
+  const sections = [{ id: 'folders', folders, offset: 0 }]
+  if (bundles.length) sections.push({ id: 'bundles', folders: bundles, offset: folders.length })
+  return sections
 })
 
 const folderLabel = (root: RootView | undefined, isHome: boolean): string => {
@@ -180,7 +193,7 @@ const folderInitial = (root: RootView): string => {
 
 /** Position along the theme's folder gradient, from the first icon (0%) to the last (100%). */
 const gradientStop = (index: number): string => {
-  const last = railFolders.value.length - 1
+  const last = railSections.value.reduce((count, section) => count + section.folders.length, 0) - 1
   return `${last > 0 ? (index / last) * 100 : 0}%`
 }
 
@@ -260,12 +273,16 @@ const handleKeydown = (event: KeyboardEvent, root: RootView | undefined, isHome:
   }
 }
 
+const folderButton = (key: string) =>
+  document.querySelector<HTMLButtonElement>(`.folder-rail__item[data-folder-key="${CSS.escape(key)}"]`)
+
+watch(bundleReadyFolder, ready => {
+  if (ready) folderButton(ready.folder)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}, { flush: 'post' })
+
 // Folder changes move focus to the affected icon, or to Add Folder when none remain.
 const focusFolder = (key: unknown): void => {
-  const item =
-    typeof key === 'string'
-      ? document.querySelector<HTMLButtonElement>(`.folder-rail__item[data-folder-key="${CSS.escape(key)}"]`)
-      : null
+  const item = typeof key === 'string' ? folderButton(key) : null
   if (item) item.focus()
   else document.querySelector<HTMLButtonElement>('.folder-rail .add-folder-button')?.focus()
 }
@@ -314,6 +331,11 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
   list-style: none;
   overflow-y: auto;
   scrollbar-width: none;
+}
+
+.folder-rail__list--bundles {
+  flex: 0 1 auto;
+  max-height: 50%;
 }
 
 .folder-rail__list > li {
