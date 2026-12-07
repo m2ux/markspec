@@ -36,21 +36,21 @@
       @scroll="onScroll"
     >
       <details
-        v-for="({ command, exitLabel, severity, commandTooltip }, index) in commands"
+        v-for="({ command, exitLabel, severity }, index) in commands"
         :key="index"
         class="bundle-process"
         :open="!command.collapsed"
         @toggle="command.collapsed = !($event.currentTarget as HTMLDetailsElement).open"
       >
         <icon-tooltip
-          :content="commandTooltip"
-          :disabled="!commandTooltip"
+          :content="exitLabel"
+          :disabled="!command.exit"
           placement="top-start"
         >
           <summary
             class="bundle-command"
-            :class="commandTooltip && severity"
-            :aria-description="commandTooltip || undefined"
+            :class="severity"
+            :aria-description="exitLabel"
           >
             <span class="bundle-command-text">
               <span class="bundle-output-meta">
@@ -68,7 +68,7 @@
         >
           <div
             class="bundle-response"
-            :class="[response.kind, response.kind === 'stderr' && severity]"
+            :class="response.kind"
             role="group"
             :aria-label="response.kind === 'stderr' ? exitLabel : 'pf stdout'"
           >
@@ -100,17 +100,16 @@ const commands = computed(() => (props.transcript?.commands ?? []).map(command =
   const { exit } = command
   const hasDiagnostics = command.responses.some(response => response.kind === 'stderr')
   let exitLabel = t('bundles.generating')
-  let severity: 'is-warning' | 'is-error' | undefined
+  let severity: 'is-success' | 'is-warning' | 'is-error' | undefined
   if (exit) {
     if (exit.signal) exitLabel = t('bundles.exitSignal', { signal: exit.signal })
     else if (exit.code === null) exitLabel = t('bundles.exitUnavailable')
     else exitLabel = t('bundles.exitCode', { code: exit.code })
 
     if (exit.code !== 0 || exit.signal) severity = 'is-error'
-    else if (hasDiagnostics) severity = 'is-warning'
+    else severity = hasDiagnostics ? 'is-warning' : 'is-success'
   }
-  const commandTooltip = exit && (command.collapsed || !hasDiagnostics) ? exitLabel : ''
-  return { command, exitLabel, severity, commandTooltip }
+  return { command, exitLabel, severity }
 }))
 const layout = useLayoutStore()
 const MIN_HEIGHT = 64
@@ -249,7 +248,7 @@ watch(() => {
   gap: 8px;
   padding: 4px 8px;
   background: var(--inputBgColor);
-  border-inline-start: 2px solid var(--themeColor);
+  border-inline-start: 2px solid var(--notificationInfoBg);
   cursor: pointer;
 }
 
@@ -290,24 +289,20 @@ watch(() => {
   border-inline-start: 2px solid var(--editorColor30);
 }
 
-.bundle-response.stderr {
-  border-inline-start-color: var(--editorColor60);
-}
-
 .bundle-response.stderr pre {
-  color: color-mix(in srgb, var(--editorColor), var(--bundle-diagnostic-tint, var(--editorBgColor)) 20%);
   font-style: italic;
 }
 
-.bundle-response.stderr.is-warning {
-  --bundle-diagnostic-tint: var(--notificationWarningBg);
-  border-inline-start-color: var(--bundle-diagnostic-tint);
+.bundle-command.is-success {
+  border-inline-start-color: #2e9e58;
 }
 
-.bundle-response.stderr.is-error,
+.bundle-command.is-warning {
+  border-inline-start-color: var(--notificationWarningBg);
+}
+
 .bundle-command.is-error {
-  --bundle-diagnostic-tint: var(--notificationErrorBg);
-  border-inline-start-color: var(--bundle-diagnostic-tint);
+  border-inline-start-color: var(--notificationErrorBg);
 }
 
 .bundle-output-detail {
