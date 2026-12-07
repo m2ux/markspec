@@ -9,17 +9,15 @@ import { parse } from 'yaml'
 import writeFileAtomic from 'write-file-atomic'
 import { contentSha256 } from 'common/filesystem'
 import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
-import { expandBundlePath } from '@shared/types/bundles'
+import { BUNDLE_FOLDER_SUFFIX, expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
-import { resolveCommand } from '../utils/resolveCommand'
-import { readBundleChoices, requestedChoiceLabels } from './choices'
+import { findOnPath, resolveCommand } from '../utils/resolveCommand'
+import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
 
 type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
 type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }>
 type GenerationResult = UnpublishedBundle | GeneratedBundle
 type LedgerBundle = { file?: unknown; role?: unknown; document?: unknown; selected?: unknown; deferrals?: unknown }
-
-const bundleFolderSuffix = '.bundles'
 
 const exec = promisify(execFile)
 const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
@@ -140,7 +138,7 @@ async function bundleFolders(directory: string): Promise<string[]> {
   if (!folder.isDirectory()) throw new Error('The bundle run path is not a directory.')
   const entries = await readdir(directory, { withFileTypes: true })
   return entries
-    .filter(entry => entry.isDirectory() && entry.name.endsWith(bundleFolderSuffix))
+    .filter(entry => entry.isDirectory() && entry.name.endsWith(BUNDLE_FOLDER_SUFFIX))
     .map(entry => path.join(directory, entry.name))
 }
 
@@ -197,9 +195,9 @@ async function newBundlePath(directory: string, basename: string, variant: strin
   const preferred = path.join(directory, basename)
   const occupied = await lstatIfExists(preferred)
   if (!occupied) return preferred
-  const stem = path.basename(basename, bundleFolderSuffix).slice(0, 40)
+  const stem = path.basename(basename, BUNDLE_FOLDER_SUFFIX).slice(0, 40)
   const suffix = contentSha256(variant).slice(0, 32)
-  return path.join(directory, stem + '-' + suffix + bundleFolderSuffix)
+  return path.join(directory, stem + '-' + suffix + BUNDLE_FOLDER_SUFFIX)
 }
 
 async function protectBundleInputs(target: string, cwd: string, sources: unknown): Promise<void> {
@@ -285,16 +283,23 @@ async function rememberBundleParent(userData: string, id: string, parent: string
 }
 
 async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<UnpublishedBundle> {
-  const stderr = (error as { stderr?: string })?.stderr?.trim()
+  const { code, stderr: output } = error as { code?: number | string; stderr?: string } ?? {}
+  const stderr = output?.trim()
   const fallback = error instanceof Error ? error.message : String(error)
   if (!stderr) return { status: 'failed', message: fallback }
-  const diagnostics: Array<{ severity?: string; code?: string; message?: string; remedy?: string; resolved?: string }> = []
+  const diagnostics: Array<Parameters<typeof readRequiredChoices>[0] & {
+    severity?: string; code?: string; message?: string; remedy?: string; resolved?: string
+  }> = []
   for (const line of stderr.split('\n')) {
     try {
       diagnostics.push(JSON.parse(line))
     } catch { /* An unrecognized CLI still reports its original error below. */ }
   }
   const errors = diagnostics.filter(item => item?.severity === 'error')
+  if (code === 5 && !errors.length) {
+    const disclosures = diagnostics.filter(item => item?.severity === 'info' && item.code === 'I_CHOICE_REQUIRED')
+    if (disclosures.length === 1) return { status: 'choices', groups: readRequiredChoices(disclosures[0]) }
+  }
   const [first] = errors
   if (!first) return { status: 'failed', message: stderr }
   const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
@@ -307,24 +312,31 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
 
 export async function generateBundle(
   request: BundleRequest,
-  template: string,
+  { template, pfExecutablePath }: { template: string; pfExecutablePath: string },
   userData: string,
   report: (output: BundleProcessEvent) => void
 ): Promise<GenerationResult> {
   try {
     if (!request || !request.source) throw new Error('Save the source document before generating a bundle.')
-    const { href, source, title, label, origin, startedAt, picks } = request
+    const { href, source, title, label, projectRoot, startedAt, picks } = request
     if (!Array.isArray(picks) || picks.length > 256 || picks.some(pick => typeof pick !== 'string' || pick.length > 1024)
       || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
     const entry = entryFor(source, href, title, label)
-    const executable = await resolveCommand('pf')
-    if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
+    if (pfExecutablePath && !path.isAbsolute(pfExecutablePath))
+      throw new Error('Enter an absolute path for the pf executable in Settings.')
+    const executable = await resolveCommand('pf', { override: pfExecutablePath })
+    if (!executable) {
+      throw new Error(pfExecutablePath
+        ? 'The pf executable selected in Settings is unavailable or cannot be executed.\n' + pfExecutablePath
+        : 'Prosiform pf was not found. Set the pf executable in Settings or install pf on your PATH.')
+    }
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
+    const executablePath = path.isAbsolute(executable) ? executable : findOnPath(executable, process.platform, env) ?? executable
     const { cwd } = entry
     const sourceRoot = await realpath(cwd)
     const runPf = (args: string[]) => {
-      report({ kind: 'command', executable, args })
+      report({ kind: 'command', executable: executablePath, args })
       const completion = exec(executable, args, { cwd: sourceRoot, env, ...pfOptions })
       const { child } = completion
       child.stdout?.on('data', (text: string) => report({ kind: 'stdout', text }))
@@ -334,7 +346,7 @@ export async function generateBundle(
       })
     }
     const temporaryRoot = template.trim() ? undefined : temporaryBundleRoot(userData)
-    const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, origin.root, time)
+    const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, projectRoot, time)
     const sourceIdentity = [sourceRoot, path.relative(cwd, entry.pathname)]
     // The source's variants share this destination and its publication lock.
     const idFor = (parent: string): string => contentSha256(JSON.stringify([template.trim(), parent, ...sourceIdentity]))

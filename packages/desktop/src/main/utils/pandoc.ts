@@ -1,8 +1,7 @@
 // Copy from https://github.com/utatti/simple-pandoc/blob/master/index.js
 import { spawn } from 'child_process'
 import path from 'path'
-import { isExecutableFile } from 'common/filesystem'
-import { resolveCommand } from './resolveCommand'
+import { findOnPath, isBatchFile, resolveCommand } from './resolveCommand'
 import type { PandocCommandInfo } from '@shared/types/pandoc'
 
 const pandocCommand = 'pandoc'
@@ -244,12 +243,6 @@ export const pandocLocations = (platform: NodeJS.Platform, env: NodeJS.ProcessEn
   ].filter((candidate): candidate is string => !!candidate)
 }
 
-/** Node refuses to spawn a `.bat`/`.cmd` without `shell: true` (CVE-2024-27980). */
-const isBatchFile = (
-  command: string,
-  platform: NodeJS.Platform = process.platform
-): boolean => platform === 'win32' && /\.(bat|cmd)$/i.test(command.trim())
-
 const resolve = async(): Promise<string | null> => {
   const override = process.env.MARKTEXT_PANDOC
   // Naming a batch file is as unusable as naming one that is not there.
@@ -310,28 +303,6 @@ const pandoc = (async(from: string, to: string, ...args: string[]): Promise<stri
 }) as PandocFn
 
 pandoc.exists = async(): Promise<boolean> => (await findCommand()) !== null
-
-// The file `PATH` would run for `command`, or `null` when it holds none.
-export const findOnPath = (
-  command: string,
-  platform: NodeJS.Platform = process.platform,
-  env: NodeJS.ProcessEnv = process.env
-): string | null => {
-  const separator = platform === 'win32' ? ';' : ':'
-  // Windows runs a bare name by extension, so the `PATHEXT` spellings are what make it one.
-  const suffixes =
-    platform === 'win32'
-      ? (env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
-      : ['']
-  for (const folder of (env.PATH ?? '').split(separator)) {
-    if (!folder) continue
-    for (const suffix of suffixes) {
-      const candidate = path.join(folder, `${command}${suffix}`)
-      if (!isBatchFile(candidate, platform) && isExecutableFile(candidate)) return candidate
-    }
-  }
-  return null
-}
 
 // The binary the preference pane names, which `exists()` cannot: a bare name from
 // `resolveCommand` becomes the file PATH resolves it to. When PATH holds nothing spawnable

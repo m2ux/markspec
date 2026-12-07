@@ -464,7 +464,7 @@ onMounted(() => {
     if (event instanceof MouseEvent) {
       const position = cm.coordsChar({ left: event.clientX, top: event.clientY }, 'window')
       const target = sourceLinkAt(cm.getValue(), position.line, position.ch)
-      if (target) showBundleMenu(event, currentTab.value?.pathname, undefined, target)
+      if (target) showBundleMenu(event, currentTab.value?.pathname, target)
     }
   })
 

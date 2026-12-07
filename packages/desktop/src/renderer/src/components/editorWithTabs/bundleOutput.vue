@@ -1,25 +1,103 @@
 <template>
   <section
     class="bundle-output"
-    :style="{ height: height + 'px' }"
+    :style="{ height: height + 'px', '--bundle-output-font-size': fontSize + 'px' }"
     :aria-label="t('bundles.outputPanel')"
   >
-    <div
-      class="bundle-output-resizer"
-      :class="{ 'is-resizing': dragStart }"
-      role="separator"
-      aria-orientation="horizontal"
-      aria-controls="bundle-output-log"
-      :aria-label="t('bundles.resizeOutput')"
-      :aria-valuemin="MIN_HEIGHT"
-      :aria-valuemax="maximumHeight"
-      :aria-valuenow="height"
-      tabindex="0"
-      @pointerdown.prevent="startResize"
-      @pointermove="resize"
-      @lostpointercapture="dragStart = undefined"
-      @keydown="resizeWithKeyboard"
-    />
+    <div class="bundle-output-controls">
+      <div
+        class="bundle-output-resizer"
+        :class="{ 'is-resizing': dragStart }"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-controls="bundle-output-log"
+        :aria-label="t('bundles.resizeOutput')"
+        :aria-valuemin="MIN_HEIGHT"
+        :aria-valuemax="maximumHeight"
+        :aria-valuenow="height"
+        tabindex="0"
+        @pointerdown.prevent="startResize"
+        @pointermove="resize"
+        @lostpointercapture="dragStart = undefined"
+        @keydown="resizeWithKeyboard"
+      />
+      <div class="bundle-output-actions">
+        <icon-tooltip
+          v-for="action in fontActions"
+          :key="action.label"
+          :content="t(action.label)"
+          placement="top-end"
+        >
+          <button
+            type="button"
+            class="plain-button bundle-output-action"
+            :aria-label="t(action.label)"
+            :disabled="!transcript || fontSize + action.step < MIN_FONT_SIZE || fontSize + action.step > MAX_FONT_SIZE"
+            @click="resizeOutputText(action.step)"
+          >
+            <el-icon
+              :size="14"
+              aria-hidden="true"
+            >
+              <component :is="action.icon" />
+            </el-icon>
+          </button>
+        </icon-tooltip>
+        <icon-tooltip
+          :content="t('bundles.clearOutput')"
+          placement="top-end"
+        >
+          <button
+            type="button"
+            class="plain-button bundle-output-action"
+            :aria-label="t('bundles.clearOutput')"
+            :disabled="!hasOutput"
+            @click="clearOutput"
+          >
+            <el-icon
+              :size="14"
+              aria-hidden="true"
+            >
+              <Delete />
+            </el-icon>
+          </button>
+        </icon-tooltip>
+        <icon-tooltip
+          :content="t(transcript?.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson')"
+          placement="top-end"
+        >
+          <button
+            type="button"
+            class="plain-button bundle-output-action bundle-output-format"
+            :aria-label="t('bundles.prettifyJson')"
+            :aria-pressed="transcript?.pretty ?? false"
+            :disabled="!transcript"
+            @click="togglePrettify"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11" />
+            </svg>
+          </button>
+        </icon-tooltip>
+        <button
+          type="button"
+          class="plain-button bundle-output-action"
+          :aria-label="t('dialog.close')"
+          :title="t('dialog.close')"
+          @click="layout.TOGGLE_LAYOUT_ENTRY('showBundleOutput')"
+        >
+          <el-icon
+            :size="14"
+            aria-hidden="true"
+          >
+            <Close />
+          </el-icon>
+        </button>
+      </div>
+    </div>
     <span
       v-if="transcript?.status"
       class="bundle-output-status"
@@ -43,36 +121,41 @@
         :open="!command.collapsed"
         @toggle="command.collapsed = !($event.currentTarget as HTMLDetailsElement).open"
       >
+        <summary
+          class="bundle-command"
+          :aria-description="exitLabel"
+        >
+          <code><icon-tooltip
+            :content="command.executable"
+            placement="top-start"
+          ><span class="bundle-command-executable">pf</span></icon-tooltip><span
+            v-for="(part, partIndex) in parts"
+            :key="partIndex"
+            :class="part.style"
+          >{{ part.text }}</span></code>
+        </summary>
         <icon-tooltip
+          v-if="command.responses.length || command.detail"
           :content="exitLabel"
           placement="top-start"
         >
-          <summary
-            class="bundle-command"
-            :aria-description="exitLabel"
-          >
-            <code><span
-              v-for="(part, partIndex) in parts"
-              :key="partIndex"
-              :class="part.style"
-            >{{ part.text }}</span></code>
-          </summary>
+          <div class="bundle-command-output">
+            <bundle-response
+              v-for="(response, responseIndex) in command.responses"
+              :key="responseIndex"
+              :pretty="transcript?.pretty"
+              :content="response.text"
+              class="bundle-response"
+              :class="response.kind"
+              role="group"
+              :aria-label="'pf ' + response.kind"
+            />
+            <pre
+              v-if="command.detail"
+              class="bundle-output-detail"
+            >{{ command.detail }}</pre>
+          </div>
         </icon-tooltip>
-        <bundle-response
-          v-for="(response, responseIndex) in command.responses"
-          :key="responseIndex"
-          v-model:font-size="response.fontSize"
-          v-model:pretty="response.pretty"
-          :content="response.text"
-          class="bundle-response"
-          :class="response.kind"
-          role="group"
-          :aria-label="'pf ' + response.kind"
-        />
-        <pre
-          v-if="command.detail"
-          class="bundle-output-detail"
-        >{{ command.detail }}</pre>
       </details>
       <pre
         v-if="transcript?.detail"
@@ -84,6 +167,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { Close, Delete, Minus, Plus } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import { t } from '@/i18n'
 import { useLayoutStore } from '@/store/layout'
@@ -92,6 +176,32 @@ import BundleResponse from './bundleResponse'
 
 const props = defineProps<{ transcript?: BundleTranscript }>()
 const commands = computed(() => props.transcript?.commands.map(describeCommand))
+const hasOutput = computed(() => Boolean(props.transcript?.commands.length || props.transcript?.detail))
+const MIN_FONT_SIZE = 8
+const MAX_FONT_SIZE = 28
+const fontSize = computed(() => props.transcript?.fontSize ?? 11)
+const fontActions = [
+  { label: 'bundles.decreaseFontSize', icon: Minus, step: -1 },
+  { label: 'bundles.increaseFontSize', icon: Plus, step: 1 }
+] as const
+
+function resizeOutputText(step: number): void {
+  const { transcript } = props
+  if (transcript) transcript.fontSize = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, transcript.fontSize + step))
+}
+
+function clearOutput(): void {
+  const { transcript } = props
+  if (!transcript) return
+  transcript.commands.length = 0
+  transcript.detail = ''
+  if (transcript.status !== 'generating' && transcript.status !== 'waitingForChoices') transcript.status = undefined
+}
+
+function togglePrettify(): void {
+  const { transcript } = props
+  if (transcript) transcript.pretty = !transcript.pretty
+}
 
 function describeCommand(command: BundleCommand) {
   const { exit } = command
@@ -103,10 +213,10 @@ function describeCommand(command: BundleCommand) {
     else if (exit.code === null) exitLabel = t('bundles.exitUnavailable')
     else exitLabel = t('bundles.exitCode', { code: exit.code })
 
-    if (exit.code !== 0 || exit.signal) severity = 'is-error'
-    else severity = hasDiagnostics ? 'is-warning' : 'is-success'
+    if (exit.signal || (exit.code !== 0 && !command.choiceRequired)) severity = 'is-error'
+    else if (exit.code === 0) severity = hasDiagnostics ? 'is-warning' : 'is-success'
   }
-  return { command, parts: commandParts(command.executable, command.args), exitLabel, severity }
+  return { command, parts: commandParts(command.args), exitLabel, severity }
 }
 
 const layout = useLayoutStore()
@@ -149,10 +259,8 @@ function onScroll(): void {
 
 const formatCommandPart = (arg: string): string => /^[\w./:=+~-]+$/.test(arg) ? arg : JSON.stringify(arg)
 
-function commandParts(executable: string, args: string[]): Array<{ text: string; style?: string }> {
-  const parts: Array<{ text: string; style?: string }> = [
-    { text: formatCommandPart(executable), style: 'bundle-command-executable' }
-  ]
+function commandParts(args: string[]): Array<{ text: string; style?: string }> {
+  const parts: Array<{ text: string; style?: string }> = []
   for (const arg of args) {
     const display = formatCommandPart(arg)
     parts.push({ text: ' ' })
@@ -187,21 +295,66 @@ watch(() => {
   background: var(--floatBgColor);
 }
 
-.bundle-output-resizer {
-  flex: 0 0 7px;
+.bundle-output-controls {
   position: relative;
+  flex: 0 0 8px;
+  display: flex;
   border-top: 1px solid var(--editorColor30);
+}
+
+.bundle-output-actions {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 12px;
+  z-index: 1;
+  display: flex;
+}
+
+.bundle-output-action {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 4px;
+}
+
+.bundle-output-action:hover:not(:disabled),
+.bundle-output-action[aria-pressed='true'] {
+  background: var(--editorColor10);
+}
+
+.bundle-output-action[aria-pressed='true'] {
+  color: var(--themeColor);
+}
+
+.bundle-output-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bundle-output-format svg {
+  inline-size: 14px;
+  block-size: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.bundle-output-resizer {
+  flex: 1;
+  position: relative;
   cursor: ns-resize;
   touch-action: none;
 }
 
 .bundle-output-resizer::after {
   position: absolute;
-  inset: 2px auto auto 50%;
+  inset: 50% auto auto 50%;
   width: 28px;
   height: 2px;
   border-radius: 1px;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   background: var(--editorColor50);
   content: '';
 }
@@ -230,6 +383,7 @@ watch(() => {
   min-height: 0;
   overflow: auto;
   padding: 8px 12px;
+  padding-inline-end: 136px;
   background: var(--editorBgColor);
   font: 12px ui-monospace, monospace;
   user-select: text;
@@ -252,8 +406,7 @@ watch(() => {
   margin-block-start: 4px;
 }
 
-.bundle-process > .bundle-response,
-.bundle-process > .bundle-output-detail {
+.bundle-command-output {
   margin-inline-start: 13px;
 }
 
@@ -305,58 +458,16 @@ watch(() => {
 }
 
 .bundle-response {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   padding-inline: 8px;
 }
 
-.bundle-response :deep(pre) {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--bundle-response-font-size);
+.bundle-response :deep(pre),
+.bundle-output-log .bundle-output-detail {
+  font-size: var(--bundle-output-font-size);
 }
 
 .bundle-response.stderr :deep(pre) {
   font-style: italic;
-}
-
-.bundle-response :deep(.bundle-response-tools) {
-  display: flex;
-  flex: none;
-  font-size: min(var(--bundle-response-font-size), 11px);
-}
-
-.bundle-response :deep(.bundle-response-button) {
-  flex: none;
-  inline-size: 22px;
-  block-size: 1lh;
-  border-radius: 3px;
-  color: var(--sideBarIconColor);
-}
-
-.bundle-response :deep(.bundle-response-button:hover:not(:disabled)) {
-  background: var(--floatHoverColor);
-  color: var(--editorColor);
-}
-
-.bundle-response :deep(.bundle-response-button[aria-pressed='true']) {
-  background: var(--editorColor10);
-  color: var(--themeColor);
-}
-
-.bundle-response :deep(.bundle-response-button:disabled) {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.bundle-response :deep(.bundle-response-button svg) {
-  inline-size: 14px;
-  block-size: 100%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
 }
 
 .bundle-process.is-success {
@@ -376,7 +487,7 @@ watch(() => {
   border-top: 1px solid var(--editorColor10);
 }
 
-.bundle-process > .bundle-output-detail {
+.bundle-command-output > .bundle-output-detail {
   padding-block: 0;
 }
 </style>

@@ -15,57 +15,51 @@ export const bundleChoicePrompt = shallowRef<{
   finish: (picks: string[] | null) => void
 } | null>(null)
 export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
-  responses: (Extract<BundleProcessEvent, { text: string }> & { fontSize?: number; pretty?: boolean })[]
+  responses: Extract<BundleProcessEvent, { text: string }>[]
   collapsed: boolean
   exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
+  choiceRequired?: boolean
   detail?: string
 }
 export interface BundleTranscript {
   commands: BundleCommand[]
-  startedAt: number
+  pretty: boolean
+  fontSize: number
   status?: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
   detail: string
 }
 
 export const bundleTranscripts = reactive(new Map<string | null, BundleTranscript>())
+export const bundleReadyFolder = shallowRef<{ folder: string; startedAt: number }>()
 let generatingBundle = false
-let stopOutput: (() => void) | undefined
-
-export function adoptUnfiledBundleHistory(root: string): void {
-  const transcript = bundleTranscripts.get(null)
-  if (!transcript) return
-  const previous = bundleTranscripts.get(root)
-  if (previous) transcript.commands = [...previous.commands, ...transcript.commands]
-  bundleTranscripts.set(root, transcript)
-  bundleTranscripts.delete(null)
-}
-
-export function bundleHistoryRoot(startedAt: number): string | null {
-  for (const [root, transcript] of bundleTranscripts) {
-    if (transcript.startedAt === startedAt) return root
-  }
-  return null
-}
 
 async function generateBundle(link: BundleLink): Promise<void> {
   if (generatingBundle) return
   generatingBundle = true
-  stopOutput?.()
   const layout = useLayoutStore()
   const project = useProjectStore()
-  layout.showBundleOutput ??= true
   const startedAt = Date.now()
-  const { root } = link.origin
-  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '', startedAt })
-  transcript.startedAt = startedAt
+  const root = link.projectRoot
+  layout.SHOW_BUNDLE_OUTPUT_ON_FIRST_RUN(root)
+  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({
+    commands: [], detail: '', pretty: false, fontSize: 11
+  })
   transcript.status = 'generating'
   transcript.detail = ''
   bundleTranscripts.set(root, transcript)
   let command: BundleCommand | undefined
+  let stderr = ''
+  let finishOutput: (() => void) | undefined
   const ipc = window.electron.ipcRenderer
-  stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
+  const stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
     if (runStartedAt !== startedAt) return
+    if (output.kind === 'complete') {
+      finishOutput?.()
+      return
+    }
     if (output.kind === 'command') {
+      for (const previous of transcript.commands) previous.collapsed = true
+      stderr = ''
       command = reactive({ ...output, responses: [], collapsed: false })
       transcript.commands.push(command)
       return
@@ -74,24 +68,38 @@ async function generateBundle(link: BundleLink): Promise<void> {
     if (output.kind === 'exit') {
       command.exit = output
     } else {
+      if (output.kind === 'stderr') stderr += output.text
+      if (transcript.commands.at(-1) !== command) {
+        command.responses.length = 0
+        command.collapsed = false
+        transcript.commands.push(command)
+      }
       const last = command.responses.at(-1)
       if (last?.kind === output.kind) last.text += output.text
       else command.responses.push(output)
     }
   })
+  const showDetail = (detail: string): void => {
+    if (command && transcript.commands.at(-1) === command) command.detail = detail
+    else transcript.detail = detail
+  }
   const picks: string[] = []
   try {
     for (;;) {
+      const outputComplete = new Promise<void>(finish => { finishOutput = finish })
       const result = await ipc.invoke('mt::bundle::generate', {
         ...link, startedAt, picks
       })
+      // The invoke response and the streamed output arrive on separate IPC channels.
+      await outputComplete
       if (result.status === 'published') {
-        if (command) command.detail = result.folder
-        else transcript.detail = result.folder
+        showDetail(result.folder)
         transcript.status = 'published'
+        bundleReadyFolder.value = { folder: result.folder, startedAt }
         return
       }
       if (result.status === 'failed') throw new Error(result.message)
+      if (command) command.choiceRequired = true
       transcript.status = 'waitingForChoices'
       const answers = await new Promise<string[] | null>(finish => {
         bundleChoicePrompt.value = { groups: result.groups, finish }
@@ -107,8 +115,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    if (command) command.detail = detail
-    else transcript.detail = detail
+    if (stderr.trim() !== detail && !command?.responses.some(response => response.text.trim() === detail)) showDetail(detail)
     transcript.status = 'failed'
     if (!layout.showBundleOutput || bundleTranscripts.get(project.activeRoot?.key ?? null) !== transcript) {
       void notice.notify({
@@ -118,19 +125,20 @@ async function generateBundle(link: BundleLink): Promise<void> {
       })
     }
   } finally {
+    stopOutput()
     bundleChoicePrompt.value = null
     generatingBundle = false
   }
 }
 
-export function bundleMenuItem(target: TargetLink | null, source?: string, pane = useLayoutStore().focusedPane): ContextMenuItem | null {
+export function bundleMenuItem(target: TargetLink | null, source?: string): ContextMenuItem | null {
   if (!target) return null
   const { href, title, label } = target
   const project = useProjectStore()
   const request: BundleLink = {
     href, title, label,
     source: source || null,
-    origin: { pane, root: project.activeRoot?.key ?? null }
+    projectRoot: project.activeRoot?.key ?? null
   }
   return {
     label: t('bundles.generate'), enabled: !generatingBundle,
@@ -138,8 +146,8 @@ export function bundleMenuItem(target: TargetLink | null, source?: string, pane 
   }
 }
 
-export function showBundleMenu(event: MouseEvent, source?: string, pane?: number, target: TargetLink | null = renderedLinkAt(event.target)): void {
-  const item = bundleMenuItem(target, source, pane)
+export function showBundleMenu(event: MouseEvent, source?: string, target: TargetLink | null = renderedLinkAt(event.target)): void {
+  const item = bundleMenuItem(target, source)
   if (!item) return
   event.preventDefault()
   event.stopPropagation()

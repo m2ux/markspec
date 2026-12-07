@@ -41,6 +41,7 @@ export interface UserPreferences extends RecoveryPreferences {
   sideBarPosition: 'left' | 'right'
   folderRailHomeDirectory: string
   bundleOutputRoot: string
+  pfExecutablePath: string
   previousFolderRailHomeDirectory: string | null
   showHiddenSidebarFiles: boolean
   treePathExcludePatterns: string[]

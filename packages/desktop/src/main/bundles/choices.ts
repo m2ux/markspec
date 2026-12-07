@@ -1,5 +1,30 @@
 import type { BundleChoice } from '@shared/types/bundles'
 
+export function readRequiredChoices(diagnostic: {
+  required_groups?: unknown
+  presets?: { groups?: unknown }
+}): BundleChoice[] {
+  const { required_groups: names, presets } = diagnostic
+  const groups = presets?.groups
+  const invalidDisclosure = 'pf returned an invalid list of required alternatives.'
+  if (!Array.isArray(names) || !names.length || new Set(names).size !== names.length || !Array.isArray(groups))
+    throw new Error(invalidDisclosure)
+
+  return names.map(name => {
+    if (name !== null && (typeof name !== 'string' || !name)) throw new Error(invalidDisclosure)
+    const [group, duplicate] = groups.filter(group => group?.name === name)
+    const options = group?.alternatives
+    if (duplicate || !Array.isArray(options) || !options.length) throw new Error(invalidDisclosure)
+    const alternatives = options.map(option => {
+      if (typeof option?.name !== 'string' || !option.name.trim() || typeof option.choice !== 'string')
+        throw new Error(invalidDisclosure)
+      return { name: option.name, description: option.choice }
+    })
+    if (new Set(alternatives.map(option => option.name)).size !== alternatives.length) throw new Error(invalidDisclosure)
+    return { name: name ?? '', alternatives }
+  })
+}
+
 const groupSuffix = '  one in force wherever the bundled content depends on it'
 const pickRemedy = /^Select one alternative for (.+) with one --pick\.$/
 
@@ -9,8 +34,8 @@ export const requestedChoiceLabels = (remedy: string): string[] => {
   return labels.every((label): label is string => !!label) ? labels : []
 }
 
-// The CLI lists choices as aligned text. The diagnostic confirms the exact names
-// and descriptions, including when either contains spaces or punctuation.
+// The text listing aligns columns with spaces. The diagnostic disambiguates
+// names and descriptions that contain spaces or punctuation.
 export function readBundleChoices(listing: string, labels: string[]): BundleChoice[] {
   const sections = listing.split('\n\n').slice(1).map(section => section.split('\n'))
   return labels.map(label => {

@@ -3,13 +3,7 @@ export interface BundleLink {
   href: string
   title: string
   label: string
-  origin: BundleOrigin
-}
-
-export interface BundleOrigin {
-  root: string | null
-  pane: number
-  startedAt?: number
+  projectRoot: string | null
 }
 
 export interface BundleChoice {
@@ -32,6 +26,9 @@ export type BundleProcessEvent =
   | { kind: 'stdout' | 'stderr'; text: string }
   | { kind: 'exit'; code: number | null; signal: string | null }
 
+export type BundleOutputEvent = BundleProcessEvent | { kind: 'complete' }
+
+export const BUNDLE_FOLDER_SUFFIX = '.bundles'
 export const BUNDLE_PATH_TOKENS = ['project', 'sourceFolder', 'filename', 'link', 'date', 'dateTime'] as const
 
 export function expandBundlePath(template: string, values: Record<typeof BUNDLE_PATH_TOKENS[number], string>): string {

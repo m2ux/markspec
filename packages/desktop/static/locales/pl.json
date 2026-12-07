@@ -1093,6 +1093,10 @@
     "resumed": "Tryb edycji jest włączony. Autozapis został wznowiony."
   },
   "bundles": {
+    "executable": "Plik wykonywalny pf",
+    "executableNote": "Podaj ścieżkę bezwzględną do lokalnej kompilacji pf. Pozostaw pole puste, aby użyć pf z PATH.",
+    "invalidExecutable": "Podaj ścieżkę bezwzględną do pliku wykonywalnego.",
+    "executableSaveFailed": "Nie udało się zapisać ścieżki do pliku wykonywalnego pf.",
     "generate": "Wygeneruj pakiet",
     "generating": "Generowanie pakietu…",
     "waitingForChoices": "Oczekiwanie na wybór alternatyw",
@@ -1101,6 +1105,7 @@
     "failed": "Nie udało się wygenerować pakietu",
     "outputPanel": "Dane wyjściowe pakietu",
     "resizeOutput": "Zmień rozmiar panelu danych wyjściowych",
+    "clearOutput": "Wyczyść wyjście",
     "prettifyJson": "Formatuj JSON",
     "showRawOutput": "Pokaż oryginał",
     "decreaseFontSize": "Zmniejsz rozmiar czcionki",
