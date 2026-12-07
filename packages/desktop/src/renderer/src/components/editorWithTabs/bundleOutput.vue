@@ -58,16 +58,16 @@
             >{{ part.text }}</span></code>
           </summary>
         </icon-tooltip>
-        <div
+        <bundle-response
           v-for="(response, responseIndex) in command.responses"
           :key="responseIndex"
+          v-model:pretty="response.pretty"
+          :content="response.text"
           class="bundle-response"
           :class="response.kind"
           role="group"
           :aria-label="'pf ' + response.kind"
-        >
-          <bundle-response :content="response.text" />
-        </div>
+        />
         <pre
           v-if="command.detail"
           class="bundle-output-detail"
@@ -234,7 +234,7 @@ watch(() => {
   user-select: text;
 }
 
-.bundle-output-log pre {
+.bundle-output-log :deep(pre) {
   --codeBlockBgColor: transparent;
   margin: 0;
   background: transparent;
@@ -304,15 +304,31 @@ watch(() => {
 }
 
 .bundle-response {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   padding-inline: 8px;
 }
 
-.bundle-response pre {
+.bundle-response :deep(pre) {
+  flex: 1;
+  min-width: 0;
   font-size: 11px;
 }
 
-.bundle-response.stderr pre {
+.bundle-response.stderr :deep(pre) {
   font-style: italic;
+}
+
+.bundle-response :deep(.bundle-response-format) {
+  flex: none;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bundle-response :deep(.bundle-response-format:hover) {
+  color: var(--themeColor);
 }
 
 .bundle-process.is-success {

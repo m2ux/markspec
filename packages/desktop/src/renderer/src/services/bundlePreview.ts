@@ -15,7 +15,7 @@ export const bundleChoicePrompt = shallowRef<{
   finish: (picks: string[] | null) => void
 } | null>(null)
 export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
-  responses: Extract<BundleProcessEvent, { text: string }>[]
+  responses: (Extract<BundleProcessEvent, { text: string }> & { pretty?: boolean })[]
   collapsed: boolean
   exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
   detail?: string

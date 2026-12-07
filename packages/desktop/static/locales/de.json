@@ -1098,6 +1098,8 @@
     "failed": "Bundle konnte nicht erstellt werden",
     "outputPanel": "Bundle-Ausgabe",
     "resizeOutput": "Größe der Bundle-Ausgabe ändern",
+    "prettifyJson": "JSON formatieren",
+    "showRawOutput": "Original anzeigen",
     "exitCode": "pf wurde mit Code {code} beendet",
     "exitSignal": "pf wurde durch {signal} beendet",
     "exitUnavailable": "pf wurde ohne Exitcode beendet",

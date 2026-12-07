@@ -1,9 +1,11 @@
 import { computed, defineComponent, h, shallowRef } from 'vue'
 import prism, { loadLanguage } from '@muyajs/core/utils/prism/index'
+import { t } from '@/i18n'
 import { renderSyntaxToken } from '@/util/prismTokens'
 
 const jsonGrammar = shallowRef(prism.languages.json)
 let jsonLoading: Promise<void> | undefined
+const MAX_INDENT_SPACES = 80
 
 function isJson(source: string): boolean {
   const first = source.trimStart()[0]
@@ -16,9 +18,33 @@ function isJson(source: string): boolean {
   }
 }
 
+function indentJson(source: string): string {
+  // Keep the original string and number tokens, including values outside JS integer precision.
+  const tokens = source.match(/"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s{}[\],:"]+/g) ?? []
+  let depth = 0
+  let previous = ''
+  const formatted: string[] = []
+  for (const token of tokens) {
+    const closesContainer = token === '}' || token === ']'
+    const followsOpening = previous === '{' || previous === '['
+    if (closesContainer) depth--
+    const needsLineBreak = closesContainer ? !followsOpening : followsOpening || previous === ','
+    if (needsLineBreak) {
+      formatted.push('\n', ' '.repeat(Math.min(depth * 2, MAX_INDENT_SPACES)))
+    } else if (previous === ':') {
+      formatted.push(' ')
+    }
+    formatted.push(token)
+    if (token === '{' || token === '[') depth++
+    previous = token
+  }
+  return formatted.join('') + source.slice(source.trimEnd().length)
+}
+
 export default defineComponent({
-  props: { content: { type: String, required: true } },
-  setup(props) {
+  props: { content: { type: String, required: true }, pretty: Boolean },
+  emits: { 'update:pretty': (pretty: boolean) => typeof pretty === 'boolean' },
+  setup(props, { emit }) {
     if (!jsonGrammar.value) {
       jsonLoading ??= loadLanguage('json').then(() => {
         jsonGrammar.value = prism.languages.json
@@ -27,14 +53,25 @@ export default defineComponent({
       })
     }
 
-    const content = computed(() => {
-      const grammar = jsonGrammar.value
-      if (!grammar) return [props.content]
-      const tokenize = (source: string) => prism.tokenize(source, grammar).map(token => renderSyntaxToken(token))
-      if (isJson(props.content)) return tokenize(props.content)
-      // pf emits one JSON diagnostic per line and can mix these with plain text.
-      return props.content.split(/(?<=\n)/).flatMap(line => isJson(line) ? tokenize(line) : [line])
+    const parts = computed(() => {
+      if (isJson(props.content)) return [{ source: props.content, json: true }]
+      // pf can interleave line-delimited JSON diagnostics with plain text.
+      return props.content.split(/(?<=\n)/).map(source => ({ source, json: isJson(source) }))
     })
-    return () => h('pre', content.value)
+    const canPrettify = computed(() => parts.value.some(part => part.json))
+    const content = computed(() => parts.value.flatMap(({ source, json }) => {
+      const grammar = jsonGrammar.value
+      if (!json) return [source]
+      const text = props.pretty ? indentJson(source) : source
+      return grammar ? prism.tokenize(text, grammar).map(token => renderSyntaxToken(token)) : [text]
+    }))
+    return () => h('div', [
+      h('pre', content.value),
+      canPrettify.value ? h('button', {
+        type: 'button',
+        class: 'plain-button bundle-response-format',
+        onClick: () => emit('update:pretty', !props.pretty)
+      }, t(props.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson')) : null
+    ])
   }
 })

@@ -1098,6 +1098,8 @@
     "failed": "Bundel genereren mislukt",
     "outputPanel": "Bundeluitvoer",
     "resizeOutput": "Grootte van bundeluitvoer wijzigen",
+    "prettifyJson": "JSON opmaken",
+    "showRawOutput": "Origineel tonen",
     "exitCode": "pf is afgesloten met code {code}",
     "exitSignal": "pf is gestopt door {signal}",
     "exitUnavailable": "pf is afgesloten zonder afsluitcode",

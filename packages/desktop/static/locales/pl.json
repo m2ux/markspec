@@ -1098,6 +1098,8 @@
     "failed": "Nie udało się wygenerować pakietu",
     "outputPanel": "Dane wyjściowe pakietu",
     "resizeOutput": "Zmień rozmiar panelu danych wyjściowych",
+    "prettifyJson": "Formatuj JSON",
+    "showRawOutput": "Pokaż oryginał",
     "exitCode": "pf zakończył działanie z kodem {code}",
     "exitSignal": "pf został zatrzymany przez {signal}",
     "exitUnavailable": "pf zakończył działanie bez kodu wyjścia",

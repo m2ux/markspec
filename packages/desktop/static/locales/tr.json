@@ -1098,6 +1098,8 @@
     "failed": "Paket oluşturulamadı",
     "outputPanel": "Paket çıktısı",
     "resizeOutput": "Paket çıktısını yeniden boyutlandır",
+    "prettifyJson": "JSON’u biçimlendir",
+    "showRawOutput": "Özgün çıktıyı göster",
     "exitCode": "pf {code} koduyla sonlandı",
     "exitSignal": "pf {signal} sinyaliyle durduruldu",
     "exitUnavailable": "pf çıkış kodu olmadan sonlandı",

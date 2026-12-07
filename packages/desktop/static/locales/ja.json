@@ -1098,6 +1098,8 @@
     "failed": "バンドルを生成できませんでした",
     "outputPanel": "バンドル出力",
     "resizeOutput": "バンドル出力のサイズを変更",
+    "prettifyJson": "JSON を整形",
+    "showRawOutput": "元の出力を表示",
     "exitCode": "pf は終了コード {code} で終了しました",
     "exitSignal": "pf は {signal} で停止しました",
     "exitUnavailable": "pf は終了コードなしで終了しました",

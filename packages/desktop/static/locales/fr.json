@@ -1098,6 +1098,8 @@
     "failed": "Échec de la génération du bundle",
     "outputPanel": "Sortie du bundle",
     "resizeOutput": "Redimensionner la sortie du bundle",
+    "prettifyJson": "Formater le JSON",
+    "showRawOutput": "Afficher l’original",
     "exitCode": "pf s’est terminé avec le code {code}",
     "exitSignal": "pf a été arrêté par {signal}",
     "exitUnavailable": "pf s’est terminé sans code de sortie",

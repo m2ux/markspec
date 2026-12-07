@@ -92,8 +92,9 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   const release = path.join(fixture, 'finish')
   const invocation = path.join(fixture, 'invocation.json')
   const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
-  const warning = 'Diagnostic from pf\n' + JSON.stringify({ severity: 'warning', message: 'Check <b>this</b>', line: 4 }) + '\n{"incomplete":\n'
-  const result = JSON.stringify({ published: true }, null, 2) + '\n'
+  const warning = 'Diagnostic from pf\n{"severity":"warning","message":"Check <b>this</b>","line":4,"id":9007199254740993}\n{"incomplete":\n'
+  const published = { published: true, entries: [{ name: 'Result: "ready"' }, []] }
+  const result = JSON.stringify(published) + '\n'
   const source = path.join(fixture, 'source')
   const entry = path.join(source, 'index.md')
   fs.mkdirSync(source)
@@ -172,6 +173,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(transcript.getByRole('heading', { name: 'Bundle Output' })).toHaveCount(0)
     await expect(stdout.locator('b')).toHaveCount(0)
     await expect(stdout.locator('.token')).toHaveCount(0)
+    await expect(section.getByRole('button', { name: 'Prettify JSON' })).toHaveCount(0)
     await expect(stderr).toHaveText('Diagnostic from pf')
     await expect(stdout).not.toHaveClass(/el-tooltip__trigger/)
     await expect(stderr).not.toHaveClass(/el-tooltip__trigger/)
@@ -244,8 +246,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await page.getByRole('link', { name: 'Warning' }).click({ button: 'right' })
     await expect(status).toHaveText('Bundle ready')
     await expect(sections).toHaveCount(2)
-    await expect(diagnosticText.locator('.token.property')).toHaveText(['"severity"', '"message"', '"line"'])
-    await expect(diagnosticText.locator('.token.number')).toHaveText('4')
+    await expect(diagnosticText.locator('.token.property')).toHaveText(['"severity"', '"message"', '"line"', '"id"'])
+    await expect(diagnosticText.locator('.token.number')).toHaveText(['4', '9007199254740993'])
     await expect(diagnosticText.locator('b')).toHaveCount(0)
     expect(await diagnosticText.textContent()).toBe(warning)
     await expect(stdout.locator('.token.boolean')).toHaveText('true')
@@ -255,6 +257,29 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const commandColor = await command.locator('code').evaluate(element => getComputedStyle(element).color)
     await expect(diagnosticText).toHaveCSS('color', commandColor)
     await expect(diagnosticText.locator('.token.property').first()).not.toHaveCSS('color', commandColor)
+    await stderr.getByRole('button', { name: 'Prettify JSON' }).click()
+    expect(await diagnosticText.textContent()).toBe([
+      'Diagnostic from pf',
+      '{',
+      '  "severity": "warning",',
+      '  "message": "Check <b>this</b>",',
+      '  "line": 4,',
+      '  "id": 9007199254740993',
+      '}',
+      '{"incomplete":',
+      ''
+    ].join('\n'))
+    expect(await stdout.locator('pre').textContent()).toBe(result)
+    await stdout.getByRole('button', { name: 'Prettify JSON' }).click()
+    expect(await stdout.locator('pre').textContent()).toBe(JSON.stringify(published, null, 2) + '\n')
+    await expect(stdout.locator('.token.boolean')).toHaveText('true')
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(app, bundleOutputMenuId)
+    await stdout.getByRole('button', { name: 'Show raw' }).click()
+    await stderr.getByRole('button', { name: 'Show raw' }).click()
+    expect(await stdout.locator('pre').textContent()).toBe(result)
+    expect(await diagnosticText.textContent()).toBe(warning)
     await command.hover()
     const successTooltip = tooltip.filter({ hasText: 'pf exited with code 0' })
     await expect(successTooltip).toBeVisible()
