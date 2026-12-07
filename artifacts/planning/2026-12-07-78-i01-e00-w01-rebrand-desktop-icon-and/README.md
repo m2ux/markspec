@@ -21,3 +21,4 @@ The packaged app keeps its installed profile while the displayed name, original 
 | --- | --- |
 | Initiative | [Prosiform Studio Rebrand](https://github.com/m2ux/markspec/issues/77) |
 | Epic | [Rebrand Preparation](https://github.com/m2ux/markspec/issues/78) |
+| Task branch | [Desktop identity and packaging](https://github.com/m2ux/markspec/tree/i01/e00/w01-rebrand-desktop-icon-and) |
