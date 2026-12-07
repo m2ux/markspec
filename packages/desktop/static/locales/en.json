@@ -1097,7 +1097,7 @@
     "cancelled": "Bundle generation cancelled",
     "failed": "Bundle generation failed",
     "outputPanel": "Bundle Output",
-    "hideOutput": "Hide bundle output",
+    "resizeOutput": "Resize bundle output",
     "noOutput": "Bundle commands and their output will appear here.",
     "workingDirectory": "Working directory",
     "exitCode": "pf exited with code {code}",

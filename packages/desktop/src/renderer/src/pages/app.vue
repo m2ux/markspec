@@ -37,7 +37,6 @@
         v-if="init && showBundleOutput"
         :key="bundleTranscript?.startedAt"
         :transcript="bundleTranscript"
-        @hide="layoutStore.showBundleOutput = false"
       />
       <bundle-choices
         v-if="bundleChoicePrompt"

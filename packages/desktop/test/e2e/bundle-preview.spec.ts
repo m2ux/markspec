@@ -117,6 +117,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
     await page.getByRole('link', { name: 'Bundle input' }).click({ button: 'right' })
     await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
+    await expect(transcript.getByRole('heading', { name: 'Bundle Output' })).toHaveCount(0)
     await expect(transcript.locator('.stdout b')).toHaveCount(0)
     await expect(transcript.locator('.stderr pre')).toHaveText('Diagnostic from pf')
     await expect(status).toHaveText('Generating bundle…')
@@ -142,7 +143,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   }
 })
 
-test('the View menu restores Bundle Output visibility across restart', async() => {
+test('Bundle Output keeps its resized height and visibility across restart', async() => {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-layout-'))
   let running: ElectronApplication | undefined
   try {
@@ -153,20 +154,35 @@ test('the View menu restores Bundle Output visibility across restart', async() =
     await expect(transcript).toHaveCount(0)
     await clickMenuById(first.app, bundleOutputMenuId)
     await expect(transcript.getByText('Bundle commands and their output will appear here.')).toBeVisible()
+    const resizer = transcript.getByRole('separator', { name: 'Resize bundle output' })
+    const initialHeight = Number(await resizer.getAttribute('aria-valuenow'))
+    const handle = await resizer.boundingBox()
+    if (!handle) throw new Error('Bundle output resize handle is missing')
+    const x = handle.x + handle.width / 2
+    const y = handle.y + handle.height / 2
+    await first.page.mouse.move(x, y)
+    await first.page.mouse.down()
+    await first.page.mouse.move(x, y - 80, { steps: 4 })
+    await first.page.mouse.up()
+    await expect.poll(async() => (await transcript.boundingBox())?.height).toBe(initialHeight + 80)
+    await resizer.press('ArrowDown')
+    const resizedHeight = initialHeight + 70
+    await expect.poll(async() => (await transcript.boundingBox())?.height).toBe(resizedHeight)
     const statePath = path.join(userDataDir, 'state', 'application-state.json')
-    const savedVisibility = () => JSON.parse(fs.readFileSync(statePath, 'utf8'))
-      .session.windows[0]?.layout.bundleOutputVisible
-    await expect.poll(savedVisibility).toBe(true)
+    const savedLayout = () => JSON.parse(fs.readFileSync(statePath, 'utf8')).session.windows[0]?.layout
+    await expect.poll(savedLayout).toMatchObject({ bundleOutputVisible: true, bundleOutputHeightPx: resizedHeight })
     await first.app.close()
     running = undefined
 
     const restored = await launchElectron([], { userDataDir })
     running = restored.app
-    await expect(restored.page.getByRole('region', { name: 'Bundle Output' })).toBeVisible()
+    const restoredTranscript = restored.page.getByRole('region', { name: 'Bundle Output' })
+    await expect(restoredTranscript).toBeVisible()
+    await expect.poll(async() => (await restoredTranscript.boundingBox())?.height).toBe(resizedHeight)
     await expect.poll(() => bundleOutputChecked(restored.app)).toBe(true)
     await clickMenuById(restored.app, bundleOutputMenuId)
-    await expect(restored.page.getByRole('region', { name: 'Bundle Output' })).toHaveCount(0)
-    await expect.poll(savedVisibility).toBe(false)
+    await expect(restoredTranscript).toHaveCount(0)
+    await expect.poll(savedLayout).toMatchObject({ bundleOutputVisible: false, bundleOutputHeightPx: resizedHeight })
   } finally {
     await running?.close()
     fs.rmSync(userDataDir, { recursive: true, force: true })
@@ -274,7 +290,7 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     const published = path.join(originalParent, runs[0], 'entry #file-beta+live.bundles')
     expect(fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')).toContain('picks: ["beta", "live"]')
     await expect(transcript.locator('.bundle-output-detail')).toContainText(path.basename(published))
-    await transcript.getByRole('button', { name: 'Hide bundle output' }).click()
+    await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
 

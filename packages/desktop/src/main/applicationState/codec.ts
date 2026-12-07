@@ -93,6 +93,8 @@ const layout = (value: unknown): WindowLayoutState => {
     result.tabBar.visible = value.tabBar.visible
   if (typeof value.bundleOutputVisible === 'boolean')
     result.bundleOutputVisible = value.bundleOutputVisible
+  if (nonnegative(value.bundleOutputHeightPx))
+    result.bundleOutputHeightPx = value.bundleOutputHeightPx
   if (object(value.modes)) {
     for (const key of ['sourceCode', 'focus', 'typewriter', 'splitPreview'] as const) {
       if (typeof value.modes[key] === 'boolean') result.modes[key] = value.modes[key]

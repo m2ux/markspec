@@ -47,6 +47,7 @@ export const useLayoutStore = defineStore('layout', () => {
   const showSideBar = ref(defaultLayout.sidebar.visible)
   const showTabBar = ref(defaultLayout.tabBar.visible)
   const showBundleOutput = ref<boolean>()
+  const bundleOutputHeightPx = ref<number>()
   const splitPreview = ref(defaultLayout.modes.splitPreview)
   const paneArrangement = ref<PaneArrangement>(defaultLayout.panes.arrangement)
   // Document id per pane; the focused pane always holds the current file.
@@ -69,8 +70,10 @@ export const useLayoutStore = defineStore('layout', () => {
   const modeBeforeSplit = ref<NonNullable<WindowLayoutState['splitContext']>['mode']>()
   const sideBarWidth = ref(defaultLayout.sidebar.preferredWidthPx)
   const viewportWidth = ref(window.innerWidth)
+  const viewportHeight = ref(window.innerHeight)
   const updateViewport = (): void => {
     viewportWidth.value = window.innerWidth
+    viewportHeight.value = window.innerHeight
   }
   window.addEventListener('resize', updateViewport)
   onScopeDispose(() => window.removeEventListener('resize', updateViewport))
@@ -154,6 +157,7 @@ export const useLayoutStore = defineStore('layout', () => {
     sideBarWidth.value = normalizeSideBarWidth(state.sidebar.preferredWidthPx)
     showTabBar.value = state.tabBar.visible
     showBundleOutput.value = state.bundleOutputVisible
+    bundleOutputHeightPx.value = state.bundleOutputHeightPx
     outlineVisible.value = state.outline.visible
     outlinePosition.value = state.outline.position
     outlineWidth.value = state.outline.preferredWidthPx
@@ -190,6 +194,7 @@ export const useLayoutStore = defineStore('layout', () => {
       },
       tabBar: { visible: showTabBar.value },
       bundleOutputVisible: showBundleOutput.value,
+      bundleOutputHeightPx: bundleOutputHeightPx.value,
       modes: {
         sourceCode: preferencesStore.sourceCode,
         focus: preferencesStore.focus,
@@ -240,6 +245,7 @@ export const useLayoutStore = defineStore('layout', () => {
       showSideBar.value,
       showTabBar.value,
       showBundleOutput.value,
+      bundleOutputHeightPx.value,
       sideBarWidth.value,
       outlineVisible.value,
       outlinePosition.value,
@@ -308,6 +314,8 @@ export const useLayoutStore = defineStore('layout', () => {
     showSideBar,
     showTabBar,
     showBundleOutput,
+    bundleOutputHeightPx,
+    viewportHeight,
     splitPreview,
     paneArrangement,
     paneDocumentIds,

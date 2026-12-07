@@ -1,31 +1,37 @@
 <template>
   <section
     class="bundle-output"
-    aria-labelledby="bundle-output-title"
+    :style="{ height: height + 'px' }"
+    :aria-label="t('bundles.outputPanel')"
   >
-    <header class="bundle-output-header">
-      <h2 id="bundle-output-title">
-        {{ t('bundles.outputPanel') }}
-      </h2>
-      <span
-        v-if="transcript"
-        role="status"
-      >{{ t('bundles.' + transcript.status) }}</span>
-      <button
-        type="button"
-        class="plain-button bundle-output-close"
-        :aria-label="t('bundles.hideOutput')"
-        @click="$emit('hide')"
-      >
-        <el-icon><Close /></el-icon>
-      </button>
-    </header>
     <div
+      class="bundle-output-resizer"
+      :class="{ 'is-resizing': dragStart }"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-controls="bundle-output-log"
+      :aria-label="t('bundles.resizeOutput')"
+      :aria-valuemin="MIN_HEIGHT"
+      :aria-valuemax="maximumHeight"
+      :aria-valuenow="height"
+      tabindex="0"
+      @pointerdown.prevent="startResize"
+      @pointermove="resize"
+      @lostpointercapture="dragStart = undefined"
+      @keydown="resizeWithKeyboard"
+    />
+    <span
+      v-if="transcript"
+      class="bundle-output-status"
+      role="status"
+    >{{ t('bundles.' + transcript.status) }}</span>
+    <div
+      id="bundle-output-log"
       ref="log"
       class="bundle-output-log"
       role="log"
       aria-live="off"
-      aria-labelledby="bundle-output-title"
+      :aria-label="t('bundles.outputPanel')"
       tabindex="0"
       @scroll="onScroll"
     >
@@ -76,15 +82,44 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { Close } from '@element-plus/icons-vue'
+import { computed, ref, watch } from 'vue'
 import { t } from '@/i18n'
+import { useLayoutStore } from '@/store/layout'
 import type { BundleTranscript } from '@/services/bundlePreview'
 
 const props = defineProps<{ transcript: BundleTranscript | null }>()
-defineEmits<{ hide: [] }>()
+const layout = useLayoutStore()
+const MIN_HEIGHT = 64
+const maximumHeight = computed(() => Math.max(MIN_HEIGHT, Math.floor(layout.viewportHeight * 0.75)))
+const clampHeight = (value: number): number => Math.max(MIN_HEIGHT, Math.min(maximumHeight.value, Math.round(value)))
+const height = computed(() => clampHeight(layout.bundleOutputHeightPx ?? Math.min(208, layout.viewportHeight * 0.28)))
 const log = ref<HTMLElement | null>(null)
+const dragStart = ref<{ pointerId: number; y: number; height: number }>()
 let follow = true
+
+function startResize(event: PointerEvent): void {
+  if (event.button !== 0 || !event.isPrimary) return
+  const handle = event.currentTarget as HTMLElement
+  dragStart.value = { pointerId: event.pointerId, y: event.clientY, height: height.value }
+  handle.setPointerCapture(event.pointerId)
+}
+
+function resize(event: PointerEvent): void {
+  const start = dragStart.value
+  if (start?.pointerId !== event.pointerId) return
+  layout.bundleOutputHeightPx = clampHeight(start.height + start.y - event.clientY)
+}
+
+function resizeWithKeyboard(event: KeyboardEvent): void {
+  let requested = height.value
+  if (event.key === 'ArrowUp') requested += 10
+  else if (event.key === 'ArrowDown') requested -= 10
+  else if (event.key === 'Home') requested = MIN_HEIGHT
+  else if (event.key === 'End') requested = maximumHeight.value
+  else return
+  event.preventDefault()
+  layout.bundleOutputHeightPx = clampHeight(requested)
+}
 
 function onScroll(): void {
   const element = log.value
@@ -97,7 +132,7 @@ function formatCommand(executable: string, args: string[]): string {
 
 watch(() => {
   const last = props.transcript?.events.at(-1)
-  return [log.value, props.transcript?.events.length, last && 'text' in last ? last.text : '', props.transcript?.detail]
+  return [log.value, height.value, props.transcript?.events.length, last && 'text' in last ? last.text : '', props.transcript?.detail]
 }, () => {
   if (follow && log.value) log.value.scrollTop = log.value.scrollHeight
 }, { flush: 'post' })
@@ -106,43 +141,59 @@ watch(() => {
 <style scoped>
 .bundle-output {
   flex: none;
+  display: flex;
+  flex-direction: column;
   color: var(--editorColor);
   background: var(--floatBgColor);
-  border-top: 1px solid var(--floatBorderColor);
 }
 
-.bundle-output-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 12px;
-  font-size: 12px;
+.bundle-output-resizer {
+  flex: 0 0 7px;
+  position: relative;
+  border-top: 1px solid var(--editorColor30);
+  cursor: ns-resize;
+  touch-action: none;
 }
 
-.bundle-output-header h2 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+.bundle-output-resizer::after {
+  position: absolute;
+  inset: 2px auto auto 50%;
+  width: 28px;
+  height: 2px;
+  border-radius: 1px;
+  transform: translateX(-50%);
+  background: var(--editorColor50);
+  content: '';
 }
 
-.bundle-output-header span,
+.bundle-output-resizer:hover::after,
+.bundle-output-resizer.is-resizing::after {
+  background: var(--themeColor);
+}
+
+.bundle-output-resizer:focus-visible {
+  outline: 1px solid var(--themeColor);
+  outline-offset: -1px;
+}
+
+.bundle-output-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .bundle-output-meta {
   color: var(--editorColor80);
 }
 
-.bundle-output-close {
-  display: grid;
-  min-width: 28px;
-  min-height: 28px;
-  margin-inline-start: auto;
-  place-items: center;
-}
-
 .bundle-output-log {
-  height: min(13rem, 28vh);
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: 8px 12px;
-  border-top: 1px solid var(--editorColor10);
   background: var(--editorBgColor);
   font: 12px/1.5 ui-monospace, monospace;
   user-select: text;
