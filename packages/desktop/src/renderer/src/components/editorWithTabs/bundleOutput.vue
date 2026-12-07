@@ -4,22 +4,38 @@
     :style="{ height: height + 'px' }"
     :aria-label="t('bundles.outputPanel')"
   >
-    <div
-      class="bundle-output-resizer"
-      :class="{ 'is-resizing': dragStart }"
-      role="separator"
-      aria-orientation="horizontal"
-      aria-controls="bundle-output-log"
-      :aria-label="t('bundles.resizeOutput')"
-      :aria-valuemin="MIN_HEIGHT"
-      :aria-valuemax="maximumHeight"
-      :aria-valuenow="height"
-      tabindex="0"
-      @pointerdown.prevent="startResize"
-      @pointermove="resize"
-      @lostpointercapture="dragStart = undefined"
-      @keydown="resizeWithKeyboard"
-    />
+    <div class="bundle-output-controls">
+      <div
+        class="bundle-output-resizer"
+        :class="{ 'is-resizing': dragStart }"
+        role="separator"
+        aria-orientation="horizontal"
+        aria-controls="bundle-output-log"
+        :aria-label="t('bundles.resizeOutput')"
+        :aria-valuemin="MIN_HEIGHT"
+        :aria-valuemax="maximumHeight"
+        :aria-valuenow="height"
+        tabindex="0"
+        @pointerdown.prevent="startResize"
+        @pointermove="resize"
+        @lostpointercapture="dragStart = undefined"
+        @keydown="resizeWithKeyboard"
+      />
+      <button
+        type="button"
+        class="plain-button bundle-output-close"
+        :aria-label="t('dialog.close')"
+        :title="t('dialog.close')"
+        @click="layout.TOGGLE_LAYOUT_ENTRY('showBundleOutput')"
+      >
+        <el-icon
+          :size="14"
+          aria-hidden="true"
+        >
+          <Close />
+        </el-icon>
+      </button>
+    </div>
     <span
       v-if="transcript?.status"
       class="bundle-output-status"
@@ -84,6 +100,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { Close } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import { t } from '@/i18n'
 import { useLayoutStore } from '@/store/layout'
@@ -187,21 +204,37 @@ watch(() => {
   background: var(--floatBgColor);
 }
 
-.bundle-output-resizer {
-  flex: 0 0 7px;
-  position: relative;
+.bundle-output-controls {
+  display: flex;
   border-top: 1px solid var(--editorColor30);
+}
+
+.bundle-output-close {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 24px;
+  margin-inline-end: 4px;
+}
+
+.bundle-output-close:hover {
+  background: var(--editorColor10);
+}
+
+.bundle-output-resizer {
+  flex: 1;
+  position: relative;
   cursor: ns-resize;
   touch-action: none;
 }
 
 .bundle-output-resizer::after {
   position: absolute;
-  inset: 2px auto auto 50%;
+  inset: 50% auto auto 50%;
   width: 28px;
   height: 2px;
   border-radius: 1px;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   background: var(--editorColor50);
   content: '';
 }

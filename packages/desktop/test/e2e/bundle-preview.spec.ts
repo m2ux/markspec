@@ -486,6 +486,9 @@ test('Bundle Output starts closed after restart and keeps its resized height', a
     await expect(restoredTranscript).toBeVisible()
     await expect.poll(async() => (await restoredTranscript.boundingBox())?.height).toBe(resizedHeight)
     await expect.poll(() => bundleOutputChecked(restored.app)).toBe(true)
+    await restoredTranscript.getByRole('button', { name: 'Close', exact: true }).press('Enter')
+    await expect(restoredTranscript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(restored.app)).toBe(false)
   } finally {
     await running?.close()
     fs.rmSync(userDataDir, { recursive: true, force: true })
@@ -537,7 +540,7 @@ test('a generated folder blinks without switching views or taking the source tra
     await expect(page.getByRole('heading', { name: 'Source' })).toBeVisible()
     await expect(transcript.locator('.bundle-command')).toHaveCount(2)
     await expect.poll(() => bundleOutputChecked(app)).toBe(true)
-    await clickMenuById(app, bundleOutputMenuId)
+    await transcript.getByRole('button', { name: 'Close', exact: true }).click()
     await expect(transcript).toHaveCount(0)
     await folder.click()
     await expect(bundle).toBeVisible()
@@ -546,6 +549,8 @@ test('a generated folder blinks without switching views or taking the source tra
     await railFolder(page, source).click()
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(transcript.locator('.bundle-command')).toHaveCount(2)
   } finally {
     await app.close()
     fs.rmSync(fixture, { recursive: true, force: true })
