@@ -111,7 +111,8 @@ const lstatIfExists = (pathname: string) =>
 
 async function bundleStage(parent: string): Promise<{ root: string; output: string }> {
   let ancestor = parent
-  const missing: string[] = []
+  const levels: string[] = []
+  let denied: NodeJS.ErrnoException | undefined
   for (;;) {
     const folder = await stat(ancestor).catch(error => {
       if (error.code === 'ENOENT') return undefined
@@ -119,13 +120,16 @@ async function bundleStage(parent: string): Promise<{ root: string; output: stri
     })
     if (folder) {
       if (!folder.isDirectory()) throw new Error('The bundle output path is not a directory.')
-      const root = await mkdtemp(path.join(ancestor, '.bundle-stage-'))
+      const root = await mkdtemp(path.join(ancestor, '.bundle-stage-')).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'EACCES' && error.code !== 'EPERM' && error.code !== 'EROFS') throw error
+        denied ??= error
+      })
       // Deferred links leave this staging tree at the same depth as the final bundle.
-      return { root, output: path.join(root, ...missing) }
+      if (root) return { root, output: path.join(root, ...levels) }
     }
     const above = path.dirname(ancestor)
-    if (above === ancestor) throw new Error('The bundle output path is unavailable.')
-    missing.unshift(path.basename(ancestor))
+    if (above === ancestor) throw denied ?? new Error('The bundle output path is unavailable.')
+    levels.unshift(path.basename(ancestor))
     ancestor = above
   }
 }

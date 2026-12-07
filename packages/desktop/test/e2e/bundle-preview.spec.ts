@@ -646,6 +646,57 @@ test('regeneration keeps a pinned section in its private run alongside an older 
   }
 })
 
+test('regeneration stages above a read-only configured root and preserves deferred links', async() => {
+  test.skip(process.platform === 'win32' || process.getuid?.() === 0, 'The fixture uses POSIX write permissions.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-readonly-'))
+  const source = path.join(fixture, 'source')
+  const shared = path.join(fixture, 'shared')
+  const parent = path.join(shared, 'output')
+  const index = path.join(source, 'index.md')
+  const entry = path.join(source, 'entry.md')
+  const followup = path.join(source, 'followup.md')
+  const body = (heading: string) => '---\nprosiform: {}\n---\n# ' + heading + '\n\n[¬ Followup](followup.md)\n'
+  fs.mkdirSync(source)
+  fs.writeFileSync(index, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(entry, body('Original Bundle'))
+  fs.writeFileSync(followup, '---\nprosiform: {}\n---\n# Followup\n')
+  const original = seedBundle(source, parent, parent)
+  fs.chmodSync(parent, 0o555)
+  fs.chmodSync(shared, 0o555)
+  try {
+    const { app, page } = await launchElectron([source, index], {
+      preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: parent }
+    })
+    try {
+      await interceptBundleMenu(app)
+      await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), original)
+      await expect(railFolder(page, original)).toBeVisible()
+      await railFolder(page, source).click()
+      fs.writeFileSync(entry, body('Updated Bundle'))
+      await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+      const output = page.getByRole('region', { name: 'Bundle Output' })
+      await expect(output.getByRole('status')).toHaveText('Bundle ready')
+      await expect(output.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(original))
+      await expect(output.locator('.bundle-command')).toHaveCount(1)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(2)
+      const markdown = fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')
+      expect(markdown).toContain('# Updated Bundle')
+      const href = markdown.match(/\[Followup\]\(([^) ]+)\)/)?.[1]
+      expect(href).toBeDefined()
+      expect(path.resolve(fs.realpathSync(original), href ?? '')).toBe(fs.realpathSync(followup))
+      expect(fs.readdirSync(fixture).sort()).toEqual(['shared', 'source'])
+    } finally {
+      await app.close()
+    }
+  } finally {
+    fs.chmodSync(shared, 0o755)
+    fs.chmodSync(parent, 0o755)
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('regeneration preserves an input document inside the destination bundle', async() => {
   test.skip(process.platform === 'win32', 'The fixture exercises a private POSIX temp run.')
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
