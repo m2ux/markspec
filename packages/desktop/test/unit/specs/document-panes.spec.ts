@@ -92,7 +92,7 @@ describe('document panes', () => {
     expect(usePaneStore().linkTargetPane()).toBeUndefined()
   })
 
-  it('keeps the source layout and current folder when a bundle opens in its own view', () => {
+  it('keeps the source layout and current folder when a bundle folder is pinned', () => {
     const project = useProjectStore()
     const editor = useEditorStore()
     const layout = useLayoutStore()
@@ -100,7 +100,7 @@ describe('document panes', () => {
     project.APPLY_ROOTS({
       reason: 'restore',
       revision: 1,
-      roots: ['/source', '/other', '/generated'].map(key => ({
+      roots: ['/source', '/other'].map(key => ({
         key, pathname: key, watchToken: key, status: 'ready'
       }))
     })
@@ -111,8 +111,14 @@ describe('document panes', () => {
     panes.SET_ARRANGEMENT('single')
     project.SELECT_ROOT('/other')
 
-    const bundle = addTab('/generated/entry.bundle.md')
-    panes.OPEN_BUNDLE_TAB(bundle.id, '/generated', true)
+    project.APPLY_ROOTS({
+      reason: 'pin',
+      revision: 2,
+      targetKey: '/generated',
+      roots: ['/source', '/other', '/generated'].map(key => ({
+        key, pathname: key, watchToken: key, status: 'ready'
+      }))
+    })
     expect(project.activeRoot?.key).toBe('/other')
 
     project.SELECT_ROOT('/source')
@@ -120,11 +126,11 @@ describe('document panes', () => {
     expect(layout.HIDDEN_TAB_IDS('/source').has(held.id)).toBe(true)
     expect(editor.folderTabs.map(tab => tab.filename)).toEqual(['origin.md'])
     project.SELECT_ROOT('/generated')
-    expect(editor.currentFile?.id).toBe(bundle.id)
-    expect(editor.folderTabs.map(tab => tab.id)).toEqual([bundle.id])
+    expect(editor.currentFile).toBeNull()
+    expect(editor.folderTabs).toEqual([])
   })
 
-  it('moves an open bundle out of the source view when it is regenerated', () => {
+  it('keeps an open file in the source pane when its own folder is pinned', () => {
     const project = useProjectStore()
     const editor = useEditorStore()
     const layout = useLayoutStore()
@@ -132,24 +138,28 @@ describe('document panes', () => {
     project.APPLY_ROOTS({
       reason: 'restore',
       revision: 1,
-      roots: ['/source', '/generated'].map(key => ({ key, pathname: key, watchToken: key, status: 'ready' }))
+      roots: [{ key: '/source', pathname: '/source', watchToken: '/source', status: 'ready' }]
     })
     const source = fileAt('/source/origin.md')
     editor.UPDATE_CURRENT_FILE(source)
     panes.SET_ARRANGEMENT('halves')
-    const bundle = addTab('/generated/entry.bundle.md')
-    project.ASSIGN_TABS_TO_ROOT([bundle.id], '/source')
-    const sibling = addTab('/source/other.md')
-    panes.MOVE_TAB_TO_PANE(sibling.id, 1)
-    panes.SHOW_IN_PANE(1, bundle.id)
+    const folder = '/source/generated.bundles'
+    const bundle = addTab(folder + '/entry.bundle.md')
+    panes.SELECT_TAB(1, bundle.id)
 
-    panes.OPEN_BUNDLE_TAB(bundle.id, '/generated', true)
+    project.APPLY_ROOTS({
+      reason: 'pin',
+      revision: 2,
+      targetKey: folder,
+      roots: ['/source', folder].map(key => ({ key, pathname: key, watchToken: key, status: 'ready' }))
+    })
 
     expect(project.activeRoot?.key).toBe('/source')
-    expect(layout.paneDocumentIds).toEqual([source.id, sibling.id])
-    expect(editor.currentFile?.id).toBe(sibling.id)
-    project.SELECT_ROOT('/generated')
     expect(editor.currentFile?.id).toBe(bundle.id)
+    expect(layout.paneDocumentIds).toEqual([source.id, bundle.id])
+    project.SELECT_ROOT(folder)
+    expect(editor.currentFile).toBeNull()
+    expect(editor.folderTabs).toEqual([])
   })
 
   it('makes a pane editable when it is focused, leaving the previous document in its pane', () => {

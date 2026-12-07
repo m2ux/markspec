@@ -883,28 +883,7 @@ export class SessionHost {
             document.resource.kind === 'file' && document.resource.location.key === location.key
         )
       if (existing) {
-        let openedPath = existing.resource.kind === 'file' ? existing.resource.location.path : pathname
-        if (options.bundlePreview) {
-          const published = await this._loadMarkdown(pathname)
-          // Move the tab before changing its path, which can also change its folder.
-          this._native(id).webContents.send('mt::switch-tab-by-file_path', openedPath, options)
-          if (openedPath !== location.path && createFileLocation(openedPath).key !== location.key) {
-            const result = await this._owner().relocateDocument(id, existing.id, location, path.basename(location.path))
-            editor.changeOpenedFilePath(location.path, openedPath)
-            openedPath = location.path
-            this._native(id).webContents.send(
-              'mt::state::document-relocated',
-              this._owner().getDocument(existing.id),
-              this._owner().getState().revision
-            )
-            if (result.status !== 'persisted') this.report(new Error('Recovery metadata unavailable after bundle refresh'), id)
-          }
-          const data = { ...published, pathname: openedPath, filename: path.basename(openedPath) }
-          const payload = { type: 'change', change: { pathname: openedPath, data } }
-          await this.observeFile(id, payload)
-          this._native(id).webContents.send('mt::update-file', payload)
-          return
-        }
+        const openedPath = existing.resource.kind === 'file' ? existing.resource.location.path : pathname
         this._native(id).webContents.send('mt::switch-tab-by-file_path', openedPath, options)
         return
       }
@@ -944,6 +923,45 @@ export class SessionHost {
         replacedDocumentIds: retire.map((document) => document.id)
       }
       this._native(id).webContents.send('mt::state::document-opened', payload)
+    })
+  }
+
+  async refreshOpenBundleFiles(editor: EditorWindow, files: string[]): Promise<void> {
+    const id = editor.sessionStateId
+    if (!id) return
+    await this._enqueueWindowOperation(id, async() => {
+      const locations = new Map(files.map(file => {
+        const location = createFileLocation(file)
+        return [location.key, location]
+      }))
+      const openBundleFile = ({ resource }: DocumentSnapshot): boolean =>
+        resource.kind === 'file' && locations.has(resource.location.key)
+      if (!this._owner().getWindow(id)?.documents.some(openBundleFile)) return
+      await this._requestCheckpoint(id)
+      const open = this._owner().getWindow(id)?.documents.filter(openBundleFile) ?? []
+      for (const document of open) {
+        if (document.resource.kind !== 'file') continue
+        const location = locations.get(document.resource.location.key)
+        if (!location) continue
+        let openedPath = document.resource.location.path
+        const published = await this._loadMarkdown(location.path)
+        if (openedPath !== location.path && createFileLocation(openedPath).key !== location.key) {
+          const result = await this._owner().relocateDocument(id, document.id, location, path.basename(location.path))
+          editor.changeOpenedFilePath(location.path, openedPath)
+          openedPath = location.path
+          this._native(id).webContents.send(
+            'mt::state::document-relocated',
+            this._owner().getDocument(document.id),
+            this._owner().getState().revision,
+            true
+          )
+          if (result.status !== 'persisted') this.report(new Error('Recovery metadata unavailable after bundle refresh'), id)
+        }
+        const data = { ...published, pathname: openedPath, filename: path.basename(openedPath) }
+        const payload = { type: 'change', change: { pathname: openedPath, data } }
+        await this.observeFile(id, payload)
+        this._native(id).webContents.send('mt::update-file', payload)
+      }
     })
   }
 

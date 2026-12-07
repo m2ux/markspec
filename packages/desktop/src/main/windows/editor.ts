@@ -263,7 +263,7 @@ class EditorWindow extends BaseWindow {
       .catch(error => host.report(error, this.sessionStateId))
   }
 
-  async openBundle(folder: string, files: string[]): Promise<void> {
+  async pinBundle(folder: string, files: string[]): Promise<void> {
     const host = this._accessor.sessionHost
     if (this.lifecycle === WindowLifecycle.QUITTED) return
     const existing = this.projectRoots.roots.find(root => root.key === folder)
@@ -272,13 +272,8 @@ class EditorWindow extends BaseWindow {
     } else {
       await host.changeFolder(this, folder, false, false)
     }
-    for (const [index, file] of files.entries()) {
-      if (!this.browserWindow || this.browserWindow.isDestroyed()) return
-      await host.openFile(this, file, {
-        readOnly: true,
-        bundlePreview: { folder, entry: index === 0 }
-      }, false)
-    }
+    if (!this.browserWindow || this.browserWindow.isDestroyed()) return
+    await host.refreshOpenBundleFiles(this, files)
   }
 
   openTabsFromPaths(filePaths: string[], fileOptions: Record<string, FileOpenOptions> = {}): void {

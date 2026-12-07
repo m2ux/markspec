@@ -109,7 +109,6 @@ export interface TabOptions {
   fromLink?: boolean
   /** Opened by a link in a split window: the pane that shows it, which leaves the current file as it is. */
   pane?: number
-  bundlePreview?: { folder: string; entry: boolean }
   [key: string]: unknown
 }
 

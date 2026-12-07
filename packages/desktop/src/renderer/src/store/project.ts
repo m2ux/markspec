@@ -76,7 +76,7 @@ const isWithinRoot = (root: string, pathname: string): boolean => {
 }
 
 interface DocumentRootAssignment {
-  key: string
+  key: string | null
   explicit?: true
 }
 
@@ -199,6 +199,7 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   function tabRootKey(pathname: IFileState['pathname'], assigned?: DocumentRootAssignment): string | null {
+    if (assigned?.explicit && assigned.key === null) return null
     const key = assigned && roots.value.some((root) => root.key === assigned.key) ? assigned.key : null
     if (key && assigned?.explicit) return key
     return (pathname && OWNING_ROOT(pathname)?.key) || key
@@ -237,14 +238,14 @@ export const useProjectStore = defineStore('project', () => {
   function TRANSFER_TABS_TO_ROOT(ids: string[], key: string, selected: string): void {
     // Save the source panes while the moved document still belongs to their folder.
     switchRoot(key)
-    ASSIGN_TABS_TO_ROOT(ids, key, selected)
+    ASSIGN_TABS_TO_ROOT(ids, key)
+    lastTabByRoot.set(key, selected)
   }
 
-  function ASSIGN_TABS_TO_ROOT(ids: string[], key: string, selected?: string): void {
+  function ASSIGN_TABS_TO_ROOT(ids: string[], key: string | null): void {
     const assignments = { ...documentRoots.value }
     for (const id of ids) assignments[id] = { key, explicit: true }
     documentRoots.value = assignments
-    if (selected) lastTabByRoot.set(key, selected)
   }
 
   // New tabs outside every root join the active folder, and tabs of a removed folder move there.
@@ -256,7 +257,7 @@ export const useProjectStore = defineStore('project', () => {
       const assignments: Record<string, DocumentRootAssignment> = {}
       for (const tab of tabs) {
         const existing = documentRoots.value[tab.id]
-        if (existing?.explicit && roots.value.some((root) => root.key === existing.key)) {
+        if (existing?.explicit && (existing.key === null || roots.value.some((root) => root.key === existing.key))) {
           assignments[tab.id] = existing
           continue
         }
@@ -283,7 +284,11 @@ export const useProjectStore = defineStore('project', () => {
       }
     ],
     ([id, key]) => {
-      if (!id || !key) return
+      if (!id) return
+      if (key === null) {
+        if (!followingHome && documentRoots.value[id]?.explicit) rootSelection.value.key = null
+        return
+      }
       lastTabByRoot.set(key, id)
       if (!followingHome && key !== activeRoot.value?.key) rootSelection.value.key = key
     },
@@ -345,6 +350,18 @@ export const useProjectStore = defineStore('project', () => {
     if (snapshot.revision <= revision) return
     revision = snapshot.revision
     if (snapshot.reason === 'restore') restoringSession.value = true
+    if (snapshot.reason === 'pin') {
+      const pinned = snapshot.roots.find(root => root.key === snapshot.targetKey)
+      if (pinned) {
+        const assignments = { ...documentRoots.value }
+        for (const tab of useEditorStore().tabs) {
+          if (tab.pathname && (isWithinRoot(pinned.pathname, tab.pathname) || isWithinRoot(pinned.key, tab.pathname))) {
+            assignments[tab.id] = { key: TAB_ROOT_KEY(tab), explicit: true }
+          }
+        }
+        documentRoots.value = assignments
+      }
+    }
     const removedIndex = roots.value.findIndex((root) => root.key === snapshot.targetKey)
     const homeChanged = snapshot.reason === 'home'
     const selected = snapshot.targetKey === activeRoot.value?.key
