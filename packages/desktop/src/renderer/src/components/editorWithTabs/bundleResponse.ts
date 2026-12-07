@@ -44,8 +44,8 @@ function indentJson(source: string): string {
   return formatted.join('') + source.slice(source.trimEnd().length)
 }
 
-function responseButton(label: string, path: string, attrs: ButtonHTMLAttributes, tooltip = label) {
-  return h(IconTooltip, { content: tooltip, placement: 'top-end' }, {
+function responseButton(label: string, path: string, attrs: ButtonHTMLAttributes) {
+  return h(IconTooltip, { content: label, placement: 'top-end' }, {
     default: () => h('button', {
       ...attrs,
       type: 'button',
@@ -62,8 +62,7 @@ export default defineComponent({
     pretty: { type: Boolean, default: false }
   },
   emits: {
-    'update:fontSize': (size: number) => Number.isInteger(size) && size >= MIN_FONT_SIZE && size <= MAX_FONT_SIZE,
-    'update:pretty': (pretty: boolean) => typeof pretty === 'boolean'
+    'update:fontSize': (size: number) => Number.isInteger(size) && size >= MIN_FONT_SIZE && size <= MAX_FONT_SIZE
   },
   setup(props, { emit }) {
     if (!jsonGrammar.value) {
@@ -79,8 +78,6 @@ export default defineComponent({
       // pf can interleave line-delimited JSON diagnostics with plain text.
       return props.content.split(/(?<=\n)/).map(source => ({ source, json: isJson(source) }))
     })
-    const canPrettify = computed(() => parts.value.some(part => part.json))
-    const formatLabel = computed(() => t('bundles.prettifyJson'))
     const content = computed(() => parts.value.flatMap(({ source, json }) => {
       const grammar = jsonGrammar.value
       if (!json) return [source]
@@ -97,11 +94,7 @@ export default defineComponent({
         responseButton(t('bundles.increaseFontSize'), 'M3.5 8h9M8 3.5v9', {
           disabled: props.fontSize >= MAX_FONT_SIZE,
           onClick: () => emit('update:fontSize', props.fontSize + 1)
-        }),
-        canPrettify.value ? responseButton(formatLabel.value, 'M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11', {
-          'aria-pressed': props.pretty,
-          onClick: () => emit('update:pretty', !props.pretty)
-        }, props.pretty ? t('bundles.showRawOutput') : formatLabel.value) : null
+        })
       ])
     ])
   }

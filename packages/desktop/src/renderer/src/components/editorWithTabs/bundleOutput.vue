@@ -21,20 +21,42 @@
         @lostpointercapture="dragStart = undefined"
         @keydown="resizeWithKeyboard"
       />
-      <button
-        type="button"
-        class="plain-button bundle-output-close"
-        :aria-label="t('dialog.close')"
-        :title="t('dialog.close')"
-        @click="layout.TOGGLE_LAYOUT_ENTRY('showBundleOutput')"
-      >
-        <el-icon
-          :size="14"
-          aria-hidden="true"
+      <div class="bundle-output-actions">
+        <icon-tooltip
+          :content="t(transcript?.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson')"
+          placement="top-end"
         >
-          <Close />
-        </el-icon>
-      </button>
+          <button
+            type="button"
+            class="plain-button bundle-output-action bundle-output-format"
+            :aria-label="t('bundles.prettifyJson')"
+            :aria-pressed="transcript?.pretty ?? false"
+            :disabled="!transcript"
+            @click="togglePrettify"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11" />
+            </svg>
+          </button>
+        </icon-tooltip>
+        <button
+          type="button"
+          class="plain-button bundle-output-action"
+          :aria-label="t('dialog.close')"
+          :title="t('dialog.close')"
+          @click="layout.TOGGLE_LAYOUT_ENTRY('showBundleOutput')"
+        >
+          <el-icon
+            :size="14"
+            aria-hidden="true"
+          >
+            <Close />
+          </el-icon>
+        </button>
+      </div>
     </div>
     <span
       v-if="transcript?.status"
@@ -78,7 +100,7 @@
           v-for="(response, responseIndex) in command.responses"
           :key="responseIndex"
           v-model:font-size="response.fontSize"
-          v-model:pretty="response.pretty"
+          :pretty="transcript?.pretty"
           :content="response.text"
           class="bundle-response"
           :class="response.kind"
@@ -109,6 +131,11 @@ import BundleResponse from './bundleResponse'
 
 const props = defineProps<{ transcript?: BundleTranscript }>()
 const commands = computed(() => props.transcript?.commands.map(describeCommand))
+
+function togglePrettify(): void {
+  const { transcript } = props
+  if (transcript) transcript.pretty = !transcript.pretty
+}
 
 function describeCommand(command: BundleCommand) {
   const { exit } = command
@@ -211,11 +238,15 @@ watch(() => {
   border-top: 1px solid var(--editorColor30);
 }
 
-.bundle-output-close {
+.bundle-output-actions {
   position: absolute;
   inset-block-start: 100%;
   inset-inline-end: 12px;
   z-index: 1;
+  display: flex;
+}
+
+.bundle-output-action {
   display: grid;
   place-items: center;
   inline-size: 24px;
@@ -223,8 +254,27 @@ watch(() => {
   border-radius: 4px;
 }
 
-.bundle-output-close:hover {
+.bundle-output-action:hover:not(:disabled),
+.bundle-output-action[aria-pressed='true'] {
   background: var(--editorColor10);
+}
+
+.bundle-output-action[aria-pressed='true'] {
+  color: var(--themeColor);
+}
+
+.bundle-output-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bundle-output-format svg {
+  inline-size: 14px;
+  block-size: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 .bundle-output-resizer {
@@ -269,7 +319,7 @@ watch(() => {
   min-height: 0;
   overflow: auto;
   padding: 8px 12px;
-  padding-inline-end: 40px;
+  padding-inline-end: 64px;
   background: var(--editorBgColor);
   font: 12px ui-monospace, monospace;
   user-select: text;
@@ -378,11 +428,6 @@ watch(() => {
 .bundle-response :deep(.bundle-response-button:hover:not(:disabled)) {
   background: var(--floatHoverColor);
   color: var(--editorColor);
-}
-
-.bundle-response :deep(.bundle-response-button[aria-pressed='true']) {
-  background: var(--editorColor10);
-  color: var(--themeColor);
 }
 
 .bundle-response :deep(.bundle-response-button:disabled) {

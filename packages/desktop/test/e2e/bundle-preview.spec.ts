@@ -184,6 +184,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   const invocation = path.join(fixture, 'invocation.json')
   const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
   const warning = 'Diagnostic from pf\n{"severity":"warning","message":"Check <b>this</b>","line":4,"id":9007199254740993}\n{"incomplete":\n'
+  const firstDiagnostic = '{"stage":"first"}'
   const published = { published: true, entries: [{ name: 'Result: "ready"' }, []] }
   const result = JSON.stringify(published) + '\n'
   const source = path.join(fixture, 'source')
@@ -212,6 +213,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     '  clearInterval(waiting)',
     '  clearTimeout(timeout)',
     '  process.stderr.write("Final diagnostic from pf\\n")',
+    '  process.stderr.write(' + JSON.stringify(firstDiagnostic + '\n') + ')',
     '  process.exitCode = 1',
     '}, 25)',
     'const timeout = setTimeout(() => process.exit(1), 15000)',
@@ -229,6 +231,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await nativeWindow.evaluate(window => window.setContentSize(680, 800))
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
     const status = transcript.getByRole('status')
+    const format = transcript.getByRole('button', { name: 'Prettify JSON' })
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
     await page.getByRole('link', { name: '¬ workflow' }).click({ button: 'right' })
@@ -356,26 +359,30 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const commandColor = await command.locator('code').evaluate(element => getComputedStyle(element).color)
     await expect(diagnosticText).toHaveCSS('color', commandColor)
     await expect(diagnosticText.locator('.token.property').first()).not.toHaveCSS('color', commandColor)
-    const formatStderr = stderr.getByRole('button', { name: 'Prettify JSON' })
-    const formatStdout = stdout.getByRole('button', { name: 'Prettify JSON' })
+    const previousDiagnostic = sections.first().locator('.stderr pre')
     const increase = stderr.getByRole('button', { name: 'Increase font size' })
     const decrease = stderr.getByRole('button', { name: 'Decrease font size' })
-    await expect(formatStderr.locator('svg')).toBeVisible()
-    await expect(formatStderr).toHaveAttribute('aria-pressed', 'false')
-    const iconBox = await formatStderr.boundingBox()
+    await expect(format.locator('svg')).toBeVisible()
+    await expect(format).toHaveAttribute('aria-pressed', 'false')
+    await expect(sections.getByRole('button', { name: 'Prettify JSON', includeHidden: true })).toHaveCount(0)
+    const formatBox = await format.boundingBox()
+    const closeBox = await transcript.getByRole('button', { name: 'Close', exact: true }).boundingBox()
+    if (!formatBox || !closeBox) throw new Error('Bundle Output action buttons are missing')
+    expect(formatBox.y).toBe(closeBox.y)
+    expect(formatBox.x + formatBox.width).toBeCloseTo(closeBox.x)
+    const iconBox = await increase.boundingBox()
     const textBox = await diagnosticText.boundingBox()
     expect(iconBox?.y).toBe(textBox?.y)
     expect(iconBox?.x).toBeGreaterThan(textBox?.x ?? Infinity)
-    expect((await increase.boundingBox())?.y).toBe(iconBox?.y)
     expect((await decrease.boundingBox())?.y).toBe(iconBox?.y)
     await increase.click()
     await expect(diagnosticText).toHaveCSS('font-size', '12px')
     await expect(stdout.locator('pre')).toHaveCSS('font-size', '11px')
     await expect(commandLine).toHaveCSS('font-size', '12px')
-    await formatStderr.hover()
+    await format.hover()
     await expect(tooltip.filter({ hasText: 'Prettify JSON' })).toBeVisible()
-    await formatStderr.click()
-    await expect(formatStderr).toHaveAttribute('aria-pressed', 'true')
+    await format.click()
+    await expect(format).toHaveAttribute('aria-pressed', 'true')
     expect(await diagnosticText.textContent()).toBe([
       'Diagnostic from pf',
       '{',
@@ -387,20 +394,19 @@ test('Bundle Output opens on the first run and collects output while hidden', as
       '{"incomplete":',
       ''
     ].join('\n'))
-    expect(await stdout.locator('pre').textContent()).toBe(result)
-    await formatStdout.click()
+    expect(await previousDiagnostic.textContent()).toContain('{\n  "stage": "first"\n}')
     expect(await stdout.locator('pre').textContent()).toBe(JSON.stringify(published, null, 2) + '\n')
     await expect(stdout.locator('.token.boolean')).toHaveText('true')
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript).toHaveCount(0)
     await clickMenuById(app, bundleOutputMenuId)
-    await expect(formatStdout).toHaveAttribute('aria-pressed', 'true')
+    await expect(format).toHaveAttribute('aria-pressed', 'true')
     await expect(diagnosticText).toHaveCSS('font-size', '12px')
     await decrease.press('Space')
     await expect(diagnosticText).toHaveCSS('font-size', '11px')
-    await formatStdout.press('Space')
-    await formatStderr.click()
-    await expect(formatStdout).toHaveAttribute('aria-pressed', 'false')
+    await format.press('Space')
+    await expect(format).toHaveAttribute('aria-pressed', 'false')
+    expect(await previousDiagnostic.textContent()).toContain(firstDiagnostic)
     expect(await stdout.locator('pre').textContent()).toBe(result)
     expect(await diagnosticText.textContent()).toBe(warning)
     await command.hover()
@@ -1116,6 +1122,7 @@ test('a link with two pf picks publishes and replaces its bundle in its own view
     await expect(page.locator('.folder-rail__item')).toHaveCount(1)
     expect(fs.existsSync(output)).toBe(false)
 
+    await transcript.getByRole('button', { name: 'Prettify JSON' }).click()
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
     await link.click({ button: 'right' })
     await expect(chooser).toBeVisible()
@@ -1135,6 +1142,7 @@ test('a link with two pf picks publishes and replaces its bundle in its own view
     await expect(commands).toHaveText([...discoverChoices, ...discoverChoices, /--pick=beta --pick=live/])
     await expect(commands.last().locator('.bundle-command-option')).toHaveText(['-d', '--ledger', '-o', '--pick', '--pick'])
     const sections = transcript.locator('.bundle-process')
+    expect(await sections.nth(discoverChoices.length).locator('.stderr pre').textContent()).toContain('\n  "severity":')
     const firstCommand = sections.first().locator('summary')
     if (structuredChoices) {
       await expect(firstCommand).toHaveAttribute('aria-description', 'pf exited with code 5')

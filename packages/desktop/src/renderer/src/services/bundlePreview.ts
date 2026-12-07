@@ -15,7 +15,7 @@ export const bundleChoicePrompt = shallowRef<{
   finish: (picks: string[] | null) => void
 } | null>(null)
 export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
-  responses: (Extract<BundleProcessEvent, { text: string }> & { fontSize?: number; pretty?: boolean })[]
+  responses: (Extract<BundleProcessEvent, { text: string }> & { fontSize?: number })[]
   collapsed: boolean
   exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
   choiceRequired?: boolean
@@ -23,6 +23,7 @@ export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
 }
 export interface BundleTranscript {
   commands: BundleCommand[]
+  pretty: boolean
   status?: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
   detail: string
 }
@@ -41,7 +42,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
   const startedAt = Date.now()
   const root = link.projectRoot
   layout.SHOW_BUNDLE_OUTPUT_ON_FIRST_RUN(root)
-  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '' })
+  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '', pretty: false })
   transcript.status = 'generating'
   transcript.detail = ''
   bundleTranscripts.set(root, transcript)
