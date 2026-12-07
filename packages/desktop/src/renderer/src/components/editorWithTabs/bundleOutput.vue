@@ -259,7 +259,7 @@ watch(() => {
 .bundle-command {
   display: flex;
   gap: 8px;
-  padding: 4px 8px;
+  padding-inline: 8px;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -295,12 +295,7 @@ watch(() => {
 }
 
 .bundle-response {
-  margin-top: 4px;
   padding-inline: 8px;
-}
-
-.bundle-response:last-child {
-  padding-block-end: 4px;
 }
 
 .bundle-response pre {
@@ -326,5 +321,9 @@ watch(() => {
 .bundle-output-detail {
   padding: 6px 8px;
   border-top: 1px solid var(--editorColor10);
+}
+
+.bundle-process > .bundle-output-detail {
+  padding-block: 0;
 }
 </style>

@@ -133,6 +133,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   })
   try {
     await interceptBundleMenu(app)
+    const nativeWindow = await app.browserWindow(page)
+    await nativeWindow.evaluate(window => window.setContentSize(680, 800))
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
     const status = transcript.getByRole('status')
     await expect(transcript).toHaveCount(0)
@@ -179,10 +181,18 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     expect(fs.statSync(runFolder).mode & 0o077).toBe(0)
     const executable = await commandLine.locator('.token.function').textContent()
     expect(await commandLine.textContent()).toBe(`${executable} -d json --ledger -o ${runFolder} ${JSON.stringify(reference)}`)
+    const lineHeight = await commandLine.evaluate(element => parseFloat(getComputedStyle(element).lineHeight))
+    const commandHeight = (await commandLine.boundingBox())!.height
+    expect(commandHeight).toBeGreaterThan(lineHeight)
+    expect((await command.boundingBox())!.height).toBe(commandHeight)
+    expect((await section.boundingBox())!.height).toBeCloseTo(
+      commandHeight + (await stdout.boundingBox())!.height + (await stderr.boundingBox())!.height
+    )
 
     await command.click()
     await expect(section).toHaveJSProperty('open', false)
     await expect(stderr).toBeHidden()
+    expect((await section.boundingBox())!.height).toBe((await commandLine.boundingBox())!.height)
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
