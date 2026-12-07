@@ -322,13 +322,30 @@ watch(() => {
 
 .bundle-response :deep(.bundle-response-format) {
   flex: none;
+  inline-size: 22px;
+  block-size: 1lh;
+  border-radius: 3px;
+  color: var(--sideBarIconColor);
   font-size: 11px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .bundle-response :deep(.bundle-response-format:hover) {
+  background: var(--floatHoverColor);
+  color: var(--editorColor);
+}
+
+.bundle-response :deep(.bundle-response-format[aria-pressed='true']) {
+  background: var(--editorColor10);
   color: var(--themeColor);
+}
+
+.bundle-response :deep(.bundle-response-format svg) {
+  inline-size: 14px;
+  block-size: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 .bundle-process.is-success {

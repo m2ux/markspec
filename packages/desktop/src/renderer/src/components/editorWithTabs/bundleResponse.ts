@@ -1,5 +1,6 @@
 import { computed, defineComponent, h, shallowRef } from 'vue'
 import prism, { loadLanguage } from '@muyajs/core/utils/prism/index'
+import IconTooltip from '@/components/iconTooltip/index.vue'
 import { t } from '@/i18n'
 import { renderSyntaxToken } from '@/util/prismTokens'
 
@@ -42,7 +43,10 @@ function indentJson(source: string): string {
 }
 
 export default defineComponent({
-  props: { content: { type: String, required: true }, pretty: Boolean },
+  props: {
+    content: { type: String, required: true },
+    pretty: { type: Boolean, default: false }
+  },
   emits: { 'update:pretty': (pretty: boolean) => typeof pretty === 'boolean' },
   setup(props, { emit }) {
     if (!jsonGrammar.value) {
@@ -59,6 +63,7 @@ export default defineComponent({
       return props.content.split(/(?<=\n)/).map(source => ({ source, json: isJson(source) }))
     })
     const canPrettify = computed(() => parts.value.some(part => part.json))
+    const formatLabel = computed(() => t('bundles.prettifyJson'))
     const content = computed(() => parts.value.flatMap(({ source, json }) => {
       const grammar = jsonGrammar.value
       if (!json) return [source]
@@ -67,11 +72,20 @@ export default defineComponent({
     }))
     return () => h('div', [
       h('pre', content.value),
-      canPrettify.value ? h('button', {
-        type: 'button',
-        class: 'plain-button bundle-response-format',
-        onClick: () => emit('update:pretty', !props.pretty)
-      }, t(props.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson')) : null
+      canPrettify.value ? h(IconTooltip, {
+        content: props.pretty ? t('bundles.showRawOutput') : formatLabel.value,
+        placement: 'top-end'
+      }, {
+        default: () => h('button', {
+          type: 'button',
+          class: 'plain-button bundle-response-format',
+          'aria-label': formatLabel.value,
+          'aria-pressed': props.pretty,
+          onClick: () => emit('update:pretty', !props.pretty)
+        }, [h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, [
+          h('path', { d: 'M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11' })
+        ])])
+      }) : null
     ])
   }
 })
