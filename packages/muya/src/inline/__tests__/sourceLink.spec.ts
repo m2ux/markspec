@@ -32,4 +32,14 @@ describe('bundle links in Source Mode', () => {
         expect(sourceLinkAt(source, 0, 16)?.href).toBe('two.md');
         expect(sourceLinkAt(source, 0, 13)).toBeNull();
     });
+
+    it('maps source positions through escaped pipes in table cells', () => {
+        const body = '| [A \\| B](entry.md "?mode") | [Later][ref] |';
+        const source = ['First | Second', '--- | ---', body, '', '[ref]: next.md'].join('\n');
+        const entry = { href: 'entry.md', title: '?mode', label: 'A | B' };
+        expect(sourceLinkAt(source, 2, body.indexOf('A '))).toEqual(entry);
+        expect(sourceLinkAt(source, 2, body.indexOf('B]'))).toEqual(entry);
+        expect(sourceLinkAt(source, 2, body.indexOf(' | [Later]') + 1)).toBeNull();
+        expect(sourceLinkAt(source, 2, body.indexOf('[Later]') + 1)?.href).toBe('next.md');
+    });
 });
