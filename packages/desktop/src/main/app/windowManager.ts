@@ -319,6 +319,7 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
 
 
   private _listenForIpcMain(preferences: Preference): void {
+    const bundleRuns = new WeakMap<WebContents, { startedAt: number; template: string }>()
     // HACK: Don't use this event! Please see #1034 and #1035
     ipcMain.on('mt::window-add-file-path', (e, filePath: string) => {
       const win = BrowserWindow.fromWebContents(e.sender)
@@ -376,10 +377,19 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
       if (!editor || !request?.origin || ![0, 1, 2, 3].includes(request.origin.pane)) {
         return { status: 'failed', message: 'The source pane is unavailable.' }
       }
+      let run = bundleRuns.get(event.sender)
+      if (Array.isArray(request.picks) && request.picks.length === 0) {
+        run = { startedAt: request.startedAt, template: preferences.getItem<string>('bundleOutputRoot') }
+        bundleRuns.set(event.sender, run)
+      }
+      if (!run || run.startedAt !== request.startedAt) {
+        return { status: 'failed', message: 'Start bundle generation again to choose alternatives.' }
+      }
       const frame = event.senderFrame
-      const result = await generateBundle(request, preferences.getItem<string>('bundleOutputRoot'), app.getPath('userData'), output => {
+      const result = await generateBundle(request, run.template, app.getPath('userData'), output => {
         if (frame && !frame.isDestroyed()) frame.send('mt::bundle::output', request.startedAt, output)
       })
+      if (result.status !== 'choices' && bundleRuns.get(event.sender) === run) bundleRuns.delete(event.sender)
       if (result.status !== 'published') return result
       try {
         await editor.openBundle(result.folder, result.files, request.origin)

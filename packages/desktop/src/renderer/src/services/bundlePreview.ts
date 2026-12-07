@@ -30,6 +30,15 @@ export const bundleTranscripts = reactive(new Map<string | null, BundleTranscrip
 let generatingBundle = false
 let stopOutput: (() => void) | undefined
 
+export function adoptUnfiledBundleHistory(root: string): void {
+  const transcript = bundleTranscripts.get(null)
+  if (!transcript) return
+  const previous = bundleTranscripts.get(root)
+  if (previous) transcript.commands = [...previous.commands, ...transcript.commands]
+  bundleTranscripts.set(root, transcript)
+  bundleTranscripts.delete(null)
+}
+
 async function generateBundle(link: BundleLink): Promise<void> {
   if (generatingBundle) return
   generatingBundle = true
@@ -92,7 +101,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
     if (command) command.detail = detail
     else transcript.detail = detail
     transcript.status = 'failed'
-    if (!layout.showBundleOutput || (project.activeRoot?.key ?? null) !== root) {
+    if (!layout.showBundleOutput || bundleTranscripts.get(project.activeRoot?.key ?? null) !== transcript) {
       void notice.notify({
         title: t('bundles.failed'),
         type: 'error',

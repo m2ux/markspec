@@ -884,7 +884,6 @@ export class SessionHost {
           const payload = { type: 'change', change: { pathname, data } }
           await this.observeFile(id, payload)
           this._native(id).webContents.send('mt::update-file', payload)
-          return
         }
         this._native(id).webContents.send(
           'mt::switch-tab-by-file_path',

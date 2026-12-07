@@ -1067,6 +1067,12 @@ export const useEditorStore = defineStore('editor', {
       }
       const next = tabs[nextTabIndex]
       if (!next) return
+      if (options.bundlePreview) {
+        const { origin, entry } = options.bundlePreview
+        usePaneStore().OPEN_BUNDLE_TAB(next.id, origin, entry)
+        scheduleWindowCheckpoint()
+        return
+      }
       if (options.readOnly === true && !next.readOnly) {
         void this.SET_READ_ONLY(next.id, true)
       }

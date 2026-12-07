@@ -125,10 +125,16 @@ export const usePaneStore = defineStore('panes', () => {
   }
 
   function OPEN_BUNDLE_TAB(id: string, origin: BundleOrigin, entry: boolean): void {
+    const tab = editor.tabs.find(file => file.id === id)
+    if (!tab) return
     const activeRoot = project.activeRoot?.key
     const key = project.roots.find(root => root.key === origin.root)?.key ?? activeRoot
     const background = key !== undefined && key !== activeRoot
     if (!background) splitPreview.value = false
+    const previousRoot = project.TAB_ROOT_KEY(tab) ?? undefined
+    if (previousRoot === activeRoot && background) releaseBundleFromActivePane(id)
+    if (previousRoot !== key) releaseHiddenTab(previousRoot ?? '', id)
+    if (key) project.ASSIGN_TABS_TO_ROOT([id], key)
     const suspended = suspendedPanes.value
     const savedFolders = suspended?.folderPanes ?? folderPanes.value
     const saved = background ? savedFolders[key] : undefined
@@ -155,16 +161,37 @@ export const usePaneStore = defineStore('panes', () => {
         focused = Math.max(0, resized.focused)
       }
       assigned[id] = pane
+      documentIds = documentIds.map((shown, index) => shown === id && index !== pane ? null : shown)
       if (entry) documentIds[pane] = id
       savedFolders[key] = { documentIds, focused }
       if (suspended) suspendedPanes.value = { ...suspended, tabPanes: assigned }
       else tabPanes.value = assigned
-      return
-    } else if (arrangement !== current) {
-      SET_ARRANGEMENT(arrangement)
+    } else {
+      if (arrangement !== current) SET_ARRANGEMENT(arrangement)
+      if (tabPanes.value[id] !== pane) releaseBundleFromActivePane(id)
+      tabPanes.value = { ...tabPanes.value, [id]: pane }
+      if (entry) SHOW_IN_PANE(pane, id)
     }
-    tabPanes.value = { ...tabPanes.value, [id]: pane }
-    if (entry) SHOW_IN_PANE(pane, id)
+    releaseHiddenTab(key ?? '', id)
+  }
+
+  function releaseBundleFromActivePane(id: string): void {
+    const suspended = suspendedPanes.value
+    const documents = [...(suspended?.documentIds ?? paneDocumentIds.value)]
+    const from = documents.indexOf(id)
+    const assigned = suspended?.tabPanes ?? tabPanes.value
+    const bar = editor.folderTabs.filter(tab => from < 0 || (assigned[tab.id] ?? 0) === from)
+    const nextId = nextTabInBar(bar.map(tab => tab.id), id)
+    if (from >= 0) {
+      documents[from] = nextId
+      if (suspended) suspendedPanes.value = { ...suspended, documentIds: documents }
+      else paneDocumentIds.value = documents
+    }
+    if (editor.currentFile?.id === id) {
+      const next = bar.find(tab => tab.id === nextId)
+      if (next) editor.UPDATE_CURRENT_FILE(next)
+      else editor.CLEAR_CURRENT_FILE()
+    }
   }
 
   /** Makes a pane's document the editable current file. */
@@ -312,6 +339,15 @@ export const usePaneStore = defineStore('panes', () => {
       documentId: pane.documentId === id ? null : pane.documentId,
       tabIds: pane.tabIds.filter((tabId) => tabId !== id)
     })).filter((pane) => pane.tabIds.length)
+
+  function releaseHiddenTab(key: string, id: string): void {
+    const overflow = hiddenPanes.value[key]
+    const collapsed = collapsedPanes.value[key]
+    if (overflow?.some(pane => pane.tabIds.includes(id))) saveHiddenPanes(key, withoutTab(overflow, id))
+    if (collapsed?.hidden.some(pane => pane.tabIds.includes(id))) {
+      collapsedPanes.value[key] = { ...collapsed, hidden: withoutTab(collapsed.hidden, id) }
+    }
+  }
 
   function MOVE_PANE_TO_FOLDER(pane: number, key: string): void {
     const sourceKey = project.activeRoot?.key
@@ -521,12 +557,7 @@ export const usePaneStore = defineStore('panes', () => {
     (id) => {
       if (!id) return
       const key = project.activeRoot?.key ?? ''
-      const overflow = hiddenPanes.value[key]
-      const collapsed = collapsedPanes.value[key]
-      if (overflow?.some((pane) => pane.tabIds.includes(id))) saveHiddenPanes(key, withoutTab(overflow, id))
-      if (collapsed?.hidden.some((pane) => pane.tabIds.includes(id))) {
-        collapsedPanes.value[key] = { ...collapsed, hidden: withoutTab(collapsed.hidden, id) }
-      }
+      releaseHiddenTab(key, id)
       if (!isSplit.value) return
       if (targetPane !== null) {
         focusedPane.value = targetPane

@@ -20,6 +20,20 @@ const exec = promisify(execFile)
 const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
 const publishing = new Map<string, Promise<GenerationResult>>()
 
+export function temporaryBundleRoot(userData: string): string {
+  const profile = contentSha256(JSON.stringify([process.getuid?.(), userData]))
+  return path.join(tmpdir(), 'markspec-bundles-' + profile.slice(0, 32))
+}
+
+async function ensurePrivateBundleDirectory(directory: string): Promise<void> {
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  const folder = await lstat(directory)
+  const owner = process.getuid?.()
+  if (!folder.isDirectory() || (owner !== undefined && (folder.uid !== owner || (folder.mode & 0o077) !== 0))) {
+    throw new Error('The temporary bundle directory is unavailable.')
+  }
+}
+
 const segment = (value: string): string => {
   const name = Array.from(value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-'))
     .slice(0, 80).join('').replace(/^-+|-+$/g, '')
@@ -181,7 +195,8 @@ export async function generateBundle(
         report({ kind: 'exit', code: child.exitCode, signal: child.signalCode })
       })
     }
-    const parentAt = (time: Date) => bundleOutputPath(template, source, entry.filename, label, origin.root, time)
+    const temporaryRoot = template.trim() ? undefined : temporaryBundleRoot(userData)
+    const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, origin.root, time)
     // pf names each effective selection within a destination shared by this source.
     const id = contentSha256(JSON.stringify([
       template.trim(), parentAt(new Date(2000, 0, 1)), await realpath(cwd), path.relative(cwd, entry.pathname)
@@ -193,12 +208,9 @@ export async function generateBundle(
         ? await rememberBundleParent(userData, id, destination)
         : destination
       const directory = path.join(parent, 'run-' + id.slice(0, 32))
-      if (!template.trim()) {
-        // The system temporary directory can be shared by multiple users.
-        await mkdir(directory, { recursive: true, mode: 0o700 })
-        const folder = await lstat(directory)
-        if (!folder.isDirectory() || (process.getuid && folder.uid !== process.getuid()))
-          throw new Error('The temporary bundle directory is unavailable.')
+      if (temporaryRoot) {
+        await ensurePrivateBundleDirectory(temporaryRoot)
+        await ensurePrivateBundleDirectory(directory)
       }
       const before = await bundleFolders(directory)
       try {

@@ -152,6 +152,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const executable = commandLine.locator('.bundle-command-executable')
     const options = commandLine.locator('.bundle-command-option')
     const linkArgument = commandLine.locator('.bundle-command-reference')
+    await expect(command).toHaveAccessibleName(/pf"? -d json --ledger/)
     await expect(commandLine).toHaveCSS('font-size', '12px')
     await expect(commandLine).toHaveCSS('line-height', 'normal')
     await expect(commandLine).toHaveCSS('padding-block', '0px')
@@ -193,7 +194,10 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const args = JSON.parse(fs.readFileSync(invocation, 'utf8')) as string[]
     expect(args.at(-1)).toBe(reference)
     const runFolder = args[args.indexOf('-o') + 1]
-    expect(path.dirname(runFolder)).toBe(fixture)
+    const temporaryRoot = path.dirname(runFolder)
+    expect(path.dirname(temporaryRoot)).toBe(fixture)
+    expect(path.basename(temporaryRoot)).toMatch(/^markspec-bundles-/)
+    expect(fs.statSync(temporaryRoot).mode & 0o077).toBe(0)
     expect(fs.statSync(runFolder).mode & 0o077).toBe(0)
     const executableText = await executable.textContent()
     expect(await commandLine.textContent()).toBe(`${executableText} -d json --ledger -o ${runFolder} ${JSON.stringify(reference)}`)
@@ -223,6 +227,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await clickMenuById(app, bundleOutputMenuId)
     await expect(section).toHaveJSProperty('open', false)
     await expect(command).toHaveAttribute('aria-description', 'pf exited with code 1')
+    await expect(command).toHaveAccessibleDescription('pf exited with code 1')
     await expect(section.locator('.bundle-output-detail')).toBeHidden()
     await command.press('Space')
     await expect(section).toHaveJSProperty('open', true)
@@ -398,12 +403,42 @@ test('Bundle Output starts closed after restart and keeps its resized height', a
   }
 })
 
+test('a standalone file keeps its bundle transcript when the first folder is pinned', async() => {
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-unfiled-'))
+  const source = path.join(fixture, 'index.md')
+  fs.writeFileSync(source, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(path.join(fixture, 'entry.md'), '---\nprosiform: {}\n---\n# Generated\n')
+  const { app, page } = await launchElectron([source], {
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(fixture, 'output') }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await expect(page.locator('.folder-rail__item')).toHaveCount(0)
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    await expect(pane(page, 1).getByRole('heading', { name: 'Generated' })).toBeVisible()
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(transcript.locator('.bundle-command')).toHaveCount(1)
+    await pane(page, 0).getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    await expect(transcript.locator('.bundle-command')).toHaveCount(2)
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('a link with two pf picks publishes and replaces its bundle in the next pane', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-'))
   const source = path.join(fixture, 'source')
   const output = path.join(fixture, 'output')
+  const outputTemplate = path.join(output, '{sourceFolder}', '{link}', '{dateTime}')
   const other = path.join(fixture, 'other')
   fs.mkdirSync(source)
   fs.mkdirSync(other)
@@ -437,7 +472,7 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     suppressErrorDialog: true,
     preferences: {
       language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false,
-      bundleOutputRoot: path.join(output, '{sourceFolder}', '{link}', '{dateTime}')
+      bundleOutputRoot: outputTemplate
     }
   })
   try {
@@ -483,12 +518,18 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     expect(await expectChooserTheme(chooser)).not.toBe(darkSurface)
     const editorBackground = page.locator('.editor-with-tabs')
     const lightBackground = await editorBackground.evaluate(element => getComputedStyle(element).backgroundColor)
+    const changedOutput = path.join(fixture, 'changed-output')
+    const updateOutputRoot = (bundleOutputRoot: string) => page.evaluate(root =>
+      window.electron.ipcRenderer.invoke('mt::preferences::update', { bundleOutputRoot: root }), bundleOutputRoot)
+    expect((await updateOutputRoot(changedOutput)).status).toBe('persisted')
     await choosePresets()
     await expect(page.locator('.document-pane')).toHaveCount(2)
     await expect(tabs(page, 0)).toHaveText(['index.md'])
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(pane(page, 1).getByRole('heading', { name: 'Bundle Entry' })).toBeVisible()
     await expect(status).toHaveText('Bundle ready')
+    expect(fs.existsSync(changedOutput)).toBe(false)
+    expect((await updateOutputRoot(outputTemplate)).status).toBe('persisted')
     await expect(commands).toHaveText([/pf -d json --ledger/, presets, /pf -d json --ledger/, presets, /--pick=beta --pick=live/])
     await expect(commands.last().locator('.bundle-command-option')).toHaveText(['-d', '--ledger', '-o', '--pick', '--pick'])
     const sections = transcript.locator('.bundle-process')
@@ -526,6 +567,8 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
 
+    await tabs(page, 1).getByText('worker.bundle.md', { exact: true }).click()
+    await expect(pane(page, 1).getByRole('heading', { name: 'Worker' })).toBeVisible()
     const firstFinishedSecond = Math.floor(Date.now() / 1000)
     await expect.poll(() => Math.floor(Date.now() / 1000)).toBeGreaterThan(firstFinishedSecond)
     const entrySource = path.join(source, 'entry #file.md')

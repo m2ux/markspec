@@ -342,9 +342,6 @@ class WindowSession {
     const options = payload.options ?? {}
     if (options.bundlePreview) {
       const { origin, entry } = options.bundlePreview
-      // Pane membership depends on the explicit view assignment rather than the output path.
-      const root = this._project.roots.find(candidate => candidate.key === origin.root) ?? this._project.activeRoot
-      if (root) this._project.ASSIGN_TABS_TO_ROOT([file.id], root.key)
       this._editor.tabs.push(file)
       this._editor.updateTabIdToIndex()
       this._panes.OPEN_BUNDLE_TAB(file.id, origin, entry)
