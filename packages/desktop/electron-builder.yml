@@ -155,6 +155,7 @@ mac:
     - zip
 dmg:
   artifactName: 'prosiform-studio-mac-${arch}-${version}.${ext}'
+  title: '${productName} ${version}'
   icon: static/icon.icns
   contents:
     - x: 410
