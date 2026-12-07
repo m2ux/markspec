@@ -1097,7 +1097,7 @@
     "select": "Sélectionnez une alternative",
     "repeatedChoice": "pf a redemandé un choix déjà effectué.",
     "output": "Dossier de sortie des bundles",
-    "pathNote": "Utilisez un dossier absolu ou un modèle de chemin. À défaut, MarkSpec Bundles est utilisé dans votre dossier personnel.",
+    "pathNote": "Utilisez un dossier absolu ou un modèle de chemin. Laissez le champ vide pour utiliser le dossier temporaire du système.",
     "browse": "Choisir un dossier",
     "save": "Enregistrer",
     "invalidPath": "Saisissez un chemin absolu.",

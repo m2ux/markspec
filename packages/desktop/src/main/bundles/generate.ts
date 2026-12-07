@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { lstat, mkdir, readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -27,7 +27,7 @@ const segment = (value: string): string => {
 }
 
 export function bundleOutputPath(template: string, source: string, filename: string, link: string, root: string | null, time: Date): string {
-  if (!template.trim()) return path.join(homedir(), 'MarkSpec Bundles')
+  if (!template.trim()) return tmpdir()
   const folderName = path.basename(path.dirname(source))
   const date = [time.getFullYear(), time.getMonth() + 1, time.getDate()]
     .map(part => String(part).padStart(2, '0')).join('-')
@@ -45,7 +45,7 @@ export function bundleOutputPath(template: string, source: string, filename: str
   return path.normalize(destination)
 }
 
-function entryFor(source: string, href: string, title: string): { cwd: string; ref: string; pathname: string; filename: string } {
+function entryFor(source: string, href: string, title: string, label: string): { cwd: string; ref: string; pathname: string; filename: string } {
   if (!path.isAbsolute(source)) throw new Error('Save the source document before generating a bundle.')
   const cwd = path.dirname(source)
   const target = href.trim()
@@ -63,11 +63,14 @@ function entryFor(source: string, href: string, title: string): { cwd: string; r
   }
   const encoded = encodePfPath(path.relative(cwd, pathname))
   const fragment = anchor ? '#' + anchor.replace(/[\s<>\\]/g, encodeURIComponent) : ''
+  const destination = encoded + fragment
+  const linkTarget = /[()]/.test(destination) ? '<' + destination + '>' : destination
+  const linkLabel = label.replace(/[\r\n]+/g, ' ').replace(/[\\[\]&<>\x60*_~!]/g, '\\$&')
   const escaped = title.replaceAll('&', '&amp;').replaceAll('\\', '\\\\').replaceAll('"', '\\"')
   return {
     cwd,
     pathname,
-    ref: '[bundle](<' + encoded + fragment + '>' + (title ? ' "' + escaped + '"' : '') + ')',
+    ref: '[' + linkLabel + '](' + linkTarget + (title ? ' "' + escaped + '"' : '') + ')',
     filename: path.basename(pathname, extension)
   }
 }
@@ -162,7 +165,7 @@ export async function generateBundle(
     const { href, source, title, label, origin, startedAt, picks } = request
     if (!Array.isArray(picks) || picks.length > 256 || picks.some(pick => typeof pick !== 'string' || pick.length > 1024)
       || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
-    const entry = entryFor(source, href, title)
+    const entry = entryFor(source, href, title, label)
     const executable = await resolveCommand('pf')
     if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
@@ -190,6 +193,13 @@ export async function generateBundle(
         ? await rememberBundleParent(userData, id, destination)
         : destination
       const directory = path.join(parent, 'run-' + id.slice(0, 32))
+      if (!template.trim()) {
+        // The system temporary directory can be shared by multiple users.
+        await mkdir(directory, { recursive: true, mode: 0o700 })
+        const folder = await lstat(directory)
+        if (!folder.isDirectory() || (process.getuid && folder.uid !== process.getuid()))
+          throw new Error('The temporary bundle directory is unavailable.')
+      }
       const before = await bundleFolders(directory)
       try {
         await runPf([

@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
 import { readBundleChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
 import { bundleOutputPath } from '../../../src/main/bundles/generate'
@@ -20,6 +21,10 @@ describe('bundle output paths', () => {
     expect(() => bundleOutputPath(path.join(base, '{unknown}'), ...args)).toThrow('Unknown bundle path placeholder')
     expect(() => bundleOutputPath('bundles/{link}', ...args)).toThrow('absolute')
     expect(bundleOutputPath(base, ...args)).toBe(base)
+  })
+
+  it('uses the OS temporary folder when the setting is blank', () => {
+    expect(bundleOutputPath(' ', path.join(base, 'Guide.md'), 'entry', 'link', null, new Date())).toBe(tmpdir())
   })
 })
 

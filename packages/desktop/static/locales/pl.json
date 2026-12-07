@@ -1097,7 +1097,7 @@
     "select": "Wybierz wariant",
     "repeatedChoice": "pf ponownie poprosił o dokonany już wybór.",
     "output": "Folder wyjściowy pakietów",
-    "pathNote": "Użyj ścieżki bezwzględnej lub szablonu. Puste pole oznacza MarkSpec Bundles w katalogu domowym.",
+    "pathNote": "Użyj ścieżki bezwzględnej lub szablonu. Pozostaw puste, aby użyć systemowego katalogu tymczasowego.",
     "browse": "Wybierz folder",
     "save": "Zapisz",
     "invalidPath": "Wprowadź ścieżkę bezwzględną.",

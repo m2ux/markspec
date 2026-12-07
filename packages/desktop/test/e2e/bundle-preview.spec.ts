@@ -90,9 +90,12 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   test.skip(process.platform === 'win32', 'The fixture uses an executable shebang.')
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pf-output-'))
   const release = path.join(fixture, 'finish')
+  const invocation = path.join(fixture, 'invocation.json')
+  const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
   fs.writeFileSync(path.join(fixture, 'pf'), [
     '#!/usr/bin/env node',
     'const fs = require("node:fs")',
+    'fs.writeFileSync(' + JSON.stringify(invocation) + ', JSON.stringify(process.argv.slice(2)))',
     'process.stdout.write("Raw <b>pf response</b>\\n")',
     'process.stderr.write("Diagnostic from pf\\n")',
     'const waiting = setInterval(() => {',
@@ -105,9 +108,9 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     'const timeout = setTimeout(() => process.exit(1), 15000)',
     ''
   ].join('\n'), { mode: 0o755 })
-  const { app, page } = await launchWithMarkdown('[Bundle input](entry.md)\n', {
-    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(fixture, 'output') },
-    env: { PATH: fixture + path.delimiter + process.env.PATH }
+  const { app, page } = await launchWithMarkdown(reference + '\n', {
+    preferences: { language: 'en', defaultOpenMode: 'read' },
+    env: { PATH: fixture + path.delimiter + process.env.PATH, TMPDIR: fixture }
   })
   try {
     await interceptBundleMenu(app)
@@ -115,13 +118,18 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const status = transcript.getByRole('status')
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
-    await page.getByRole('link', { name: 'Bundle input' }).click({ button: 'right' })
+    await page.getByRole('link', { name: '¬ workflow' }).click({ button: 'right' })
     await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
     await expect(transcript.getByRole('heading', { name: 'Bundle Output' })).toHaveCount(0)
     await expect(transcript.locator('.stdout b')).toHaveCount(0)
     await expect(transcript.locator('.stderr pre')).toHaveText('Diagnostic from pf')
     await expect(status).toHaveText('Generating bundle…')
     await expect.poll(() => bundleOutputChecked(app)).toBe(true)
+    const args = JSON.parse(fs.readFileSync(invocation, 'utf8')) as string[]
+    expect(args.at(-1)).toBe(reference)
+    const runFolder = args[args.indexOf('-o') + 1]
+    expect(path.dirname(runFolder)).toBe(fixture)
+    expect(fs.statSync(runFolder).mode & 0o077).toBe(0)
 
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript).toHaveCount(0)
@@ -288,7 +296,9 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     const runs = fs.readdirSync(originalParent)
     expect(runs).toHaveLength(1)
     const published = path.join(originalParent, runs[0], 'entry #file-beta+live.bundles')
-    expect(fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')).toContain('picks: ["beta", "live"]')
+    const ledger = fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')
+    expect(ledger).toContain('picks: ["beta", "live"]')
+    expect(ledger).toContain('entry: ' + JSON.stringify('[Make Bundle](entry%20%23file.md "?harness, ?profile")'))
     await expect(transcript.locator('.bundle-output-detail')).toContainText(path.basename(published))
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript).toHaveCount(0)

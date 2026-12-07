@@ -306,6 +306,7 @@ export interface BootInfo {
     resources: string
     userData: string
     home: string
+    temp: string
     cwd: string
     ripgrepBinary: string
   }

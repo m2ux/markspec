@@ -1,4 +1,5 @@
 import path from 'path'
+import { tmpdir } from 'node:os'
 import fs from 'fs-extra'
 import { app, ipcMain } from 'electron'
 import { rgPath } from '@vscode/ripgrep'
@@ -65,6 +66,7 @@ const buildBootInfo = (): BootInfo => ({
     resources: process.resourcesPath,
     userData: app.getPath('userData'),
     home: resolveExistingPath(app.getPath('home')),
+    temp: tmpdir(),
     cwd: process.cwd()
   },
   isUpdatable: computeIsUpdatable(),

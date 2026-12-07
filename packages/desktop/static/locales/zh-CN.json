@@ -1097,7 +1097,7 @@
     "select": "请选择一项",
     "repeatedChoice": "pf 再次请求了已完成的选择。",
     "output": "捆绑包输出根目录",
-    "pathNote": "请输入绝对路径或路径模板。留空时使用主目录中的 MarkSpec Bundles。",
+    "pathNote": "请输入绝对路径或路径模板。留空时使用系统临时文件夹。",
     "browse": "选择文件夹",
     "save": "保存",
     "invalidPath": "请输入绝对路径。",

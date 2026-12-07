@@ -1097,7 +1097,7 @@
     "select": "Bir seçenek seçin",
     "repeatedChoice": "pf, yanıtlanmış bir seçimi yeniden istedi.",
     "output": "Paket çıktı klasörü",
-    "pathNote": "Mutlak bir yol veya yol şablonu kullanın. Boş bırakırsanız ana klasörünüzdeki MarkSpec Bundles kullanılır.",
+    "pathNote": "Mutlak bir yol veya yol şablonu kullanın. Boş bırakırsanız sistemin geçici klasörü kullanılır.",
     "browse": "Klasör seç",
     "save": "Kaydet",
     "invalidPath": "Mutlak bir yol girin.",

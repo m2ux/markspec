@@ -1097,7 +1097,7 @@
     "select": "Seleziona un’alternativa",
     "repeatedChoice": "pf ha richiesto una scelta già effettuata.",
     "output": "Cartella di output del bundle",
-    "pathNote": "Usa una cartella assoluta o un modello di percorso. Lascia vuoto per usare MarkSpec Bundles nella cartella personale.",
+    "pathNote": "Usa una cartella assoluta o un modello di percorso. Lascia vuoto per usare la cartella temporanea del sistema.",
     "browse": "Scegli cartella",
     "save": "Salva",
     "invalidPath": "Inserisci un percorso assoluto.",

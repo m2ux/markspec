@@ -74,6 +74,7 @@ test('bundle output settings validate and persist a path template', async() => {
     const settings = await openSettings(app, page)
     const row = settings.locator('#setting-bundleOutputRoot')
     const input = row.getByRole('textbox', { name: 'Bundle output root' })
+    await expect(input).toHaveAttribute('placeholder', tmpdir())
     await input.fill(join(tmpdir(), '{unknown}'))
     await row.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(row.getByRole('alert')).toContainText('Unknown bundle path placeholder')

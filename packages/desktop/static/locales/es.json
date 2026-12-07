@@ -1097,7 +1097,7 @@
     "select": "Selecciona una alternativa",
     "repeatedChoice": "pf ha vuelto a pedir una opción ya elegida.",
     "output": "Carpeta de salida de bundles",
-    "pathNote": "Usa una ruta absoluta o una plantilla. Deja el campo vacío para usar MarkSpec Bundles en tu carpeta personal.",
+    "pathNote": "Usa una ruta absoluta o una plantilla. Deja el campo vacío para usar la carpeta temporal del sistema.",
     "browse": "Elegir carpeta",
     "save": "Guardar",
     "invalidPath": "Introduce una ruta absoluta.",

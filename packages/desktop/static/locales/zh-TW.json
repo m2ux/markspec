@@ -1097,7 +1097,7 @@
     "select": "請選擇一項",
     "repeatedChoice": "pf 再次要求已完成的選擇。",
     "output": "套件輸出根目錄",
-    "pathNote": "請使用絕對路徑或路徑範本。留空會使用家目錄中的 MarkSpec Bundles。",
+    "pathNote": "請使用絕對路徑或路徑範本。留空會使用系統暫存資料夾。",
     "browse": "選擇資料夾",
     "save": "儲存",
     "invalidPath": "請輸入絕對路徑。",

@@ -1097,7 +1097,7 @@
     "select": "옵션을 선택하세요",
     "repeatedChoice": "pf가 이미 응답한 선택을 다시 요청했습니다.",
     "output": "번들 출력 폴더",
-    "pathNote": "절대 경로나 경로 템플릿을 사용하세요. 비워 두면 홈 폴더의 MarkSpec Bundles를 사용합니다.",
+    "pathNote": "절대 경로나 경로 템플릿을 사용하세요. 비워 두면 시스템 임시 폴더를 사용합니다.",
     "browse": "폴더 선택",
     "save": "저장",
     "invalidPath": "절대 경로를 입력하세요.",

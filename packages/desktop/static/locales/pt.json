@@ -1097,7 +1097,7 @@
     "select": "Selecione uma alternativa",
     "repeatedChoice": "pf voltou a pedir uma opção já escolhida.",
     "output": "Pasta de saída dos bundles",
-    "pathNote": "Use um caminho absoluto ou um modelo de caminho. Deixe vazio para usar MarkSpec Bundles na pasta pessoal.",
+    "pathNote": "Use um caminho absoluto ou um modelo de caminho. Deixe em branco para usar a pasta temporária do sistema.",
     "browse": "Escolher pasta",
     "save": "Guardar",
     "invalidPath": "Introduza um caminho absoluto.",

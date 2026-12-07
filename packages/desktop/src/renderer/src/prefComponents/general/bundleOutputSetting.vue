@@ -12,7 +12,7 @@
       >
         <el-input
           v-model="pathInput"
-          :placeholder="sample"
+          :placeholder="defaultRoot"
           :aria-label="t('bundles.output')"
           :aria-describedby="descriptionId"
           :disabled="saving"
@@ -61,7 +61,7 @@ const { t } = useI18n()
 const pathInput = ref(props.value)
 const error = ref('')
 const saving = ref(false)
-const sample = window.path.join(window.electron.paths.home ?? '/', 'MarkSpec Bundles', '{project}', '{link}', '{dateTime}')
+const defaultRoot = window.electron.paths.temp
 
 watch(() => props.value, value => { pathInput.value = value })
 

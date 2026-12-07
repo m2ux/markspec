@@ -1097,7 +1097,7 @@
     "select": "Alternative auswählen",
     "repeatedChoice": "pf hat eine bereits beantwortete Auswahl erneut angefordert.",
     "output": "Bundle-Ausgabeordner",
-    "pathNote": "Verwende einen absoluten Ordnerpfad oder eine Pfadvorlage. Ohne Eingabe wird MarkSpec Bundles im Benutzerordner verwendet.",
+    "pathNote": "Verwende einen absoluten Ordnerpfad oder eine Pfadvorlage. Ohne Eingabe wird der temporäre Ordner des Systems verwendet.",
     "browse": "Ordner auswählen",
     "save": "Speichern",
     "invalidPath": "Gib einen absoluten Pfad ein.",
