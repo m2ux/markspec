@@ -18,7 +18,7 @@
 
 ## Implementation Verification
 
-Implementation head [`2f5199745`](https://github.com/m2ux/markspec/commit/2f5199745a4722e0805892c0c745a418da71653b). Electron verification used Linux and installed `pf` 0.40.2.
+Initial implementation head [`2f5199745`](https://github.com/m2ux/markspec/commit/2f5199745a4722e0805892c0c745a418da71653b). Electron verification used Linux and installed `pf` 0.40.2.
 
 | Check | Result |
 | --- | --- |
@@ -27,3 +27,14 @@ Implementation head [`2f5199745`](https://github.com/m2ux/markspec/commit/2f5199
 | Installed CLI and pane preview | Cancelled a two-group prompt, completed the same link with two picks, verified the ledger and rail entry, opened every generated bundle as a tab, and expanded from single to dual and dual to quad. |
 | Pane, folder rail, and Settings regressions | 34 Electron scenarios passed, including bundle generation. A final focused run passed bundle generation and saving and reopening a validated output template. |
 | Static checks | Desktop build and typecheck passed. Locale validation covered 14 locales. Desktop lint had zero errors and 153 warnings. Changed Muya files passed lint. |
+
+## Review Fix Verification
+
+Review fixes are at [`728c0d29d`](https://github.com/m2ux/markspec/commit/728c0d29d18952fe7ff9d977107c18e5b0294152).
+
+| Check | Result |
+| --- | --- |
+| Source Link and Pane Behavior | Source Mode resolves references outside code fences and recognizes multiline links. Opening in a background view restores held tabs to their pane. |
+| Real Prosiform and Output Paths | The required-`pf` Electron test resolves two picks for a filename with `#`, verifies the ledger and opened bundle tabs, and confirms cancellation leaves the configured output directory absent. |
+| CI Runtime | The pinned wheel checksum matches the published asset. The bundle integration test passed with the wheel installed in an isolated Python 3.13 environment and the CI flag requiring the CLI. |
+| Local Tests | 1,851 desktop unit tests, 299 Muya tests, and 35 Electron scenarios passed. The desktop build and typecheck passed. |
