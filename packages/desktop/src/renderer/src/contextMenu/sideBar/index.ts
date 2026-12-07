@@ -28,6 +28,39 @@ const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[])
   })
 }
 
+interface HomeMenuOptions {
+  resetEnabled: boolean
+  previousEnabled: boolean
+}
+
+const homeItems = ({ resetEnabled, previousEnabled }: HomeMenuOptions): ContextMenuItem[] => [
+  {
+    id: 'previousHomeMenuItem',
+    label: t('contextMenu.sideBar.previousHome'),
+    enabled: previousEnabled,
+    click: () => { void setHome(null) }
+  },
+  {
+    id: 'resetHomeMenuItem',
+    label: t('contextMenu.sideBar.resetHome'),
+    enabled: resetEnabled,
+    click: () => { void setHome('') }
+  }
+]
+
+interface HiddenFilesControl {
+  checked: boolean
+  toggle: () => void
+}
+
+const hiddenFilesItem = ({ checked, toggle }: HiddenFilesControl): ContextMenuItem => ({
+  id: 'showHiddenFilesMenuItem',
+  label: t('contextMenu.sideBar.showHiddenFiles'),
+  type: 'checkbox',
+  checked,
+  click: toggle
+})
+
 export const showContextMenu = (
   event: SidebarMenuTrigger,
   hasPathCache: boolean,
@@ -64,17 +97,28 @@ export const showContextMenu = (
   popupSidebarMenu(event, items)
 }
 
+export const showHomeContextMenu = (
+  event: SidebarMenuTrigger,
+  home: HomeMenuOptions,
+  hiddenFiles: HiddenFilesControl
+): void => {
+  popupSidebarMenu(event, [hiddenFilesItem(hiddenFiles), SEPARATOR, ...homeItems(home)])
+}
+
 export const showRootContextMenu = (
   event: SidebarMenuTrigger,
   hasClipboard: boolean,
   ready: boolean,
   remove: () => void,
-  retry: () => void
+  retry: () => void,
+  { hiddenFiles, home }: { hiddenFiles: HiddenFilesControl; home?: HomeMenuOptions }
 ): void => {
   const paste = getPASTE()
   const items: ContextMenuItem[] = ready
     ? [getNewFile(), getNewDirectory(), { ...paste, enabled: hasClipboard }, SEPARATOR]
     : [{ label: t('sideBar.tree.retryFolder'), click: retry }, SEPARATOR]
-  items.push(getCopyPath(), getShowInFolder(), SEPARATOR, { label: t('sideBar.tree.removeFolder'), click: remove })
+  items.push(hiddenFilesItem(hiddenFiles), SEPARATOR, getCopyPath(), getShowInFolder(), SEPARATOR,
+    { label: t('sideBar.tree.removeFolder'), click: remove })
+  if (home) items.push(...homeItems(home))
   popupSidebarMenu(event, items)
 }

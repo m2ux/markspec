@@ -30,6 +30,23 @@ const addFolder = async(app: ElectronApplication, page: Page, directory: string)
   await page.locator('.folder-rail .add-folder-button').click()
 }
 
+const chooseSidebarMenuItem = async(app: ElectronApplication, label: string, checked?: boolean): Promise<void> => {
+  await app.evaluate(({ ipcMain }, expected) => {
+    ipcMain.removeAllListeners('mt::menu::popup')
+    ipcMain.on('mt::menu::popup', (event, items: Array<{
+      id?: string; label?: string; enabled?: boolean; type?: string; checked?: boolean
+    }>) => {
+      const item = items.find(item => item.label === expected.label)
+      if (!item?.id || item.enabled === false) throw new Error(`Unavailable menu item: ${expected.label}`)
+      if (expected.checked !== undefined && (item.type !== 'checkbox' || item.checked !== expected.checked)) {
+        throw new Error(`Unexpected checkbox state: ${JSON.stringify(item)}`)
+      }
+      event.sender.send('mt::menu::click', { id: item.id })
+      event.sender.send('mt::menu::closed')
+    })
+  }, { label, checked })
+}
+
 const openFromTree = async(page: Page, name: string): Promise<void> => {
   await page.locator('.project-tree .side-bar-file').filter({ hasText: name }).dblclick()
   await expect(page.locator('.tabs-container > li.active')).toContainText(name)
@@ -144,6 +161,7 @@ test('the active folder icon collapses and expands the file pane', async() => {
 test('an OS open-file event points Home at the file’s folder', async() => {
   const { fixture, alpha, beta } = makeFolders()
   const { app, page } = await launchElectron([alpha], {
+    windowLayout: { showSideBar: true },
     preferences: { ...PREFERENCES, folderRailHomeDirectory: alpha }
   })
   try {
@@ -153,7 +171,7 @@ test('an OS open-file event points Home at the file’s folder', async() => {
       app.emit('open-file', { preventDefault() {} }, pathname)
     }, path.join(beta, 'b.md'))
     await expect(page.locator('.tabs-container > li.active')).toContainText('b.md')
-    await home.click()
+    await expect(home).toHaveAttribute('aria-current', 'true')
     await expect(page.locator('.project-tree')).toHaveAttribute('data-tree-root', fs.realpathSync(beta))
     await expect(page.getByRole('button', { name: 'alpha', exact: true })).toBeVisible()
   } finally {
@@ -175,15 +193,7 @@ test('Add Folder pins a subfolder from the file tree and restores it after resta
   })
   let running = app
   try {
-    await app.evaluate(({ ipcMain }) => {
-      ipcMain.removeAllListeners('mt::menu::popup')
-      ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string }>) => {
-        const item = items.find(item => item.label === 'Add Folder')
-        if (!item?.id) throw new Error('Missing Add Folder menu item')
-        event.sender.send('mt::menu::click', { id: item.id })
-        event.sender.send('mt::menu::closed')
-      })
-    })
+    await chooseSidebarMenuItem(app, 'Add Folder')
 
     const folder = page.locator('.folder-name').filter({ hasText: /^notes$/ })
     await folder.click({ button: 'right' })
@@ -211,7 +221,7 @@ test('Add Folder pins a subfolder from the file tree and restores it after resta
   }
 })
 
-test('Set as Home opens the chosen folder from Home and remembers it after restart', async() => {
+test('Home remembers the chosen folder and can be reset to the system default', async() => {
   const { fixture, alpha } = makeFolders()
   const userDataDir = path.join(fixture, 'profile')
   const nested = path.join(alpha, 'notes')
@@ -225,15 +235,7 @@ test('Set as Home opens the chosen folder from Home and remembers it after resta
   })
   let running = app
   try {
-    await app.evaluate(({ ipcMain }) => {
-      ipcMain.removeAllListeners('mt::menu::popup')
-      ipcMain.on('mt::menu::popup', (event, items: Array<{ id?: string; label?: string }>) => {
-        const item = items.find(item => item.label === 'Set as Home')
-        if (!item?.id) throw new Error('Missing Set as Home menu item')
-        event.sender.send('mt::menu::click', { id: item.id })
-        event.sender.send('mt::menu::closed')
-      })
-    })
+    await chooseSidebarMenuItem(app, 'Set as Home')
 
     await page.locator('.folder-name').filter({ hasText: /^notes$/ }).click({ button: 'right' })
     await expect.poll(() => page.evaluate(async() => {
@@ -255,11 +257,95 @@ test('Set as Home opens the chosen folder from Home and remembers it after resta
     await page.getByRole('button', { name: 'alpha', exact: true }).click()
     await app.close()
 
-    const restored = await launchElectron([], { userDataDir })
+    const restored = await launchElectron([], {
+      userDataDir,
+      env: { HOME: fixture, USERPROFILE: fixture }
+    })
     running = restored.app
     const restoredHome = restored.page.getByRole('button', { name: 'Home', exact: true })
     await expect(restoredHome).toHaveAttribute('data-folder-key', destination)
     await restoredHome.click()
+    await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+
+    await chooseSidebarMenuItem(restored.app, 'Reset Home to Default')
+    await restoredHome.click({ button: 'right' })
+    await expect(restoredHome).not.toHaveAttribute('data-folder-key', destination)
+    const preferences = JSON.parse(fs.readFileSync(path.join(userDataDir, 'preferences.json'), 'utf8'))
+    expect(preferences.folderRailHomeDirectory).toBe('')
+
+    const homePath = fs.realpathSync(await restored.app.evaluate(({ app }) => app.getPath('home')))
+    await expect(restoredHome).toHaveAttribute('data-folder-key', homePath)
+    await expect(restoredHome).toHaveAttribute('aria-current', 'true')
+
+    await chooseSidebarMenuItem(restored.app, 'Previous Home')
+    await restoredHome.click({ button: 'right' })
+    await expect(restoredHome).toHaveAttribute('data-folder-key', destination)
+    await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
+    await chooseSidebarMenuItem(restored.app, 'Previous Home')
+    await restoredHome.click({ button: 'right' })
+    await expect(restoredHome).toHaveAttribute('data-folder-key', homePath)
+    await expect(restored.page.locator('.folder-rail__list button')).toHaveCount(2)
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('changing Home keeps pins and documents and offers the previous location after restart', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  const notes = path.join(alpha, 'notes')
+  const next = path.join(notes, 'next')
+  fs.mkdirSync(next, { recursive: true })
+  fs.writeFileSync(path.join(notes, 'note.md'), '# Note')
+  fs.writeFileSync(path.join(next, 'next.md'), '# Next')
+  const firstHome = fs.realpathSync(notes)
+  const secondHome = fs.realpathSync(next)
+  const { app, page } = await launchElectron([alpha], {
+    userDataDir,
+    windowLayout: { showSideBar: true, showTabBar: true },
+    preferences: PREFERENCES
+  })
+  let running = app
+  const location = (page: Page) => page.evaluate(async() =>
+    (await window.electron.ipcRenderer.invoke('mt::preferences::get')).folderRailHomeDirectory
+  )
+  try {
+    const home = page.getByRole('button', { name: 'Home', exact: true })
+    await chooseSidebarMenuItem(app, 'Set as Home')
+    await page.locator('.folder-name').filter({ hasText: /^notes$/ }).click({ button: 'right' })
+    await expect.poll(() => location(page)).toBe(firstHome)
+    await expect(page.getByRole('button', { name: 'alpha', exact: true })).toHaveAttribute('aria-current', 'true')
+    await addFolder(app, page, beta)
+    await expect(page.getByRole('button', { name: 'beta', exact: true })).toHaveAttribute('aria-current', 'true')
+    await home.click()
+    await expect(home).toHaveAttribute('data-folder-key', firstHome)
+    await openFromTree(page, 'note.md')
+
+    await page.locator('.folder-name').filter({ hasText: /^next$/ }).click({ button: 'right' })
+    await expect(home).toHaveAttribute('data-folder-key', secondHome)
+    await expect(home).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('.project-tree .side-bar-file')).toHaveText(['next.md'])
+    await expect(page.locator('.folder-rail__list button')).toHaveCount(3)
+    await expect(page.getByRole('button', { name: 'alpha', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'alpha', exact: true }).click()
+    await expect(page.locator('.tabs-container > li.active')).toContainText('note.md')
+    await app.close()
+
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    const restoredHome = restored.page.getByRole('button', { name: 'Home', exact: true })
+    await expect(restoredHome).toHaveAttribute('data-folder-key', secondHome)
+    const otherFolder = restored.page.getByRole('button', { name: 'beta', exact: true })
+    await otherFolder.click()
+    await chooseSidebarMenuItem(restored.app, 'Previous Home')
+    await restoredHome.click({ button: 'right' })
+    await expect.poll(() => location(restored.page)).toBe(firstHome)
+    await expect(otherFolder).toHaveAttribute('aria-current', 'true')
+    await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['b.md'])
+    await expect(restored.page.locator('.folder-rail__list button')).toHaveCount(3)
+    await restoredHome.click()
+    await expect(restoredHome).toHaveAttribute('data-folder-key', firstHome)
     await expect(restored.page.locator('.project-tree .side-bar-file')).toHaveText(['note.md'])
   } finally {
     await running.close().catch(() => {})
@@ -464,6 +550,56 @@ test('dragging panes grows the receiving layout and restores a displaced pane af
     }
     await expect(bar(restored.page, 3).getByRole('listitem', { name: 'spare.md' })).toBeVisible()
     await expectNoRendererErrors(restored.app)
+  } finally {
+    await running.close().catch(() => {})
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('Show Hidden Files updates the tree and remembers its state after restart', async() => {
+  const { fixture, alpha, beta } = makeFolders()
+  const userDataDir = path.join(fixture, 'profile')
+  const nested = path.join(alpha, 'notes')
+  fs.mkdirSync(nested)
+  fs.mkdirSync(path.join(alpha, '.private'))
+  for (const folder of [alpha, beta, nested]) {
+    fs.writeFileSync(path.join(folder, '.hidden.md'), '# Hidden')
+  }
+  const { app, page } = await launchElectron([alpha], {
+    userDataDir,
+    windowLayout: { showSideBar: true },
+    preferences: PREFERENCES
+  })
+  let running = app
+  const hiddenFiles = (page: Page) => page.locator('.side-bar-file[title$=".hidden.md"]')
+  try {
+    await addFolder(app, page, beta)
+    const alphaIcon = page.getByRole('button', { name: 'alpha', exact: true })
+    const betaIcon = page.getByRole('button', { name: 'beta', exact: true })
+    await alphaIcon.click()
+    await page.locator('.folder-name').filter({ hasText: /^notes$/ }).click()
+    await expect(hiddenFiles(page)).toHaveCount(2)
+    const hiddenFolder = page.locator('.folder-name').filter({ hasText: /^\.private$/ })
+    await expect(hiddenFolder).toBeVisible()
+
+    await chooseSidebarMenuItem(app, 'Show Hidden Files', true)
+    await alphaIcon.click({ button: 'right' })
+    await expect(hiddenFiles(page)).toHaveCount(0)
+    await expect(hiddenFolder).toHaveCount(0)
+    await expect(page.locator('.side-bar-file[title$="a.md"]')).toBeVisible()
+
+    await betaIcon.click()
+    await expect(page.locator('.side-bar-file[title$="b.md"]')).toBeVisible()
+    await expect(hiddenFiles(page)).toHaveCount(0)
+    await app.close()
+
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    await expect(restored.page.locator('.project-tree .side-bar-file').first()).toBeVisible()
+    await expect(hiddenFiles(restored.page)).toHaveCount(0)
+    await chooseSidebarMenuItem(restored.app, 'Show Hidden Files', false)
+    await restored.page.getByRole('button', { name: 'Home', exact: true }).click({ button: 'right' })
+    await expect(hiddenFiles(restored.page).first()).toBeVisible()
   } finally {
     await running.close().catch(() => {})
     fs.rmSync(fixture, { recursive: true, force: true })

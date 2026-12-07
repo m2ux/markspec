@@ -35,7 +35,7 @@ export const createWorkspaceDescriptor = (pathnames: string[]): WorkspaceDescrip
     const location = createFileLocation(pathname)
     if (!seen.has(location.key)) {
       seen.add(location.key)
-      roots.push({ id: location.key, location })
+      roots.push({ id: location.key, location, homeShortcut: false })
     }
   }
   if (roots.length === 0) return null

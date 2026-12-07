@@ -65,7 +65,11 @@ const workspace = (value: unknown): WorkspaceDescriptor | null => {
     const resource = location(entry.location)
     if (!resource || entry.id !== resource.key || seen.has(entry.id)) return null
     seen.add(entry.id)
-    roots.push({ id: entry.id, location: resource })
+    roots.push({
+      id: entry.id,
+      location: resource,
+      ...(typeof entry.homeShortcut === 'boolean' ? { homeShortcut: entry.homeShortcut } : {})
+    })
   }
   const expected = contentSha256(JSON.stringify(roots.map((root) => root.id).sort()))
   return roots.length > 0 && value.id === expected ? { id: value.id, roots } : null
