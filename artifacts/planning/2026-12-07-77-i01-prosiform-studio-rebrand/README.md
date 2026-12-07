@@ -29,6 +29,9 @@ The plan prepares the desktop and release pipeline before renaming the GitHub re
 | Resource | Link |
 | --- | --- |
 | Theme board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
+| Initiative | [I01 Prosiform Studio Rebrand](https://github.com/m2ux/markspec/issues/77) |
+| Preparation | [I01:E00 Rebrand Preparation](https://github.com/m2ux/markspec/issues/78) |
+| Cutover | [I01:E01 Repository Cutover](https://github.com/m2ux/markspec/issues/79) |
 | Starting repository | [m2ux/markspec](https://github.com/m2ux/markspec) |
 | Baseline release | [v0.7.6](https://github.com/m2ux/markspec/releases/tag/v0.7.6) |
 | Website publishing pause | [PR #76](https://github.com/m2ux/markspec/pull/76) |

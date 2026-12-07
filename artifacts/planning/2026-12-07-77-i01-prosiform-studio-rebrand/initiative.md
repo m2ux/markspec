@@ -28,8 +28,8 @@ The old name collides with another Markdown specification project.
 
 | Epic | Description | Coverage | Depends on | Done |
 | --- | --- | --- | --- | --- |
-| [E00](https://github.com/m2ux/markspec/issues/9000000) | Rebrand Preparation | AC2, AC3, AC4, AC5, AC6 | | |
-| [E01](https://github.com/m2ux/markspec/issues/9000001) | Repository Cutover | AC1, AC2, AC3, AC4, AC5, AC6 | [E00](https://github.com/m2ux/markspec/issues/9000000) | |
+| [E00](https://github.com/m2ux/markspec/issues/78) | Rebrand Preparation | AC2, AC3, AC4, AC5, AC6 | | |
+| [E01](https://github.com/m2ux/markspec/issues/79) | Repository Cutover | AC1, AC2, AC3, AC4, AC5, AC6 | [E00](https://github.com/m2ux/markspec/issues/78) | |
 
 ## Acceptance Criteria
 
@@ -51,4 +51,3 @@ The old name collides with another Markdown specification project.
 - **R1.** [Planning Record](https://github.com/m2ux/markspec/tree/engineering/artifacts/planning/2026-12-07-77-i01-prosiform-studio-rebrand) — Scope, reviewed work items, and evidence.
 - **R2.** **Source.** [Confirmed Goal](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-07-77-i01-prosiform-studio-rebrand/goal.md) — Requirements as agreed for the rebrand.
 - **R3.** [Repository Rename Behavior](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository) — Redirect behavior and exceptions.
-- **R4.** [Website Publishing Pause](https://github.com/m2ux/markspec/pull/76) — Immediate CI change that prepares the rebrand.
