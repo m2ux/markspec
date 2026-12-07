@@ -1,3 +1,16 @@
+## MarkSpec 0.8.0
+
+### Features
+
+- Right-click a local Prosiform Markdown link and choose **Generate Bundle** to run the installed `pf`. MarkSpec prompts for any alternatives, pins the output folder, and opens the generated files in the next preview pane ([#83](https://github.com/m2ux/markspec/pull/83)).
+- Set a bundle output path or template in Settings. Regenerate a selection in its existing folder, and inspect commands and responses in the resizable **Bundle Output** pane with collapsible output, JSON formatting, and font-size controls ([#83](https://github.com/m2ux/markspec/pull/83)).
+- Save and reopen named workspaces with their folders, tabs, split panes, and editor settings ([#65](https://github.com/m2ux/markspec/pull/65)).
+- Drag tabs and panes between folder views from the folder rail. Move panes within a split view and restore their positions when expanding the view ([#66](https://github.com/m2ux/markspec/pull/66)).
+
+### Documentation
+
+- Describe how MarkSpec differs from MarkText, including split views, nested link previews, folder workspaces, and tools for writing agent files ([#62](https://github.com/m2ux/markspec/pull/62)).
+
 ## MarkSpec 0.7.6
 
 ### Folder rail
