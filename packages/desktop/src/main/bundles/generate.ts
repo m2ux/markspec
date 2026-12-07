@@ -18,6 +18,7 @@ type GenerationResult = Exclude<BundleResult, { status: 'published' }> | Generat
 
 const exec = promisify(execFile)
 const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
+const ledgerCheckBuffer = 16 * 1024 * 1024
 const publishing = new Map<string, Promise<GenerationResult>>()
 
 export function temporaryBundleRoot(userData: string): string {
@@ -129,16 +130,34 @@ async function existingTemporaryBundleRun(directory: string): Promise<Map<string
   return published.size ? published : undefined
 }
 
-async function publishedBundle(pathname: string): Promise<GeneratedBundle> {
-  const folder = await realpath(pathname)
-  const ledger = parse(await readFile(path.join(folder, 'ledger.yaml'), 'utf8'), { maxAliasCount: 0 }) as {
+function bundleLedger(text: string) {
+  const ledger = parse(text, { maxAliasCount: 0 }) as {
     bundles?: Array<{ file?: unknown; role?: unknown }>
   } | null
   const records = ledger?.bundles
   const entries = Array.isArray(records) ? records.filter(record => record?.role === 'entry') : []
   const [entry] = entries
-  if (!records || entries.length !== 1 || !entry)
+  if (!records || entries.length !== 1 || typeof entry?.file !== 'string')
     throw new Error('The pf ledger does not identify the entry bundle.')
+  return { records, entry, entryFile: entry.file }
+}
+
+async function containsBundle(folders: Map<string, string> | undefined, entryFile: string): Promise<boolean> {
+  if (!folders) return false
+  for (const folder of folders.keys()) {
+    try {
+      const text = await readFile(path.join(folder, 'ledger.yaml'), 'utf8')
+      if (bundleLedger(text).entryFile === entryFile) return true
+    } catch {
+      // An unreadable publication has no verified variant identity.
+    }
+  }
+  return false
+}
+
+async function publishedBundle(pathname: string): Promise<GeneratedBundle> {
+  const folder = await realpath(pathname)
+  const { records, entry } = bundleLedger(await readFile(path.join(folder, 'ledger.yaml'), 'utf8'))
   const files = await Promise.all([entry, ...records.filter(record => record !== entry)].map(async record => {
     if (typeof record?.file !== 'string' || !record.file.endsWith('.bundle.md') || path.isAbsolute(record.file))
       throw new Error('Invalid bundle path in the pf ledger.')
@@ -202,9 +221,9 @@ export async function generateBundle(
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
     const { cwd } = entry
-    const runPf = (args: string[]) => {
+    const runPf = (args: string[], maxBuffer = pfOptions.maxBuffer) => {
       report({ kind: 'command', executable, args })
-      const completion = exec(executable, args, { cwd, env, ...pfOptions })
+      const completion = exec(executable, args, { cwd, env, ...pfOptions, maxBuffer })
       const { child } = completion
       child.stdout?.on('data', (text: string) => report({ kind: 'stdout', text }))
       child.stderr?.on('data', (text: string) => report({ kind: 'stderr', text }))
@@ -226,25 +245,31 @@ export async function generateBundle(
         : destination
       let directory = path.join(parent, 'run-' + id.slice(0, 32))
       let before: Map<string, string> | undefined
-      if (temporaryRoot) {
-        // Keep existing private publications at their stable destination.
-        const systemTemp = tmpdir()
-        const existingDirectory = path.join(systemTemp, 'run-' + idFor(systemTemp).slice(0, 32))
-        before = await existingTemporaryBundleRun(existingDirectory)
-        if (before) directory = existingDirectory
-        else {
-          await ensurePrivateBundleDirectory(temporaryRoot)
-          await ensurePrivateBundleDirectory(directory)
-        }
-      }
-      before ??= await bundleFolders(directory)
+      const selection = [...picks.map(pick => '--pick=' + pick), entry.ref]
       try {
-        await runPf([
-          '-d', 'json', '--ledger', '-o', directory,
-          ...picks.map(pick => '--pick=' + pick), entry.ref
-        ])
+        if (temporaryRoot) {
+          const systemTemp = tmpdir()
+          const existingDirectory = path.join(systemTemp, 'run-' + idFor(systemTemp).slice(0, 32))
+          if (await existingTemporaryBundleRun(existingDirectory)) {
+            // pf resolves fragments and presets to the entry file that identifies the variant.
+            const { stdout } = await runPf(['-d', 'json', '--ledger', '-c', '-o', directory, ...selection], ledgerCheckBuffer)
+            const { entryFile } = bundleLedger(stdout)
+            const existing = await existingTemporaryBundleRun(existingDirectory)
+            if (await containsBundle(existing, entryFile) &&
+              !await containsBundle(await existingTemporaryBundleRun(directory), entryFile)) {
+              directory = existingDirectory
+              before = existing
+            }
+          }
+          if (directory !== existingDirectory) {
+            await ensurePrivateBundleDirectory(temporaryRoot)
+            await ensurePrivateBundleDirectory(directory)
+          }
+        }
+        before ??= await bundleFolders(directory)
+        await runPf(['-d', 'json', '--ledger', '-o', directory, ...selection])
       } catch (error) {
-        if (!before.size) await rmdir(directory).catch(() => {})
+        if (before?.size === 0) await rmdir(directory).catch(() => {})
         return await readFailure(runPf, error)
       }
       const after = await bundleFolders(directory)

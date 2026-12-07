@@ -879,9 +879,20 @@ export class SessionHost {
             document.resource.kind === 'file' && document.resource.location.key === location.key
         )
       if (existing) {
-        const openedPath = existing.resource.kind === 'file' ? existing.resource.location.path : pathname
+        let openedPath = existing.resource.kind === 'file' ? existing.resource.location.path : pathname
         if (options.bundlePreview) {
           const published = await this._loadMarkdown(pathname)
+          if (openedPath !== location.path && createFileLocation(openedPath).key !== location.key) {
+            const result = await this._owner().relocateDocument(id, existing.id, location, path.basename(location.path))
+            editor.changeOpenedFilePath(location.path, openedPath)
+            openedPath = location.path
+            this._native(id).webContents.send(
+              'mt::state::document-relocated',
+              this._owner().getDocument(existing.id),
+              this._owner().getState().revision
+            )
+            if (result.status !== 'persisted') this.report(new Error('Recovery metadata unavailable after bundle refresh'), id)
+          }
           const data = { ...published, pathname: openedPath, filename: path.basename(openedPath) }
           const payload = { type: 'change', change: { pathname: openedPath, data } }
           await this.observeFile(id, payload)
