@@ -7,7 +7,44 @@ from pathlib import Path
 import yaml
 
 
+def require_installers(source: Path, version: str) -> None:
+    linux = 'prosiform-studio-linux-'
+    installers = {
+        'linux-x64': (
+            f'{linux}x86_64-{version}.AppImage',
+            f'{linux}x86_64-{version}.rpm',
+            f'{linux}amd64-{version}.snap',
+            f'{linux}x64-{version}.tar.gz',
+            f'markspec_{version}_amd64.deb',
+        ),
+        'linux-arm64': (
+            f'{linux}arm64-{version}.AppImage',
+            f'{linux}aarch64-{version}.rpm',
+            f'{linux}arm64-{version}.tar.gz',
+            f'markspec_{version}_arm64.deb',
+        ),
+    }
+    for arch in ('x64', 'arm64'):
+        win = f'prosiform-studio-win-{arch}-{version}'
+        mac = f'prosiform-studio-mac-{arch}-{version}'
+        installers[f'windows-{arch}'] = (
+            f'{win}-setup.exe', f'{win}-setup.exe.blockmap', f'{win}.zip',
+        )
+        installers[f'macos-{arch}'] = (
+            f'{mac}.dmg', f'{mac}.dmg.blockmap', f'{mac}.zip', f'{mac}.zip.blockmap',
+        )
+
+    for target, names in installers.items():
+        folder = source / f'prosiform-studio-{target}'
+        if target == 'macos-arm64' and not folder.exists():
+            continue
+        missing = [name for name in names if not (folder / name).is_file()]
+        if missing:
+            raise ValueError(f'{target}: missing release assets: {", ".join(missing)}')
+
+
 def merge_artifacts(source: Path, destination: Path, version: str) -> None:
+    require_installers(source, version)
     manifests = {}
     # The macOS arm64 build is optional, so its manifest may be missing; x64 is always required.
     for name, counts in [
