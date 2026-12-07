@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
-import { readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
+import { lstat, mkdir, readFile, readdir, realpath, rmdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { parse } from 'yaml'
+import writeFileAtomic from 'write-file-atomic'
+import { contentSha256 } from 'common/filesystem'
 import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
 import { expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
@@ -17,6 +18,7 @@ type GenerationResult = Exclude<BundleResult, { status: 'published' }> | Generat
 
 const exec = promisify(execFile)
 const pfOptions = { timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }
+const publishing = new Map<string, Promise<GenerationResult>>()
 
 const segment = (value: string): string => {
   const name = Array.from(value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, '-'))
@@ -43,7 +45,7 @@ export function bundleOutputPath(template: string, source: string, filename: str
   return path.normalize(destination)
 }
 
-function entryFor(source: string, href: string, title: string): { cwd: string; ref: string; filename: string } {
+function entryFor(source: string, href: string, title: string): { cwd: string; ref: string; pathname: string; filename: string } {
   if (!path.isAbsolute(source)) throw new Error('Save the source document before generating a bundle.')
   const cwd = path.dirname(source)
   const target = href.trim()
@@ -64,6 +66,7 @@ function entryFor(source: string, href: string, title: string): { cwd: string; r
   const escaped = title.replaceAll('&', '&amp;').replaceAll('\\', '\\\\').replaceAll('"', '\\"')
   return {
     cwd,
+    pathname,
     ref: '[bundle](<' + encoded + fragment + '>' + (title ? ' "' + escaped + '"' : '') + ')',
     filename: path.basename(pathname, extension)
   }
@@ -76,12 +79,24 @@ const inside = (root: string, file: string): boolean => {
   return !!relative && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
 }
 
-async function publishedBundle(directory: string): Promise<GeneratedBundle> {
-  const runs = await readdir(directory, { withFileTypes: true })
-  const [run] = runs
-  if (runs.length !== 1 || !run?.isDirectory() || !run.name.endsWith('.bundles'))
-    throw new Error('pf did not publish a bundle folder.')
-  const folder = await realpath(path.join(directory, run.name))
+async function bundleFolders(directory: string): Promise<Map<string, string>> {
+  try {
+    if (!(await lstat(directory)).isDirectory()) throw new Error('The bundle run path is not a directory.')
+    const entries = await readdir(directory, { withFileTypes: true })
+    const runs = entries.filter(entry => entry.isDirectory() && entry.name.endsWith('.bundles'))
+    return new Map(await Promise.all(runs.map(async run => {
+      const pathname = path.join(directory, run.name)
+      const { ino, birthtimeNs, mtimeNs } = await lstat(pathname, { bigint: true })
+      return [pathname, [ino, birthtimeNs, mtimeNs].join(':')] as const
+    })))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Map()
+    throw error
+  }
+}
+
+async function publishedBundle(pathname: string): Promise<GeneratedBundle> {
+  const folder = await realpath(pathname)
   const ledger = parse(await readFile(path.join(folder, 'ledger.yaml'), 'utf8'), { maxAliasCount: 0 }) as {
     bundles?: Array<{ file?: unknown; role?: unknown }>
   } | null
@@ -99,6 +114,20 @@ async function publishedBundle(directory: string): Promise<GeneratedBundle> {
     return pathname
   }))
   return { status: 'published', folder, files }
+}
+
+async function rememberBundleParent(userData: string, id: string, parent: string): Promise<string> {
+  const file = path.join(userData, 'bundle-destinations', id)
+  try {
+    const stored = await readFile(file, 'utf8')
+    if (!path.isAbsolute(stored)) throw new Error('Invalid saved bundle destination.')
+    return stored
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFileAtomic(file, parent, { encoding: 'utf8', mode: 0o600 })
+    return parent
+  }
 }
 
 async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<GenerationResult> {
@@ -125,9 +154,9 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
 export async function generateBundle(
   request: BundleRequest,
   template: string,
+  userData: string,
   report: (output: BundleProcessEvent) => void
 ): Promise<GenerationResult> {
-  let directory: string | undefined
   try {
     if (!request || !request.source) throw new Error('Save the source document before generating a bundle.')
     const { href, source, title, label, origin, startedAt, picks } = request
@@ -149,22 +178,40 @@ export async function generateBundle(
         report({ kind: 'exit', code: child.exitCode, signal: child.signalCode })
       })
     }
-    const parent = bundleOutputPath(template, source, entry.filename, label, origin.root, new Date(startedAt))
-    // pf resolves choices before creating the output directory and can replace an existing run.
-    directory = path.join(parent, 'run-' + randomUUID())
+    const parentAt = (time: Date) => bundleOutputPath(template, source, entry.filename, label, origin.root, time)
+    // pf names each effective selection within a destination shared by this source.
+    const id = contentSha256(JSON.stringify([
+      template.trim(), parentAt(new Date(2000, 0, 1)), await realpath(cwd), path.relative(cwd, entry.pathname)
+    ]))
+    const previous = publishing.get(id)
+    const operation = (previous ?? Promise.resolve()).catch(() => {}).then(async() => {
+      const destination = parentAt(new Date(startedAt))
+      const parent = /\{date(?:Time)?\}/.test(template)
+        ? await rememberBundleParent(userData, id, destination)
+        : destination
+      const directory = path.join(parent, 'run-' + id.slice(0, 32))
+      const before = await bundleFolders(directory)
+      try {
+        await runPf([
+          '-d', 'json', '--ledger', '-o', directory,
+          ...picks.map(pick => '--pick=' + pick), entry.ref
+        ])
+      } catch (error) {
+        if (!before.size) await rmdir(directory).catch(() => {})
+        return await readFailure(runPf, error)
+      }
+      const after = await bundleFolders(directory)
+      const changed = [...after].filter(([folder, identity]) => before.get(folder) !== identity)
+      if (changed.length !== 1) throw new Error('pf did not publish a single bundle folder.')
+      return await publishedBundle(changed[0][0])
+    })
+    publishing.set(id, operation)
     try {
-      await runPf([
-        '-d', 'json', '--ledger', '-o', directory,
-        ...picks.map(pick => '--pick=' + pick), entry.ref
-      ])
-    } catch (error) {
-      return await readFailure(runPf, error)
+      return await operation
+    } finally {
+      if (publishing.get(id) === operation) publishing.delete(id)
     }
-    return await publishedBundle(directory)
   } catch (error) {
     return { status: 'failed', message: error instanceof Error ? error.message : String(error) }
-  } finally {
-    // pf may create an empty run directory if publication fails.
-    if (directory) await rmdir(directory).catch(() => {})
   }
 }

@@ -126,7 +126,7 @@ test('the bundle transcript shows live pf output before the process exits', asyn
   }
 })
 
-test('a link with two pf picks publishes every bundle and opens its tabs in the next pane', async() => {
+test('a link with two pf picks publishes and replaces its bundle in the next pane', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-'))
@@ -159,7 +159,7 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     suppressErrorDialog: true,
     preferences: {
       language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false,
-      bundleOutputRoot: path.join(output, '{sourceFolder}', '{link}')
+      bundleOutputRoot: path.join(output, '{sourceFolder}', '{link}', '{dateTime}')
     }
   })
   try {
@@ -172,6 +172,18 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     const status = transcript.getByRole('status')
     const commands = transcript.locator('.bundle-command pre')
     const presets = /--presets=entry%20%23file\.md/
+    const choosePresets = async() => {
+      await chooser.locator('.bundle-field').filter({ hasText: 'harness' }).locator('.el-select').click()
+      const beta = page.getByRole('option', { name: /^beta/ })
+      await expect(beta).toContainText('Use beta.')
+      await beta.click()
+      const profile = chooser.getByRole('combobox', { name: 'profile' })
+      await profile.press('ArrowDown')
+      await expect(page.getByRole('option', { name: /^live/ })).toBeVisible()
+      await profile.press('End')
+      await profile.press('Enter')
+      await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
+    }
     await link.click({ button: 'right' })
     await expect(chooser).toBeVisible()
     await expect(status).toHaveText('Waiting for alternatives')
@@ -190,18 +202,9 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     await link.click({ button: 'right' })
     await expect(chooser).toBeVisible()
     expect(await expectChooserTheme(chooser)).not.toBe(darkSurface)
-    await chooser.locator('.bundle-field').filter({ hasText: 'harness' }).locator('.el-select').click()
-    const beta = page.getByRole('option', { name: /^beta/ })
-    await expect(beta).toContainText('Use beta.')
-    await beta.click()
-    const profile = chooser.getByRole('combobox', { name: 'profile' })
-    await profile.press('ArrowDown')
-    await expect(page.getByRole('option', { name: /^live/ })).toBeVisible()
-    await profile.press('End')
-    await profile.press('Enter')
     const editorBackground = page.locator('.editor-with-tabs')
     const lightBackground = await editorBackground.evaluate(element => getComputedStyle(element).backgroundColor)
-    await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
+    await choosePresets()
     await expect(page.locator('.document-pane')).toHaveCount(2)
     await expect(tabs(page, 0)).toHaveText(['index.md'])
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
@@ -216,13 +219,31 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     const activeFolder = page.locator('.folder-rail__item[aria-current="true"]')
     await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
     const destination = path.join(output, 'source', 'make-bundle')
-    const runs = fs.readdirSync(destination)
+    const dates = fs.readdirSync(destination)
+    expect(dates).toHaveLength(1)
+    const originalParent = path.join(destination, dates[0])
+    const runs = fs.readdirSync(originalParent)
     expect(runs).toHaveLength(1)
-    const published = path.join(destination, runs[0], 'entry #file-beta+live.bundles')
+    const published = path.join(originalParent, runs[0], 'entry #file-beta+live.bundles')
     expect(fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')).toContain('picks: ["beta", "live"]')
     await expect(transcript.locator('.bundle-output-detail')).toContainText(path.basename(published))
     await transcript.getByRole('button', { name: 'Close bundle output' }).click()
     await expect(transcript).toHaveCount(0)
+
+    await page.clock.setFixedTime(new Date(Date.now() + 60_000))
+    const entrySource = path.join(source, 'entry #file.md')
+    fs.writeFileSync(entrySource, fs.readFileSync(entrySource, 'utf8').replace('# Bundle Entry', '# Updated Bundle'))
+    await link.click({ button: 'right' })
+    await choosePresets()
+    await expect(status).toHaveText('Bundle ready')
+    await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(published))
+    await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+    await expect(tabs(page, 0)).toHaveText(['index.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(page.locator('.folder-rail__item')).toHaveCount(2)
+    expect(fs.readdirSync(destination)).toEqual(dates)
+    expect(fs.readdirSync(originalParent)).toEqual(runs)
+    expect(fs.readFileSync(path.join(published, 'entry #file-beta+live.bundle.md'), 'utf8')).toContain('# Updated Bundle')
 
     await pane(page, 0).getByRole('link', { name: 'Open Followup' }).click()
     await pane(page, 1).getByRole('link', { name: 'Run Preset' }).click({ button: 'right' })

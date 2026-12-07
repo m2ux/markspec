@@ -267,7 +267,12 @@ class EditorWindow extends BaseWindow {
   async openBundle(folder: string, files: string[], origin: BundleOrigin): Promise<void> {
     const host = this._accessor.sessionHost
     if (this.lifecycle === WindowLifecycle.QUITTED) return
-    await host.changeFolder(this, folder, false, false)
+    const existing = this.projectRoots.roots.find(root => root.key === folder)
+    if (existing) {
+      this.projectRoots.retry(existing.key)
+    } else {
+      await host.changeFolder(this, folder, false, false)
+    }
     for (const [index, file] of files.entries()) {
       if (!this.browserWindow || this.browserWindow.isDestroyed()) return
       await host.openFile(this, file, {

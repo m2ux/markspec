@@ -1107,7 +1107,7 @@
     "select": "Select an alternative",
     "repeatedChoice": "pf requested a choice that was already answered.",
     "output": "Bundle output root",
-    "pathNote": "Use an absolute folder or a path template. Leave blank to use MarkSpec Bundles in your home folder.",
+    "pathNote": "Use an absolute folder or a path template. Date placeholders use the bundle’s first run. Leave blank to use MarkSpec Bundles in your home folder.",
     "browse": "Choose folder",
     "save": "Save",
     "invalidPath": "Enter an absolute path.",

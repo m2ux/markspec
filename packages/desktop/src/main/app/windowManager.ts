@@ -377,7 +377,7 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
         return { status: 'failed', message: 'The source pane is unavailable.' }
       }
       const frame = event.senderFrame
-      const result = await generateBundle(request, preferences.getItem<string>('bundleOutputRoot'), output => {
+      const result = await generateBundle(request, preferences.getItem<string>('bundleOutputRoot'), app.getPath('userData'), output => {
         if (frame && !frame.isDestroyed()) frame.send('mt::bundle::output', request.startedAt, output)
       })
       if (result.status !== 'published') return result

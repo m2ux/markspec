@@ -208,6 +208,17 @@ export class SessionHost {
     return saved || this._accessor.preferences.getAll().defaultOpenMode === 'read'
   }
 
+  private _loadMarkdown(pathname: string): ReturnType<typeof loadMarkdownFile> {
+    const preferences = this._accessor.preferences.getAll()
+    return loadMarkdownFile(
+      pathname,
+      this._accessor.preferences.getPreferredEol(),
+      preferences.autoGuessEncoding,
+      preferences.trimTrailingNewline,
+      preferences.autoNormalizeLineEndings
+    )
+  }
+
   private async _readDocument(
     pathname: string,
     options: FileOpenOptions = {},
@@ -224,13 +235,7 @@ export class SessionHost {
           preferences.trimTrailingNewline,
           preferences.autoNormalizeLineEndings
         )
-        : await loadMarkdownFile(
-          pathname,
-          this._accessor.preferences.getPreferredEol(),
-          preferences.autoGuessEncoding,
-          preferences.trimTrailingNewline,
-          preferences.autoNormalizeLineEndings
-        )
+        : await this._loadMarkdown(pathname)
     const document: DocumentSnapshot = {
       id,
       title: raw.filename,
@@ -874,6 +879,13 @@ export class SessionHost {
             document.resource.kind === 'file' && document.resource.location.key === location.key
         )
       if (existing) {
+        if (options.bundlePreview) {
+          const data = await this._loadMarkdown(pathname)
+          const payload = { type: 'change', change: { pathname, data } }
+          await this.observeFile(id, payload)
+          this._native(id).webContents.send('mt::update-file', payload)
+          return
+        }
         this._native(id).webContents.send(
           'mt::switch-tab-by-file_path',
           existing.resource.kind === 'file' ? existing.resource.location.path : pathname,
