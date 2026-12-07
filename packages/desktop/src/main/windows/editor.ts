@@ -13,7 +13,6 @@ import type { TabOptions } from '@shared/types/files'
 import { ProjectRoots, resolveExistingPath } from './projectRoots'
 import { randomUUID } from 'node:crypto'
 import type { PreparedSessionWindow } from '@shared/types/applicationState'
-import type { BundleOrigin } from '@shared/types/bundles'
 
 export interface FileOpenOptions extends TabOptions {
   allowMissing?: boolean
@@ -264,7 +263,7 @@ class EditorWindow extends BaseWindow {
       .catch(error => host.report(error, this.sessionStateId))
   }
 
-  async openBundle(folder: string, files: string[], origin: BundleOrigin): Promise<void> {
+  async openBundle(folder: string, files: string[]): Promise<void> {
     const host = this._accessor.sessionHost
     if (this.lifecycle === WindowLifecycle.QUITTED) return
     const existing = this.projectRoots.roots.find(root => root.key === folder)
@@ -277,7 +276,7 @@ class EditorWindow extends BaseWindow {
       if (!this.browserWindow || this.browserWindow.isDestroyed()) return
       await host.openFile(this, file, {
         readOnly: true,
-        bundlePreview: { origin, entry: index === 0 }
+        bundlePreview: { folder, entry: index === 0 }
       }, false)
     }
   }

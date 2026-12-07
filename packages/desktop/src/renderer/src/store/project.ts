@@ -111,7 +111,7 @@ export const useProjectStore = defineStore('project', () => {
   const nameInputValue = ref<string>('')
   const clipboard = ref<ClipboardEntry | null>(null)
   const restoringSession = ref(false)
-  const rootSelection = ref<{ roots: RootView[]; key: string | null }>({ roots: [], key: null })
+  const rootSelection = ref<{ roots: RootView[]; key: string | null | undefined }>({ roots: [], key: undefined })
   let followingHome = false
   const roots = computed(() => rootSelection.value.roots)
   const availableRoots = computed(() => roots.value.filter((root) => root.status === 'ready'))
@@ -125,9 +125,10 @@ export const useProjectStore = defineStore('project', () => {
   const treeVersion = ref(0)
   const movingSource = ref<string | null>(null)
 
-  // The folder whose files and tabs are shown; an unknown key falls back to the first root.
+  // A null key keeps the unfiled view selected while folders are pinned.
   const activeRoot = computed<RootView | null>(
-    () => roots.value.find((root) => root.key === rootSelection.value.key) ?? roots.value[0] ?? null
+    () => rootSelection.value.key === null ? null :
+      roots.value.find((root) => root.key === rootSelection.value.key) ?? roots.value[0] ?? null
   )
   const treeWatching = ref(false)
   let watchedRootToken: string | undefined
@@ -236,14 +237,14 @@ export const useProjectStore = defineStore('project', () => {
   function TRANSFER_TABS_TO_ROOT(ids: string[], key: string, selected: string): void {
     // Save the source panes while the moved document still belongs to their folder.
     switchRoot(key)
-    ASSIGN_TABS_TO_ROOT(ids, key)
-    lastTabByRoot.set(key, selected)
+    ASSIGN_TABS_TO_ROOT(ids, key, selected)
   }
 
-  function ASSIGN_TABS_TO_ROOT(ids: string[], key: string): void {
+  function ASSIGN_TABS_TO_ROOT(ids: string[], key: string, selected?: string): void {
     const assignments = { ...documentRoots.value }
     for (const id of ids) assignments[id] = { key, explicit: true }
     documentRoots.value = assignments
+    if (selected) lastTabByRoot.set(key, selected)
   }
 
   // New tabs outside every root join the active folder, and tabs of a removed folder move there.
@@ -348,7 +349,7 @@ export const useProjectStore = defineStore('project', () => {
     const homeChanged = snapshot.reason === 'home'
     const selected = snapshot.targetKey === activeRoot.value?.key
     const nextHome = homeChanged && selected ? snapshot.nextHomeKey : undefined
-    let activeKey = rootSelection.value.key
+    let activeKey = snapshot.reason === 'pin' && !activeRoot.value ? null : rootSelection.value.key
     // The removed folder's tabs, including the current one, join the neighbour that takes its place.
     if (nextHome) activeKey = nextHome
     else if (selected && (snapshot.reason === 'remove' || homeChanged) &&
@@ -454,12 +455,13 @@ export const useProjectStore = defineStore('project', () => {
       if (root) assignments[entry.documentId] = { key: root.key, explicit: entry.explicit }
     }
     // Select the saved folder before installing assignments for the incoming tabs.
+    const selected = workspace?.roots.find((root) => root.id === state.activeRootId)
+    const savedKey = selected && roots.value.find((root) => matchesWorkspaceRoot(root, selected))?.key
     if (activeTab) {
-      rootSelection.value.key = tabRootKey(activeTab.pathname, assignments[activeTab.id])
+      const key = tabRootKey(activeTab.pathname, assignments[activeTab.id])
+      rootSelection.value.key = key ?? savedKey ?? (activeTab.pathname ? null : undefined)
     } else {
-      const selected = workspace?.roots.find((root) => root.id === state.activeRootId)
-      if (selected)
-        rootSelection.value.key = roots.value.find((root) => matchesWorkspaceRoot(root, selected))?.key ?? null
+      rootSelection.value.key = savedKey
     }
     documentRoots.value = assignments
     for (const root of roots.value) {

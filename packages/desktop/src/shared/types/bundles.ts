@@ -3,13 +3,7 @@ export interface BundleLink {
   href: string
   title: string
   label: string
-  origin: BundleOrigin
-}
-
-export interface BundleOrigin {
-  root: string | null
-  pane: number
-  startedAt?: number
+  projectRoot: string | null
 }
 
 export interface BundleChoice {

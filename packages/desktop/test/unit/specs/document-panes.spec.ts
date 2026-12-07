@@ -92,7 +92,7 @@ describe('document panes', () => {
     expect(usePaneStore().linkTargetPane()).toBeUndefined()
   })
 
-  it('restores tabs held in a pane when a background bundle opens that pane', () => {
+  it('keeps the source layout and current folder when a bundle opens in its own view', () => {
     const project = useProjectStore()
     const editor = useEditorStore()
     const layout = useLayoutStore()
@@ -112,33 +112,44 @@ describe('document panes', () => {
     project.SELECT_ROOT('/other')
 
     const bundle = addTab('/generated/entry.bundle.md')
-    panes.OPEN_BUNDLE_TAB(bundle.id, { root: '/source', pane: 0 }, true)
+    panes.OPEN_BUNDLE_TAB(bundle.id, '/generated', true)
     expect(project.activeRoot?.key).toBe('/other')
 
     project.SELECT_ROOT('/source')
-    expect(layout.paneArrangement).toBe('halves')
-    expect(layout.paneDocumentIds[1]).toBe(bundle.id)
-    expect(editor.tabsInPane(1).map(tab => tab.id)).toEqual([held.id, bundle.id])
-    expect(layout.HIDDEN_TAB_IDS('/source').has(held.id)).toBe(false)
+    expect(layout.paneArrangement).toBe('single')
+    expect(layout.HIDDEN_TAB_IDS('/source').has(held.id)).toBe(true)
+    expect(editor.folderTabs.map(tab => tab.filename)).toEqual(['origin.md'])
+    project.SELECT_ROOT('/generated')
+    expect(editor.currentFile?.id).toBe(bundle.id)
+    expect(editor.folderTabs.map(tab => tab.id)).toEqual([bundle.id])
   })
 
-  it('moves a regenerated bundle to its next pane and keeps the former pane usable', () => {
+  it('moves an open bundle out of the source view when it is regenerated', () => {
+    const project = useProjectStore()
     const editor = useEditorStore()
     const layout = useLayoutStore()
     const panes = usePaneStore()
+    project.APPLY_ROOTS({
+      reason: 'restore',
+      revision: 1,
+      roots: ['/source', '/generated'].map(key => ({ key, pathname: key, watchToken: key, status: 'ready' }))
+    })
     const source = fileAt('/source/origin.md')
     editor.UPDATE_CURRENT_FILE(source)
+    panes.SET_ARRANGEMENT('halves')
     const bundle = addTab('/generated/entry.bundle.md')
-    panes.OPEN_BUNDLE_TAB(bundle.id, { root: null, pane: 0 }, true)
+    project.ASSIGN_TABS_TO_ROOT([bundle.id], '/source')
     const sibling = addTab('/source/other.md')
     panes.MOVE_TAB_TO_PANE(sibling.id, 1)
     panes.SHOW_IN_PANE(1, bundle.id)
 
-    panes.OPEN_BUNDLE_TAB(bundle.id, { root: null, pane: 1 }, true)
+    panes.OPEN_BUNDLE_TAB(bundle.id, '/generated', true)
 
-    expect(layout.paneDocumentIds).toEqual([source.id, sibling.id, bundle.id, null])
+    expect(project.activeRoot?.key).toBe('/source')
+    expect(layout.paneDocumentIds).toEqual([source.id, sibling.id])
     expect(editor.currentFile?.id).toBe(sibling.id)
-    expect(editor.tabsInPane(2).map(tab => tab.id)).toEqual([bundle.id])
+    project.SELECT_ROOT('/generated')
+    expect(editor.currentFile?.id).toBe(bundle.id)
   })
 
   it('makes a pane editable when it is focused, leaving the previous document in its pane', () => {

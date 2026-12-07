@@ -886,6 +886,8 @@ export class SessionHost {
         let openedPath = existing.resource.kind === 'file' ? existing.resource.location.path : pathname
         if (options.bundlePreview) {
           const published = await this._loadMarkdown(pathname)
+          // Move the tab before changing its path, which can also change its folder.
+          this._native(id).webContents.send('mt::switch-tab-by-file_path', openedPath, options)
           if (openedPath !== location.path && createFileLocation(openedPath).key !== location.key) {
             const result = await this._owner().relocateDocument(id, existing.id, location, path.basename(location.path))
             editor.changeOpenedFilePath(location.path, openedPath)
@@ -901,6 +903,7 @@ export class SessionHost {
           const payload = { type: 'change', change: { pathname: openedPath, data } }
           await this.observeFile(id, payload)
           this._native(id).webContents.send('mt::update-file', payload)
+          return
         }
         this._native(id).webContents.send('mt::switch-tab-by-file_path', openedPath, options)
         return

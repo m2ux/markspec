@@ -51,6 +51,13 @@
               v-else-if="root"
               aria-hidden="true"
             >{{ folderInitial(root) }}</span>
+            <span
+              v-if="root && bundleReadyFolder?.folder === root.key"
+              :key="bundleReadyFolder.startedAt"
+              class="folder-rail__bundle-ready"
+              aria-hidden="true"
+              @animationend="clearBundleReady"
+            />
           </button>
         </icon-tooltip>
       </li>
@@ -99,6 +106,7 @@ import { usePreferencesStore } from '@/store/preferences'
 import { PANE_DRAG_TYPE, usePaneStore } from '@/store/panes'
 import { useProjectStore, type RootView } from '@/store/project'
 import notice from '@/services/notification'
+import { bundleReadyFolder } from '@/services/bundlePreview'
 
 const { t } = useI18n()
 const projectStore = useProjectStore()
@@ -112,6 +120,7 @@ const {
   sideBarPosition, folderRailHomeDirectory, previousFolderRailHomeDirectory, showHiddenSidebarFiles
 } = storeToRefs(usePreferencesStore())
 const onRight = computed(() => sideBarPosition.value === 'right')
+const clearBundleReady = (): void => { bundleReadyFolder.value = undefined }
 
 const canDropPane = (root: RootView): boolean => !!draggedPane.value &&
   draggedPane.value.root === activeRoot.value?.key && root.key !== draggedPane.value.root && root.status === 'ready'
@@ -392,6 +401,19 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
   filter: grayscale(1);
 }
 
+.folder-rail__bundle-ready {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--focusColor);
+  border-radius: 10px;
+  pointer-events: none;
+  animation: bundle-ready-blink 0.65s ease-in-out 3;
+}
+
+@keyframes bundle-ready-blink {
+  50% { opacity: 0; }
+}
+
 .folder-rail__footer {
   display: flex;
   flex-direction: column;
@@ -423,5 +445,12 @@ onUnmounted(() => bus.off('SIDEBAR::focus-root', focusFolder))
   .folder-rail__button {
     transition: none;
   }
+  .folder-rail__bundle-ready {
+    animation-name: bundle-ready-highlight;
+  }
+}
+
+@keyframes bundle-ready-highlight {
+  to { opacity: 1; }
 }
 </style>

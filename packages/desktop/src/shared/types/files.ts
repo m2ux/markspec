@@ -1,6 +1,5 @@
 // Core file/tab/document shapes shared between main and renderer.
 
-import type { BundleOrigin } from './bundles'
 
 export type LineEnding = 'lf' | 'crlf'
 
@@ -110,7 +109,7 @@ export interface TabOptions {
   fromLink?: boolean
   /** Opened by a link in a split window: the pane that shows it, which leaves the current file as it is. */
   pane?: number
-  bundlePreview?: { origin: BundleOrigin; entry: boolean }
+  bundlePreview?: { folder: string; entry: boolean }
   [key: string]: unknown
 }
 

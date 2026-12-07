@@ -79,7 +79,7 @@ import { useProjectStore } from '@/store/project'
 import { useAutoUpdatesStore } from '@/store/autoUpdates'
 import { useNotificationStore } from '@/store/notification'
 import { startWindowSession } from '@/services/windowSession'
-import { adoptUnfiledBundleHistory, bundleChoicePrompt, bundleTranscripts } from '@/services/bundlePreview'
+import { bundleChoicePrompt, bundleTranscripts } from '@/services/bundlePreview'
 
 const mainStore = useMainStore()
 const editorStore = useEditorStore()
@@ -100,9 +100,6 @@ const { projectTree } = storeToRefs(projectStore)
 const { currentFile, selectionWordCount } = storeToRefs(editorStore)
 const bundleFolderKey = computed(() => projectStore.activeRoot?.key ?? null)
 const bundleTranscript = computed(() => bundleTranscripts.get(bundleFolderKey.value))
-watch(bundleFolderKey, (key, previous) => {
-  if (previous === null && key !== null) adoptUnfiledBundleHistory(key)
-}, { flush: 'sync' })
 
 watch(
   () => [currentFile.value?.id, currentFile.value?.readOnly],

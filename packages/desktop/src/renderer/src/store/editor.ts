@@ -177,7 +177,7 @@ export const useEditorStore = defineStore('editor', {
       const hidden = useLayoutStore().HIDDEN_TAB_IDS(key ?? '')
       return state.tabs.filter((tab) => {
         const owner = projectStore.TAB_ROOT_KEY(tab)
-        return (!key || owner === null || owner === key) && !hidden.has(tab.id)
+        return (owner === null || owner === key) && !hidden.has(tab.id)
       })
     },
 
@@ -1068,8 +1068,8 @@ export const useEditorStore = defineStore('editor', {
       const next = tabs[nextTabIndex]
       if (!next) return
       if (options.bundlePreview) {
-        const { origin, entry } = options.bundlePreview
-        usePaneStore().OPEN_BUNDLE_TAB(next.id, origin, entry)
+        const { folder, entry } = options.bundlePreview
+        usePaneStore().OPEN_BUNDLE_TAB(next.id, folder, entry)
         scheduleWindowCheckpoint()
         return
       }
