@@ -1,0 +1,109 @@
+name: Publish the v0.8.0 release artifacts
+
+on:
+  push:
+    branches: [release/v0.8.0-publish]
+
+concurrency:
+  group: publish-v0.8.0-recovery
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: c9de9414539297bf211ca607f9d06da5ff7e1c8b
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47849587119
+          path: artifacts
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Validate and publish the five required platform builds
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python -m pip install PyYAML==6.0.3
+          python scripts/merge-release-artifacts.py artifacts dist 0.8.0
+          python - <<'PY'
+          import hashlib
+          import json
+          import subprocess
+          from pathlib import Path
+
+          repository = 'm2ux/markspec'
+          release = f'repos/{repository}/releases/472491700'
+          tag = 'v0.8.0'
+          expected_builds = {
+              'markspec-linux-x64', 'markspec-linux-arm64', 'markspec-macos-x64',
+              'markspec-windows-x64', 'markspec-windows-arm64',
+          }
+          assert {folder.name for folder in Path('artifacts').iterdir()} == expected_builds
+          paths = {path.name: path for path in Path('dist').iterdir()}
+          assert len(paths) == 24
+          for arch in ('amd64', 'arm64'):
+              package = paths[f'markspec_0.8.0_{arch}.deb']
+              fields = subprocess.check_output(
+                  ['dpkg-deb', '--field', str(package), 'Package', 'Version', 'Architecture'], text=True
+              )
+              assert dict(line.split(': ', 1) for line in fields.splitlines()) == {
+                  'Package': 'markspec', 'Version': '0.8.0', 'Architecture': arch,
+              }
+
+          def digest(path):
+              with path.open('rb') as stream:
+                  return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+          hashes = {name: digest(paths[name]) for name in sorted(paths)}
+          sums = Path('dist/SHA256SUMS.txt')
+          sums.write_text(''.join(f'{checksum}  {name}\n' for name, checksum in hashes.items()))
+          paths[sums.name] = sums
+          hashes[sums.name] = digest(sums)
+
+          def metadata():
+              return json.loads(subprocess.check_output(['gh', 'api', release]))
+
+          def verify(asset):
+              assert asset['state'] == 'uploaded' and asset['name'] in hashes, asset['name']
+              assert asset['digest'] == 'sha256:' + hashes[asset['name']], asset['name']
+
+          info = metadata()
+          assert info['tag_name'] == tag and not info['prerelease']
+          assert 'v0.7.6...v0.8.0' in info['body']
+          if info['draft']:
+              for asset in info['assets']:
+                  name = asset['name']
+                  assert name in paths, name
+                  if asset['state'] == 'starter':
+                      subprocess.run(
+                          ['gh', 'api', '--method', 'DELETE', f"repos/{repository}/releases/assets/{asset['id']}"],
+                          check=True,
+                      )
+                  else:
+                      verify(asset)
+                      del paths[name]
+              if paths:
+                  subprocess.run(
+                      ['gh', 'release', 'upload', tag, '-R', repository, *map(str, paths.values())],
+                      check=True,
+                  )
+              info = metadata()
+              assert {asset['name'] for asset in info['assets']} == hashes.keys()
+              for asset in info['assets']:
+                  verify(asset)
+              subprocess.run(['gh', 'release', 'edit', tag, '-R', repository, '--draft=false'], check=True)
+              info = metadata()
+          assert not info['draft'] and info['published_at']
+          assert {asset['name'] for asset in info['assets']} == hashes.keys()
+          for asset in info['assets']:
+              verify(asset)
+          print(f"Published and verified {len(hashes)} assets at {info['html_url']}")
+          PY
