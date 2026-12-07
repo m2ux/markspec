@@ -230,7 +230,8 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await transcript.getByRole('button', { name: 'Close bundle output' }).click()
     await expect(transcript).toHaveCount(0)
 
-    await page.clock.setFixedTime(new Date(Date.now() + 60_000))
+    const firstFinishedSecond = Math.floor(Date.now() / 1000)
+    await expect.poll(() => Math.floor(Date.now() / 1000)).toBeGreaterThan(firstFinishedSecond)
     const entrySource = path.join(source, 'entry #file.md')
     fs.writeFileSync(entrySource, fs.readFileSync(entrySource, 'utf8').replace('# Bundle Entry', '# Updated Bundle'))
     await link.click({ button: 'right' })
