@@ -396,7 +396,7 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
       if (result.status !== 'choices' && bundleRuns.get(event.sender) === run) bundleRuns.delete(event.sender)
       if (result.status !== 'published') return result
       try {
-        await editor.openBundle(result.folder, result.files)
+        await editor.pinBundle(result.folder, result.files)
       } catch (error) {
         return { status: 'failed', message: 'Bundle saved at ' + result.folder + '.\n' + String(error) }
       }

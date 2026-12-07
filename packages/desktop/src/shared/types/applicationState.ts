@@ -339,7 +339,7 @@ export interface ManagedDocumentPayload {
   markdown: string
   contentRevision: number
   selected: boolean
-  options?: Pick<SidebarOpenOptions, 'preview' | 'requestId' | 'anchor' | 'fromLink' | 'pane' | 'bundlePreview'>
+  options?: Pick<SidebarOpenOptions, 'preview' | 'requestId' | 'anchor' | 'fromLink' | 'pane'>
   replacedDocumentIds?: DocumentId[]
 }
 
@@ -380,7 +380,7 @@ export interface StateIpcInvokeChannels {
 
 /** Native state notifications; renderer revisions guard against out-of-order delivery. */
 export interface StateIpcMainEvents {
-  'mt::state::document-relocated': [document: DocumentSnapshot, metadataRevision: number]
+  'mt::state::document-relocated': [document: DocumentSnapshot, metadataRevision: number, preserveTabFolder?: true]
   'mt::state::document-opened': [payload: ManagedDocumentPayload]
   'mt::state::documents-ended': [documentIds: string[]]
   'mt::state::document-saved': [result: Extract<ManagedSaveResult, { status: 'saved' }>]

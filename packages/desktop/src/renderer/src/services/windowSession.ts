@@ -117,9 +117,10 @@ class WindowSession {
       })
     }))
     this._stops.push(
-      ipc.on('mt::state::document-relocated', (_event, document, revision) => {
+      ipc.on('mt::state::document-relocated', (_event, document, revision, preserveTabFolder) => {
         const file = this._editor.tabs.find((file) => file.id === document.id)
         if (!file || (this._serverRevision.get(document.id) ?? -1) > revision) return
+        if (preserveTabFolder) this._project.ASSIGN_TABS_TO_ROOT([file.id], this._project.TAB_ROOT_KEY(file))
         this._serverRevision.set(document.id, revision)
         this._applyResource(file, document)
       })
@@ -340,14 +341,6 @@ class WindowSession {
     }
     const file = this._file(payload)
     const options = payload.options ?? {}
-    if (options.bundlePreview) {
-      const { folder, entry } = options.bundlePreview
-      this._editor.tabs.push(file)
-      this._editor.updateTabIdToIndex()
-      this._panes.OPEN_BUNDLE_TAB(file.id, folder, entry)
-      this._schedule()
-      return
-    }
     const intent = this._editor.PEEK_OPEN_INTENT(file.pathname)
     file.isPreview =
       (intent?.preview ?? options.preview ?? false) && this._preferences.openFilesInPreviewMode

@@ -173,11 +173,11 @@ export const useEditorStore = defineStore('editor', {
     /** Visible tabs in the active view. */
     folderTabs(state): IFileState[] {
       const projectStore = useProjectStore()
-      const key = projectStore.activeRoot?.key
+      const key = projectStore.activeRoot?.key ?? null
       const hidden = useLayoutStore().HIDDEN_TAB_IDS(key ?? '')
       return state.tabs.filter((tab) => {
         const owner = projectStore.TAB_ROOT_KEY(tab)
-        return (owner === null || owner === key) && !hidden.has(tab.id)
+        return owner === key && !hidden.has(tab.id)
       })
     },
 
@@ -1067,12 +1067,6 @@ export const useEditorStore = defineStore('editor', {
       }
       const next = tabs[nextTabIndex]
       if (!next) return
-      if (options.bundlePreview) {
-        const { folder, entry } = options.bundlePreview
-        usePaneStore().OPEN_BUNDLE_TAB(next.id, folder, entry)
-        scheduleWindowCheckpoint()
-        return
-      }
       if (options.readOnly === true && !next.readOnly) {
         void this.SET_READ_ONLY(next.id, true)
       }

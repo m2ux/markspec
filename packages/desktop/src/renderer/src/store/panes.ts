@@ -123,49 +123,6 @@ export const usePaneStore = defineStore('panes', () => {
     if (anchor) anchorRequest.value = { pane, anchor, sequence: (anchorRequest.value?.sequence ?? 0) + 1 }
   }
 
-  function OPEN_BUNDLE_TAB(id: string, folder: string, entry: boolean): void {
-    const tab = editor.tabs.find(file => file.id === id)
-    if (!tab) return
-    const activeRoot = project.activeRoot?.key ?? null
-    const previousRoot = project.TAB_ROOT_KEY(tab)
-    if (previousRoot !== folder) {
-      if (previousRoot === activeRoot) releaseBundleFromActivePane(id)
-      releaseHiddenTab(previousRoot ?? '', id)
-    }
-    releaseHiddenTab(folder, id)
-    project.ASSIGN_TABS_TO_ROOT([id], folder, entry ? id : undefined)
-    if (folder === activeRoot) {
-      if (entry && !editor.currentFile) editor.UPDATE_CURRENT_FILE(tab)
-      return
-    }
-
-    folderLayouts.value[folder] ??= 'single'
-    const suspended = suspendedPanes.value
-    const savedFolders = suspended?.folderPanes ?? folderPanes.value
-    const assigned = { ...(suspended?.tabPanes ?? tabPanes.value), [id]: savedFolders[folder]?.focused ?? 0 }
-    if (suspended) suspendedPanes.value = { ...suspended, tabPanes: assigned }
-    else tabPanes.value = assigned
-  }
-
-  function releaseBundleFromActivePane(id: string): void {
-    const suspended = suspendedPanes.value
-    const documents = [...(suspended?.documentIds ?? paneDocumentIds.value)]
-    const from = documents.indexOf(id)
-    const assigned = suspended?.tabPanes ?? tabPanes.value
-    const bar = editor.folderTabs.filter(tab => from < 0 || (assigned[tab.id] ?? 0) === from)
-    const nextId = nextTabInBar(bar.map(tab => tab.id), id)
-    if (from >= 0) {
-      documents[from] = nextId
-      if (suspended) suspendedPanes.value = { ...suspended, documentIds: documents }
-      else paneDocumentIds.value = documents
-    }
-    if (editor.currentFile?.id === id) {
-      const next = bar.find(tab => tab.id === nextId)
-      if (next) editor.UPDATE_CURRENT_FILE(next)
-      else editor.CLEAR_CURRENT_FILE()
-    }
-  }
-
   /** Makes a pane's document the editable current file. */
   function FOCUS_PANE(pane: number): void {
     const id = paneDocumentIds.value[pane]
@@ -609,7 +566,6 @@ export const usePaneStore = defineStore('panes', () => {
     MOVE_PANE,
     linkTargetPane,
     SHOW_IN_PANE,
-    OPEN_BUNDLE_TAB,
     FOCUS_PANE,
     SELECT_TAB,
     MOVE_TAB_TO_PANE,
