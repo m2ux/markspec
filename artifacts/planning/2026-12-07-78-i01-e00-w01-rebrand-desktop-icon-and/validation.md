@@ -4,9 +4,9 @@ The [current candidate](https://github.com/m2ux/markspec/commit/5d82b99a340af1cd
 
 ## Review Fixes
 
-- The macOS bundle retains `MarkSpec.app` and supplies Prosiform Studio through its localized bundle metadata. The macOS packaging job checks the displayed name through Foundation before uploading the build. [Hosted package checks](https://github.com/m2ux/markspec/actions/runs/47813233316)
-- The shared release merger accepted the five downloaded platform builds and rejected the same inputs when the Windows x64 ZIP was omitted. The failure named the missing file and exited with status 1.
-- The rebuilt Debian candidate opened the seeded v0.7.6 profile and created its new `Crashpad` directory inside `MarkSpec`. The candidate did not create a separate brand-named profile. Its launcher, title, About dialog, and CLI still displayed Prosiform Studio. The candidate Debian SHA-256 is `4c97afd650fd6dc9e91a81cc0998d844fe6af65a319ce553e72c0656ca12d87b`.
+- The macOS bundle retains `MarkSpec.app` and supplies Prosiform Studio through its localized bundle metadata. Foundation reported `Prosiform Studio` for the packaged app on the macOS runner. [macOS display-name check](https://github.com/m2ux/markspec/actions/runs/47813233316/job/146608745713)
+- The shared release merger accepted the five downloaded platform builds and rejected the same inputs when the Windows x64 ZIP was omitted. The failure named the missing file and exited with status 1. The fixed head passed all five hosted builds and published a manifest with 23 checksum entries, including that ZIP. [Manifest check](https://github.com/m2ux/markspec/actions/runs/47813233316/job/146613737415) · [Candidate manifest](https://github.com/m2ux/markspec/actions/runs/47813233316/artifacts/16057730687)
+- The rebuilt Debian candidate opened the seeded v0.7.6 profile and created `Crashpad` inside `MarkSpec`. The disposable configuration root contained a single app profile. Its launcher, title, About dialog, and CLI displayed Prosiform Studio. The candidate Debian SHA-256 is `4c97afd650fd6dc9e91a81cc0998d844fe6af65a319ce553e72c0656ca12d87b`.
 - The desktop build and typecheck passed. The unit suite reported 1,848 passed and two skipped. Lint reported zero errors and 153 warnings. Both local launch end-to-end tests passed, including the active-profile check for crash reports. [Hosted end-to-end run](https://github.com/m2ux/markspec/actions/runs/47813233206)
 
 ## Desktop Checks
