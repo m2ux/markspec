@@ -1102,6 +1102,7 @@
     "failed": "Nie udało się wygenerować pakietu",
     "outputPanel": "Dane wyjściowe pakietu",
     "resizeOutput": "Zmień rozmiar panelu danych wyjściowych",
+    "clearOutput": "Wyczyść wyjście",
     "prettifyJson": "Formatuj JSON",
     "showRawOutput": "Pokaż oryginał",
     "decreaseFontSize": "Zmniejsz rozmiar czcionki",

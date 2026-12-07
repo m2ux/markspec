@@ -1102,6 +1102,7 @@
     "failed": "バンドルを生成できませんでした",
     "outputPanel": "バンドル出力",
     "resizeOutput": "バンドル出力のサイズを変更",
+    "clearOutput": "出力を消去",
     "prettifyJson": "JSON を整形",
     "showRawOutput": "元の出力を表示",
     "decreaseFontSize": "文字サイズを小さくする",

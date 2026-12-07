@@ -1102,6 +1102,7 @@
     "failed": "Bundle generation failed",
     "outputPanel": "Bundle Output",
     "resizeOutput": "Resize bundle output",
+    "clearOutput": "Clear output",
     "prettifyJson": "Prettify JSON",
     "showRawOutput": "Show raw",
     "decreaseFontSize": "Decrease font size",

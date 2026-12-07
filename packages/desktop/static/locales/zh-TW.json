@@ -1102,6 +1102,7 @@
     "failed": "無法產生套件",
     "outputPanel": "套件輸出",
     "resizeOutput": "調整套件輸出窗格大小",
+    "clearOutput": "清除輸出",
     "prettifyJson": "格式化 JSON",
     "showRawOutput": "顯示原始輸出",
     "decreaseFontSize": "縮小字級",

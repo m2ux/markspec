@@ -1102,6 +1102,7 @@
     "failed": "Bundel genereren mislukt",
     "outputPanel": "Bundeluitvoer",
     "resizeOutput": "Grootte van bundeluitvoer wijzigen",
+    "clearOutput": "Uitvoer wissen",
     "prettifyJson": "JSON opmaken",
     "showRawOutput": "Origineel tonen",
     "decreaseFontSize": "Tekst verkleinen",

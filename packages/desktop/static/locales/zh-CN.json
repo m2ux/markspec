@@ -1102,6 +1102,7 @@
     "failed": "无法生成捆绑包",
     "outputPanel": "捆绑包输出",
     "resizeOutput": "调整捆绑包输出窗格大小",
+    "clearOutput": "清除输出",
     "prettifyJson": "格式化 JSON",
     "showRawOutput": "显示原始输出",
     "decreaseFontSize": "缩小字号",
