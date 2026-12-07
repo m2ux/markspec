@@ -17,7 +17,7 @@ import type { ProjectRootWatch, ProjectWatchRequest } from '@shared/types/projec
 import type { WebContents } from 'electron'
 import type { FileWatchChange } from '../filesystem/watcher'
 import { generateBundle } from '../bundles/generate'
-import type { BundleRequest, BundleResult } from '@shared/types/bundles'
+import type { BundleOutputEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
 
 class WindowActivityList {
   // Oldest             Newest
@@ -373,34 +373,39 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
       this.getEditorForWebContents(event.sender)?.addFolder(pathname)
     })
     ipcMain.handle('mt::bundle::generate', async(event, request: BundleRequest): Promise<BundleResult> => {
-      const editor = this.getEditorForWebContents(event.sender)
-      if (!editor || !request) {
-        return { status: 'failed', message: 'The source view is unavailable.' }
-      }
-      let run = bundleRuns.get(event.sender)
-      if (Array.isArray(request.picks) && request.picks.length === 0) {
-        run = {
-          startedAt: request.startedAt,
-          template: preferences.getItem<string>('bundleOutputRoot'),
-          pfExecutablePath: preferences.getItem<string>('pfExecutablePath')
-        }
-        bundleRuns.set(event.sender, run)
-      }
-      if (!run || run.startedAt !== request.startedAt) {
-        return { status: 'failed', message: 'Start bundle generation again to choose alternatives.' }
-      }
       const frame = event.senderFrame
-      const result = await generateBundle(request, run, app.getPath('userData'), output => {
-        if (frame && !frame.isDestroyed()) frame.send('mt::bundle::output', request.startedAt, output)
-      })
-      if (result.status !== 'choices' && bundleRuns.get(event.sender) === run) bundleRuns.delete(event.sender)
-      if (result.status !== 'published') return result
-      try {
-        await editor.pinBundle(result.folder, result.files)
-      } catch (error) {
-        return { status: 'failed', message: 'Bundle saved at ' + result.folder + '.\n' + String(error) }
+      const report = (output: BundleOutputEvent): void => {
+        if (request && frame && !frame.isDestroyed()) frame.send('mt::bundle::output', request.startedAt, output)
       }
-      return { status: 'published', folder: result.folder }
+      try {
+        const editor = this.getEditorForWebContents(event.sender)
+        if (!editor || !request) {
+          return { status: 'failed', message: 'The source view is unavailable.' }
+        }
+        let run = bundleRuns.get(event.sender)
+        if (Array.isArray(request.picks) && request.picks.length === 0) {
+          run = {
+            startedAt: request.startedAt,
+            template: preferences.getItem<string>('bundleOutputRoot'),
+            pfExecutablePath: preferences.getItem<string>('pfExecutablePath')
+          }
+          bundleRuns.set(event.sender, run)
+        }
+        if (!run || run.startedAt !== request.startedAt) {
+          return { status: 'failed', message: 'Start bundle generation again to choose alternatives.' }
+        }
+        const result = await generateBundle(request, run, app.getPath('userData'), report)
+        if (result.status !== 'choices' && bundleRuns.get(event.sender) === run) bundleRuns.delete(event.sender)
+        if (result.status !== 'published') return result
+        try {
+          await editor.pinBundle(result.folder, result.files)
+        } catch (error) {
+          return { status: 'failed', message: 'Bundle saved at ' + result.folder + '.\n' + String(error) }
+        }
+        return { status: 'published', folder: result.folder }
+      } finally {
+        report({ kind: 'complete' })
+      }
     })
     ipcMain.handle('mt::project-remove-root', (event, key: string) => {
       const win = BrowserWindow.fromWebContents(event.sender)

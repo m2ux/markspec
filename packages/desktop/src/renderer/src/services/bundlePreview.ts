@@ -49,9 +49,14 @@ async function generateBundle(link: BundleLink): Promise<void> {
   bundleTranscripts.set(root, transcript)
   let command: BundleCommand | undefined
   let stderr = ''
+  let finishOutput: (() => void) | undefined
   const ipc = window.electron.ipcRenderer
   const stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
     if (runStartedAt !== startedAt) return
+    if (output.kind === 'complete') {
+      finishOutput?.()
+      return
+    }
     if (output.kind === 'command') {
       for (const previous of transcript.commands) previous.collapsed = true
       stderr = ''
@@ -81,9 +86,12 @@ async function generateBundle(link: BundleLink): Promise<void> {
   const picks: string[] = []
   try {
     for (;;) {
+      const outputComplete = new Promise<void>(finish => { finishOutput = finish })
       const result = await ipc.invoke('mt::bundle::generate', {
         ...link, startedAt, picks
       })
+      // The invoke response and the streamed output arrive on separate IPC channels.
+      await outputComplete
       if (result.status === 'published') {
         showDetail(result.folder)
         transcript.status = 'published'

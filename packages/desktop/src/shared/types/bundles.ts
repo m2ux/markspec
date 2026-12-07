@@ -26,6 +26,8 @@ export type BundleProcessEvent =
   | { kind: 'stdout' | 'stderr'; text: string }
   | { kind: 'exit'; code: number | null; signal: string | null }
 
+export type BundleOutputEvent = BundleProcessEvent | { kind: 'complete' }
+
 export const BUNDLE_FOLDER_SUFFIX = '.bundles'
 export const BUNDLE_PATH_TOKENS = ['project', 'sourceFolder', 'filename', 'link', 'date', 'dateTime'] as const
 
