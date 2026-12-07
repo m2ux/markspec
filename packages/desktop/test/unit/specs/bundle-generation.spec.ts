@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
-import { readBundleChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
+import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
 import { bundleOutputPath, temporaryBundleRoot } from '../../../src/main/bundles/generate'
 
 describe('bundle output paths', () => {
@@ -37,6 +37,30 @@ describe('bundle output paths', () => {
 })
 
 describe('pf choice diagnostics', () => {
+  it('shows only the unanswered groups and preserves authored alternative names and descriptions', () => {
+    const presets = { groups: [
+      { name: 'harness', alternatives: [{ name: 'claude', choice: 'Use Claude.' }] },
+      { name: 'profile', alternatives: [{ name: 'local  only', choice: 'Run on fixtures; keep the result: local.' }] },
+      { name: null, alternatives: [{ name: 'other', choice: 'Use the unnamed group.' }] }
+    ] }
+    expect(readRequiredChoices({ required_groups: ['profile', null], presets })).toEqual([
+      { name: 'profile', alternatives: [{ name: 'local  only', description: 'Run on fixtures; keep the result: local.' }] },
+      { name: '', alternatives: [{ name: 'other', description: 'Use the unnamed group.' }] }
+    ])
+  })
+
+  it('refuses disclosures with missing, duplicate, or malformed choices', () => {
+    const presets = { groups: [{ name: 'harness', alternatives: [{ name: 'claude', choice: 'Use Claude.' }] }] }
+    const unreadable = { groups: [{ name: 'harness', alternatives: [{ name: 'claude' }] }] }
+    for (const diagnostic of [
+      { required_groups: ['profile'], presets },
+      { required_groups: ['harness', 'harness'], presets },
+      { required_groups: ['harness'], presets: unreadable }
+    ]) {
+      expect(() => readRequiredChoices(diagnostic)).toThrow('pf returned an invalid list of required alternatives.')
+    }
+  })
+
   const listing = [
     'guide.md', '', 'default', '',
     'test  one in force wherever the bundled content depends on it',

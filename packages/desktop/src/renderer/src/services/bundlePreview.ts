@@ -18,6 +18,7 @@ export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
   responses: (Extract<BundleProcessEvent, { text: string }> & { fontSize?: number; pretty?: boolean })[]
   collapsed: boolean
   exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
+  choiceRequired?: boolean
   detail?: string
 }
 export interface BundleTranscript {
@@ -92,6 +93,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
         return
       }
       if (result.status === 'failed') throw new Error(result.message)
+      if (command) command.choiceRequired = true
       transcript.status = 'waitingForChoices'
       const answers = await new Promise<string[] | null>(finish => {
         bundleChoicePrompt.value = { groups: result.groups, finish }
@@ -107,8 +109,8 @@ async function generateBundle(link: BundleLink): Promise<void> {
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    if (command) command.detail = detail
-    else transcript.detail = detail
+    if (!command) transcript.detail = detail
+    else if (!command.responses.some(response => response.text.trim() === detail)) command.detail = detail
     transcript.status = 'failed'
     if (!layout.showBundleOutput || bundleTranscripts.get(project.activeRoot?.key ?? null) !== transcript) {
       void notice.notify({

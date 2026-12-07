@@ -12,7 +12,7 @@ import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/ty
 import { expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
 import { resolveCommand } from '../utils/resolveCommand'
-import { readBundleChoices, requestedChoiceLabels } from './choices'
+import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
 
 type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
 type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }>
@@ -285,16 +285,23 @@ async function rememberBundleParent(userData: string, id: string, parent: string
 }
 
 async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<UnpublishedBundle> {
-  const stderr = (error as { stderr?: string })?.stderr?.trim()
+  const { code, stderr: output } = error as { code?: number | string; stderr?: string } ?? {}
+  const stderr = output?.trim()
   const fallback = error instanceof Error ? error.message : String(error)
   if (!stderr) return { status: 'failed', message: fallback }
-  const diagnostics: Array<{ severity?: string; code?: string; message?: string; remedy?: string; resolved?: string }> = []
+  const diagnostics: Array<Parameters<typeof readRequiredChoices>[0] & {
+    severity?: string; code?: string; message?: string; remedy?: string; resolved?: string
+  }> = []
   for (const line of stderr.split('\n')) {
     try {
       diagnostics.push(JSON.parse(line))
     } catch { /* An unrecognized CLI still reports its original error below. */ }
   }
   const errors = diagnostics.filter(item => item?.severity === 'error')
+  if (code === 5 && !errors.length) {
+    const disclosures = diagnostics.filter(item => item?.severity === 'info' && item.code === 'I_CHOICE_REQUIRED')
+    if (disclosures.length === 1) return { status: 'choices', groups: readRequiredChoices(disclosures[0]) }
+  }
   const [first] = errors
   if (!first) return { status: 'failed', message: stderr }
   const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
