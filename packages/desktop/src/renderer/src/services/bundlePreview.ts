@@ -50,6 +50,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
   stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
     if (runStartedAt !== startedAt) return
     if (output.kind === 'command') {
+      for (const previous of transcript.commands) previous.collapsed = true
       command = reactive({ ...output, responses: [], collapsed: false })
       transcript.commands.push(command)
       return
