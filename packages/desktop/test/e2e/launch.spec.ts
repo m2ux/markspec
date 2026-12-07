@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import path from 'node:path'
 import type { ElectronApplication, Page } from 'playwright'
 import { launchElectron } from './helpers'
 
@@ -19,5 +20,13 @@ test.describe('Prosiform Studio startup', () => {
   test('displays the default window title', async() => {
     const title = process.platform === 'darwin' ? 'Untitled-1' : 'Untitled-1 - Prosiform Studio'
     await expect(page).toHaveTitle(title)
+  })
+
+  test('stores native crash reports in the active profile', async() => {
+    const { userData, crashDumps } = await app.evaluate(({ app }) => ({
+      userData: app.getPath('userData'),
+      crashDumps: app.getPath('crashDumps')
+    }))
+    expect(path.dirname(crashDumps)).toBe(userData)
   })
 })

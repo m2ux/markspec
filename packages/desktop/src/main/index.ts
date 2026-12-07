@@ -49,7 +49,7 @@ const initializeLogger = (env: AppEnvironment): void => {
 initializeLogger(appEnvironment)
 
 crashReporter.start({
-  companyName: '',
+  companyName: APP_NAME,
   productName: APP_NAME,
   uploadToServer: false, // collect locally
   compress: true

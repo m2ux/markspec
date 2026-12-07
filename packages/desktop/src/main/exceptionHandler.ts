@@ -6,11 +6,10 @@
 // The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-import { app, clipboard, crashReporter, dialog, ipcMain } from 'electron'
+import { app, clipboard, dialog, ipcMain } from 'electron'
 import os from 'os'
 import log from 'electron-log'
 import { t } from './i18n'
-import { APP_NAME } from '@shared/product'
 
 type ErrorType = 'main' | 'renderer'
 type Logger = (s: string) => void
@@ -99,14 +98,6 @@ const setupExceptionHandler = (): void => {
 
   ipcMain.on('mt::handle-renderer-error', (_e, error: Error) => {
     handleError(ERROR_MSG_RENDERER(), error, 'renderer')
-  })
-
-  crashReporter.start({
-    companyName: APP_NAME,
-    productName: APP_NAME,
-    submitURL: 'http://0.0.0.0/',
-    uploadToServer: false,
-    compress: true
   })
 }
 

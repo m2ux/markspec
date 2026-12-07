@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('electron', () => ({
   app: { getVersion: vi.fn(), isReady: vi.fn() },
   clipboard: { writeText: vi.fn() },
-  crashReporter: { start: vi.fn() },
   dialog: { showErrorBox: vi.fn(), showMessageBox: vi.fn() },
   ipcMain: { on: vi.fn() }
 }))
