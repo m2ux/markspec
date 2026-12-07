@@ -22,7 +22,9 @@ This check exercises packaged startup and profile reuse from the extracted insta
 
 ## Hosted Candidate Manifest
 
-Local Linux output contains the branded AppImage, RPM, and tar archive, the stable Debian filename, and `latest-linux.yml`. The packaged `app-update.yml` names `m2ux/prosiform-studio` and the existing updater cache. Hosted matrix evidence for the current revision is pending.
+Local Linux output contains the branded AppImage, RPM, and tar archive, the stable Debian filename, and `latest-linux.yml`. The packaged `app-update.yml` names `m2ux/prosiform-studio` and the existing updater cache.
+
+GitHub completed all five required platform builds, verified updater metadata, and published the candidate manifest for `396123d4197ece4fefafeb1ad6bb648adf4b0201`. The downloaded manifest contained four updater YAML files and 23 checksum entries. [Passing PR Build](https://github.com/m2ux/markspec/actions/runs/47793952051), [Candidate manifest](https://github.com/m2ux/markspec/actions/runs/47793952051/artifacts/16047374913)
 
 The release merger accepted the five required platform artifacts from the [initial PR Build](https://github.com/m2ux/markspec/actions/runs/47789678814). It checked both Windows architectures, macOS x64, and both Linux architectures, including updater paths, sizes and SHA-512 digests. Both Debian packages reported `markspec` and the expected architecture.
 
