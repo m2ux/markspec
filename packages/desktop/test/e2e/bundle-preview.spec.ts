@@ -109,7 +109,9 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     ''
   ].join('\n'), { mode: 0o755 })
   const { app, page } = await launchWithMarkdown(reference + '\n', {
-    preferences: { language: 'en', defaultOpenMode: 'read' },
+    preferences: {
+      language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false
+    },
     env: { PATH: fixture + path.delimiter + process.env.PATH, TMPDIR: fixture }
   })
   try {
@@ -141,8 +143,13 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
     await expect(transcript.locator('.stderr pre')).toContainText('Final diagnostic from pf')
-    await expect(transcript.locator('.bundle-exit')).toHaveText('pf exited with code 1')
+    const exit = transcript.locator('.bundle-exit.is-error')
+    await expect(exit).toHaveText('pf exited with code 1')
+    await expect(exit).toHaveCSS('font-style', 'italic')
     await expect(status).toHaveText('Bundle generation failed')
+    const darkExitColor = await exit.evaluate(element => getComputedStyle(element).color)
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
+    await expect(exit).not.toHaveCSS('color', darkExitColor)
     expect(app.windows()).toEqual([page])
   } finally {
     fs.writeFileSync(release, '')
@@ -323,6 +330,7 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(transcript.locator('.bundle-exit')).toHaveText([
       /pf exited with code [1-9]/, 'pf exited with code 0', 'pf exited with code 0'
     ])
+    await expect(transcript.locator('.bundle-exit.is-error')).toHaveText(/pf exited with code [1-9]/)
     await expect(editorBackground).toHaveCSS('background-color', lightBackground)
     await expect(page.locator('.folder-rail__item')).toHaveCount(2)
     const activeFolder = page.locator('.folder-rail__item[aria-current="true"]')

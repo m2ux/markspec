@@ -60,7 +60,8 @@
         </div>
         <div
           v-else-if="entry.kind === 'exit'"
-          class="bundle-output-meta bundle-exit"
+          class="bundle-exit"
+          :class="{ 'is-error': entry.code !== 0 || entry.signal !== null }"
         >
           {{ entry.signal ? t('bundles.exitSignal', { signal: entry.signal })
             : entry.code === null ? t('bundles.exitUnavailable')
@@ -179,8 +180,14 @@ watch(() => {
   white-space: nowrap;
 }
 
-.bundle-output-meta {
-  color: var(--editorColor80);
+.bundle-output-meta,
+.bundle-exit {
+  color: color-mix(in srgb, var(--editorColor), var(--editorBgColor) 15%);
+}
+
+.bundle-command .bundle-output-meta,
+.bundle-exit {
+  font-style: italic;
 }
 
 .bundle-output-log {
@@ -220,11 +227,21 @@ watch(() => {
 }
 
 .bundle-response.stderr {
-  border-color: var(--notificationErrorBg);
+  border-inline-start-color: var(--editorColor60);
+}
+
+.bundle-response.stderr .bundle-output-meta {
+  font-weight: 600;
 }
 
 .bundle-exit {
-  padding: 4px 8px 8px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-inline-start: 2px solid transparent;
+}
+
+.bundle-exit.is-error {
+  border-inline-start-color: var(--notificationErrorBg);
 }
 
 .bundle-output-detail {
