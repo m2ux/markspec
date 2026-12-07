@@ -13,9 +13,15 @@ The [current candidate](https://github.com/m2ux/markspec/commit/e414a23bbd521f88
 
 ### Full Desktop End-to-End Suite
 
+The second hosted attempt on `e414a23bb` passed the full suite, with 759 passed and six skipped. [Passing run](https://github.com/m2ux/markspec/actions/runs/47845045619/job/146740052525)
+
 The first hosted attempt on `e414a23bb` finished with 758 passed, six skipped and one timeout. The timed-out reading-mode test checks cancelling a dirty tab close, then unlocking and saving the edit. [First attempt](https://github.com/m2ux/markspec/actions/runs/47845045619/attempts/1)
 
-The first five isolated local runs on the candidate produced four passes and one timeout. Ten further repetitions passed on the candidate, and ten passed on the rebuilt epic base `24cedf7c2`. GitHub is rerunning the full suite on the same candidate commit. [Second attempt](https://github.com/m2ux/markspec/actions/runs/47845045619/attempts/2)
+The first five isolated local runs on the candidate produced four passes and one timeout. Ten further repetitions passed on the candidate, and ten passed on the rebuilt epic base `24cedf7c2`.
+
+A further repetition batch on the same epic base stopped at its first failure, after 20 passes. The Playwright trace shows the second click on the dirty tab's close button waiting until the test timeout. This reproduces the timeout on the base revision.
+
+A diagnostic run on the epic base recorded a single Save response, an empty tab strip and a saved edit when the second click timed out. The test can switch the mock response before the first close reaches the native prompt. A scratch copy that waited for the first Cancel response passed all 35 repetitions.
 
 ## Review Fixes
 
