@@ -1100,6 +1100,8 @@
     "resizeOutput": "调整捆绑包输出窗格大小",
     "prettifyJson": "格式化 JSON",
     "showRawOutput": "显示原始输出",
+    "decreaseFontSize": "缩小字号",
+    "increaseFontSize": "增大字号",
     "exitCode": "pf 已退出，退出代码为 {code}",
     "exitSignal": "pf 已因信号 {signal} 停止",
     "exitUnavailable": "pf 已结束，未返回退出代码",

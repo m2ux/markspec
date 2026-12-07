@@ -1100,6 +1100,8 @@
     "resizeOutput": "Ridimensiona l’output del bundle",
     "prettifyJson": "Formatta JSON",
     "showRawOutput": "Mostra originale",
+    "decreaseFontSize": "Riduci dimensione del testo",
+    "increaseFontSize": "Aumenta dimensione del testo",
     "exitCode": "pf è terminato con il codice {code}",
     "exitSignal": "pf è stato arrestato da {signal}",
     "exitUnavailable": "pf è terminato senza codice di uscita",

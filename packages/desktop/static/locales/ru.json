@@ -1100,6 +1100,8 @@
     "resizeOutput": "Изменить размер панели вывода",
     "prettifyJson": "Форматировать JSON",
     "showRawOutput": "Показать оригинал",
+    "decreaseFontSize": "Уменьшить размер шрифта",
+    "increaseFontSize": "Увеличить размер шрифта",
     "exitCode": "pf завершился с кодом {code}",
     "exitSignal": "pf остановлен сигналом {signal}",
     "exitUnavailable": "pf завершился без кода выхода",

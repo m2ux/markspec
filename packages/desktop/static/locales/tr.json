@@ -1100,6 +1100,8 @@
     "resizeOutput": "Paket çıktısını yeniden boyutlandır",
     "prettifyJson": "JSON’u biçimlendir",
     "showRawOutput": "Özgün çıktıyı göster",
+    "decreaseFontSize": "Yazı boyutunu küçült",
+    "increaseFontSize": "Yazı boyutunu büyüt",
     "exitCode": "pf {code} koduyla sonlandı",
     "exitSignal": "pf {signal} sinyaliyle durduruldu",
     "exitUnavailable": "pf çıkış kodu olmadan sonlandı",

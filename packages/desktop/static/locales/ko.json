@@ -1100,6 +1100,8 @@
     "resizeOutput": "번들 출력 크기 조절",
     "prettifyJson": "JSON 서식 지정",
     "showRawOutput": "원본 보기",
+    "decreaseFontSize": "글자 크기 줄이기",
+    "increaseFontSize": "글자 크기 늘리기",
     "exitCode": "pf가 종료 코드 {code}로 종료되었습니다",
     "exitSignal": "pf가 {signal} 신호로 중지되었습니다",
     "exitUnavailable": "pf가 종료 코드 없이 종료되었습니다",

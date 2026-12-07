@@ -1100,6 +1100,8 @@
     "resizeOutput": "Zmień rozmiar panelu danych wyjściowych",
     "prettifyJson": "Formatuj JSON",
     "showRawOutput": "Pokaż oryginał",
+    "decreaseFontSize": "Zmniejsz rozmiar czcionki",
+    "increaseFontSize": "Zwiększ rozmiar czcionki",
     "exitCode": "pf zakończył działanie z kodem {code}",
     "exitSignal": "pf został zatrzymany przez {signal}",
     "exitUnavailable": "pf zakończył działanie bez kodu wyjścia",

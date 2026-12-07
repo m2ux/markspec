@@ -1100,6 +1100,8 @@
     "resizeOutput": "調整套件輸出窗格大小",
     "prettifyJson": "格式化 JSON",
     "showRawOutput": "顯示原始輸出",
+    "decreaseFontSize": "縮小字級",
+    "increaseFontSize": "放大字級",
     "exitCode": "pf 已結束，結束代碼為 {code}",
     "exitSignal": "pf 已因訊號 {signal} 停止",
     "exitUnavailable": "pf 已結束，未傳回結束代碼",

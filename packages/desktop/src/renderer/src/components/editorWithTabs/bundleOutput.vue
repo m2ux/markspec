@@ -61,6 +61,7 @@
         <bundle-response
           v-for="(response, responseIndex) in command.responses"
           :key="responseIndex"
+          v-model:font-size="response.fontSize"
           v-model:pretty="response.pretty"
           :content="response.text"
           class="bundle-response"
@@ -313,33 +314,43 @@ watch(() => {
 .bundle-response :deep(pre) {
   flex: 1;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--bundle-response-font-size);
 }
 
 .bundle-response.stderr :deep(pre) {
   font-style: italic;
 }
 
-.bundle-response :deep(.bundle-response-format) {
+.bundle-response :deep(.bundle-response-tools) {
+  display: flex;
+  flex: none;
+  font-size: min(var(--bundle-response-font-size), 11px);
+}
+
+.bundle-response :deep(.bundle-response-button) {
   flex: none;
   inline-size: 22px;
   block-size: 1lh;
   border-radius: 3px;
   color: var(--sideBarIconColor);
-  font-size: 11px;
 }
 
-.bundle-response :deep(.bundle-response-format:hover) {
+.bundle-response :deep(.bundle-response-button:hover:not(:disabled)) {
   background: var(--floatHoverColor);
   color: var(--editorColor);
 }
 
-.bundle-response :deep(.bundle-response-format[aria-pressed='true']) {
+.bundle-response :deep(.bundle-response-button[aria-pressed='true']) {
   background: var(--editorColor10);
   color: var(--themeColor);
 }
 
-.bundle-response :deep(.bundle-response-format svg) {
+.bundle-response :deep(.bundle-response-button:disabled) {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bundle-response :deep(.bundle-response-button svg) {
   inline-size: 14px;
   block-size: 100%;
   fill: none;

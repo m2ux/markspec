@@ -1100,6 +1100,8 @@
     "resizeOutput": "Cambiar el tamaño de la salida del bundle",
     "prettifyJson": "Formatear JSON",
     "showRawOutput": "Mostrar original",
+    "decreaseFontSize": "Reducir tamaño de letra",
+    "increaseFontSize": "Aumentar tamaño de letra",
     "exitCode": "pf terminó con el código {code}",
     "exitSignal": "{signal} detuvo pf",
     "exitUnavailable": "pf terminó sin código de salida",

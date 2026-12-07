@@ -1100,6 +1100,8 @@
     "resizeOutput": "バンドル出力のサイズを変更",
     "prettifyJson": "JSON を整形",
     "showRawOutput": "元の出力を表示",
+    "decreaseFontSize": "文字サイズを小さくする",
+    "increaseFontSize": "文字サイズを大きくする",
     "exitCode": "pf は終了コード {code} で終了しました",
     "exitSignal": "pf は {signal} で停止しました",
     "exitUnavailable": "pf は終了コードなしで終了しました",
