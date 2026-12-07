@@ -1,6 +1,6 @@
 # Desktop and Packaging Validation
 
-The checked candidate is [`26a2c502e2a532b6eda4e9fb470b807b08c60f4c`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c) in [pull request #84](https://github.com/m2ux/markspec/pull/84).
+The local desktop and Linux results are from [`26a2c502e2a532b6eda4e9fb470b807b08c60f4c`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c). The [current candidate](https://github.com/m2ux/markspec/commit/eb1de7a388444b9b90b4298ba20fd768b1b3099c) adds the macOS disk image volume title. The installed electron-builder computed `Prosiform Studio 0.8.0-dev` for that revision. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
 
 ## Desktop Checks
 
@@ -18,8 +18,10 @@ This check exercises packaged startup and profile reuse from the extracted insta
 
 ## Hosted Candidate Manifest
 
-The [PR Build run](https://github.com/m2ux/markspec/actions/runs/47789678814) builds the platform matrix and assembles the candidate manifest. Local Linux output contains the branded AppImage, RPM, and tar archive, the stable Debian filename, and `latest-linux.yml`. The packaged `app-update.yml` names `m2ux/prosiform-studio` and the existing updater cache.
+Local Linux output contains the branded AppImage, RPM, and tar archive, the stable Debian filename, and `latest-linux.yml`. The packaged `app-update.yml` names `m2ux/prosiform-studio` and the existing updater cache. Hosted matrix evidence for the current revision is pending.
 
 ## Packaged Icons
 
-The [original SVG](https://github.com/m2ux/markspec/blob/26a2c502e2a532b6eda4e9fb470b807b08c60f4c/packages/desktop/static/icon.svg) supplies the icon family. The Linux package installed the same 512-pixel PNG used by the app. Both copies matched the source PNG byte for byte. The checked-in ICO has seven sizes and the ICNS has eleven chunks. Windows and macOS installer inspection is pending the hosted artifacts.
+The [original SVG](https://github.com/m2ux/markspec/blob/26a2c502e2a532b6eda4e9fb470b807b08c60f4c/packages/desktop/static/icon.svg) supplies the icon family. The Linux package installed the same 512-pixel PNG used by the app. Both copies matched the source PNG byte for byte.
+
+The hosted Windows x64 app and NSIS installer each contained all seven source ICO sizes byte for byte in their executable resources. The macOS x64 archive retained `MarkSpec.app` and `com.github.m2ux.markspec`. Its `Info.plist` displayed `Prosiform Studio`. The archive's app ICNS and the DMG's volume ICNS both matched the source ICNS byte for byte. These artifacts came from [`26a2c50`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c). [Windows artifact](https://github.com/m2ux/markspec/actions/runs/47789678814/artifacts/16045817805), [macOS artifact](https://github.com/m2ux/markspec/actions/runs/47789678814/artifacts/16045843057)
