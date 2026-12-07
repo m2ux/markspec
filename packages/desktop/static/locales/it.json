@@ -102,12 +102,12 @@
       "checkUpdates": "Controllo aggiornamenti"
     },
     "marktext": {
-      "title": "MarkSpec",
-      "about": "Informazioni su MarkSpec",
+      "title": "Prosiform Studio",
+      "about": "Informazioni su Prosiform Studio",
       "checkUpdates": "Controllo aggiornamenti…",
       "preferences": "Preferenze",
       "services": "Servizi",
-      "hide": "Nascondi MarkSpec",
+      "hide": "Nascondi Prosiform Studio",
       "hideOthers": "Nascondi altri",
       "showAll": "Mostra tutti",
       "quit": "Esci"
@@ -302,7 +302,7 @@
       "conflict": "La destinazione scelta contiene già un elemento con lo stesso nome. Rinominarlo prima di riprovare.",
       "missing": "L’origine o la destinazione non esiste più. Aggiornare la cartella e riprovare.",
       "permission": "L’elemento non può essere spostato. Controllare i permessi della cartella o se è in uso da parte di un’altra applicazione.",
-      "openElsewhere": "Prima di effettuare lo spostamento chiudere, in altre finestre MarkSpec, questo file e qualsiasi documento all’interno di questa cartella.",
+      "openElsewhere": "Prima di effettuare lo spostamento chiudere, in altre finestre Prosiform Studio, questo file e qualsiasi documento all’interno di questa cartella.",
       "destinationOpen": "Nel percorso (path) di destinazione è già aperto un documento. Chiuderlo prima di riprovare."
     }
   },
@@ -429,7 +429,7 @@
   },
   "import": {
     "title": "Importa o apri",
-    "description": "Rilascia qui il materiale per importarlo in MarkSpec"
+    "description": "Rilascia qui il materiale per importarlo in Prosiform Studio"
   },
   "preferences": {
     "title": "Preferenze",
@@ -660,7 +660,7 @@
         "scriptPath": "Percorso (path) dello script",
         "invalidScript": "Inserisci il percorso di uno script esistente ed eseguibile."
       },
-      "defaultBehavior": "Comportamento predefinito dopo aver incollato o trascinato un’immagine in MarkSpec"
+      "defaultBehavior": "Comportamento predefinito dopo aver incollato o trascinato un’immagine in Prosiform Studio"
     },
     "markdown": {
       "title": "Markdown",
@@ -691,10 +691,10 @@
           "simple": "Semplice"
         },
         "mermaidLightTheme": {
-          "title": "Tema Mermaid per temi chiari MarkSpec"
+          "title": "Tema Mermaid per temi chiari Prosiform Studio"
         },
         "mermaidDarkTheme": {
-          "title": "Tema Mermaid per temi scuri MarkSpec"
+          "title": "Tema Mermaid per temi scuri Prosiform Studio"
         },
         "plantumlServer": {
           "title": "URL del server PlantUML"
@@ -812,15 +812,15 @@
     "save": "Salva area di lavoro",
     "saveAs": "Salva area di lavoro come…",
     "open": "Apri area di lavoro…",
-    "fileType": "Area di lavoro di MarkSpec",
+    "fileType": "Area di lavoro di Prosiform Studio",
     "saved": "Area di lavoro salvata",
     "unavailablePaths": "Non è stato possibile aprire alcune cartelle o file dell’area di lavoro.",
-    "saveFailed": "MarkSpec non ha potuto salvare quest’area di lavoro.",
-    "openFailed": "MarkSpec non ha potuto aprire quest’area di lavoro."
+    "saveFailed": "Prosiform Studio non ha potuto salvare quest’area di lavoro.",
+    "openFailed": "Prosiform Studio non ha potuto aprire quest’area di lavoro."
   },
   "commands": {
     "mt": {
-      "hide": "Nascondi MarkSpec",
+      "hide": "Nascondi Prosiform Studio",
       "hideOthers": "Nascondi altri"
     },
     "file": {
@@ -975,7 +975,7 @@
     "dontSave": "Non salvare",
     "fileExists": "Il file {filename} esiste",
     "importWarning": "Avviso per l’importazione",
-    "installPandoc": "Pandoc non trovato. Installarlo o impostare la variabile d’ambiente MARKTEXT_PANDOC per l’eseguibile pandoc e riavviare MarkSpec.",
+    "installPandoc": "Pandoc non trovato. Installarlo o impostare la variabile d’ambiente MARKTEXT_PANDOC per l’eseguibile pandoc e riavviare Prosiform Studio.",
     "exportWarning": "Avviso per l’esportazione",
     "exportWarningMore": "…e {count} più",
     "replace": "Sostituisci",
@@ -990,7 +990,7 @@
     "configSchemaViolation": "Violazione dello schema di configurazione",
     "copyError": "Copia l’errore",
     "initializationFailed": "Inizializzazione non riuscita: {hint}",
-    "otherInstanceDetected": "Un’altra istanza di MarkSpec è già in esecuzione",
+    "otherInstanceDetected": "Un’altra istanza di Prosiform Studio è già in esecuzione",
     "startupError": "Errore iniziale",
     "terminatedDueToError": "Terminato a causa di un errore",
     "unexpectedMainProcess": "Errore imprevisto del processo principale",

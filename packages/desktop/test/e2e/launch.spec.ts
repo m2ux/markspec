@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
 import { launchElectron } from './helpers'
 
-test.describe('Check Launch MarkSpec', () => {
+test.describe('Prosiform Studio startup', () => {
   let app: ElectronApplication
   let page: Page
 
@@ -16,8 +16,8 @@ test.describe('Check Launch MarkSpec', () => {
     if (app) await app.close()
   })
 
-  test('Empty MarkSpec', async() => {
-    const title = process.platform === 'darwin' ? 'Untitled-1' : 'Untitled-1 - MarkSpec'
+  test('displays the default window title', async() => {
+    const title = process.platform === 'darwin' ? 'Untitled-1' : 'Untitled-1 - Prosiform Studio'
     await expect(page).toHaveTitle(title)
   })
 })

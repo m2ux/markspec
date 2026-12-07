@@ -1,10 +1,10 @@
 appId: com.github.m2ux.markspec
-productName: MarkSpec
+productName: Prosiform Studio
 # Installed builds check this repository's releases for updates.
 publish:
   provider: github
   owner: m2ux
-  repo: markspec
+  repo: prosiform-studio
 directories:
   buildResources: build
   output: ../../dist
@@ -47,7 +47,7 @@ extraResources:
       - '**/*'
       - '!locales/**/!(*.min).json'
 npmRebuild: false
-electronLanguages: # Keep Chromium/AppKit locales for the UI languages MarkSpec supports
+electronLanguages: # Keep Chromium/AppKit locales for the UI languages the app supports
   # Values must cover both spellings: "xx-YY" .pak files on Windows/Linux and
   # "xx_YY" .lproj bundles on macOS. Keeping them lets OS-provided strings
   # (e.g. the macOS Window management items) localize on non-English systems;
@@ -124,13 +124,13 @@ fileAssociations:
     icon: icons/md.ico
 win:
   executableName: markspec
-  artifactName: 'markspec-win-${arch}-${version}.${ext}'
+  artifactName: 'prosiform-studio-win-${arch}-${version}.${ext}'
   target:
     - target: 'nsis'
     - target: 'zip'
   icon: static/icon.ico
 nsis:
-  artifactName: 'markspec-win-${arch}-${version}-setup.${ext}'
+  artifactName: 'prosiform-studio-win-${arch}-${version}-setup.${ext}'
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
   createDesktopShortcut: true
@@ -140,7 +140,9 @@ nsis:
   perMachine: false
   include: windows/installer.nsh
 mac:
-  artifactName: 'markspec-mac-${arch}-${version}.${ext}'
+  # The DMG replaces the bundle at its installed path.
+  executableName: MarkSpec
+  artifactName: 'prosiform-studio-mac-${arch}-${version}.${ext}'
   entitlementsInherit: build/mac/entitlements.mac.plist
   extendInfo:
     - NSCameraUsageDescription: Application requests access to the device's camera.
@@ -152,7 +154,8 @@ mac:
     - dmg
     - zip
 dmg:
-  artifactName: 'markspec-mac-${arch}-${version}.${ext}'
+  artifactName: 'prosiform-studio-mac-${arch}-${version}.${ext}'
+  icon: static/icon.icns
   contents:
     - x: 410
       y: 240
@@ -162,18 +165,18 @@ dmg:
       y: 240
       type: 'file'
 linux:
-  artifactName: 'markspec-linux-${version}.${ext}'
+  artifactName: 'prosiform-studio-linux-${arch}-${version}.${ext}'
   executableName: 'markspec'
-  description: 'A Markdown editor for writing the specs, skills and instructions that AI agents work from.'
-  maintainer: 'MarkSpec contributors'
+  description: 'A Markdown editor for agent specs, skills, and instructions.'
+  maintainer: 'Prosiform Studio contributors'
   category: 'Office;TextEditor;Utility'
+  syncDesktopName: true
   mimeTypes:
     - 'text/markdown'
   icon: 'static/icon.png'
   desktop:
     entry:
-      StartupWMClass: 'markspec'
-      Keywords: 'markspec;markdown;'
+      Keywords: 'prosiform;markdown;'
   target:
     - AppImage
     - snap

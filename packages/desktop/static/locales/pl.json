@@ -102,15 +102,15 @@
       "checkUpdates": "Sprawdź aktualizacje"
     },
     "marktext": {
-      "title": "MarkSpec",
-      "about": "O programie MarkSpec",
+      "title": "Prosiform Studio",
+      "about": "O programie Prosiform Studio",
       "checkUpdates": "Sprawdź aktualizacje...",
       "preferences": "Preferencje",
       "services": "Usługi",
-      "hide": "Ukryj MarkSpec",
+      "hide": "Ukryj Prosiform Studio",
       "hideOthers": "Ukryj pozostałe",
       "showAll": "Pokaż wszystko",
-      "quit": "Zakończ MarkSpec"
+      "quit": "Zakończ Prosiform Studio"
     },
     "view": {
       "view": "Widok",
@@ -302,7 +302,7 @@
       "conflict": "W miejscu docelowym istnieje już element o tej nazwie. Zmień jego nazwę i spróbuj ponownie.",
       "missing": "Źródło lub miejsce docelowe już nie istnieje. Odśwież folder i spróbuj ponownie.",
       "permission": "Nie udało się przenieść elementu. Sprawdź uprawnienia folderu i czy inna aplikacja go nie używa.",
-      "openElsewhere": "Przed przeniesieniem zamknij ten plik oraz wszystkie dokumenty z tego folderu otwarte w innych oknach MarkSpec.",
+      "openElsewhere": "Przed przeniesieniem zamknij ten plik oraz wszystkie dokumenty z tego folderu otwarte w innych oknach Prosiform Studio.",
       "destinationOpen": "Dokument w ścieżce docelowej jest już otwarty. Zamknij go i spróbuj ponownie."
     }
   },
@@ -660,7 +660,7 @@
         "scriptPath": "Ścieżka skryptu",
         "invalidScript": "Podaj ścieżkę do istniejącego skryptu wykonywalnego."
       },
-      "defaultBehavior": "Domyślne działanie po wklejeniu lub przeciągnięciu obrazu do MarkSpec"
+      "defaultBehavior": "Domyślne działanie po wklejeniu lub przeciągnięciu obrazu do Prosiform Studio"
     },
     "markdown": {
       "title": "Markdown",
@@ -691,10 +691,10 @@
           "simple": "Prosty"
         },
         "mermaidLightTheme": {
-          "title": "Motyw Mermaid dla jasnych motywów MarkSpec"
+          "title": "Motyw Mermaid dla jasnych motywów Prosiform Studio"
         },
         "mermaidDarkTheme": {
-          "title": "Motyw Mermaid dla ciemnych motywów MarkSpec"
+          "title": "Motyw Mermaid dla ciemnych motywów Prosiform Studio"
         },
         "plantumlServer": {
           "title": "Adres URL serwera PlantUML"
@@ -812,15 +812,15 @@
     "save": "Zapisz obszar roboczy",
     "saveAs": "Zapisz obszar roboczy jako…",
     "open": "Otwórz obszar roboczy…",
-    "fileType": "Obszar roboczy MarkSpec",
+    "fileType": "Obszar roboczy Prosiform Studio",
     "saved": "Zapisano obszar roboczy",
     "unavailablePaths": "Nie udało się otworzyć niektórych folderów lub plików obszaru roboczego.",
-    "saveFailed": "MarkSpec nie mógł zapisać tego obszaru roboczego.",
-    "openFailed": "MarkSpec nie mógł otworzyć tego obszaru roboczego."
+    "saveFailed": "Prosiform Studio nie mógł zapisać tego obszaru roboczego.",
+    "openFailed": "Prosiform Studio nie mógł otworzyć tego obszaru roboczego."
   },
   "commands": {
     "mt": {
-      "hide": "Ukryj MarkSpec",
+      "hide": "Ukryj Prosiform Studio",
       "hideOthers": "Ukryj pozostałe"
     },
     "file": {
@@ -975,7 +975,7 @@
     "dontSave": "Nie zapisuj",
     "fileExists": "Plik istnieje {filename}",
     "importWarning": "Ostrzeżenie importu",
-    "installPandoc": "Nie znaleziono programu Pandoc. Zainstaluj go lub ustaw zmienną środowiskową MARKTEXT_PANDOC na ścieżkę do pliku wykonywalnego pandoc i uruchom ponownie MarkSpec.",
+    "installPandoc": "Nie znaleziono programu Pandoc. Zainstaluj go lub ustaw zmienną środowiskową MARKTEXT_PANDOC na ścieżkę do pliku wykonywalnego pandoc i uruchom ponownie Prosiform Studio.",
     "exportWarning": "Ostrzeżenie eksportu",
     "exportWarningMore": "…i {count} więcej",
     "replace": "Zastąp",
@@ -990,7 +990,7 @@
     "configSchemaViolation": "Naruszenie schematu konfiguracji",
     "copyError": "Błąd kopiowania",
     "initializationFailed": "Inicjalizacja nie powiodła się {hint}",
-    "otherInstanceDetected": "Inna instancja MarkSpec jest już uruchomiona",
+    "otherInstanceDetected": "Inna instancja Prosiform Studio jest już uruchomiona",
     "startupError": "Błąd uruchamiania",
     "terminatedDueToError": "Zakończono z powodu błędu",
     "unexpectedMainProcess": "Nieoczekiwany błąd procesu głównego",

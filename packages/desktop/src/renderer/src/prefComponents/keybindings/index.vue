@@ -5,7 +5,7 @@
       {{ t('preferences.keybindings.description') }}
       <help-link
         class="shortcut-docs"
-        href="https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/KEYBINDINGS.md"
+        :href="`${GITHUB_REPO_URL}/blob/develop/packages/website/content/docs/end-user/KEYBINDINGS.md`"
         :label="t('preferences.keybindings.online')"
       />
     </setting-note>
@@ -109,6 +109,7 @@ import { acceleratorToLabel } from '@/util/accelerator'
 import { isMac } from '@/util'
 import HelpLink from '../common/helpLink.vue'
 import { useI18n } from 'vue-i18n'
+import { GITHUB_REPO_URL } from '@shared/product'
 
 const { t } = useI18n()
 const keybindings = useKeybindingsStore()

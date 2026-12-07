@@ -102,15 +102,15 @@
       "checkUpdates": "Güncellemeleri Denetle"
     },
     "marktext": {
-      "title": "MarkSpec",
-      "about": "MarkSpec Hakkında",
+      "title": "Prosiform Studio",
+      "about": "Prosiform Studio Hakkında",
       "checkUpdates": "Güncellemeleri Denetle...",
       "preferences": "Tercihler",
       "services": "Hizmetler",
-      "hide": "MarkSpec'i Gizle",
+      "hide": "Prosiform Studio'i Gizle",
       "hideOthers": "Diğerlerini Gizle",
       "showAll": "Tümünü Göster",
-      "quit": "MarkSpec'ten Çık"
+      "quit": "Prosiform Studio'ten Çık"
     },
     "view": {
       "view": "Görünüm",
@@ -302,7 +302,7 @@
       "conflict": "Hedefte bu ada sahip bir öğe zaten var. Öğeyi yeniden adlandırıp yeniden deneyin.",
       "missing": "Kaynak veya hedef artık mevcut değil. Klasörü yenileyip yeniden deneyin.",
       "permission": "Öğe taşınamadı. Klasör izinlerini ve öğenin başka bir uygulama tarafından kullanılıp kullanılmadığını kontrol edin.",
-      "openElsewhere": "Taşımadan önce bu dosyayı ve bu klasördeki tüm belgeleri diğer MarkSpec pencerelerinde kapatın.",
+      "openElsewhere": "Taşımadan önce bu dosyayı ve bu klasördeki tüm belgeleri diğer Prosiform Studio pencerelerinde kapatın.",
       "destinationOpen": "Hedef yolda zaten açık bir belge var. Belgeyi kapatıp yeniden deneyin."
     }
   },
@@ -429,7 +429,7 @@
   },
   "import": {
     "title": "İçe Aktar veya Aç",
-    "description": "İçeriklerinizi MarkSpec'e almak için buraya bırakın"
+    "description": "İçeriklerinizi Prosiform Studio'e almak için buraya bırakın"
   },
   "preferences": {
     "title": "Tercihler",
@@ -660,7 +660,7 @@
         "scriptPath": "Betik yolu",
         "invalidScript": "Var olan ve çalıştırılabilir bir betiğin yolunu girin."
       },
-      "defaultBehavior": "Görseli MarkSpec'e yapıştırdıktan veya sürükledikten sonraki varsayılan davranış"
+      "defaultBehavior": "Görseli Prosiform Studio'e yapıştırdıktan veya sürükledikten sonraki varsayılan davranış"
     },
     "markdown": {
       "title": "Markdown",
@@ -691,10 +691,10 @@
           "simple": "Basit"
         },
         "mermaidLightTheme": {
-          "title": "MarkSpec açık temaları için Mermaid teması"
+          "title": "Prosiform Studio açık temaları için Mermaid teması"
         },
         "mermaidDarkTheme": {
-          "title": "MarkSpec koyu temaları için Mermaid teması"
+          "title": "Prosiform Studio koyu temaları için Mermaid teması"
         },
         "plantumlServer": {
           "title": "PlantUML Sunucu URL'si"
@@ -812,15 +812,15 @@
     "save": "Çalışma alanını kaydet",
     "saveAs": "Çalışma alanını farklı kaydet…",
     "open": "Çalışma alanı aç…",
-    "fileType": "MarkSpec çalışma alanı",
+    "fileType": "Prosiform Studio çalışma alanı",
     "saved": "Çalışma alanı kaydedildi",
     "unavailablePaths": "Çalışma alanındaki bazı klasörler veya dosyalar açılamadı.",
-    "saveFailed": "MarkSpec bu çalışma alanını kaydedemedi.",
-    "openFailed": "MarkSpec bu çalışma alanını açamadı."
+    "saveFailed": "Prosiform Studio bu çalışma alanını kaydedemedi.",
+    "openFailed": "Prosiform Studio bu çalışma alanını açamadı."
   },
   "commands": {
     "mt": {
-      "hide": "MarkSpec'i Gizle",
+      "hide": "Prosiform Studio'i Gizle",
       "hideOthers": "Diğerlerini Gizle"
     },
     "file": {
@@ -975,7 +975,7 @@
     "dontSave": "Kaydetme",
     "fileExists": "Dosya zaten var: {filename}",
     "importWarning": "İçe aktarma uyarısı",
-    "installPandoc": "Pandoc bulunamadı. Yükleyin veya MARKTEXT_PANDOC ortam değişkenini pandoc çalıştırılabilir dosyasının yolu olarak ayarlayıp MarkSpec'i yeniden başlatın.",
+    "installPandoc": "Pandoc bulunamadı. Yükleyin veya MARKTEXT_PANDOC ortam değişkenini pandoc çalıştırılabilir dosyasının yolu olarak ayarlayıp Prosiform Studio'i yeniden başlatın.",
     "exportWarning": "Dışa aktarma uyarısı",
     "exportWarningMore": "…ve {count} tane daha",
     "replace": "Değiştir",
@@ -990,7 +990,7 @@
     "configSchemaViolation": "Yapılandırma şeması ihlali",
     "copyError": "Kopyalama hatası",
     "initializationFailed": "Başlatma başarısız {hint}",
-    "otherInstanceDetected": "Başka bir MarkSpec penceresi zaten açık",
+    "otherInstanceDetected": "Başka bir Prosiform Studio penceresi zaten açık",
     "startupError": "Başlangıç hatası",
     "terminatedDueToError": "Hata nedeniyle sonlandırıldı",
     "unexpectedMainProcess": "Beklenmeyen ana işlem hatası",

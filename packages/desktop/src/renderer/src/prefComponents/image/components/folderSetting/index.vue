@@ -30,7 +30,7 @@
         <bool
           id="setting-imagePreferRelativeDirectory"
           :description="preferenceLabel('imagePreferRelativeDirectory')"
-          more="https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/IMAGES.md"
+          :more="`${GITHUB_REPO_URL}/blob/develop/packages/website/content/docs/end-user/IMAGES.md`"
           :bool="imagePreferRelativeDirectory"
           :on-change="(value) => onSelectChange('imagePreferRelativeDirectory', value)"
         />
@@ -67,6 +67,7 @@ import { preferenceLabel } from '@/prefComponents/registry'
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
+import { GITHUB_REPO_URL } from '@shared/product'
 import { usePreferencesStore } from '@/store/preferences'
 import type { PreferencesState } from '@/store/preferences'
 import Bool from '@/prefComponents/common/bool/index.vue'

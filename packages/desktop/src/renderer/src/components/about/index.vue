@@ -9,12 +9,13 @@
     >
       <img
         class="logo"
-        :src="MarkTextLogo"
+        :src="productIcon"
+        alt=""
       >
       <el-row>
         <el-col :span="24">
           <h3 class="title">
-            {{ name }}
+            {{ APP_NAME }}
           </h3>
         </el-col>
         <el-col :span="24">
@@ -44,12 +45,12 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useMainStore } from '@/store'
 import bus from '../../bus'
-import MarkTextLogo from '../../assets/images/logo.png'
+import productIcon from '../../../../../static/icon.svg'
+import { APP_NAME } from '@shared/product'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-const name = 'MarkSpec'
 const copyright = t('about.copyright', { year: new Date().getFullYear() })
 const copyrightContributors = t('about.copyrightContributors')
 const showAboutDialog = ref(false)

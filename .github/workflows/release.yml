@@ -1,4 +1,4 @@
-name: Release MarkSpec
+name: Release Prosiform Studio
 
 on:
   push:
@@ -170,7 +170,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: markspec-${{ matrix.name }}
+          name: prosiform-studio-${{ matrix.name }}
           retention-days: 7
           if-no-files-found: error
           path: |
@@ -178,7 +178,7 @@ jobs:
             dist/*.zip
             dist/*.dmg
             dist/*.blockmap
-            dist/*.yml
+            dist/latest*.yml
             dist/*.AppImage
             dist/*.snap
             dist/*.deb
@@ -209,12 +209,12 @@ jobs:
       - name: Require every non-optional build
         run: |
           for name in linux-x64 linux-arm64 windows-x64 windows-arm64 macos-x64; do
-            if [[ ! -d "artifacts/markspec-${name}" ]]; then
+            if [[ ! -d "artifacts/prosiform-studio-${name}" ]]; then
               echo "::error::Required build ${name} produced no artifacts"
               exit 1
             fi
           done
-          if [[ ! -d artifacts/markspec-macos-arm64 ]]; then
+          if [[ ! -d artifacts/prosiform-studio-macos-arm64 ]]; then
             echo "::warning::Publishing without the optional macOS arm64 build"
           fi
 
@@ -261,7 +261,7 @@ jobs:
             echo "The package is called \`markspec\`. It replaces the \`marktext\` package that MarkSpec 0.3.1 and earlier installed, and leaves upstream MarkText alone."
             echo ""
             echo "## ⚠️ Note for macOS users"
-            echo "Builds are unsigned (no Apple Developer ID). After dragging MarkSpec into Applications, clear the quarantine flag once:"
+            echo "Builds are unsigned (no Apple Developer ID). After dragging Prosiform Studio into Applications, clear its quarantine flag once. The application bundle is named MarkSpec.app so it replaces the existing installation."
             echo '```'
             echo 'xattr -d com.apple.quarantine /Applications/MarkSpec.app'
             echo '```'

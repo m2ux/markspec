@@ -102,15 +102,15 @@
       "checkUpdates": "업데이트 확인"
     },
     "marktext": {
-      "title": "MarkSpec",
-      "about": "MarkSpec 정보",
+      "title": "Prosiform Studio",
+      "about": "Prosiform Studio 정보",
       "checkUpdates": "업데이트 확인...",
       "preferences": "환경설정",
       "services": "서비스",
-      "hide": "MarkSpec 숨기기",
+      "hide": "Prosiform Studio 숨기기",
       "hideOthers": "다른 앱 숨기기",
       "showAll": "모두 보기",
-      "quit": "MarkSpec 종료"
+      "quit": "Prosiform Studio 종료"
     },
     "view": {
       "view": "보기",
@@ -302,7 +302,7 @@
       "conflict": "대상 위치에 같은 이름의 항목이 이미 있습니다. 이름을 바꾼 후 다시 시도하세요.",
       "missing": "원본 또는 대상이 더 이상 존재하지 않습니다. 폴더를 새로 고친 후 다시 시도하세요.",
       "permission": "항목을 이동하지 못했습니다. 폴더 권한과 다른 애플리케이션이 사용 중인지 확인하세요.",
-      "openElsewhere": "이동하기 전에 다른 MarkSpec 창에서 이 파일과 이 폴더 안의 문서를 모두 닫으세요.",
+      "openElsewhere": "이동하기 전에 다른 Prosiform Studio 창에서 이 파일과 이 폴더 안의 문서를 모두 닫으세요.",
       "destinationOpen": "대상 경로에 이미 열려 있는 문서가 있습니다. 문서를 닫은 후 다시 시도하세요."
     }
   },
@@ -429,7 +429,7 @@
   },
   "import": {
     "title": "가져오기 또는 열기",
-    "description": "여기에 드롭하여 MarkSpec로 가져오세요"
+    "description": "여기에 드롭하여 Prosiform Studio로 가져오세요"
   },
   "preferences": {
     "title": "환경설정",
@@ -660,7 +660,7 @@
         "lastSuccessTime": "마지막 성공 시간",
         "invalidScript": "실행 가능한 기존 스크립트의 경로를 입력하세요."
       },
-      "defaultBehavior": "이미지를 MarkSpec에 붙여넣거나 드래그한 후의 기본 동작"
+      "defaultBehavior": "이미지를 Prosiform Studio에 붙여넣거나 드래그한 후의 기본 동작"
     },
     "markdown": {
       "title": "마크다운",
@@ -691,10 +691,10 @@
           "simple": "간단"
         },
         "mermaidLightTheme": {
-          "title": "MarkSpec 라이트 테마용 Mermaid 테마"
+          "title": "Prosiform Studio 라이트 테마용 Mermaid 테마"
         },
         "mermaidDarkTheme": {
-          "title": "MarkSpec 다크 테마용 Mermaid 테마"
+          "title": "Prosiform Studio 다크 테마용 Mermaid 테마"
         },
         "plantumlServer": {
           "title": "PlantUML 서버 URL"
@@ -812,15 +812,15 @@
     "save": "작업 공간 저장",
     "saveAs": "다른 이름으로 작업 공간 저장…",
     "open": "작업 공간 열기…",
-    "fileType": "MarkSpec 작업 공간",
+    "fileType": "Prosiform Studio 작업 공간",
     "saved": "작업 공간을 저장했습니다",
     "unavailablePaths": "작업 공간의 일부 폴더 또는 파일을 열 수 없습니다.",
-    "saveFailed": "MarkSpec에서 이 작업 공간을 저장할 수 없습니다.",
-    "openFailed": "MarkSpec에서 이 작업 공간을 열 수 없습니다."
+    "saveFailed": "Prosiform Studio에서 이 작업 공간을 저장할 수 없습니다.",
+    "openFailed": "Prosiform Studio에서 이 작업 공간을 열 수 없습니다."
   },
   "commands": {
     "mt": {
-      "hide": "MarkSpec 숨기기",
+      "hide": "Prosiform Studio 숨기기",
       "hideOthers": "다른 앱 숨기기"
     },
     "file": {
@@ -975,7 +975,7 @@
     "dontSave": "저장하지 않음",
     "fileExists": "파일이 이미 존재합니다: {filename}",
     "importWarning": "가져오기 경고",
-    "installPandoc": "Pandoc를 찾을 수 없습니다. 설치하거나 환경 변수 MARKTEXT_PANDOC에 pandoc 실행 파일 경로를 설정한 뒤 MarkSpec를 다시 시작하세요.",
+    "installPandoc": "Pandoc를 찾을 수 없습니다. 설치하거나 환경 변수 MARKTEXT_PANDOC에 pandoc 실행 파일 경로를 설정한 뒤 Prosiform Studio를 다시 시작하세요.",
     "exportWarning": "내보내기 경고",
     "exportWarningMore": "…외 {count}건",
     "replace": "바꾸기",
@@ -990,7 +990,7 @@
     "configSchemaViolation": "구성 스키마 위반",
     "copyError": "복사 오류",
     "initializationFailed": "초기화 실패 {hint}",
-    "otherInstanceDetected": "MarkSpec의 다른 인스턴스가 이미 실행 중입니다",
+    "otherInstanceDetected": "Prosiform Studio의 다른 인스턴스가 이미 실행 중입니다",
     "startupError": "시작 오류",
     "terminatedDueToError": "오류로 인해 종료됨",
     "unexpectedMainProcess": "예상치 못한 메인 프로세스 오류",

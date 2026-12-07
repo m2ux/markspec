@@ -51,11 +51,10 @@ describe('Windows Markdown file association (build/windows/installer.nsh)', () =
   })
 
   it('quotes the executable path in every open command it writes', () => {
-    const commands = script.match(/shell\\open\\command[\s\S]*?marktext\.exe/g) ?? []
-    expect(commands.length, 'no open command is written').toBeGreaterThan(0)
+    const commands = customInstall.match(/shell\\open\\command"\s+\\\s*\n[^\n]+/g) ?? []
+    expect(commands).toHaveLength(2)
     for (const command of commands) {
-      // Unquoted, `C:\Program Files\...\marktext.exe "%1"` runs `C:\Program`.
-      expect(command).toContain('"$INSTDIR\\marktext.exe')
+      expect(command).toContain('"$INSTDIR\\${APP_EXECUTABLE_FILENAME}" "%1"')
     }
   })
 
@@ -67,6 +66,7 @@ describe('Windows Markdown file association (build/windows/installer.nsh)', () =
     expect(guardEnd, 'the isUpdated guard is not closed').toBeGreaterThan(-1)
     const guardedBody = guarded.slice(0, guardEnd)
     expect(guardedBody).toContain('MT_PROGID')
+    expect(guardedBody).toContain('RMDir /r "$APPDATA\\MarkSpec"')
     for (const ext of EXTENSIONS) {
       expect(guardedBody, `${ext} is unregistered outside the guard`).toContain(`"${ext}"`)
     }

@@ -102,15 +102,15 @@
       "checkUpdates": "Проверить обновления"
     },
     "marktext": {
-      "title": "MarkSpec",
-      "about": "О MarkSpec",
+      "title": "Prosiform Studio",
+      "about": "О Prosiform Studio",
       "checkUpdates": "Проверить обновления...",
       "preferences": "Настройки",
       "services": "Службы",
-      "hide": "Скрыть MarkSpec",
+      "hide": "Скрыть Prosiform Studio",
       "hideOthers": "Скрыть остальные",
       "showAll": "Показать все",
-      "quit": "Выйти из MarkSpec"
+      "quit": "Выйти из Prosiform Studio"
     },
     "view": {
       "view": "Вид",
@@ -302,7 +302,7 @@
       "conflict": "В месте назначения уже есть элемент с таким именем. Переименуйте его и повторите попытку.",
       "missing": "Источник или место назначения больше не существует. Обновите папку и повторите попытку.",
       "permission": "Не удалось переместить элемент. Проверьте права доступа к папке и не используется ли он другим приложением.",
-      "openElsewhere": "Перед перемещением закройте этот файл и все документы из этой папки в других окнах MarkSpec.",
+      "openElsewhere": "Перед перемещением закройте этот файл и все документы из этой папки в других окнах Prosiform Studio.",
       "destinationOpen": "Документ по пути назначения уже открыт. Закройте его и повторите попытку."
     }
   },
@@ -429,7 +429,7 @@
   },
   "import": {
     "title": "Импорт или открытие",
-    "description": "Перетащите сюда, чтобы добавить файлы в MarkSpec"
+    "description": "Перетащите сюда, чтобы добавить файлы в Prosiform Studio"
   },
   "preferences": {
     "title": "Настройки",
@@ -660,7 +660,7 @@
         "scriptPath": "Путь к скрипту",
         "invalidScript": "Укажите путь к существующему исполняемому скрипту."
       },
-      "defaultBehavior": "Поведение по умолчанию после вставки или перетаскивания изображения в MarkSpec"
+      "defaultBehavior": "Поведение по умолчанию после вставки или перетаскивания изображения в Prosiform Studio"
     },
     "markdown": {
       "title": "Markdown",
@@ -691,10 +691,10 @@
           "simple": "Простая"
         },
         "mermaidLightTheme": {
-          "title": "Тема Mermaid для светлых тем MarkSpec"
+          "title": "Тема Mermaid для светлых тем Prosiform Studio"
         },
         "mermaidDarkTheme": {
-          "title": "Тема Mermaid для тёмных тем MarkSpec"
+          "title": "Тема Mermaid для тёмных тем Prosiform Studio"
         },
         "plantumlServer": {
           "title": "URL сервера PlantUML"
@@ -812,15 +812,15 @@
     "save": "Сохранить рабочую область",
     "saveAs": "Сохранить рабочую область как…",
     "open": "Открыть рабочую область…",
-    "fileType": "Рабочая область MarkSpec",
+    "fileType": "Рабочая область Prosiform Studio",
     "saved": "Рабочая область сохранена",
     "unavailablePaths": "Не удалось открыть некоторые папки или файлы рабочей области.",
-    "saveFailed": "MarkSpec не удалось сохранить эту рабочую область.",
-    "openFailed": "MarkSpec не удалось открыть эту рабочую область."
+    "saveFailed": "Prosiform Studio не удалось сохранить эту рабочую область.",
+    "openFailed": "Prosiform Studio не удалось открыть эту рабочую область."
   },
   "commands": {
     "mt": {
-      "hide": "Скрыть MarkSpec",
+      "hide": "Скрыть Prosiform Studio",
       "hideOthers": "Скрыть остальные"
     },
     "file": {
@@ -975,7 +975,7 @@
     "dontSave": "Не сохранять",
     "fileExists": "Файл существует {filename}",
     "importWarning": "Предупреждение импорта",
-    "installPandoc": "Pandoc не найден. Установите его или задайте переменную окружения MARKTEXT_PANDOC с путём к бинарнику pandoc и перезапустите MarkSpec.",
+    "installPandoc": "Pandoc не найден. Установите его или задайте переменную окружения MARKTEXT_PANDOC с путём к бинарнику pandoc и перезапустите Prosiform Studio.",
     "exportWarning": "Предупреждение экспорта",
     "exportWarningMore": "…и ещё {count}",
     "replace": "Заменить",
@@ -990,7 +990,7 @@
     "configSchemaViolation": "Нарушение схемы конфигурации",
     "copyError": "Ошибка копирования",
     "initializationFailed": "Ошибка инициализации {hint}",
-    "otherInstanceDetected": "Другой экземпляр MarkSpec уже запущен",
+    "otherInstanceDetected": "Другой экземпляр Prosiform Studio уже запущен",
     "startupError": "Ошибка запуска",
     "terminatedDueToError": "Завершено из-за ошибки",
     "unexpectedMainProcess": "Непредвиденная ошибка главного процесса",
