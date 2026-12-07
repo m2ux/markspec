@@ -5,6 +5,7 @@ import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { t } from '@/i18n'
 import { popupContextMenu, type ContextMenuItem } from '@/contextMenu/popupMenu'
+import { afterContextMenuRelease } from '@/contextMenu/afterRelease'
 import notice from './notification'
 
 type TargetLink = Pick<BundleLink, 'href' | 'title' | 'label'>
@@ -68,8 +69,8 @@ export function showBundleMenu(event: MouseEvent, source?: string, pane?: number
   event.preventDefault()
   event.stopPropagation()
   const editable = event.target instanceof HTMLElement && event.target.isContentEditable
-  popupContextMenu([item], {
-    x: event.clientX, y: event.clientY,
-    ...(editable ? { editorSelection: document.getSelection()?.toString() ?? '' } : {})
+  const editorSelection = editable ? document.getSelection()?.toString() ?? '' : undefined
+  afterContextMenuRelease(event, ({ clientX, clientY }) => {
+    popupContextMenu([item], { x: clientX, y: clientY, editorSelection })
   })
 }

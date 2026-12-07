@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from 'playwright'
-import { expectNoRendererErrors, launchElectron } from './helpers'
+import { expectNoRendererErrors, launchElectron, launchWithMarkdown } from './helpers'
 
 const hasPf = spawnSync('pf', ['-v'], { encoding: 'utf8' }).stdout?.includes('(prosiform-markdown)')
 const pane = (page: Page, index: number) => page.locator('.document-pane[data-pane="' + index + '"]')
@@ -19,6 +19,43 @@ async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
       event.sender.send('mt::menu::click', { id: item.id })
       event.sender.send('mt::menu::closed')
     })
+  })
+}
+
+for (const mode of ['read', 'edit'] as const) {
+  test(`the ${mode} link menu opens after the right button is released`, async() => {
+    test.skip(process.platform !== 'linux', 'Linux fires the context-menu event on press.')
+    const { app, page } = await launchWithMarkdown('[Bundle input](entry.md)\n', {
+      preferences: { language: 'en', defaultOpenMode: mode }
+    })
+    try {
+      await app.evaluate(({ ipcMain }) => {
+        let popups = 0
+        ipcMain.removeAllListeners('mt::menu::popup')
+        ipcMain.on('mt::menu::popup', (_event, items: Array<{ label?: string }>) => {
+          if (items.some(item => item.label === 'Generate Bundle')) popups++
+        })
+        ipcMain.handle('test::bundle-menu-popups', () => popups)
+      })
+      await page.evaluate(() => {
+        document.addEventListener('contextmenu', event => {
+          document.documentElement.dataset.contextButtons = String(event.buttons)
+        }, { capture: true, once: true })
+      })
+      const link = page.getByText('Bundle input', { exact: true })
+      await link.hover()
+      await page.mouse.down({ button: 'right' })
+      await expect(page.locator('html')).toHaveAttribute('data-context-buttons', '2')
+      const popups = () => page.evaluate(() => {
+        const invoke = window.electron.ipcRenderer.invoke as (channel: string) => Promise<number>
+        return invoke('test::bundle-menu-popups')
+      })
+      expect(await popups()).toBe(0)
+      await page.mouse.up({ button: 'right' })
+      await expect.poll(popups).toBe(1)
+    } finally {
+      await app.close()
+    }
   })
 }
 

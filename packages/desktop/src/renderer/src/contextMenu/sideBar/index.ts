@@ -12,41 +12,20 @@ import {
 } from './menuItems'
 import { t } from '../../i18n'
 import { popupContextMenu, type ContextMenuItem } from '../popupMenu'
+import { afterContextMenuRelease, type ContextMenuTrigger } from '../afterRelease'
 import { setHome } from './actions'
 
-export interface SidebarMenuTrigger {
-  clientX: number
-  clientY: number
-  buttons?: number
-}
+export type SidebarMenuTrigger = ContextMenuTrigger
 
 const popupSidebarMenu = (trigger: SidebarMenuTrigger, items: ContextMenuItem[]): void => {
-  const open = ({ clientX, clientY }: SidebarMenuTrigger): void => {
+  afterContextMenuRelease(trigger, ({ clientX, clientY }) => {
     const menuItems = items.map(item => {
       if (!item || item.type === 'separator') return item
       const click = item.click
       return { ...item, click: click ? () => click(null, null) : undefined }
     })
     popupContextMenu(menuItems, { x: clientX, y: clientY })
-  }
-
-  const { buttons } = trigger
-  if (!buttons) {
-    open(trigger)
-    return
-  }
-
-  // A native menu can treat release of the opening press as an item choice.
-  const pending = new AbortController()
-  const capture = { capture: true, signal: pending.signal }
-  const cancel = (): void => pending.abort()
-  window.addEventListener('mouseup', (release) => {
-    if (release.buttons & buttons) return
-    cancel()
-    open(release)
-  }, capture)
-  window.addEventListener('mousedown', cancel, capture)
-  window.addEventListener('blur', cancel, { signal: pending.signal })
+  })
 }
 
 export const showContextMenu = (
