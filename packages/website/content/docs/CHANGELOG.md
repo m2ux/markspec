@@ -1,3 +1,43 @@
+## MarkSpec 0.7.6
+
+### Folder rail
+
+- Keep the folder rail divider visible beside Home on either side of the window ([#74](https://github.com/m2ux/markspec/pull/74)).
+- Set Home to the parent folder of a Markdown file opened from the file manager or command line. Use **Previous Home** to return to the prior location ([#75](https://github.com/m2ux/markspec/pull/75)).
+
+## MarkSpec 0.7.5
+
+### Folder rail
+
+- Use **Show Hidden Files** in the folder rail menu to show or hide dot-prefixed files and folders. MarkSpec remembers the setting across restarts ([#71](https://github.com/m2ux/markspec/pull/71)).
+- Changing Home keeps the Home icon selected if it was active and refreshes the file list. Pinned folders and open documents stay in place, and **Previous Home** restores the last location ([#73](https://github.com/m2ux/markspec/pull/73)).
+
+## MarkSpec 0.7.4
+
+### Folder rail
+
+- Right-click a folder in the file pane and choose **Set as Home** to use it as the Home shortcut. MarkSpec remembers the choice across restarts ([#69](https://github.com/m2ux/markspec/pull/69)).
+- Right-click the **Home** icon and choose **Reset Home to Default** to restore your system home directory ([#69](https://github.com/m2ux/markspec/pull/69)).
+
+## MarkSpec 0.7.3
+
+### Folder rail
+
+- Open the operating system’s home directory from the **Home** icon at the top of the folder rail ([#68](https://github.com/m2ux/markspec/issues/68)).
+- Right-click a subfolder and choose **Add Folder** to pin it to the rail.
+
+## MarkSpec 0.7.2
+
+### Fixes
+
+- Keep the file and folder sidebar context menu open after releasing the right mouse button ([#67](https://github.com/m2ux/markspec/issues/67)).
+
+## MarkSpec 0.7.1
+
+### Fixes
+
+- Restore Reading Mode, Source Code Mode, or WYSIWYG Editing when closing Source and Preview, based on the mode selected when it opened ([#61](https://github.com/m2ux/markspec/issues/61)).
+
 ## MarkSpec 0.7.0
 
 ### Features

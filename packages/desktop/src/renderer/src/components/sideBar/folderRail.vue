@@ -7,7 +7,7 @@
     <ul class="folder-rail__list">
       <li
         v-for="({ root, isHome, key }, index) of railFolders"
-        :key="key"
+        :key="isHome ? 'home' : key"
         :class="{ 'folder-rail__home': isHome }"
       >
         <icon-tooltip
@@ -30,8 +30,8 @@
             :aria-label="folderLabel(root, isHome)"
             :aria-current="root && root.key === activeRoot?.key ? 'true' : undefined"
             @click="selectFolder(root)"
-            @contextmenu.prevent="root && openFolderMenu($event, root)"
-            @keydown="handleKeydown($event, root)"
+            @contextmenu.prevent="openFolderMenu($event, root, isHome)"
+            @keydown="handleKeydown($event, root, isHome)"
             @mouseenter="requestFlyout(root, true)"
             @mouseleave="requestFlyout(root, false)"
             @dragover="root && overPaneTarget($event, root)"
@@ -93,11 +93,12 @@ import { useI18n } from 'vue-i18n'
 import { House, Plus, Setting } from '@element-plus/icons-vue'
 import IconTooltip from '@/components/iconTooltip/index.vue'
 import bus from '@/bus'
-import { showRootContextMenu, type SidebarMenuTrigger } from '@/contextMenu/sideBar'
+import { showHomeContextMenu, showRootContextMenu, type SidebarMenuTrigger } from '@/contextMenu/sideBar'
 import { useLayoutStore } from '@/store/layout'
 import { usePreferencesStore } from '@/store/preferences'
 import { PANE_DRAG_TYPE, usePaneStore } from '@/store/panes'
 import { useProjectStore, type RootView } from '@/store/project'
+import notice from '@/services/notification'
 
 const { t } = useI18n()
 const projectStore = useProjectStore()
@@ -107,7 +108,9 @@ const { draggedPane } = storeToRefs(paneStore)
 const paneDropTarget = ref<string | null>(null)
 const { roots, activeRoot, clipboard } = storeToRefs(projectStore)
 const { showSideBar, rightColumn } = storeToRefs(layoutStore)
-const { sideBarPosition, folderRailHomeDirectory } = storeToRefs(usePreferencesStore())
+const {
+  sideBarPosition, folderRailHomeDirectory, previousFolderRailHomeDirectory, showHiddenSidebarFiles
+} = storeToRefs(usePreferencesStore())
 const onRight = computed(() => sideBarPosition.value === 'right')
 
 const canDropPane = (root: RootView): boolean => !!draggedPane.value &&
@@ -145,7 +148,12 @@ const homeDirectory = computed(() =>
 const railFolders = computed(() => {
   const pathname = homeDirectory.value
   const home = pathname ? roots.value.find(root => window.fileUtils.isSamePathSync(root.key, pathname)) : undefined
-  const folders = roots.value.filter(root => root !== home).map(root => ({ key: root.key, root, isHome: false }))
+  const previous = previousFolderRailHomeDirectory.value
+  const previousPath = previous === '' ? window.electron.paths.home : previous
+  const folders = roots.value
+    .filter(root => root !== home && !root.homeShortcut &&
+      (root.homeShortcut === false || !previousPath || !window.fileUtils.isSamePathSync(root.key, previousPath)))
+    .map(root => ({ key: root.key, root, isHome: false }))
   return pathname ? [{ key: pathname, root: home, isHome: true }, ...folders] : folders
 })
 
@@ -173,7 +181,7 @@ const filesShown = (): boolean => showSideBar.value && rightColumn.value === 'fi
 // and always shows them.
 const selectFolder = (root: RootView | undefined): void => {
   if (!root) {
-    if (homeDirectory.value) window.electron.ipcRenderer.send('mt::project-add-root', homeDirectory.value)
+    window.electron.ipcRenderer.send('mt::project-open-home')
     return
   }
   if (root.key === activeRoot.value?.key && filesShown()) {
@@ -189,7 +197,29 @@ const requestFlyout = (root: RootView | undefined, open: boolean): void => {
   if (root && root.key === activeRoot.value?.key) bus.emit('SIDEBAR::flyout', open)
 }
 
-const openFolderMenu = (event: SidebarMenuTrigger, root: RootView): void => {
+const toggleHiddenFiles = async(): Promise<void> => {
+  const result = await window.electron.ipcRenderer.invoke('mt::preferences::update', {
+    showHiddenSidebarFiles: !showHiddenSidebarFiles.value
+  }).catch(() => null)
+  if (result?.status !== 'persisted') {
+    await notice.notify({
+      title: t('contextMenu.sideBar.showHiddenFiles'),
+      message: t('preferences.general.recovery.failure'),
+      type: 'error'
+    })
+  }
+}
+
+const openFolderMenu = (event: SidebarMenuTrigger, root: RootView | undefined, isHome: boolean): void => {
+  const hiddenFiles = { checked: showHiddenSidebarFiles.value, toggle: () => { void toggleHiddenFiles() } }
+  const home = isHome ? {
+    resetEnabled: !!folderRailHomeDirectory.value,
+    previousEnabled: previousFolderRailHomeDirectory.value !== null
+  } : undefined
+  if (!root) {
+    if (home) showHomeContextMenu(event, home, hiddenFiles)
+    return
+  }
   projectStore.CHANGE_ACTIVE_ITEM(root.tree)
   showRootContextMenu(
     event,
@@ -200,17 +230,18 @@ const openFolderMenu = (event: SidebarMenuTrigger, root: RootView): void => {
     },
     () => {
       void window.electron.ipcRenderer.invoke('mt::project-retry-root', root.key)
-    }
+    },
+    { hiddenFiles, home }
   )
 }
 
-const handleKeydown = (event: KeyboardEvent, root: RootView | undefined): void => {
+const handleKeydown = (event: KeyboardEvent, root: RootView | undefined, isHome: boolean): void => {
   if (event.key === 'Escape' && !showSideBar.value) {
     bus.emit('SIDEBAR::flyout', 'dismiss')
-  } else if (root && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
+  } else if ((root || isHome) && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
     event.preventDefault()
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-    openFolderMenu({ clientX: rect.right, clientY: rect.top }, root)
+    openFolderMenu({ clientX: rect.right, clientY: rect.top }, root, isHome)
   } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     const items = [...document.querySelectorAll<HTMLButtonElement>('.folder-rail__button')]

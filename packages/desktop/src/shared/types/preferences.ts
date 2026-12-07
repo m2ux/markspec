@@ -41,6 +41,8 @@ export interface UserPreferences extends RecoveryPreferences {
   sideBarPosition: 'left' | 'right'
   folderRailHomeDirectory: string
   bundleOutputRoot: string
+  previousFolderRailHomeDirectory: string | null
+  showHiddenSidebarFiles: boolean
   treePathExcludePatterns: string[]
   fileSortBy: 'modified' | 'created' | 'title'
   fileSortOrder: 'asc' | 'desc'

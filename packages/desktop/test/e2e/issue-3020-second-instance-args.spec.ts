@@ -69,11 +69,9 @@ test('a second instance started with --user-data-dir opens its file in the runni
   fs.mkdirSync(docDir)
   fs.writeFileSync(path.join(docDir, 'second.md'), '# second\n', 'utf-8')
   const userDataDir = await app.evaluate(({ app }) => app.getPath('userData'))
-  const readHome = (): string => {
-    const preferences = JSON.parse(fs.readFileSync(path.join(userDataDir, 'preferences.json'), 'utf-8'))
-    return preferences.folderRailHomeDirectory
-  }
-  const startupHome = readHome()
+  const readPreferences = (): { folderRailHomeDirectory: string; previousFolderRailHomeDirectory: string } =>
+    JSON.parse(fs.readFileSync(path.join(userDataDir, 'preferences.json'), 'utf-8'))
+  const startupHome = readPreferences().folderRailHomeDirectory
   // Playwright adds --no-sandbox when it launches Electron on Linux, where the
   // CI runner can't use Chromium's SUID sandbox, so start the second instance
   // the same way.
@@ -99,7 +97,10 @@ test('a second instance started with --user-data-dir opens its file in the runni
       timeout: 10000
     })
     const home = fs.realpathSync(docDir)
-    expect(readHome()).toBe(home)
+    expect(readPreferences()).toMatchObject({
+      folderRailHomeDirectory: home,
+      previousFolderRailHomeDirectory: startupHome
+    })
     await page.getByRole('button', { name: 'Home', exact: true }).click()
     await expect(page.locator('.project-tree')).toHaveAttribute('data-tree-root', home)
     const windowCount = await app.evaluate(
