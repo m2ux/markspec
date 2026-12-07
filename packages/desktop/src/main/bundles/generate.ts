@@ -320,7 +320,7 @@ export async function generateBundle(
 ): Promise<GenerationResult> {
   try {
     if (!request || !request.source) throw new Error('Save the source document before generating a bundle.')
-    const { href, source, title, label, origin, startedAt, picks } = request
+    const { href, source, title, label, projectRoot, startedAt, picks } = request
     if (!Array.isArray(picks) || picks.length > 256 || picks.some(pick => typeof pick !== 'string' || pick.length > 1024)
       || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
     const entry = entryFor(source, href, title, label)
@@ -347,7 +347,7 @@ export async function generateBundle(
       })
     }
     const temporaryRoot = template.trim() ? undefined : temporaryBundleRoot(userData)
-    const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, origin.root, time)
+    const parentAt = (time: Date) => temporaryRoot ?? bundleOutputPath(template, source, entry.filename, label, projectRoot, time)
     const sourceIdentity = [sourceRoot, path.relative(cwd, entry.pathname)]
     // The source's variants share this destination and its publication lock.
     const idFor = (parent: string): string => contentSha256(JSON.stringify([template.trim(), parent, ...sourceIdentity]))

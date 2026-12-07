@@ -5,8 +5,6 @@ import { useEditorStore } from './editor'
 import { scheduleWindowCheckpoint } from './checkpoint'
 import { useProjectStore } from './project'
 import type { CollapsedPaneState, HiddenPaneState, PaneArrangement, PaneLayoutState } from '@shared/types/applicationState'
-import type { BundleOrigin } from '@shared/types/bundles'
-import { bundleHistoryRoot } from '@/services/bundlePreview'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
 export const PANE_DRAG_TYPE = 'application/x-markspec-pane'
@@ -125,56 +123,28 @@ export const usePaneStore = defineStore('panes', () => {
     if (anchor) anchorRequest.value = { pane, anchor, sequence: (anchorRequest.value?.sequence ?? 0) + 1 }
   }
 
-  function OPEN_BUNDLE_TAB(id: string, origin: BundleOrigin, entry: boolean): void {
+  function OPEN_BUNDLE_TAB(id: string, folder: string, entry: boolean): void {
     const tab = editor.tabs.find(file => file.id === id)
     if (!tab) return
-    const activeRoot = project.activeRoot?.key
-    const originRoot = origin.root ?? (origin.startedAt === undefined ? null : bundleHistoryRoot(origin.startedAt))
-    const key = project.roots.find(root => root.key === originRoot)?.key ?? activeRoot
-    const background = key !== undefined && key !== activeRoot
-    if (!background) splitPreview.value = false
-    const previousRoot = project.TAB_ROOT_KEY(tab) ?? undefined
-    if (previousRoot === activeRoot && background) releaseBundleFromActivePane(id)
-    if (previousRoot !== key) releaseHiddenTab(previousRoot ?? '', id)
-    if (key) project.ASSIGN_TABS_TO_ROOT([id], key)
+    const activeRoot = project.activeRoot?.key ?? null
+    const previousRoot = project.TAB_ROOT_KEY(tab)
+    if (previousRoot !== folder) {
+      if (previousRoot === activeRoot) releaseBundleFromActivePane(id)
+      releaseHiddenTab(previousRoot ?? '', id)
+    }
+    releaseHiddenTab(folder, id)
+    project.ASSIGN_TABS_TO_ROOT([id], folder, entry ? id : undefined)
+    if (folder === activeRoot) {
+      if (entry && !editor.currentFile) editor.UPDATE_CURRENT_FILE(tab)
+      return
+    }
+
+    folderLayouts.value[folder] ??= 'single'
     const suspended = suspendedPanes.value
     const savedFolders = suspended?.folderPanes ?? folderPanes.value
-    const saved = background ? savedFolders[key] : undefined
-    const savedCount = saved?.documentIds.length
-    const current = background
-      ? folderLayouts.value[key] ?? (savedCount === 4 ? 'quarters' : savedCount === 2 ? 'halves' : 'single')
-      : paneArrangement.value
-    const pane = nextPaneIndex(origin.pane, PANE_COUNT.quarters)
-    const arrangement = pane < PANE_COUNT[current] ? current : pane === 1 ? 'halves' : 'quarters'
-    if (background) {
-      folderLayouts.value[key] = arrangement
-      let focused = saved?.focused ?? 0
-      let documentIds = [...(saved?.documentIds ?? [])]
-      const assigned = { ...(suspended?.tabPanes ?? tabPanes.value) }
-      if (arrangement !== current) {
-        const hidden = layout.HIDDEN_TAB_IDS(key)
-        const visible = editor.tabs.filter(tab =>
-          tab.id !== id && project.TAB_ROOT_KEY(tab) === key && !hidden.has(tab.id)
-        )
-        const groups = paneGroups(current, documentIds, visible.map(tab => tab.id), assigned)
-        const resized = resizeGroups(key, groups, focused, PANE_COUNT[arrangement])
-        assignGroups(resized.groups, assigned)
-        documentIds = resized.groups.map(group => group.documentId)
-        focused = Math.max(0, resized.focused)
-      }
-      assigned[id] = pane
-      documentIds = documentIds.map((shown, index) => shown === id && index !== pane ? null : shown)
-      if (entry) documentIds[pane] = id
-      savedFolders[key] = { documentIds, focused }
-      if (suspended) suspendedPanes.value = { ...suspended, tabPanes: assigned }
-      else tabPanes.value = assigned
-    } else {
-      if (arrangement !== current) SET_ARRANGEMENT(arrangement)
-      if (tabPanes.value[id] !== pane) releaseBundleFromActivePane(id)
-      tabPanes.value = { ...tabPanes.value, [id]: pane }
-      if (entry) SHOW_IN_PANE(pane, id)
-    }
-    releaseHiddenTab(key ?? '', id)
+    const assigned = { ...(suspended?.tabPanes ?? tabPanes.value), [id]: savedFolders[folder]?.focused ?? 0 }
+    if (suspended) suspendedPanes.value = { ...suspended, tabPanes: assigned }
+    else tabPanes.value = assigned
   }
 
   function releaseBundleFromActivePane(id: string): void {

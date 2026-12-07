@@ -374,8 +374,8 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
     })
     ipcMain.handle('mt::bundle::generate', async(event, request: BundleRequest): Promise<BundleResult> => {
       const editor = this.getEditorForWebContents(event.sender)
-      if (!editor || !request?.origin || ![0, 1, 2, 3].includes(request.origin.pane)) {
-        return { status: 'failed', message: 'The source pane is unavailable.' }
+      if (!editor || !request) {
+        return { status: 'failed', message: 'The source view is unavailable.' }
       }
       let run = bundleRuns.get(event.sender)
       if (Array.isArray(request.picks) && request.picks.length === 0) {
@@ -396,7 +396,7 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
       if (result.status !== 'choices' && bundleRuns.get(event.sender) === run) bundleRuns.delete(event.sender)
       if (result.status !== 'published') return result
       try {
-        await editor.openBundle(result.folder, result.files, { ...request.origin, startedAt: request.startedAt })
+        await editor.openBundle(result.folder, result.files)
       } catch (error) {
         return { status: 'failed', message: 'Bundle saved at ' + result.folder + '.\n' + String(error) }
       }

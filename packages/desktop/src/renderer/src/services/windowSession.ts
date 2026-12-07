@@ -341,10 +341,10 @@ class WindowSession {
     const file = this._file(payload)
     const options = payload.options ?? {}
     if (options.bundlePreview) {
-      const { origin, entry } = options.bundlePreview
+      const { folder, entry } = options.bundlePreview
       this._editor.tabs.push(file)
       this._editor.updateTabIdToIndex()
-      this._panes.OPEN_BUNDLE_TAB(file.id, origin, entry)
+      this._panes.OPEN_BUNDLE_TAB(file.id, folder, entry)
       this._schedule()
       return
     }

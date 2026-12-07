@@ -23,30 +23,14 @@ export type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
 }
 export interface BundleTranscript {
   commands: BundleCommand[]
-  startedAt: number
   status?: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
   detail: string
 }
 
 export const bundleTranscripts = reactive(new Map<string | null, BundleTranscript>())
+export const bundleReadyFolder = shallowRef<{ folder: string; startedAt: number }>()
 let generatingBundle = false
 let stopOutput: (() => void) | undefined
-
-export function adoptUnfiledBundleHistory(root: string): void {
-  const transcript = bundleTranscripts.get(null)
-  if (!transcript) return
-  const previous = bundleTranscripts.get(root)
-  if (previous) transcript.commands = [...previous.commands, ...transcript.commands]
-  bundleTranscripts.set(root, transcript)
-  bundleTranscripts.delete(null)
-}
-
-export function bundleHistoryRoot(startedAt: number): string | null {
-  for (const [root, transcript] of bundleTranscripts) {
-    if (transcript.startedAt === startedAt) return root
-  }
-  return null
-}
 
 async function generateBundle(link: BundleLink): Promise<void> {
   if (generatingBundle) return
@@ -56,9 +40,8 @@ async function generateBundle(link: BundleLink): Promise<void> {
   const project = useProjectStore()
   layout.showBundleOutput ??= true
   const startedAt = Date.now()
-  const { root } = link.origin
-  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '', startedAt })
-  transcript.startedAt = startedAt
+  const root = link.projectRoot
+  const transcript = bundleTranscripts.get(root) ?? reactive<BundleTranscript>({ commands: [], detail: '' })
   transcript.status = 'generating'
   transcript.detail = ''
   bundleTranscripts.set(root, transcript)
@@ -90,6 +73,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
         if (command) command.detail = result.folder
         else transcript.detail = result.folder
         transcript.status = 'published'
+        bundleReadyFolder.value = { folder: result.folder, startedAt }
         return
       }
       if (result.status === 'failed') throw new Error(result.message)
@@ -125,14 +109,14 @@ async function generateBundle(link: BundleLink): Promise<void> {
   }
 }
 
-export function bundleMenuItem(target: TargetLink | null, source?: string, pane = useLayoutStore().focusedPane): ContextMenuItem | null {
+export function bundleMenuItem(target: TargetLink | null, source?: string): ContextMenuItem | null {
   if (!target) return null
   const { href, title, label } = target
   const project = useProjectStore()
   const request: BundleLink = {
     href, title, label,
     source: source || null,
-    origin: { pane, root: project.activeRoot?.key ?? null }
+    projectRoot: project.activeRoot?.key ?? null
   }
   return {
     label: t('bundles.generate'), enabled: !generatingBundle,
@@ -140,8 +124,8 @@ export function bundleMenuItem(target: TargetLink | null, source?: string, pane 
   }
 }
 
-export function showBundleMenu(event: MouseEvent, source?: string, pane?: number, target: TargetLink | null = renderedLinkAt(event.target)): void {
-  const item = bundleMenuItem(target, source, pane)
+export function showBundleMenu(event: MouseEvent, source?: string, target: TargetLink | null = renderedLinkAt(event.target)): void {
+  const item = bundleMenuItem(target, source)
   if (!item) return
   event.preventDefault()
   event.stopPropagation()
