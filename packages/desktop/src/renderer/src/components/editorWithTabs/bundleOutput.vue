@@ -222,7 +222,6 @@ watch(() => {
 }
 
 .bundle-process {
-  background: var(--inputBgColor);
   border-inline-start: 2px solid var(--notificationInfoBg);
 }
 

@@ -193,7 +193,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
     await expect(stderr).toContainText('Final diagnostic from pf')
     await expect(section).toHaveCSS('border-inline-start-color', 'rgb(255, 105, 105)')
-    await expect(section).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(section).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(command).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(stdout).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(stderr).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
