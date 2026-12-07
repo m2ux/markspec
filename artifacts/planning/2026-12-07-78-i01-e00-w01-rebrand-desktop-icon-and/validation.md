@@ -1,6 +1,13 @@
 # Desktop and Packaging Validation
 
-The local desktop and Linux results are from [`26a2c502e2a532b6eda4e9fb470b807b08c60f4c`](https://github.com/m2ux/markspec/commit/26a2c502e2a532b6eda4e9fb470b807b08c60f4c). The [disk image title change](https://github.com/m2ux/markspec/commit/eb1de7a388444b9b90b4298ba20fd768b1b3099c) sets the macOS volume title. The [current candidate](https://github.com/m2ux/markspec/commit/396123d4197ece4fefafeb1ad6bb648adf4b0201) sets the PR packaging matrix to the required release targets. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+The [current candidate](https://github.com/m2ux/markspec/commit/5d82b99a340af1cdf50ebcf402f7437b2df6607c) includes the review fixes below. The desktop, upgrade and artifact sections preserve evidence from earlier candidate revisions. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+
+## Review Fixes
+
+- The macOS bundle retains `MarkSpec.app` and supplies Prosiform Studio through its localized bundle metadata. The macOS packaging job checks the displayed name through Foundation before uploading the build. [Hosted package checks](https://github.com/m2ux/markspec/actions/runs/47813233316)
+- The shared release merger accepted the five downloaded platform builds and rejected the same inputs when the Windows x64 ZIP was omitted. The failure named the missing file and exited with status 1.
+- The rebuilt Debian candidate opened the seeded v0.7.6 profile and created its new `Crashpad` directory inside `MarkSpec`. The candidate did not create a separate brand-named profile. Its launcher, title, About dialog, and CLI still displayed Prosiform Studio. The candidate Debian SHA-256 is `4c97afd650fd6dc9e91a81cc0998d844fe6af65a319ce553e72c0656ca12d87b`.
+- The desktop build and typecheck passed. The unit suite reported 1,848 passed and two skipped. Lint reported zero errors and 153 warnings. Both local launch end-to-end tests passed, including the active-profile check for crash reports. [Hosted end-to-end run](https://github.com/m2ux/markspec/actions/runs/47813233206)
 
 ## Desktop Checks
 
