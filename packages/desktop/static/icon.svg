@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <rect x="12" y="12" width="232" height="232" rx="52" fill="#211a48"/>
-  <path d="M64 62h34v147H64zM113 62h52l25 34v26l-25 35h-52v-32h35l13-16-13-15h-35z" fill="#f5efff"/>
-  <path d="M74 45h90l35 46h-39l-18-23H74z" fill="#a993ff"/>
-  <path d="M115 176h62l-19 27h-43z" fill="#a993ff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Prosiform">
+<title>Prosiform</title>
+<style>g.m{stroke:#0969DA;fill:#0969DA}@media (prefers-color-scheme:dark){g.m{stroke:#58A6FF;fill:#58A6FF}}</style>
+<g class="m"><g stroke-width="16"><line x1="60" y1="20" x2="60" y2="180"/><line x1="140" y1="20" x2="140" y2="180"/><line x1="20" y1="60" x2="180" y2="60"/><line x1="20" y1="140" x2="180" y2="140"/></g><g stroke-width="7"><line x1="86" y1="76" x2="86" y2="124"/><line x1="114" y1="76" x2="114" y2="124"/><line x1="76" y1="86" x2="124" y2="86"/><line x1="76" y1="114" x2="124" y2="114"/></g><rect x="95" y="95" width="10" height="10" stroke="none"/></g>
 </svg>
