@@ -14,9 +14,13 @@ export const bundleChoicePrompt = shallowRef<{
   groups: BundleChoice[]
   finish: (picks: string[] | null) => void
 } | null>(null)
+type BundleCommand = Extract<BundleProcessEvent, { kind: 'command' }> & {
+  responses: Extract<BundleProcessEvent, { text: string }>[]
+  exit?: Extract<BundleProcessEvent, { kind: 'exit' }>
+}
 export interface BundleTranscript {
   startedAt: number
-  events: BundleProcessEvent[]
+  commands: BundleCommand[]
   status: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
   detail: string
 }
@@ -33,7 +37,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
   layout.showBundleOutput ??= true
   const transcript = reactive<BundleTranscript>({
     startedAt: Date.now(),
-    events: [],
+    commands: [],
     status: 'generating',
     detail: ''
   })
@@ -41,11 +45,18 @@ async function generateBundle(link: BundleLink): Promise<void> {
   const ipc = window.electron.ipcRenderer
   stopOutput = ipc.on('mt::bundle::output', (_event, startedAt, output) => {
     if (startedAt !== transcript.startedAt || bundleTranscript.value !== transcript) return
-    const last = transcript.events.at(-1)
-    if ((output.kind === 'stdout' || output.kind === 'stderr') && last?.kind === output.kind) {
-      last.text += output.text
+    if (output.kind === 'command') {
+      transcript.commands.push({ ...output, responses: [] })
+      return
+    }
+    const command = transcript.commands.at(-1)
+    if (!command) return
+    if (output.kind === 'exit') {
+      command.exit = output
     } else {
-      transcript.events.push(output)
+      const last = command.responses.at(-1)
+      if (last?.kind === output.kind) last.text += output.text
+      else command.responses.push(output)
     }
   })
   const picks: string[] = []

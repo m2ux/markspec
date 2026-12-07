@@ -95,7 +95,17 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   fs.writeFileSync(path.join(fixture, 'pf'), [
     '#!/usr/bin/env node',
     'const fs = require("node:fs")',
-    'fs.writeFileSync(' + JSON.stringify(invocation) + ', JSON.stringify(process.argv.slice(2)))',
+    'const path = require("node:path")',
+    'const args = process.argv.slice(2)',
+    'if (args.at(-1) === "[Warning](warning.md)") {',
+    '  const folder = path.join(args[args.indexOf("-o") + 1], "warning.bundles")',
+    '  fs.mkdirSync(folder, { recursive: true })',
+    '  fs.writeFileSync(path.join(folder, "warning.bundle.md"), "# Bundle with a warning\\n")',
+    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "bundles: [{file: warning.bundle.md, role: entry}]\\n")',
+    '  process.stderr.write("A warning from pf\\n")',
+    '  return',
+    '}',
+    'fs.writeFileSync(' + JSON.stringify(invocation) + ', JSON.stringify(args))',
     'process.stdout.write("Raw <b>pf response</b>\\n")',
     'process.stderr.write("Diagnostic from pf\\n")',
     'const waiting = setInterval(() => {',
@@ -108,7 +118,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     'const timeout = setTimeout(() => process.exit(1), 15000)',
     ''
   ].join('\n'), { mode: 0o755 })
-  const { app, page } = await launchWithMarkdown(reference + '\n', {
+  const { app, page } = await launchWithMarkdown(reference + '\n\n[Warning](warning.md)\n', {
     preferences: {
       language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false
     },
@@ -122,7 +132,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
     await page.getByRole('link', { name: '¬ workflow' }).click({ button: 'right' })
     const stdout = transcript.getByRole('group', { name: 'pf stdout' })
-    const stderr = transcript.getByRole('group', { name: 'pf stderr' })
+    const stderr = transcript.locator('.bundle-response.stderr')
     await expect(stdout).toHaveText('Raw <b>pf response</b>')
     await expect(transcript.getByRole('heading', { name: 'Bundle Output' })).toHaveCount(0)
     await expect(stdout.locator('b')).toHaveCount(0)
@@ -130,11 +140,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const tooltip = page.getByRole('tooltip')
     await stdout.hover()
     await expect(tooltip.filter({ hasText: 'pf stdout' })).toBeVisible()
-    await stderr.hover()
-    const stderrTooltip = tooltip.filter({ hasText: 'pf stderr' })
-    await expect(stderrTooltip).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(stderrTooltip).toBeHidden()
+    await expect(stderr).toHaveAttribute('aria-label', 'Generating bundle…')
+    await expect(stderr).not.toHaveClass(/is-warning|is-error/)
     await expect(status).toHaveText('Generating bundle…')
     await expect.poll(() => bundleOutputChecked(app)).toBe(true)
     const args = JSON.parse(fs.readFileSync(invocation, 'utf8')) as string[]
@@ -152,14 +159,23 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(transcript).toHaveCount(0)
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
-    await expect(transcript.locator('.stderr pre')).toContainText('Final diagnostic from pf')
-    const exit = transcript.locator('.bundle-exit.is-error')
-    await expect(exit).toHaveText('pf exited with code 1')
-    await expect(exit).toHaveCSS('font-style', 'italic')
+    await expect(stderr).toContainText('Final diagnostic from pf')
+    await expect(stderr).toHaveAttribute('aria-label', 'pf exited with code 1')
+    await expect(stderr).toHaveCSS('border-inline-start-color', 'rgb(255, 105, 105)')
+    await stderr.hover()
+    const failureTooltip = tooltip.filter({ hasText: 'pf exited with code 1' })
+    await expect(failureTooltip).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(failureTooltip).toBeHidden()
     await expect(status).toHaveText('Bundle generation failed')
-    const darkExitColor = await exit.evaluate(element => getComputedStyle(element).color)
+
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
-    await expect(exit).not.toHaveCSS('color', darkExitColor)
+    await page.getByRole('link', { name: 'Warning' }).click({ button: 'right' })
+    await expect(status).toHaveText('Bundle ready')
+    await expect(stderr).toHaveText('A warning from pf')
+    await expect(stderr).toHaveCSS('border-inline-start-color', 'rgb(255, 136, 0)')
+    await stderr.hover()
+    await expect(tooltip.filter({ hasText: 'pf exited with code 0' })).toBeVisible()
     expect(app.windows()).toEqual([page])
   } finally {
     fs.writeFileSync(release, '')
@@ -337,10 +353,11 @@ test('a link with two pf picks publishes and replaces its bundle in the next pan
     await expect(pane(page, 1).getByRole('heading', { name: 'Bundle Entry' })).toBeVisible()
     await expect(status).toHaveText('Bundle ready')
     await expect(commands).toHaveText([/pf -d json --ledger/, presets, /--pick=beta --pick=live/])
-    await expect(transcript.locator('.bundle-exit')).toHaveText([
-      /pf exited with code [1-9]/, 'pf exited with code 0', 'pf exited with code 0'
-    ])
-    await expect(transcript.locator('.bundle-exit.is-error')).toHaveText(/pf exited with code [1-9]/)
+    await expect(transcript.locator('.bundle-response.stderr.is-error').first())
+      .toHaveAttribute('aria-label', /pf exited with code [1-9]/)
+    const presetCommand = transcript.locator('.bundle-command').filter({ hasText: presets })
+    await expect(presetCommand).toHaveAttribute('aria-label', 'pf exited with code 0')
+    await expect(presetCommand).not.toHaveClass(/is-warning|is-error/)
     await expect(editorBackground).toHaveCSS('background-color', lightBackground)
     await expect(page.locator('.folder-rail__item')).toHaveCount(2)
     const activeFolder = page.locator('.folder-rail__item[aria-current="true"]')

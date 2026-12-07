@@ -36,41 +36,41 @@
       @scroll="onScroll"
     >
       <template
-        v-for="(entry, index) in transcript?.events"
+        v-for="({ command, exitLabel, severity, commandTooltip }, index) in commands"
         :key="index"
       >
-        <div
-          v-if="entry.kind === 'command'"
-          class="bundle-command"
-        >
-          <div class="bundle-output-meta">
-            {{ t('bundles.workingDirectory') }} · {{ entry.cwd }}
-          </div>
-          <pre>{{ formatCommand(entry.executable, entry.args) }}</pre>
-        </div>
         <icon-tooltip
-          v-else-if="entry.kind === 'stdout' || entry.kind === 'stderr'"
-          :content="'pf ' + entry.kind"
+          :content="commandTooltip"
+          :disabled="!commandTooltip"
+          placement="top-start"
+        >
+          <div
+            class="bundle-command"
+            :class="commandTooltip && severity"
+            role="group"
+            :aria-label="commandTooltip || undefined"
+          >
+            <div class="bundle-output-meta">
+              {{ t('bundles.workingDirectory') }} · {{ command.cwd }}
+            </div>
+            <pre>{{ formatCommand(command.executable, command.args) }}</pre>
+          </div>
+        </icon-tooltip>
+        <icon-tooltip
+          v-for="(response, responseIndex) in command.responses"
+          :key="responseIndex"
+          :content="response.kind === 'stderr' ? exitLabel : 'pf stdout'"
           placement="top-start"
         >
           <div
             class="bundle-response"
-            :class="entry.kind"
+            :class="[response.kind, response.kind === 'stderr' && severity]"
             role="group"
-            :aria-label="'pf ' + entry.kind"
+            :aria-label="response.kind === 'stderr' ? exitLabel : 'pf stdout'"
           >
-            <pre>{{ entry.text }}</pre>
+            <pre>{{ response.text }}</pre>
           </div>
         </icon-tooltip>
-        <div
-          v-else-if="entry.kind === 'exit'"
-          class="bundle-exit"
-          :class="{ 'is-error': entry.code !== 0 || entry.signal !== null }"
-        >
-          {{ entry.signal ? t('bundles.exitSignal', { signal: entry.signal })
-            : entry.code === null ? t('bundles.exitUnavailable')
-              : t('bundles.exitCode', { code: entry.code }) }}
-        </div>
       </template>
       <pre
         v-if="transcript?.detail"
@@ -88,6 +88,21 @@ import { useLayoutStore } from '@/store/layout'
 import type { BundleTranscript } from '@/services/bundlePreview'
 
 const props = defineProps<{ transcript: BundleTranscript | null }>()
+const commands = computed(() => props.transcript?.commands.map(command => {
+  const { exit } = command
+  const hasDiagnostics = command.responses.some(response => response.kind === 'stderr')
+  let exitLabel = t('bundles.generating')
+  let severity: 'is-warning' | 'is-error' | undefined
+  if (exit) {
+    if (exit.signal) exitLabel = t('bundles.exitSignal', { signal: exit.signal })
+    else if (exit.code === null) exitLabel = t('bundles.exitUnavailable')
+    else exitLabel = t('bundles.exitCode', { code: exit.code })
+
+    if (exit.code !== 0 || exit.signal) severity = 'is-error'
+    else if (hasDiagnostics) severity = 'is-warning'
+  }
+  return { command, exitLabel, severity, commandTooltip: exit && !hasDiagnostics ? exitLabel : '' }
+}))
 const layout = useLayoutStore()
 const MIN_HEIGHT = 64
 const maximumHeight = computed(() => Math.max(MIN_HEIGHT, Math.floor(layout.viewportHeight * 0.75)))
@@ -131,8 +146,9 @@ function formatCommand(executable: string, args: string[]): string {
 }
 
 watch(() => {
-  const last = props.transcript?.events.at(-1)
-  return [log.value, height.value, props.transcript?.events.length, last && 'text' in last ? last.text : '', props.transcript?.detail]
+  const commands = props.transcript?.commands
+  const responses = commands?.at(-1)?.responses
+  return [log.value, height.value, commands?.length, responses?.length, responses?.at(-1)?.text, props.transcript?.detail]
 }, () => {
   if (follow && log.value) log.value.scrollTop = log.value.scrollHeight
 }, { flush: 'post' })
@@ -185,13 +201,8 @@ watch(() => {
   white-space: nowrap;
 }
 
-.bundle-output-meta,
-.bundle-exit {
+.bundle-output-meta {
   color: color-mix(in srgb, var(--editorColor), var(--editorBgColor) 15%);
-}
-
-.bundle-command .bundle-output-meta,
-.bundle-exit {
   font-style: italic;
 }
 
@@ -235,13 +246,12 @@ watch(() => {
   border-inline-start-color: var(--editorColor60);
 }
 
-.bundle-exit {
-  margin-top: 4px;
-  padding: 2px 8px;
-  border-inline-start: 2px solid transparent;
+.bundle-response.stderr.is-warning {
+  border-inline-start-color: var(--notificationWarningBg);
 }
 
-.bundle-exit.is-error {
+.bundle-response.stderr.is-error,
+.bundle-command.is-error {
   border-inline-start-color: var(--notificationErrorBg);
 }
 
