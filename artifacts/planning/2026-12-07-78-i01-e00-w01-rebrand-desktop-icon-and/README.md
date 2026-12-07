@@ -1,0 +1,23 @@
+# Desktop Identity and Release Packaging
+
+> Delivery record · Created 2026-12-07
+
+## Executive Summary
+
+W01 and W02 deliver the desktop identity and release packaging as one unit. They share the builder configuration and target the [rebrand preparation base](https://github.com/m2ux/markspec/tree/i01/e00/develop).
+
+The packaged app keeps its installed profile while the displayed name, original icon, and release artifacts identify Prosiform Studio. The documentation and website work uses the resulting artifact contract.
+
+## Artifacts
+
+| Artifact | What It Holds |
+| --- | --- |
+| [Desktop Identity](w01.md) | App branding, icon, and installed profile scope |
+| [Release Pipeline](w02.md) | Package and CI artifact scope |
+
+## Links
+
+| Resource | Link |
+| --- | --- |
+| Initiative | [Prosiform Studio Rebrand](https://github.com/m2ux/markspec/issues/77) |
+| Epic | [Rebrand Preparation](https://github.com/m2ux/markspec/issues/78) |
