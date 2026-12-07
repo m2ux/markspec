@@ -145,9 +145,15 @@ mac:
   artifactName: 'prosiform-studio-mac-${arch}-${version}.${ext}'
   entitlementsInherit: build/mac/entitlements.mac.plist
   extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    # Finder resolves the localized name when the default matches the bundle filename.
+    CFBundleDisplayName: MarkSpec
+    CFBundleDevelopmentRegion: en
+    NSCameraUsageDescription: Application requests access to the device's camera.
+    NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  extraResources:
+    - from: build/mac/InfoPlist.strings
+      to: en.lproj/InfoPlist.strings
   icon: static/icon.icns
   notarize: false
   target:
