@@ -1,6 +1,14 @@
 # Desktop and Packaging Validation
 
-The [current candidate](https://github.com/m2ux/markspec/commit/e414a23bbd521f88738d25dfa421fa299924480e) includes the Prosiform mark and the review fixes. The later sections record checks on earlier revisions. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+The [current candidate](https://github.com/m2ux/markspec/commit/de2490ee67113555a521252cf1d5009cf1c306ba) integrates the desktop rebrand with the current epic base. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+
+## Epic Base Integration
+
+The epic base is at `98b8a728b` and includes the website publishing pause and the bundle-preview integration. The editor window uses both the upstream bundle-origin type and the Prosiform Studio product name. The pinned SVG retains blob `b14945342b62165bfa601c4c93fa242002e8d887`.
+
+The desktop typecheck and build passed. All 22 focused startup and bundle-preview tests passed with Prosiform CLI 0.40.2.
+
+The sections below record package, startup and end-to-end evidence from earlier candidate revisions. The integrated candidate has its own hosted checks. [PR Build](https://github.com/m2ux/markspec/actions/runs/47864203020) · [Desktop E2E](https://github.com/m2ux/markspec/actions/runs/47864203069)
 
 ## Prosiform Mark
 
