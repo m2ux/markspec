@@ -30,6 +30,7 @@
     <div
       ref="scroller"
       class="link-preview-body"
+      @contextmenu.capture="onLinkContextMenu"
     >
       <div
         v-show="pane.status === 'markdown'"
@@ -73,10 +74,12 @@ import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRe
 import { useI18n } from 'vue-i18n'
 import { Muya, type ILinkHover, type ITocItem } from '@muyajs/core'
 import { useEditorStore } from '@/store/editor'
+import { showBundleMenu } from '@/services/bundlePreview'
 import {
   closeLinkPreviews,
   enterPane,
   hoverLink,
+  linkPreviewState,
   leaveLink,
   leavePane,
   type LinkPreviewPane
@@ -102,6 +105,12 @@ const host = ref<HTMLDivElement | null>(null)
 const webHost = ref<HTMLDivElement | null>(null)
 const preview = shallowRef<Muya | null>(null)
 const sectionMissing = ref(false)
+const onLinkContextMenu = (event: MouseEvent): void => {
+  if (props.pane.status !== 'markdown') return
+  const trigger = linkPreviewState.panes[0]?.link.closest<HTMLElement>('.document-pane')
+  const index = trigger?.dataset.pane
+  showBundleMenu(event, props.pane.pathname ?? undefined, index === undefined ? undefined : Number(index))
+}
 
 watchEffect(() => {
   const content = props.pane.webContent

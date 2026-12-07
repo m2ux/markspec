@@ -97,11 +97,11 @@ export class ProjectRoots {
     }
   }
 
-  add(pathname: string, replace = false): void {
+  add(pathname: string, replace = false, select = true): void {
     const resolved = resolveProjectDirectory(pathname)
     const duplicate = this.roots.find((root) => path.relative(root.key, resolved) === '')
     if (duplicate && !replace) {
-      this._publish('reveal', duplicate.key)
+      if (select) this._publish('reveal', duplicate.key)
       return
     }
     const root: ProjectRoot = {
@@ -113,7 +113,7 @@ export class ProjectRoots {
     if (replace) this.clear()
     this.roots.push(root)
     this._effects.remember(root.pathname)
-    this._publish(replace ? 'replace' : 'add', root.key)
+    this._publish(replace ? 'replace' : select ? 'add' : 'pin', root.key)
   }
 
   remove(key: string): boolean {

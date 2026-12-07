@@ -10,6 +10,7 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import pathe from 'pathe'
 import { createPlatformPath } from 'common/filesystem/platformPath'
+import type { MenuPopupPosition } from '@shared/types/menu'
 
 import type {
   IpcInvokeChannels,
@@ -112,7 +113,7 @@ const windowControlAPI = {
   toggleFullScreen: () => send('mt::win::toggle-fullscreen'),
   isMaximized: () => invoke('mt::win::is-maximized'),
   isFullScreen: () => invoke('mt::win::is-fullscreen'),
-  popupMenu: (template: unknown, position?: { x: number; y: number }) =>
+  popupMenu: (template: unknown, position?: MenuPopupPosition) =>
     send('mt::menu::popup', template as never, position),
   popupApplicationMenu: (position?: { x: number; y: number }) =>
     send('mt::menu::popup-application', position)

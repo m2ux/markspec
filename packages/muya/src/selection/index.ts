@@ -170,6 +170,9 @@ class Selection {
     }
 
     getImageSelection(): IImageSelection | null {
+        // Inline rendering asks for the image selection on every block.
+        if (this.type !== SelectionType.IMAGE)
+            return null;
         const selection = this.getSelection();
         return selection?.kind === SelectionType.IMAGE ? selection : null;
     }

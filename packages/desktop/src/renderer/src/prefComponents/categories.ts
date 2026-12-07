@@ -14,7 +14,7 @@ export const preferenceCategories = [
 export type PreferenceCategoryId = (typeof preferenceCategories)[number]['id']
 
 export const generalGroups: Partial<Record<PreferenceCategoryId, readonly string[]>> = {
-  general: ['language', 'opening', 'webPreviews', 'windowOpening', 'navigation'],
+  general: ['language', 'opening', 'webPreviews', 'bundles', 'windowOpening', 'navigation'],
   appearance: ['windowAppearance'],
   files: ['save', 'recovery'],
   images: ['pandoc']

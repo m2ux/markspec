@@ -22,4 +22,5 @@ export type MenuTemplate = MenuTemplateItem[]
 export interface MenuPopupPosition {
   x: number
   y: number
+  editorSelection?: string
 }

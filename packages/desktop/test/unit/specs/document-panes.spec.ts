@@ -92,6 +92,55 @@ describe('document panes', () => {
     expect(usePaneStore().linkTargetPane()).toBeUndefined()
   })
 
+  it('restores tabs held in a pane when a background bundle opens that pane', () => {
+    const project = useProjectStore()
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    project.APPLY_ROOTS({
+      reason: 'restore',
+      revision: 1,
+      roots: ['/source', '/other', '/generated'].map(key => ({
+        key, pathname: key, watchToken: key, status: 'ready'
+      }))
+    })
+    editor.UPDATE_CURRENT_FILE(fileAt('/source/origin.md'))
+    const held = addTab('/source/held.md')
+    panes.SET_ARRANGEMENT('halves')
+    panes.SHOW_IN_PANE(1, held.id)
+    panes.SET_ARRANGEMENT('single')
+    project.SELECT_ROOT('/other')
+
+    const bundle = addTab('/generated/entry.bundle.md')
+    panes.OPEN_BUNDLE_TAB(bundle.id, { root: '/source', pane: 0 }, true)
+    expect(project.activeRoot?.key).toBe('/other')
+
+    project.SELECT_ROOT('/source')
+    expect(layout.paneArrangement).toBe('halves')
+    expect(layout.paneDocumentIds[1]).toBe(bundle.id)
+    expect(editor.tabsInPane(1).map(tab => tab.id)).toEqual([held.id, bundle.id])
+    expect(layout.HIDDEN_TAB_IDS('/source').has(held.id)).toBe(false)
+  })
+
+  it('moves a regenerated bundle to its next pane and keeps the former pane usable', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const panes = usePaneStore()
+    const source = fileAt('/source/origin.md')
+    editor.UPDATE_CURRENT_FILE(source)
+    const bundle = addTab('/generated/entry.bundle.md')
+    panes.OPEN_BUNDLE_TAB(bundle.id, { root: null, pane: 0 }, true)
+    const sibling = addTab('/source/other.md')
+    panes.MOVE_TAB_TO_PANE(sibling.id, 1)
+    panes.SHOW_IN_PANE(1, bundle.id)
+
+    panes.OPEN_BUNDLE_TAB(bundle.id, { root: null, pane: 1 }, true)
+
+    expect(layout.paneDocumentIds).toEqual([source.id, sibling.id, bundle.id, null])
+    expect(editor.currentFile?.id).toBe(sibling.id)
+    expect(editor.tabsInPane(2).map(tab => tab.id)).toEqual([bundle.id])
+  })
+
   it('makes a pane editable when it is focused, leaving the previous document in its pane', () => {
     const editor = useEditorStore()
     const layout = useLayoutStore()
@@ -196,6 +245,31 @@ describe('document panes', () => {
     editor.tabs.splice(editor.tabs.indexOf(b), 1)
 
     expect(layout.paneDocumentIds[1]).toBeNull()
+  })
+
+  it('clears a saved visible pane that points at another folder', () => {
+    const editor = useEditorStore()
+    const layout = useLayoutStore()
+    const project = useProjectStore()
+    usePaneStore()
+    project.APPLY_ROOTS({
+      reason: 'restore',
+      revision: 1,
+      roots: ['/source', '/other'].map(key => ({
+        key, pathname: key, watchToken: key, status: 'ready'
+      }))
+    })
+    project.SELECT_ROOT('/source')
+    const source = fileAt('/source/index.md')
+    const foreign = fileAt('/other/preview.bundle.md')
+    layout.paneArrangement = 'halves'
+    layout.paneDocumentIds = [source.id, foreign.id]
+    layout.tabPanes = { [source.id]: 0, [foreign.id]: 1 }
+
+    editor.tabs = [source, foreign]
+
+    expect(layout.paneDocumentIds).toEqual([source.id, null])
+    expect(editor.tabs).toHaveLength(2)
   })
 
   it('moves the editable document into a remaining pane when going from quarters to halves', () => {

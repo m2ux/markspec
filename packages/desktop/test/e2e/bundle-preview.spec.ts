@@ -1,0 +1,1090 @@
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { expect, test } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from 'playwright'
+import type { ApplicationState } from '../../src/shared/types/applicationState'
+import { clickMenuById, expectNoRendererErrors, launchElectron, launchWithMarkdown, waitForMenuReady } from './helpers'
+
+const hasPf = spawnSync('pf', ['-v'], { encoding: 'utf8' }).stdout?.includes('(prosiform-markdown)')
+const pane = (page: Page, index: number) => page.locator('.document-pane[data-pane="' + index + '"]')
+const tabs = (page: Page, index: number) => pane(page, index).locator('.tabs-container > li')
+const bundleOutputMenuId = 'bundleOutputMenuItem'
+const bundleOutputChecked = (app: ElectronApplication) => app.evaluate(({ Menu }, id) =>
+  Menu.getApplicationMenu()?.getMenuItemById(id)?.checked, bundleOutputMenuId)
+const railFolder = (page: Page, folder: string) =>
+  page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(folder)) + ']')
+
+function seedBundle(source: string, template: string, parent: string, mode = 0o700, ref = '[Run](entry.md)'): string {
+  const identity = JSON.stringify([template, parent, fs.realpathSync(source), 'entry.md'])
+  const id = createHash('sha256').update(identity).digest('hex')
+  const run = path.join(parent, 'run-' + id.slice(0, 32))
+  fs.mkdirSync(run, { recursive: true, mode })
+  fs.chmodSync(run, mode)
+  const result = spawnSync('pf', ['-d', 'json', '--ledger', '-o', run, ref], { cwd: source, encoding: 'utf8' })
+  expect(result.status, result.stderr).toBe(0)
+  const published = fs.readdirSync(run).find(name => name.endsWith('.bundles'))
+  if (!published) throw new Error('The fixture did not publish a bundle')
+  return path.join(run, published)
+}
+
+async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeAllListeners('mt::menu::popup')
+    ipcMain.on('mt::menu::popup', (event, items: Array<{ label?: string; id: string }>) => {
+      const item = items.find(item => item.label === 'Generate Bundle' || item.label === 'Close all tabs')
+      if (!item) return
+      event.sender.send('mt::menu::click', { id: item.id })
+      event.sender.send('mt::menu::closed')
+    })
+  })
+}
+
+async function expectChooserTheme(chooser: Locator): Promise<string> {
+  const colours = await chooser.evaluate(dialog => {
+    const probe = document.createElement('span')
+    dialog.append(probe)
+    const colour = (property: string): string => {
+      probe.style.color = 'var(' + property + ')'
+      return getComputedStyle(probe).color
+    }
+    const palette = {
+      text: colour('--editorColor'),
+      surface: colour('--floatBgColor'),
+      input: colour('--inputBgColor'),
+      action: colour('--buttonPrimaryBgColor')
+    }
+    probe.remove()
+    return palette
+  })
+  await expect(chooser.locator('.bundle-choice-dialog')).toHaveCSS('background-color', colours.surface)
+  await expect(chooser.locator('.el-dialog__title')).toHaveCSS('color', colours.text)
+  await expect(chooser.locator('.el-select__wrapper').first()).toHaveCSS('background-color', colours.input)
+  await expect(chooser.getByRole('button', { name: 'Generate Bundle' })).toHaveCSS('background-color', colours.action)
+  return colours.surface
+}
+
+for (const mode of ['read', 'edit'] as const) {
+  test(`the ${mode} link menu opens after the right button is released`, async() => {
+    test.skip(process.platform !== 'linux', 'Linux fires the context-menu event on press.')
+    const { app, page } = await launchWithMarkdown('[Bundle input](entry.md)\n', {
+      preferences: { language: 'en', defaultOpenMode: mode }
+    })
+    try {
+      await app.evaluate(({ ipcMain }) => {
+        let popups = 0
+        ipcMain.removeAllListeners('mt::menu::popup')
+        ipcMain.on('mt::menu::popup', (_event, items: Array<{ label?: string }>) => {
+          if (items.some(item => item.label === 'Generate Bundle')) popups++
+        })
+        ipcMain.handle('test::bundle-menu-popups', () => popups)
+      })
+      await page.evaluate(() => {
+        document.addEventListener('contextmenu', event => {
+          document.documentElement.dataset.contextButtons = String(event.buttons)
+        }, { capture: true, once: true })
+      })
+      const link = page.getByText('Bundle input', { exact: true })
+      await link.hover()
+      await page.mouse.down({ button: 'right' })
+      await expect(page.locator('html')).toHaveAttribute('data-context-buttons', '2')
+      const popups = () => page.evaluate(() => {
+        const invoke = window.electron.ipcRenderer.invoke as (channel: string) => Promise<number>
+        return invoke('test::bundle-menu-popups')
+      })
+      expect(await popups()).toBe(0)
+      await page.mouse.up({ button: 'right' })
+      await expect.poll(popups).toBe(1)
+    } finally {
+      await app.close()
+    }
+  })
+}
+
+test('Bundle Output opens on the first run and collects output while hidden', async() => {
+  test.skip(process.platform === 'win32', 'The fixture uses an executable shebang.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pf-output-'))
+  const release = path.join(fixture, 'finish')
+  const invocation = path.join(fixture, 'invocation.json')
+  const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
+  const warning = 'Diagnostic from pf\n{"severity":"warning","message":"Check <b>this</b>","line":4,"id":9007199254740993}\n{"incomplete":\n'
+  const published = { published: true, entries: [{ name: 'Result: "ready"' }, []] }
+  const result = JSON.stringify(published) + '\n'
+  const source = path.join(fixture, 'source')
+  const entry = path.join(source, 'index.md')
+  fs.mkdirSync(source)
+  fs.writeFileSync(entry, reference + '\n\n[Warning](warning.md)\n')
+  fs.writeFileSync(path.join(fixture, 'pf'), [
+    '#!/usr/bin/env node',
+    'const fs = require("node:fs")',
+    'const path = require("node:path")',
+    'const args = process.argv.slice(2)',
+    'if (args.at(-1) === "[Warning](warning.md)") {',
+    '  const folder = path.join(args[args.indexOf("-o") + 1], "warning.bundles")',
+    '  fs.mkdirSync(folder, { recursive: true })',
+    '  fs.writeFileSync(path.join(folder, "warning.bundle.md"), "# Bundle with a warning\\n")',
+    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "sources: [{path: warning.md}]\\nbundles: [{file: warning.bundle.md, role: entry, document: warning.md, selected: []}]\\n")',
+    '  process.stdout.write(' + JSON.stringify(result) + ')',
+    '  process.stderr.write(' + JSON.stringify(warning) + ')',
+    '  return',
+    '}',
+    'fs.writeFileSync(' + JSON.stringify(invocation) + ', JSON.stringify(args))',
+    'process.stdout.write("Raw <b>pf response</b>\\n")',
+    'process.stderr.write("Diagnostic from pf\\n")',
+    'const waiting = setInterval(() => {',
+    '  if (!fs.existsSync(' + JSON.stringify(release) + ')) return',
+    '  clearInterval(waiting)',
+    '  clearTimeout(timeout)',
+    '  process.stderr.write("Final diagnostic from pf\\n")',
+    '  process.exitCode = 1',
+    '}, 25)',
+    'const timeout = setTimeout(() => process.exit(1), 15000)',
+    ''
+  ].join('\n'), { mode: 0o755 })
+  const { app, page } = await launchElectron([source, entry], {
+    preferences: {
+      language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false
+    },
+    env: { PATH: fixture + path.delimiter + process.env.PATH, TMPDIR: fixture }
+  })
+  try {
+    await interceptBundleMenu(app)
+    const nativeWindow = await app.browserWindow(page)
+    await nativeWindow.evaluate(window => window.setContentSize(680, 800))
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    const status = transcript.getByRole('status')
+    await expect(transcript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(app)).toBe(false)
+    await page.getByRole('link', { name: '¬ workflow' }).click({ button: 'right' })
+    const sections = transcript.locator('.bundle-process')
+    const section = sections.last()
+    const stdout = section.getByRole('group', { name: 'pf stdout' })
+    const stderr = section.getByRole('group', { name: 'pf stderr' })
+    const diagnosticText = stderr.locator('pre')
+    const command = section.locator('summary')
+    await expect(section).toHaveJSProperty('open', true)
+    const commandLine = command.locator('code')
+    const executable = commandLine.locator('.bundle-command-executable')
+    const options = commandLine.locator('.bundle-command-option')
+    const linkArgument = commandLine.locator('.bundle-command-reference')
+    await expect(command).toHaveAccessibleName(/pf"? -d json --ledger/)
+    await expect(commandLine).toHaveCSS('font-size', '12px')
+    await expect(commandLine).toHaveCSS('line-height', 'normal')
+    await expect(commandLine).toHaveCSS('padding-block', '0px')
+    const foreground = await commandLine.evaluate(element => getComputedStyle(element).color)
+    await expect(executable).toHaveText(/pf"?$/)
+    await expect(executable).toHaveCSS('color', foreground)
+    await expect(executable).toHaveCSS('font-weight', '500')
+    await expect(options).toHaveText(['-d', '--ledger', '-o'])
+    await expect(options.first()).not.toHaveCSS('color', foreground)
+    await expect(linkArgument).toHaveText(JSON.stringify(reference))
+    await expect(linkArgument).toHaveCSS('color', foreground)
+    await expect(linkArgument).toHaveCSS('font-style', 'italic')
+    await expect(transcript.getByText('Working directory')).toHaveCount(0)
+    await expect(stdout).toHaveText('Raw <b>pf response</b>')
+    await expect(stdout.locator('pre')).toHaveCSS('font-size', '11px')
+    await expect(diagnosticText).toHaveCSS('font-size', '11px')
+    await expect(stdout.locator('pre')).toHaveCSS('line-height', 'normal')
+    await expect(stdout.locator('pre')).toHaveCSS('font-style', 'normal')
+    await expect(transcript.getByRole('heading', { name: 'Bundle Output' })).toHaveCount(0)
+    await expect(stdout.locator('b')).toHaveCount(0)
+    await expect(stdout.locator('.token')).toHaveCount(0)
+    await expect(section.getByRole('button', { name: 'Prettify JSON' })).toHaveCount(0)
+    await expect(stdout.getByRole('button', { name: 'Increase font size' })).toBeVisible()
+    await expect(stdout.getByRole('button', { name: 'Decrease font size' })).toBeVisible()
+    await expect(stderr).toHaveText('Diagnostic from pf')
+    await expect(stdout).not.toHaveClass(/el-tooltip__trigger/)
+    await expect(stderr).not.toHaveClass(/el-tooltip__trigger/)
+    const tooltip = page.getByRole('tooltip')
+    await command.hover()
+    const runningTooltip = tooltip.filter({ hasText: 'Generating bundle…' })
+    await expect(runningTooltip).toBeVisible()
+    await stdout.hover()
+    await expect(runningTooltip).toBeHidden()
+    await expect(section).toHaveCSS('border-inline-start-color', 'rgb(144, 147, 153)')
+    await expect(diagnosticText).toHaveCSS('font-style', 'italic')
+    const neutralDiagnostic = await diagnosticText.evaluate(element => getComputedStyle(element).color)
+    await expect(status).toHaveText('Generating bundle…')
+    await expect.poll(() => bundleOutputChecked(app)).toBe(true)
+    const args = JSON.parse(fs.readFileSync(invocation, 'utf8')) as string[]
+    expect(args.at(-1)).toBe(reference)
+    const runFolder = args[args.indexOf('-o') + 1]
+    const temporaryRoot = path.dirname(runFolder)
+    expect(path.dirname(temporaryRoot)).toBe(fixture)
+    expect(path.basename(temporaryRoot)).toMatch(/^markspec-bundles-/)
+    expect(fs.statSync(temporaryRoot).mode & 0o077).toBe(0)
+    expect(fs.statSync(runFolder).mode & 0o077).toBe(0)
+    const executableText = await executable.textContent()
+    expect(await commandLine.textContent()).toBe(`${executableText} -d json --ledger -o ${runFolder} ${JSON.stringify(reference)}`)
+    const singleLineHeight = await executable.evaluate(element => {
+      const firstPart = document.createRange()
+      firstPart.selectNodeContents(element)
+      return firstPart.getClientRects()[0].height
+    })
+    const commandHeight = (await commandLine.boundingBox())!.height
+    expect(commandHeight).toBeGreaterThan(singleLineHeight)
+    expect((await command.boundingBox())!.height).toBe(commandHeight)
+    expect((await section.boundingBox())!.height).toBeCloseTo(
+      commandHeight + (await stdout.boundingBox())!.height + (await stderr.boundingBox())!.height
+    )
+
+    await command.click()
+    await expect(section).toHaveJSProperty('open', false)
+    await expect(stderr).toBeHidden()
+    expect((await section.boundingBox())!.height).toBe((await commandLine.boundingBox())!.height)
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(transcript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(app)).toBe(false)
+
+    fs.writeFileSync(release, '')
+    await expect(page.getByText('Bundle generation failed', { exact: true })).toBeVisible()
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(section).toHaveJSProperty('open', false)
+    await expect(command).toHaveAttribute('aria-description', 'pf exited with code 1')
+    await expect(command).toHaveAccessibleDescription('pf exited with code 1')
+    await expect(section.locator('.bundle-output-detail')).toBeHidden()
+    await command.press('Space')
+    await expect(section).toHaveJSProperty('open', true)
+    await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
+    await expect(stderr).toContainText('Final diagnostic from pf')
+    await expect(section).toHaveCSS('border-inline-start-color', 'rgb(255, 105, 105)')
+    await expect(section).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(command).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(stdout).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(stderr).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(stdout).toHaveCSS('border-inline-start-width', '0px')
+    await expect(stderr).toHaveCSS('border-inline-start-width', '0px')
+    await expect(diagnosticText).toHaveCSS('font-style', 'italic')
+    await expect(diagnosticText).toHaveCSS('color', neutralDiagnostic)
+    await command.hover()
+    const failureTooltip = tooltip.filter({ hasText: 'pf exited with code 1' })
+    await expect(failureTooltip).toBeVisible()
+    await stderr.hover()
+    await expect(failureTooltip).toBeHidden()
+    await expect(status).toHaveText('Bundle generation failed')
+
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
+    await page.getByRole('link', { name: 'Warning' }).click({ button: 'right' })
+    await expect(status).toHaveText('Bundle ready')
+    await expect(sections).toHaveCount(2)
+    await expect(diagnosticText.locator('.token.property')).toHaveText(['"severity"', '"message"', '"line"', '"id"'])
+    await expect(diagnosticText.locator('.token.number')).toHaveText(['4', '9007199254740993'])
+    await expect(diagnosticText.locator('b')).toHaveCount(0)
+    expect(await diagnosticText.textContent()).toBe(warning)
+    await expect(stdout.locator('.token.boolean')).toHaveText('true')
+    expect(await stdout.locator('pre').textContent()).toBe(result)
+    await expect(section).toHaveCSS('border-inline-start-color', 'rgb(255, 136, 0)')
+    await expect(diagnosticText).toHaveCSS('font-style', 'italic')
+    const commandColor = await command.locator('code').evaluate(element => getComputedStyle(element).color)
+    await expect(diagnosticText).toHaveCSS('color', commandColor)
+    await expect(diagnosticText.locator('.token.property').first()).not.toHaveCSS('color', commandColor)
+    const formatStderr = stderr.getByRole('button', { name: 'Prettify JSON' })
+    const formatStdout = stdout.getByRole('button', { name: 'Prettify JSON' })
+    const increase = stderr.getByRole('button', { name: 'Increase font size' })
+    const decrease = stderr.getByRole('button', { name: 'Decrease font size' })
+    await expect(formatStderr.locator('svg')).toBeVisible()
+    await expect(formatStderr).toHaveAttribute('aria-pressed', 'false')
+    const iconBox = await formatStderr.boundingBox()
+    const textBox = await diagnosticText.boundingBox()
+    expect(iconBox?.y).toBe(textBox?.y)
+    expect(iconBox?.x).toBeGreaterThan(textBox?.x ?? Infinity)
+    expect((await increase.boundingBox())?.y).toBe(iconBox?.y)
+    expect((await decrease.boundingBox())?.y).toBe(iconBox?.y)
+    await increase.click()
+    await expect(diagnosticText).toHaveCSS('font-size', '12px')
+    await expect(stdout.locator('pre')).toHaveCSS('font-size', '11px')
+    await expect(commandLine).toHaveCSS('font-size', '12px')
+    await formatStderr.hover()
+    await expect(tooltip.filter({ hasText: 'Prettify JSON' })).toBeVisible()
+    await formatStderr.click()
+    await expect(formatStderr).toHaveAttribute('aria-pressed', 'true')
+    expect(await diagnosticText.textContent()).toBe([
+      'Diagnostic from pf',
+      '{',
+      '  "severity": "warning",',
+      '  "message": "Check <b>this</b>",',
+      '  "line": 4,',
+      '  "id": 9007199254740993',
+      '}',
+      '{"incomplete":',
+      ''
+    ].join('\n'))
+    expect(await stdout.locator('pre').textContent()).toBe(result)
+    await formatStdout.click()
+    expect(await stdout.locator('pre').textContent()).toBe(JSON.stringify(published, null, 2) + '\n')
+    await expect(stdout.locator('.token.boolean')).toHaveText('true')
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(formatStdout).toHaveAttribute('aria-pressed', 'true')
+    await expect(diagnosticText).toHaveCSS('font-size', '12px')
+    await decrease.press('Space')
+    await expect(diagnosticText).toHaveCSS('font-size', '11px')
+    await formatStdout.press('Space')
+    await formatStderr.click()
+    await expect(formatStdout).toHaveAttribute('aria-pressed', 'false')
+    expect(await stdout.locator('pre').textContent()).toBe(result)
+    expect(await diagnosticText.textContent()).toBe(warning)
+    await command.hover()
+    const successTooltip = tooltip.filter({ hasText: 'pf exited with code 0' })
+    await expect(successTooltip).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(successTooltip).toBeHidden()
+    expect(app.windows()).toEqual([page])
+  } finally {
+    fs.writeFileSync(release, '')
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('Bundle Output hides the editor pane horizontal scrollbar', async() => {
+  const { app, page } = await launchWithMarkdown('# Bundle source\n', {
+    windowLayout: { showSideBar: true },
+    preferences: { language: 'en' }
+  })
+  try {
+    const window = await app.browserWindow(page)
+    await window.evaluate(native => native.setContentSize(550, 800))
+    const panes = page.locator('.editor-with-tabs > .container')
+    await expect.poll(() => panes.evaluate(element => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0)
+    await expect(panes).toHaveCSS('scrollbar-width', 'auto')
+
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(page.getByRole('region', { name: 'Bundle Output' })).toBeVisible()
+    await expect(panes).toHaveCSS('scrollbar-width', 'none')
+    const scrollOffset = await panes.evaluate(element => {
+      element.scrollLeft = element.scrollWidth
+      return element.scrollLeft
+    })
+    expect(scrollOffset).toBeGreaterThan(0)
+
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(panes).toHaveCSS('scrollbar-width', 'auto')
+  } finally {
+    await app.close()
+  }
+})
+
+test('Bundle Output starts closed after restart and keeps its resized height', async() => {
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-layout-'))
+  let running: ElectronApplication | undefined
+  try {
+    const first = await launchElectron([], { userDataDir, preferences: { language: 'en' } })
+    running = first.app
+    await waitForMenuReady(first.app)
+    const transcript = first.page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(first.app, bundleOutputMenuId)
+    await expect(transcript.getByRole('log')).toBeEmpty()
+    const resizer = transcript.getByRole('separator', { name: 'Resize bundle output' })
+    const initialHeight = Number(await resizer.getAttribute('aria-valuenow'))
+    const handle = await resizer.boundingBox()
+    if (!handle) throw new Error('Bundle output resize handle is missing')
+    const x = handle.x + handle.width / 2
+    const y = handle.y + handle.height / 2
+    await first.page.mouse.move(x, y)
+    await first.page.mouse.down()
+    await first.page.mouse.move(x, y - 80, { steps: 4 })
+    await first.page.mouse.up()
+    await expect.poll(async() => (await transcript.boundingBox())?.height).toBe(initialHeight + 80)
+    await resizer.press('ArrowDown')
+    const resizedHeight = initialHeight + 70
+    await expect.poll(async() => (await transcript.boundingBox())?.height).toBe(resizedHeight)
+    const statePath = path.join(userDataDir, 'state', 'application-state.json')
+    const readState = () => JSON.parse(fs.readFileSync(statePath, 'utf8'))
+    await expect.poll(() => readState().session.windows[0]?.layout.bundleOutputHeightPx).toBe(resizedHeight)
+    expect(readState().session.windows[0].layout).not.toHaveProperty('bundleOutputVisible')
+    await first.app.close()
+    running = undefined
+
+    const priorState = readState()
+    priorState.session.windows[0].layout.bundleOutputVisible = true
+    fs.writeFileSync(statePath, JSON.stringify(priorState))
+    const restored = await launchElectron([], { userDataDir })
+    running = restored.app
+    await waitForMenuReady(restored.app)
+    const restoredTranscript = restored.page.getByRole('region', { name: 'Bundle Output' })
+    await expect(restoredTranscript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(restored.app)).toBe(false)
+    await clickMenuById(restored.app, bundleOutputMenuId)
+    await expect(restoredTranscript).toBeVisible()
+    await expect.poll(async() => (await restoredTranscript.boundingBox())?.height).toBe(resizedHeight)
+    await expect.poll(() => bundleOutputChecked(restored.app)).toBe(true)
+  } finally {
+    await running?.close()
+    fs.rmSync(userDataDir, { recursive: true, force: true })
+  }
+})
+
+test('a standalone file keeps its bundle transcript when the first folder is pinned', async() => {
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-unfiled-'))
+  const source = path.join(fixture, 'index.md')
+  fs.writeFileSync(source, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(path.join(fixture, 'entry.md'), '---\nprosiform: {}\n---\n# Generated\n')
+  const { app, page } = await launchElectron([source], {
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(fixture, 'output') }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await expect(page.locator('.folder-rail__item')).toHaveCount(0)
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    await expect(pane(page, 1).getByRole('heading', { name: 'Generated' })).toBeVisible()
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(transcript.locator('.bundle-command')).toHaveCount(1)
+    await pane(page, 0).getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    await expect(transcript.locator('.bundle-command')).toHaveCount(2)
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('an unfiled run opens with its history after folders are switched during generation', async() => {
+  test.skip(process.platform === 'win32', 'The fixture uses an executable shebang.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-switch-'))
+  const source = path.join(fixture, 'index.md')
+  const first = path.join(fixture, 'first')
+  const second = path.join(fixture, 'second')
+  const release = path.join(fixture, 'release')
+  fs.mkdirSync(first)
+  fs.mkdirSync(second)
+  fs.writeFileSync(source, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(path.join(fixture, 'pf'), [
+    '#!/usr/bin/env node',
+    'const fs = require("node:fs")',
+    'const path = require("node:path")',
+    'const args = process.argv.slice(2)',
+    'const timer = setInterval(() => {',
+    '  if (!fs.existsSync(' + JSON.stringify(release) + ')) return',
+    '  clearInterval(timer)',
+    '  const folder = path.join(args[args.indexOf("-o") + 1], "entry.bundles")',
+    '  fs.mkdirSync(folder, { recursive: true })',
+    '  fs.writeFileSync(path.join(folder, "entry.bundle.md"), "# Generated Entry\\n")',
+    '  fs.writeFileSync(path.join(folder, "ledger.yaml"), "sources: [{path: entry.md}]\\nbundles: [{file: entry.bundle.md, role: entry, document: entry.md, selected: []}]\\n")',
+    '}, 20)',
+    ''
+  ].join('\n'), { mode: 0o755 })
+  const { app, page } = await launchElectron([source], {
+    env: { PATH: fixture + path.delimiter + process.env.PATH },
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(fixture, 'output') }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    await expect(page.locator('.bundle-command')).toBeVisible()
+    await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), first)
+    await expect(railFolder(page, first)).toHaveAttribute('aria-current', 'true')
+    await expect(pane(page, 0).getByRole('heading', { name: 'Source' })).toBeVisible()
+    await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), second)
+    await expect(railFolder(page, second)).toHaveAttribute('aria-current', 'true')
+    fs.writeFileSync(release, '')
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'))
+    const checkpoint = path.join(userData, 'state', 'application-state.json')
+    await expect.poll(() => {
+      const state: ApplicationState = JSON.parse(fs.readFileSync(checkpoint, 'utf8'))
+      const [window] = state.session.windows
+      const document = window?.documents.find(tab => tab.title === 'entry.bundle.md')
+      const owner = window?.projectView.documentRoots?.find(({ documentId }) => documentId === document?.id)
+      return window?.workspace?.roots.find(root => root.id === owner?.rootId)?.location.canonicalPath
+    }).toBe(fs.realpathSync(first))
+    await railFolder(page, first).click()
+    await expect(page.getByRole('region', { name: 'Bundle Output' }).getByRole('status')).toHaveText('Bundle ready')
+    await expect(pane(page, 1).getByRole('heading', { name: 'Generated Entry' })).toBeVisible()
+    await railFolder(page, second).click()
+    await expect(page.getByRole('heading', { name: 'Generated Entry' })).toHaveCount(0)
+  } finally {
+    fs.writeFileSync(release, '')
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+for (const retargeted of [false, true]) {
+  test(`regeneration refreshes a bundle tab opened through ${retargeted ? 'a retargeted' : 'an unchanged'} symlink`, async() => {
+    test.skip(process.platform === 'win32', 'The fixture creates a directory symlink.')
+    if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+    test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+    const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-alias-'))
+    const source = path.join(fixture, 'source')
+    const parent = path.join(fixture, 'output')
+    const alias = path.join(fixture, 'alias')
+    const entry = path.join(source, 'entry.md')
+    fs.mkdirSync(source)
+    fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Open Preview](../alias/entry.bundle.md)\n\n[Run](entry.md)\n')
+    fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Original Bundle\n')
+    const output = seedBundle(source, parent, parent)
+    fs.symlinkSync(output, alias, 'dir')
+    const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
+      preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: parent }
+    })
+    try {
+      await interceptBundleMenu(app)
+      await page.getByRole('button', { name: 'Split into Halves' }).click()
+      await pane(page, 0).getByRole('link', { name: 'Open Preview' }).click()
+      await expect(pane(page, 1).getByRole('heading', { name: 'Original Bundle' })).toBeVisible()
+      if (retargeted) {
+        const alternate = path.join(fixture, 'alternate')
+        const nextAlias = path.join(fixture, 'next-alias')
+        fs.mkdirSync(alternate)
+        fs.writeFileSync(path.join(alternate, 'entry.bundle.md'), '# Different File\n')
+        fs.symlinkSync(alternate, nextAlias, 'dir')
+        fs.renameSync(nextAlias, alias)
+      }
+      fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Updated Bundle\n')
+      await pane(page, 0).getByRole('link', { name: 'Run' }).click({ button: 'right' })
+      await expect(page.getByRole('region', { name: 'Bundle Output' }).getByRole('status')).toHaveText('Bundle ready')
+      await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+      await expect(tabs(page, 1)).toHaveCount(1)
+      const userData = await app.evaluate(({ app: electronApp }) => electronApp.getPath('userData'))
+      const checkpoint = path.join(userData, 'state', 'application-state.json')
+      const published = fs.realpathSync(path.join(output, 'entry.bundle.md'))
+      const expectedHash = createHash('sha256').update(fs.readFileSync(published)).digest('hex')
+      await expect.poll(() => {
+        const state: ApplicationState = JSON.parse(fs.readFileSync(checkpoint, 'utf8'))
+        const doc = state.session.windows[0].documents.find(file => file.title === 'entry.bundle.md')
+        if (doc?.resource.kind !== 'file' || doc.content.kind !== 'disk' || !doc.content.baseline.exists) return undefined
+        return { canonicalPath: doc.resource.location.canonicalPath, rawSha256: doc.content.baseline.rawSha256 }
+      }).toEqual({ canonicalPath: published, rawSha256: expectedHash })
+      if (retargeted) expect(fs.readFileSync(path.join(alias, 'entry.bundle.md'), 'utf8')).toBe('# Different File\n')
+    } finally {
+      await app.close()
+      fs.rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+}
+
+for (const mode of [0o700, 0o755]) {
+  test(`regeneration ${mode === 0o700 ? 'reuses a private' : 'bypasses a shared'} existing default temp run`, async() => {
+    test.skip(process.platform === 'win32', 'The fixture exercises POSIX directory permissions.')
+    if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+    test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+    const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-temp-'))
+    const source = path.join(fixture, 'source')
+    const tempRoot = path.join(fixture, 'temp')
+    const entry = path.join(source, 'entry.md')
+    fs.mkdirSync(source)
+    fs.mkdirSync(tempRoot)
+    fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Run](entry.md)\n')
+    fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Original Bundle\n')
+    const original = seedBundle(source, '', tempRoot, mode, '[Earlier Label](entry.md)')
+    const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
+      env: { TMPDIR: tempRoot },
+      preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
+    })
+    try {
+      await interceptBundleMenu(app)
+      await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), original)
+      await expect(railFolder(page, original)).toBeVisible()
+      await railFolder(page, source).click()
+      fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Updated Bundle\n')
+      await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+      await expect(page.getByRole('region', { name: 'Bundle Output' }).getByRole('status')).toHaveText('Bundle ready')
+      await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+      const reusable = mode === 0o700
+      expect(fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')).toContain(reusable ? '# Updated Bundle' : '# Original Bundle')
+      await expect(page.locator('.folder-rail__item')).toHaveCount(reusable ? 2 : 3)
+    } finally {
+      await app.close()
+      fs.rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+}
+
+test('regeneration keeps a pinned section in its private run alongside an older full bundle', async() => {
+  test.skip(process.platform === 'win32', 'The fixture exercises POSIX directory permissions.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-variants-'))
+  const source = path.join(fixture, 'source')
+  const profile = path.join(fixture, 'profile')
+  const temp = path.join(fixture, 'temp')
+  fs.mkdirSync(source)
+  fs.mkdirSync(temp)
+  const entry = path.join(source, 'entry.md')
+  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Run Details](entry.md#details)\n')
+  const body = (content: string) => ['---', 'prosiform: {}', '---', '# Entry', '', '## Details', '', content, ''].join('\n')
+  fs.writeFileSync(entry, body('Original section body.'))
+  const original = seedBundle(source, '', temp)
+  const profileKey = createHash('sha256').update(JSON.stringify([process.getuid?.(), profile])).digest('hex')
+  const privateRoot = path.join(temp, 'markspec-bundles-' + profileKey.slice(0, 32))
+  fs.mkdirSync(privateRoot, { mode: 0o700 })
+  const section = seedBundle(source, '', privateRoot, 0o700, '[Earlier Label](entry.md#details)')
+  const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
+    userDataDir: profile,
+    env: { TMPDIR: temp },
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
+  })
+  try {
+    await interceptBundleMenu(app)
+    for (const folder of [original, section]) {
+      await page.evaluate(root => window.electron.ipcRenderer.send('mt::project-add-root', root), folder)
+      await expect(railFolder(page, folder)).toBeVisible()
+    }
+    await railFolder(page, source).click()
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    fs.writeFileSync(entry, body('Updated section body.'))
+    await page.getByRole('link', { name: 'Run Details' }).click({ button: 'right' })
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(section))
+    await expect(pane(page, 1).getByText('Updated section body.', { exact: true })).toBeVisible()
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('regeneration stages above a read-only configured root and preserves deferred links', async() => {
+  test.skip(process.platform === 'win32' || process.getuid?.() === 0, 'The fixture uses POSIX write permissions.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-readonly-'))
+  const source = path.join(fixture, 'source')
+  const shared = path.join(fixture, 'shared')
+  const parent = path.join(shared, 'output')
+  const index = path.join(source, 'index.md')
+  const entry = path.join(source, 'entry.md')
+  const followup = path.join(source, 'followup.md')
+  const body = (heading: string) => '---\nprosiform: {}\n---\n# ' + heading + '\n\n[¬ Followup](followup.md)\n'
+  fs.mkdirSync(source)
+  fs.writeFileSync(index, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(entry, body('Original Bundle'))
+  fs.writeFileSync(followup, '---\nprosiform: {}\n---\n# Followup\n')
+  const original = seedBundle(source, parent, parent)
+  fs.chmodSync(parent, 0o555)
+  fs.chmodSync(shared, 0o555)
+  try {
+    const { app, page } = await launchElectron([source, index], {
+      preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: parent }
+    })
+    try {
+      await interceptBundleMenu(app)
+      await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), original)
+      await expect(railFolder(page, original)).toBeVisible()
+      await railFolder(page, source).click()
+      fs.writeFileSync(entry, body('Updated Bundle'))
+      await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+      const output = page.getByRole('region', { name: 'Bundle Output' })
+      await expect(output.getByRole('status')).toHaveText('Bundle ready')
+      await expect(output.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(original))
+      await expect(output.locator('.bundle-command')).toHaveCount(1)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(2)
+      const markdown = fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')
+      expect(markdown).toContain('# Updated Bundle')
+      const href = markdown.match(/\[Followup\]\(([^) ]+)\)/)?.[1]
+      expect(href).toBeDefined()
+      expect(path.resolve(fs.realpathSync(original), href ?? '')).toBe(fs.realpathSync(followup))
+      expect(fs.readdirSync(fixture).sort()).toEqual(['shared', 'source'])
+    } finally {
+      await app.close()
+    }
+  } finally {
+    fs.chmodSync(shared, 0o755)
+    fs.chmodSync(parent, 0o755)
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('regeneration preserves an input document inside the destination bundle', async() => {
+  test.skip(process.platform === 'win32', 'The fixture exercises a private POSIX temp run.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-input-'))
+  const source = path.join(fixture, 'source')
+  const index = path.join(source, 'index.md')
+  const entry = path.join(source, 'entry.md')
+  const body = '---\nprosiform: {}\n---\n# Entry\n\n'
+  fs.mkdirSync(source)
+  fs.writeFileSync(index, '# Source\n\n[Run](entry.md)\n')
+  fs.writeFileSync(entry, body)
+  const original = seedBundle(source, '', source)
+  const generated = path.join(original, 'entry.bundle.md')
+  const previous = fs.readFileSync(generated, 'utf8')
+  const notes = path.join(original, 'notes.md')
+  const authored = '---\nprosiform: {}\n---\n# Notes\n\nAuthored text.\n'
+  fs.writeFileSync(notes, authored)
+  fs.writeFileSync(entry, body + '[Notes](' + path.relative(source, notes) + ')\n')
+  const { app, page } = await launchElectron([source, index], {
+    userDataDir: path.join(fixture, 'profile'),
+    env: { TMPDIR: source },
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    const output = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(output.getByRole('status')).toHaveText('Bundle generation failed')
+    await expect(output.locator('.bundle-output-detail')).toContainText('The bundle destination contains an input file')
+    await expect(output.locator('.bundle-output-detail')).toContainText(fs.realpathSync(notes))
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+    expect(fs.readFileSync(notes, 'utf8')).toBe(authored)
+    expect(fs.readFileSync(generated, 'utf8')).toBe(previous)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+test('regeneration publishes the variant pf compiled when a preset is renamed during the command', async() => {
+  test.skip(process.platform === 'win32', 'The fixture uses an executable shell script on PATH.')
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-save-'))
+  const source = path.join(fixture, 'source')
+  const profile = path.join(fixture, 'profile')
+  const temp = path.join(fixture, 'temp')
+  const bin = path.join(fixture, 'bin')
+  for (const folder of [source, temp, bin]) fs.mkdirSync(folder)
+  const entry = path.join(source, 'entry.md')
+  const index = path.join(source, 'index.md')
+  const ref = '[Run](entry.md "alpha")'
+  const body = (preset: string, heading: string) =>
+    ['---', 'prosiform:', '  ' + preset + ':', '    levels: {review: opus}', '---', '# ' + heading, ''].join('\n')
+  fs.writeFileSync(index, '# Source\n\n' + ref + '\n')
+  fs.writeFileSync(entry, body('Alpha', 'Original legacy bundle'))
+  const legacy = seedBundle(source, '', temp, 0o700, ref)
+  const profileKey = createHash('sha256').update(JSON.stringify([process.getuid?.(), profile])).digest('hex')
+  const privateRoot = path.join(temp, 'markspec-bundles-' + profileKey.slice(0, 32))
+  fs.mkdirSync(privateRoot, { mode: 0o700 })
+  fs.writeFileSync(entry, body('alpha', 'Original private bundle'))
+  const pinned = seedBundle(source, '', privateRoot, 0o700, ref)
+  fs.writeFileSync(entry, body('Alpha', 'Before save'))
+  fs.writeFileSync(path.join(bin, 'pf'), [
+    '#!/usr/bin/env node',
+    'const { spawnSync } = require("node:child_process")',
+    'const { writeFileSync } = require("node:fs")',
+    'const args = process.argv.slice(2)',
+    'const save = () => writeFileSync(' + JSON.stringify(entry) + ', ' + JSON.stringify(body('alpha', 'After save')) + ')',
+    'if (!args.includes("-c")) save()',
+    'const result = spawnSync("pf", args, { stdio: "inherit", env: { ...process.env, PATH: ' + JSON.stringify(process.env.PATH) + ' } })',
+    'if (args.includes("-c")) save()',
+    'process.exitCode = result.status ?? 1',
+    ''
+  ].join('\n'), { mode: 0o700 })
+  const { app, page } = await launchElectron([source, index], {
+    userDataDir: profile,
+    env: { TMPDIR: temp, PATH: bin + path.delimiter + process.env.PATH },
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
+  })
+  try {
+    await interceptBundleMenu(app)
+    for (const folder of [legacy, pinned]) {
+      await page.evaluate(root => window.electron.ipcRenderer.send('mt::project-add-root', root), folder)
+      await expect(railFolder(page, folder)).toBeVisible()
+    }
+    await railFolder(page, source).click()
+    await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(pinned))
+    await expect(transcript.locator('.bundle-command')).toHaveCount(1)
+    await expect(pane(page, 1).getByRole('heading', { name: 'After save' })).toBeVisible()
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    expect(fs.readdirSync(path.dirname(legacy))).toEqual([path.basename(legacy)])
+    expect(fs.readFileSync(path.join(pinned, 'entry-alpha.bundle.md'), 'utf8')).toContain('# After save')
+    expect(fs.readdirSync(privateRoot)).toEqual([path.basename(path.dirname(pinned))])
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
+for (const destination of ['default', 'configured', 'legacy'] as const) {
+  test(`distinct selections with the same pf filename keep separate ${destination} bundle folders`, async() => {
+    test.skip(process.platform === 'win32' && destination === 'legacy', 'The fixture uses a private POSIX temp run.')
+    if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+    test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+    const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-collision-'))
+    const source = path.join(fixture, 'source')
+    const temp = path.join(fixture, 'temp')
+    const index = path.join(source, 'index.md')
+    const entry = path.join(source, 'entry.md')
+    const followup = path.join(source, 'followup.md')
+    const first = '[Build Fast Section](entry.md#review-fast)'
+    const second = '[Build Review With Fast Preset](entry.md#review "fast")'
+    const body = (version: string) => [
+      '---', 'prosiform:', '  fast:', '    levels: {review: opus}', '---',
+      '# Entry', '', '## Review', '', version + ' review content.', '', '[¬ Followup](followup.md)', '',
+      '## Review Fast', '', version + ' fast section content.', '', '[¬ Followup](followup.md)', ''
+    ].join('\n')
+    fs.mkdirSync(source)
+    fs.mkdirSync(temp)
+    fs.writeFileSync(index, '# Source\n\n' + first + '\n\n' + second + '\n')
+    fs.writeFileSync(entry, body('Original'))
+    fs.writeFileSync(followup, '---\nprosiform: {}\n---\n# Followup\n')
+    const outputRoot = destination === 'configured' ? path.join(fixture, 'output') : ''
+    const legacy = destination === 'legacy' ? seedBundle(source, '', temp, 0o700, first) : undefined
+    const { app, page } = await launchElectron([source, index], {
+      userDataDir: path.join(fixture, 'profile'),
+      env: { TMPDIR: temp, TEMP: temp },
+      preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: outputRoot }
+    })
+    try {
+      await interceptBundleMenu(app)
+      const output = page.getByRole('region', { name: 'Bundle Output' })
+      const details = output.locator('.bundle-output-detail')
+      let commandCount = 0
+      const generate = async(name: string, commands = 1) => {
+        await pane(page, 0).getByRole('link', { name }).click({ button: 'right' })
+        commandCount += commands
+        await expect(output.locator('.bundle-command')).toHaveCount(commandCount)
+        await expect(output.getByRole('status')).toHaveText('Bundle ready')
+        return details.last().innerText()
+      }
+      if (legacy) {
+        await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), legacy)
+        await expect(railFolder(page, legacy)).toBeVisible()
+        await railFolder(page, source).click()
+      }
+      const fastSection = legacy ? fs.realpathSync(legacy) : await generate('Build Fast Section')
+      const fastPreset = await generate('Build Review With Fast Preset')
+      expect(fastPreset).not.toBe(fastSection)
+      const file = 'entry__review-fast.bundle.md'
+      const content = (folder: string) => fs.readFileSync(path.join(folder, file), 'utf8')
+      const checkFollowup = (folder: string) => {
+        const href = content(folder).match(/\[Followup\]\(([^) ]+)(?: "[^"]*")?\)/)?.[1]
+        expect(href).toBeDefined()
+        expect(path.resolve(folder, href ?? '')).toBe(fs.realpathSync(followup))
+      }
+      expect(content(fastSection)).toContain('Original fast section content.')
+      expect(content(fastPreset)).toContain('Original review content.')
+      checkFollowup(fastSection)
+      checkFollowup(fastPreset)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+
+      fs.writeFileSync(entry, body('Updated'))
+      expect(await generate('Build Fast Section', legacy ? 2 : 1)).toBe(fastSection)
+      expect(await generate('Build Review With Fast Preset')).toBe(fastPreset)
+      expect(content(fastSection)).toContain('Updated fast section content.')
+      expect(content(fastPreset)).toContain('Updated review content.')
+      checkFollowup(fastSection)
+      checkFollowup(fastPreset)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    } finally {
+      await app.close()
+      fs.rmSync(fixture, { recursive: true, force: true })
+    }
+  })
+}
+
+test('a link with two pf picks publishes and replaces its bundle in the next pane', async() => {
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-'))
+  const source = path.join(fixture, 'source')
+  const output = path.join(fixture, 'output')
+  const outputTemplate = path.join(output, '{sourceFolder}', '{link}', '{dateTime}')
+  const other = path.join(fixture, 'other')
+  fs.mkdirSync(source)
+  fs.mkdirSync(other)
+  fs.mkdirSync(path.join(source, 'nested'))
+  fs.writeFileSync(path.join(other, 'index.md'), '# Other Folder\n\n[Other Step](step.md)\n')
+  fs.writeFileSync(path.join(other, 'step.md'), '---\nprosiform: {}\n---\n# Other Step\n\n[Other Preview](preview.md)\n')
+  fs.writeFileSync(path.join(other, 'preview.md'), '# Other Preview\n')
+  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Make Bundle](<entry %23file.md> "?harness, ?profile")\n\n[Open Followup](nested/followup.md)\n')
+  fs.writeFileSync(path.join(source, 'nested', 'followup.md'), '# Followup\n\n[Run Preset](<../entry %23file.md> "beta, live")\n')
+  fs.writeFileSync(path.join(source, 'entry #file.md'), [
+    '---', 'prosiform:',
+    '  default:', '    levels: {review: opus}',
+    '  alpha:', '    choice: {group: harness, states: Use alpha.}',
+    '    subst: {pairs: [{harness.md: alpha.md}]}',
+    '  beta:', '    choice: {group: harness, states: Use beta.}',
+    '    subst: {pairs: [{harness.md: beta.md}]}',
+    '  trial:', '    choice: {group: profile, states: Use trial.}',
+    '    subst: {pairs: [{profile.md: trial.md}]}',
+    '  live:', '    choice: {group: profile, states: Use live.}',
+    '    subst: {pairs: [{profile.md: live.md}]}',
+    '---', '# Bundle Entry', '',
+    'Read [harness](harness.md) and [profile](profile.md). Then [⇉ Review](worker.md).', ''
+  ].join('\n'))
+  for (const name of ['alpha', 'beta', 'trial', 'live']) {
+    fs.writeFileSync(path.join(source, name + '.md'), '---\nprosiform: {}\n---\n# ' + name + '\n\nSelected ' + name + '.\n')
+  }
+  fs.writeFileSync(path.join(source, 'worker.md'), '---\nprosiform:\n  default:\n    level: review\n---\n# Worker\n\nReview the result.\n')
+
+  const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
+    windowLayout: { showSideBar: true, showTabBar: true },
+    suppressErrorDialog: true,
+    preferences: {
+      language: 'en', defaultOpenMode: 'read', theme: 'cadmium-prism', followSystemTheme: false,
+      bundleOutputRoot: outputTemplate
+    }
+  })
+  try {
+    const openedWindows: Page[] = []
+    app.on('window', window => openedWindows.push(window))
+    await interceptBundleMenu(app)
+    const link = page.getByRole('link', { name: 'Make Bundle' })
+    const chooser = page.getByRole('dialog', { name: 'Choose Bundle Alternatives' })
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    const status = transcript.getByRole('status')
+    const commands = transcript.locator('.bundle-command code')
+    const presets = /--presets=entry%20%23file\.md/
+    const choosePresets = async() => {
+      await chooser.locator('.bundle-field').filter({ hasText: 'harness' }).locator('.el-select').click()
+      const beta = page.getByRole('option', { name: /^beta/ })
+      await expect(beta).toContainText('Use beta.')
+      await beta.click()
+      const profile = chooser.getByRole('combobox', { name: 'profile' })
+      await profile.press('ArrowDown')
+      await expect(page.getByRole('option', { name: /^live/ })).toBeVisible()
+      await profile.press('End')
+      await profile.press('Enter')
+      await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
+    }
+    await link.click({ button: 'right' })
+    await expect(chooser).toBeVisible()
+    await expect(status).toHaveText('Waiting for alternatives')
+    await expect(commands).toHaveText([/pf -d json --ledger/, presets])
+    await expect(transcript.locator('.stderr pre')).toContainText('E_ALTERNATIVE_UNRESOLVED')
+    await expect(transcript.locator('.stderr .token.property').filter({ hasText: '"severity"' }).first()).toHaveText('"severity"')
+    await expect(transcript.locator('.stdout pre')).toContainText('Use beta.')
+    const darkSurface = await expectChooserTheme(chooser)
+    await chooser.getByRole('button', { name: 'Cancel' }).click()
+    await expect(chooser).toHaveCount(0)
+    await expect(status).toHaveText('Bundle generation cancelled')
+    await expect(page.locator('.document-pane')).toHaveCount(1)
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+    expect(fs.existsSync(output)).toBe(false)
+
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
+    await link.click({ button: 'right' })
+    await expect(chooser).toBeVisible()
+    expect(await expectChooserTheme(chooser)).not.toBe(darkSurface)
+    const editorBackground = page.locator('.editor-with-tabs')
+    const lightBackground = await editorBackground.evaluate(element => getComputedStyle(element).backgroundColor)
+    const changedOutput = path.join(fixture, 'changed-output')
+    const updateOutputRoot = (bundleOutputRoot: string) => page.evaluate(root =>
+      window.electron.ipcRenderer.invoke('mt::preferences::update', { bundleOutputRoot: root }), bundleOutputRoot)
+    expect((await updateOutputRoot(changedOutput)).status).toBe('persisted')
+    await choosePresets()
+    await expect(page.locator('.document-pane')).toHaveCount(2)
+    await expect(tabs(page, 0)).toHaveText(['index.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(pane(page, 1).getByRole('heading', { name: 'Bundle Entry' })).toBeVisible()
+    await expect(status).toHaveText('Bundle ready')
+    expect(fs.existsSync(changedOutput)).toBe(false)
+    expect((await updateOutputRoot(outputTemplate)).status).toBe('persisted')
+    await expect(commands).toHaveText([/pf -d json --ledger/, presets, /pf -d json --ledger/, presets, /--pick=beta --pick=live/])
+    await expect(commands.last().locator('.bundle-command-option')).toHaveText(['-d', '--ledger', '-o', '--pick', '--pick'])
+    const sections = transcript.locator('.bundle-process')
+    const presetSection = sections.filter({ has: page.locator('summary', { hasText: presets }) }).first()
+    await expect(presetSection.locator('summary')).toHaveAttribute('aria-description', 'pf exited with code 0')
+    await expect(presetSection).toHaveCSS('border-inline-start-color', 'rgb(46, 158, 88)')
+    const firstCommand = sections.first().locator('summary')
+    await expect(firstCommand).toHaveAttribute('aria-description', /pf exited with code [1-9]/)
+    await expect(sections.first()).toHaveCSS('border-inline-start-color', 'rgb(255, 105, 105)')
+    await expect(sections).toHaveCount(5)
+    await expect(sections.first()).toHaveJSProperty('open', true)
+    await expect(sections.nth(1)).toHaveJSProperty('open', true)
+    await firstCommand.click()
+    await expect(sections.first()).toHaveJSProperty('open', false)
+    await expect(sections.first().locator('.stderr')).toBeHidden()
+    await expect(sections.nth(1).locator('.stdout')).toBeVisible()
+    await firstCommand.press('Enter')
+    await expect(sections.first().locator('.stderr').first()).toBeVisible()
+    await expect(editorBackground).toHaveCSS('background-color', lightBackground)
+    await expect(page.locator('.folder-rail__item')).toHaveCount(2)
+    const activeFolder = page.locator('.folder-rail__item[aria-current="true"]')
+    await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
+    const destination = path.join(output, 'source', 'make-bundle')
+    const dates = fs.readdirSync(destination)
+    expect(dates).toHaveLength(1)
+    const originalParent = path.join(destination, dates[0])
+    const runs = fs.readdirSync(originalParent)
+    expect(runs).toHaveLength(1)
+    const published = path.join(originalParent, runs[0], 'entry #file-beta+live.bundles')
+    const ledger = fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')
+    expect(ledger).toContain('picks: ["beta", "live"]')
+    expect(ledger).toContain('entry: ' + JSON.stringify('[Make Bundle](entry%20%23file.md "?harness, ?profile")'))
+    await expect(transcript.locator('.bundle-output-detail')).toContainText(path.basename(published))
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(transcript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(app)).toBe(false)
+
+    await tabs(page, 1).getByText('worker.bundle.md', { exact: true }).click()
+    await expect(pane(page, 1).getByRole('heading', { name: 'Worker' })).toBeVisible()
+    const firstFinishedSecond = Math.floor(Date.now() / 1000)
+    await expect.poll(() => Math.floor(Date.now() / 1000)).toBeGreaterThan(firstFinishedSecond)
+    const entrySource = path.join(source, 'entry #file.md')
+    fs.writeFileSync(entrySource, fs.readFileSync(entrySource, 'utf8').replace('# Bundle Entry', '# Updated Bundle'))
+    await link.click({ button: 'right' })
+    await choosePresets()
+    await expect(pane(page, 1).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+    await expect(transcript).toHaveCount(0)
+    await clickMenuById(app, bundleOutputMenuId)
+    await expect(status).toHaveText('Bundle ready')
+    await expect(transcript.locator('.bundle-output-detail')).toHaveText([fs.realpathSync(published), fs.realpathSync(published)])
+    await expect(tabs(page, 0)).toHaveText(['index.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(page.locator('.folder-rail__item')).toHaveCount(2)
+    expect(fs.readdirSync(destination)).toEqual(dates)
+    expect(fs.readdirSync(originalParent)).toEqual(runs)
+    expect(fs.readFileSync(path.join(published, 'entry #file-beta+live.bundle.md'), 'utf8')).toContain('# Updated Bundle')
+
+    await pane(page, 0).getByRole('link', { name: 'Open Followup' }).click()
+    await pane(page, 1).getByRole('link', { name: 'Run Preset' }).click({ button: 'right' })
+    await expect(page.locator('.document-pane')).toHaveCount(4)
+    await expect(tabs(page, 0)).toHaveText(['index.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md', 'followup.md'])
+    await expect(tabs(page, 2)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(commands).toHaveCount(9)
+    await expect(commands.last()).toContainText('pf -d json --ledger')
+    await expect.poll(() => bundleOutputChecked(app)).toBe(true)
+    await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+
+    await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), other)
+    await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(other))
+    await expect(transcript.getByRole('log')).toBeEmpty()
+    await expect(status).toHaveCount(0)
+    await page.locator('.project-tree .side-bar-file').getByText('index.md', { exact: true }).dblclick()
+    await pane(page, 0).getByRole('link', { name: 'Other Step', exact: true }).click()
+    await pane(page, 1).getByRole('link', { name: 'Other Preview', exact: true }).click()
+    await expect(pane(page, 2).getByRole('heading', { name: 'Other Preview' })).toBeVisible()
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(source)) + ']').click()
+    await expect(commands).toHaveCount(9)
+    await expect(pane(page, 2).getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
+    await expect(pane(page, 2)).not.toHaveClass(/is-focused/)
+    await tabs(page, 2).first().click({ button: 'right' })
+    await expect(tabs(page, 2)).toHaveCount(0)
+    await expect(pane(page, 2)).toBeVisible()
+    await expect(pane(page, 2).getByRole('document')).toHaveCount(0)
+    await expect(pane(page, 0).getByRole('heading', { name: 'Source' })).toBeVisible()
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(other)) + ']').click()
+    await expect(pane(page, 2).getByRole('heading', { name: 'Other Preview' })).toBeVisible()
+
+    await pane(page, 0).getByRole('link', { name: 'Other Step', exact: true }).click({ button: 'right' })
+    await expect(commands).toHaveCount(1)
+    await expect(commands.first()).toContainText('Other Step')
+    await expect(status).toHaveText('Bundle ready')
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(source)) + ']').click()
+    await link.click({ button: 'right' })
+    await expect(chooser).toBeVisible()
+    await expect(commands).toHaveCount(11)
+    await chooser.getByRole('button', { name: 'Cancel' }).click()
+    await expect(status).toHaveText('Bundle generation cancelled')
+    await page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(other)) + ']').click()
+    await expect(commands).toHaveCount(1)
+    await expect(status).toHaveText('Bundle ready')
+
+    expect(openedWindows).toHaveLength(0)
+    expect(app.windows()).toEqual([page])
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})

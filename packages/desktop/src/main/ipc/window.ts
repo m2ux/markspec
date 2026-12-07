@@ -8,6 +8,9 @@ import {
 } from 'electron'
 import log from 'electron-log'
 import type { MenuTemplate, MenuTemplateItem, MenuPopupPosition } from '@shared/types/menu'
+import { editContextItems } from '../contextMenu/editor'
+import { getLookUp, SEPARATOR } from '../contextMenu/editor/menuItems'
+import { isOsx } from '../config'
 
 const windowFromEvent = (event: IpcMainEvent): BrowserWindow | null =>
   BrowserWindow.fromWebContents(event.sender)
@@ -97,6 +100,12 @@ export const registerWindowHandlers = (): void => {
     popups.set(win.id, { sender: event.sender })
     try {
       const menu = buildMenu(template, win.id)
+      if (typeof position?.editorSelection === 'string') {
+        const selection = position.editorSelection.trim()
+        menu.append(new MenuItem(SEPARATOR))
+        if (isOsx && selection) menu.append(new MenuItem(getLookUp(selection)))
+        for (const item of editContextItems(!!selection)) menu.append(new MenuItem(item))
+      }
       menu.popup({
         window: win,
         x: position?.x,

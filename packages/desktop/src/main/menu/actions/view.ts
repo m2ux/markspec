@@ -54,6 +54,10 @@ export const toggleTabBar = (win: Win): void => {
   toggleLayout(win, 'showTabBar')
 }
 
+export const toggleBundleOutput = (win: Win): void => {
+  toggleLayout(win, 'showBundleOutput')
+}
+
 export const showTableOfContents = (win: Win): void => {
   toggleLayout(win, 'showToc')
 }
@@ -117,6 +121,9 @@ export const viewLayoutChanged = (
         break
       case 'showTabBar':
         changeMenuByName('tabBarMenuItem', value)
+        break
+      case 'showBundleOutput':
+        changeMenuByName('bundleOutputMenuItem', value)
         break
       case 'sourceCode':
         changeMenuByName('sourceCodeModeMenuItem', !!value)

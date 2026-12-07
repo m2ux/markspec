@@ -1,7 +1,7 @@
 import type { ProjectRootsSnapshot } from './project'
 
 import type { PreferenceUpdateResult, UserPreferences, UserPreferencesPatch } from './preferences'
-import type { DocumentViewState, DiskBaseline, SaveFormatState } from './files'
+import type { DocumentViewState, DiskBaseline, SaveFormatState, SidebarOpenOptions } from './files'
 /** UUID of a native editor window; independent of Electron process IDs. */
 export type WindowStateId = string
 /** UUID shared by windows belonging to one application launch. */
@@ -63,6 +63,7 @@ export interface WindowLayoutState {
     preferredWidthPx: number
   }
   tabBar: { visible: boolean }
+  bundleOutputHeightPx?: number
   // Store intent before focus/read-only modes temporarily suppress UI elements.
   // splitPreview shows a rendered preview beside the source; it applies only with sourceCode.
   modes: { sourceCode: boolean; focus: boolean; typewriter: boolean; splitPreview: boolean }
@@ -338,7 +339,7 @@ export interface ManagedDocumentPayload {
   markdown: string
   contentRevision: number
   selected: boolean
-  options?: { preview?: boolean; requestId?: number; anchor?: string; fromLink?: boolean; pane?: number }
+  options?: Pick<SidebarOpenOptions, 'preview' | 'requestId' | 'anchor' | 'fromLink' | 'pane' | 'bundlePreview'>
   replacedDocumentIds?: DocumentId[]
 }
 

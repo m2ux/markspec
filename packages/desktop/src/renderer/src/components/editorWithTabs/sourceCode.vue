@@ -25,7 +25,8 @@ import {
 import { storeToRefs } from 'pinia'
 import type CodeMirror from 'codemirror'
 import codeMirror, { setCursorAtFirstLine, setTextDirection } from '../../codeMirror'
-import { wordCount as getWordCount } from '@muyajs/core'
+import { wordCount as getWordCount, sourceLinkAt } from '@muyajs/core'
+import { showBundleMenu } from '@/services/bundlePreview'
 import { adjustCursor, isWindows } from '../../util'
 import { getSourceExtraKeys } from '../../codeMirror/keybindings'
 import bus from '../../bus'
@@ -457,9 +458,14 @@ onMounted(() => {
 
   codeMirrorInstance.setOption('mode', markdownMathMode())
 
-  codeMirrorInstance.on('contextmenu', (_cm: CodeMirror.Editor, event: Event) => {
+  codeMirrorInstance.on('contextmenu', (cm: CodeMirror.Editor, event: Event) => {
     event.preventDefault()
     event.stopPropagation()
+    if (event instanceof MouseEvent) {
+      const position = cm.coordsChar({ left: event.clientX, top: event.clientY }, 'window')
+      const target = sourceLinkAt(cm.getValue(), position.line, position.ch)
+      if (target) showBundleMenu(event, currentTab.value?.pathname, undefined, target)
+    }
   })
 
   if (isValidMuyaIndexCursor(muyaIndexCursor)) {

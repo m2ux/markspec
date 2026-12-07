@@ -340,6 +340,14 @@ class WindowSession {
     }
     const file = this._file(payload)
     const options = payload.options ?? {}
+    if (options.bundlePreview) {
+      const { origin, entry } = options.bundlePreview
+      this._editor.tabs.push(file)
+      this._editor.updateTabIdToIndex()
+      this._panes.OPEN_BUNDLE_TAB(file.id, origin, entry)
+      this._schedule()
+      return
+    }
     const intent = this._editor.PEEK_OPEN_INTENT(file.pathname)
     file.isPreview =
       (intent?.preview ?? options.preview ?? false) && this._preferences.openFilesInPreviewMode
