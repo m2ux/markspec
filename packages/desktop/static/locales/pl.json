@@ -1089,6 +1089,20 @@
     "copyLink": "Kopiuj adres linku",
     "resumed": "Tryb edycji jest włączony. Autozapis został wznowiony."
   },
+  "bundles": {
+    "generate": "Wygeneruj pakiet",
+    "failed": "Nie udało się wygenerować pakietu",
+    "choose": "Wybierz warianty pakietu",
+    "alternative": "Wariant",
+    "select": "Wybierz wariant",
+    "repeatedChoice": "pf ponownie poprosił o dokonany już wybór.",
+    "output": "Folder wyjściowy pakietów",
+    "pathNote": "Użyj ścieżki bezwzględnej lub szablonu. Puste pole oznacza MarkSpec Bundles w katalogu domowym.",
+    "browse": "Wybierz folder",
+    "save": "Zapisz",
+    "invalidPath": "Wprowadź ścieżkę bezwzględną.",
+    "saveFailed": "Nie można zapisać folderu wyjściowego."
+  },
   "linkPreview": {
     "signInForPreview": "Zaloguj się, aby zobaczyć podgląd",
     "useGitHubCli": "Użyj konta GitHub CLI",

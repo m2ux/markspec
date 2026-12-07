@@ -1,0 +1,98 @@
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { expect, test } from '@playwright/test'
+import type { ElectronApplication, Page } from 'playwright'
+import { expectNoRendererErrors, launchElectron } from './helpers'
+
+const hasPf = spawnSync('pf', ['-v'], { encoding: 'utf8' }).stdout?.includes('(prosiform-markdown)')
+const pane = (page: Page, index: number) => page.locator('.document-pane[data-pane="' + index + '"]')
+const tabs = (page: Page, index: number) => pane(page, index).locator('.tabs-container > li')
+
+async function interceptBundleMenu(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeAllListeners('mt::menu::popup')
+    ipcMain.on('mt::menu::popup', (event, items: Array<{ label?: string; id: string }>) => {
+      const item = items.find(item => item.label === 'Generate Bundle')
+      if (!item) return
+      event.sender.send('mt::menu::click', { id: item.id })
+      event.sender.send('mt::menu::closed')
+    })
+  })
+}
+
+test('a link with two pf picks publishes every bundle and opens its tabs in the next pane', async() => {
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-'))
+  const source = path.join(fixture, 'source')
+  const output = path.join(fixture, 'output')
+  fs.mkdirSync(source)
+  fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Make Bundle](<entry file.md> "?harness, ?profile")\n\n[Open Followup](followup.md)\n')
+  fs.writeFileSync(path.join(source, 'followup.md'), '# Followup\n\n[Run Preset](<entry file.md> "beta, live")\n')
+  fs.writeFileSync(path.join(source, 'entry file.md'), [
+    '---', 'prosiform:',
+    '  default:', '    levels: {review: opus}',
+    '  alpha:', '    choice: {group: harness, states: Use alpha.}',
+    '    subst: {pairs: [{harness.md: alpha.md}]}',
+    '  beta:', '    choice: {group: harness, states: Use beta.}',
+    '    subst: {pairs: [{harness.md: beta.md}]}',
+    '  trial:', '    choice: {group: profile, states: Use trial.}',
+    '    subst: {pairs: [{profile.md: trial.md}]}',
+    '  live:', '    choice: {group: profile, states: Use live.}',
+    '    subst: {pairs: [{profile.md: live.md}]}',
+    '---', '# Bundle Entry', '',
+    'Read [harness](harness.md) and [profile](profile.md). Then [⇉ Review](worker.md).', ''
+  ].join('\n'))
+  for (const name of ['alpha', 'beta', 'trial', 'live']) {
+    fs.writeFileSync(path.join(source, name + '.md'), '---\nprosiform: {}\n---\n# ' + name + '\n\nSelected ' + name + '.\n')
+  }
+  fs.writeFileSync(path.join(source, 'worker.md'), '---\nprosiform:\n  default:\n    level: review\n---\n# Worker\n\nReview the result.\n')
+
+  const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
+    windowLayout: { showSideBar: true, showTabBar: true },
+    suppressErrorDialog: true,
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(output, '{sourceFolder}', '{link}') }
+  })
+  try {
+    await interceptBundleMenu(app)
+    const link = page.getByRole('link', { name: 'Make Bundle' })
+    const chooser = page.getByRole('dialog', { name: 'Choose Bundle Alternatives' })
+    await link.click({ button: 'right' })
+    await expect(chooser).toBeVisible()
+    await chooser.getByRole('button', { name: 'Cancel' }).click()
+    await expect(chooser).toHaveCount(0)
+    await expect(page.locator('.document-pane')).toHaveCount(1)
+    await expect(page.locator('.folder-rail__item')).toHaveCount(1)
+
+    await link.click({ button: 'right' })
+    await chooser.getByLabel('harness').selectOption('beta')
+    await chooser.getByLabel('profile').selectOption('live')
+    await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
+    await expect(page.locator('.document-pane')).toHaveCount(2)
+    await expect(tabs(page, 0)).toHaveText(['index.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(pane(page, 1).getByRole('heading', { name: 'Bundle Entry' })).toBeVisible()
+    await expect(page.locator('.folder-rail__item')).toHaveCount(2)
+    const activeFolder = page.locator('.folder-rail__item[aria-current="true"]')
+    await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
+    const destination = path.join(output, 'source', 'make-bundle')
+    const runs = fs.readdirSync(destination)
+    expect(runs).toHaveLength(1)
+    const published = path.join(destination, runs[0], 'entry file-beta+live.bundles')
+    expect(fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')).toContain('picks: ["beta", "live"]')
+
+    await pane(page, 0).getByRole('link', { name: 'Open Followup' }).click()
+    await pane(page, 1).getByRole('link', { name: 'Run Preset' }).click({ button: 'right' })
+    await expect(page.locator('.document-pane')).toHaveCount(4)
+    await expect(tabs(page, 0)).toHaveText(['index.md'])
+    await expect(tabs(page, 1)).toHaveText(['entry file-beta+live.bundle.md', 'worker.bundle.md', 'followup.md'])
+    await expect(tabs(page, 2)).toHaveText(['entry file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
+    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})

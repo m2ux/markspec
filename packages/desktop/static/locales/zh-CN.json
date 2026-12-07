@@ -1089,6 +1089,20 @@
     "copyLink": "复制链接地址",
     "resumed": "已切换到编辑模式，自动保存已恢复。"
   },
+  "bundles": {
+    "generate": "生成捆绑包",
+    "failed": "无法生成捆绑包",
+    "choose": "选择捆绑包选项",
+    "alternative": "选项",
+    "select": "请选择一项",
+    "repeatedChoice": "pf 再次请求了已完成的选择。",
+    "output": "捆绑包输出根目录",
+    "pathNote": "请输入绝对路径或路径模板。留空时使用主目录中的 MarkSpec Bundles。",
+    "browse": "选择文件夹",
+    "save": "保存",
+    "invalidPath": "请输入绝对路径。",
+    "saveFailed": "无法保存输出目录。"
+  },
   "linkPreview": {
     "signInForPreview": "登录以预览",
     "useGitHubCli": "使用 GitHub CLI 账户",

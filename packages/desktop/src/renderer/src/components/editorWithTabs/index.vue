@@ -3,6 +3,10 @@
     class="editor-with-tabs"
     :style="{ 'max-width': `calc(100vw - ${effectiveSideBarWidth}px)`, '--editor-min-width': `${MIN_EDITOR_WIDTH}px` }"
   >
+    <bundle-choices
+      v-if="bundleChoicePrompt"
+      v-bind="bundleChoicePrompt"
+    />
     <tabs v-show="showTabBar && !isSplit" />
     <div class="container">
       <document-outline />
@@ -103,6 +107,8 @@ import SourceCode from './sourceCode.vue'
 import SplitPreview from './splitPreview.vue'
 import PanePreview from './panePreview.vue'
 import LinkPreview from '../linkPreview/index.vue'
+import BundleChoices from './bundleChoices.vue'
+import { bundleChoicePrompt } from '@/services/bundlePreview'
 import TabNotifications from './notifications.vue'
 
 defineProps<{

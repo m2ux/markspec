@@ -1089,6 +1089,20 @@
     "copyLink": "Copy Link Address",
     "resumed": "Edit Mode is on. Auto-save has resumed."
   },
+  "bundles": {
+    "generate": "Generate Bundle",
+    "failed": "Bundle generation failed",
+    "choose": "Choose Bundle Alternatives",
+    "alternative": "Alternative",
+    "select": "Select an alternative",
+    "repeatedChoice": "pf requested a choice that was already answered.",
+    "output": "Bundle output root",
+    "pathNote": "Use an absolute folder or a path template. Leave blank to use MarkSpec Bundles in your home folder.",
+    "browse": "Choose folder",
+    "save": "Save",
+    "invalidPath": "Enter an absolute path.",
+    "saveFailed": "Could not save the bundle output root."
+  },
   "linkPreview": {
     "signInForPreview": "Sign in for preview",
     "useGitHubCli": "Use GitHub CLI account",

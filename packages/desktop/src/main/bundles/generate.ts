@@ -45,16 +45,15 @@ export function bundleOutputPath(template: string, source: string, filename: str
 function entryFor(source: string, href: string, title: string): { cwd: string; ref: string; filename: string } {
   if (!path.isAbsolute(source)) throw new Error('Save the source document before generating a bundle.')
   const cwd = path.dirname(source)
-  let target = href.trim()
-  if (/^file:/i.test(target)) {
-    const url = new URL(target)
-    target = fileURLToPath(url).split(path.sep).map(encodeURIComponent).join(path.sep) + url.hash
-  } else if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target) || /^[/\\]{2}/.test(target)) {
+  const target = href.trim()
+  const fileUrl = /^file:/i.test(target) ? new URL(target) : null
+  if (!target || (!fileUrl && (/^(?![a-z]:[/\\])[a-z][a-z0-9+.-]*:/i.test(target) || /^[/\\]{2}/.test(target))))
     throw new Error('Choose a link to a local Prosiform Markdown document.')
-  }
-  const { pathname, anchor } = target.startsWith('#')
-    ? { pathname: source, anchor: target.slice(1) }
-    : resolveLocalLinkTarget(target, cwd)
+  const { pathname, anchor } = fileUrl
+    ? { pathname: fileURLToPath(fileUrl), anchor: fileUrl.hash.slice(1) }
+    : target.startsWith('#')
+      ? { pathname: source, anchor: target.slice(1) }
+      : resolveLocalLinkTarget(target, cwd)
   const extension = path.extname(pathname)
   if (!['.md', '.markdown'].includes(extension.toLowerCase())) {
     throw new Error('Choose a link to a local Prosiform Markdown document.')
@@ -99,7 +98,7 @@ async function publishedBundle(directory: string): Promise<GeneratedBundle> {
   return { status: 'published', folder, files }
 }
 
-async function readFailure(executable: string, cwd: string, error: unknown): Promise<GenerationResult> {
+async function readFailure(executable: string, cwd: string, env: NodeJS.ProcessEnv, error: unknown): Promise<GenerationResult> {
   const stderr = (error as { stderr?: string })?.stderr?.trim()
   const fallback = error instanceof Error ? error.message : String(error)
   if (!stderr) return { status: 'failed', message: fallback }
@@ -114,7 +113,7 @@ async function readFailure(executable: string, cwd: string, error: unknown): Pro
   if (!first) return { status: 'failed', message: stderr }
   const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
   if (errors.length === 1 && labels.length && first.resolved) {
-    const { stdout } = await exec(executable, ['--presets=' + first.resolved], { cwd, ...pfOptions })
+    const { stdout } = await exec(executable, ['--presets=' + first.resolved], { cwd, env, ...pfOptions })
     return { status: 'choices', groups: readBundleChoices(stdout, labels) }
   }
   return { status: 'failed', message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n') }
@@ -130,6 +129,8 @@ export async function generateBundle(request: BundleRequest, template: string): 
     const entry = entryFor(source, href, title)
     const executable = await resolveCommand('pf')
     if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
+    // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
+    const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
     const parent = bundleOutputPath(template, source, entry.filename, label, origin.root, new Date(startedAt))
     await mkdir(parent, { recursive: true })
     // pf can replace a run with the same derived name. A private output parent
@@ -139,9 +140,9 @@ export async function generateBundle(request: BundleRequest, template: string): 
       await exec(executable, [
         '-d', 'json', '--ledger', '-o', directory,
         ...picks.map(pick => '--pick=' + pick), entry.ref
-      ], { cwd: entry.cwd, ...pfOptions })
+      ], { cwd: entry.cwd, env, ...pfOptions })
     } catch (error) {
-      return await readFailure(executable, entry.cwd, error)
+      return await readFailure(executable, entry.cwd, env, error)
     }
     return await publishedBundle(directory)
   } catch (error) {

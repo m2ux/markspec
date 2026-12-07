@@ -5,6 +5,7 @@ import { useEditorStore } from './editor'
 import { scheduleWindowCheckpoint } from './checkpoint'
 import { useProjectStore } from './project'
 import type { CollapsedPaneState, HiddenPaneState, PaneArrangement, PaneLayoutState } from '@shared/types/applicationState'
+import type { BundleOrigin } from '@shared/types/bundles'
 
 export const PANE_COUNT: Record<PaneArrangement, number> = { single: 1, halves: 2, quarters: 4 }
 export const PANE_DRAG_TYPE = 'application/x-markspec-pane'
@@ -121,6 +122,29 @@ export const usePaneStore = defineStore('panes', () => {
     }
     setPaneDocument(pane, id)
     if (anchor) anchorRequest.value = { pane, anchor, sequence: (anchorRequest.value?.sequence ?? 0) + 1 }
+  }
+
+  function OPEN_BUNDLE_TAB(id: string, origin: BundleOrigin, entry: boolean): void {
+    const activeRoot = project.activeRoot?.key
+    const key = project.roots.find(root => root.key === origin.root)?.key ?? activeRoot
+    const background = key !== undefined && key !== activeRoot
+    const current = background ? folderLayouts.value[key] ?? 'single' : paneArrangement.value
+    const pane = nextPaneIndex(origin.pane, PANE_COUNT.quarters)
+    const arrangement = pane < PANE_COUNT[current] ? current : pane === 1 ? 'halves' : 'quarters'
+    if (background) {
+      const saved = folderPanes.value[key]
+      folderLayouts.value[key] = arrangement
+      if (entry) {
+        const documentIds = Array.from({ length: PANE_COUNT[arrangement] }, (_, index) =>
+          index === pane ? id : saved?.documentIds[index] ?? null
+        )
+        folderPanes.value[key] = { documentIds, focused: saved?.focused ?? 0 }
+      }
+    } else if (arrangement !== current) {
+      SET_ARRANGEMENT(arrangement)
+    }
+    tabPanes.value = { ...tabPanes.value, [id]: pane }
+    if (entry && !background) SHOW_IN_PANE(pane, id)
   }
 
   /** Makes a pane's document the editable current file. */
@@ -554,6 +578,7 @@ export const usePaneStore = defineStore('panes', () => {
     MOVE_PANE,
     linkTargetPane,
     SHOW_IN_PANE,
+    OPEN_BUNDLE_TAB,
     FOCUS_PANE,
     SELECT_TAB,
     MOVE_TAB_TO_PANE,

@@ -9,6 +9,7 @@
     <div
       ref="editorRef"
       class="editor-component"
+      @contextmenu.capture="onEditorContextMenu"
     />
     <media-viewer
       ref="mediaViewer"
@@ -114,7 +115,8 @@ import {
   type ISearchOption,
   type ISerializedHistory,
   type IHeadingFoldState,
-  type ILinkHover
+  type ILinkHover,
+  renderedLinkAt
 } from '@muyajs/core'
 import { getMuyaLocale } from '@/util/muyaLocale'
 import { createMuyaShortcutResolvers } from '@/util/muyaShortcuts'
@@ -128,6 +130,7 @@ import { DEFAULT_EDITOR_FONT_FAMILY, DEFAULT_CODE_FONT_FAMILY } from '@/config'
 import notice from '@/services/notification'
 import { beforeImageDrop } from '@/services/imageDrop'
 import { hoverLink, leaveLink } from '@/services/linkPreview'
+import { bundleMenuItem, showBundleMenu } from '@/services/bundlePreview'
 import Printer from '@/services/printService'
 import { SpellcheckerLanguageCommand } from '@/commands'
 import { SpellChecker } from '@/spellchecker'
@@ -237,6 +240,9 @@ const {
 
 const { currentFile, tabs } = storeToRefs(editorStore)
 const sourceCode = computed(() => sourceCodePreference.value && !currentFile.value?.readOnly)
+const onEditorContextMenu = (event: MouseEvent): void => {
+  if (!currentFile.value?.readOnly) showBundleMenu(event, currentFile.value?.pathname)
+}
 const typewriter = computed(() => typewriterPreference.value && !currentFile.value?.readOnly)
 const focus = computed(() => focusPreference.value && !currentFile.value?.readOnly)
 let loadingContent = false
@@ -1861,6 +1867,7 @@ onMounted(() => {
             click: () => muya.copyAsHtml()
           },
           { label: t('menu.edit.selectAll'), click: () => muya.selectAll() },
+          bundleMenuItem(renderedLinkAt(event.target), currentFile.value?.pathname),
           ...(href
             ? [
                 {

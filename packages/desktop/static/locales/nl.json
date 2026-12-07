@@ -1089,6 +1089,20 @@
     "copyLink": "Linkadres kopiëren",
     "resumed": "De bewerkingsmodus is ingeschakeld. Automatisch opslaan is hervat."
   },
+  "bundles": {
+    "generate": "Bundel genereren",
+    "failed": "Bundel genereren mislukt",
+    "choose": "Bundelopties kiezen",
+    "alternative": "Optie",
+    "select": "Selecteer een optie",
+    "repeatedChoice": "pf vraagt om een keuze die al is gemaakt.",
+    "output": "Uitvoermap voor bundels",
+    "pathNote": "Gebruik een absoluut pad of een padsjabloon. Laat dit leeg om MarkSpec Bundles in je thuismap te gebruiken.",
+    "browse": "Map kiezen",
+    "save": "Opslaan",
+    "invalidPath": "Voer een absoluut pad in.",
+    "saveFailed": "De uitvoermap kon niet worden opgeslagen."
+  },
   "linkPreview": {
     "signInForPreview": "Aanmelden voor voorbeeld",
     "useGitHubCli": "GitHub CLI-account gebruiken",

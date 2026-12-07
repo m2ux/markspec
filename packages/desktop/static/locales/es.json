@@ -1089,6 +1089,20 @@
     "copyLink": "Copiar dirección del enlace",
     "resumed": "El modo de edición está activado. Se ha reanudado el guardado automático."
   },
+  "bundles": {
+    "generate": "Generar bundle",
+    "failed": "No se pudo generar el bundle",
+    "choose": "Elegir alternativas del bundle",
+    "alternative": "Alternativa",
+    "select": "Selecciona una alternativa",
+    "repeatedChoice": "pf ha vuelto a pedir una opción ya elegida.",
+    "output": "Carpeta de salida de bundles",
+    "pathNote": "Usa una ruta absoluta o una plantilla. Deja el campo vacío para usar MarkSpec Bundles en tu carpeta personal.",
+    "browse": "Elegir carpeta",
+    "save": "Guardar",
+    "invalidPath": "Introduce una ruta absoluta.",
+    "saveFailed": "No se pudo guardar la carpeta de salida."
+  },
   "linkPreview": {
     "signInForPreview": "Iniciar sesión para previsualizar",
     "useGitHubCli": "Usar la cuenta de GitHub CLI",

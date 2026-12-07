@@ -4,6 +4,7 @@
     class="pane-preview"
     :dir="textDirection"
     @click="focusPane"
+    @contextmenu.capture="showBundleMenu($event, file?.pathname, pane)"
   >
     <div
       v-show="file"
@@ -19,6 +20,7 @@ import { Muya, type ILinkHover, type ITocItem } from '@muyajs/core'
 import { useEditorStore } from '@/store/editor'
 import { usePaneStore } from '@/store/panes'
 import { hoverLink, leaveLink } from '@/services/linkPreview'
+import { showBundleMenu } from '@/services/bundlePreview'
 import { getTocHeadingScrollTop, resolveTocHeadingElement } from '@/util/tocNavigation'
 import { usePreviewRenderOptions } from './previewOptions'
 

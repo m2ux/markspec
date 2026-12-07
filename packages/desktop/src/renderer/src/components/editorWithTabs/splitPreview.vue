@@ -3,6 +3,7 @@
     ref="scroller"
     class="split-preview"
     :dir="textDirection"
+    @contextmenu.capture="showBundleMenu($event, currentFile?.pathname)"
   >
     <div ref="host" />
   </div>
@@ -13,6 +14,7 @@ import { markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch }
 import { storeToRefs } from 'pinia'
 import { Muya } from '@muyajs/core'
 import { useEditorStore } from '@/store/editor'
+import { showBundleMenu } from '@/services/bundlePreview'
 import { usePreviewRenderOptions } from './previewOptions'
 
 defineProps<{ textDirection: string }>()

@@ -973,13 +973,13 @@ export class SessionHost {
     }
   }
 
-  async changeFolder(editor: EditorWindow, pathname: string, replace: boolean): Promise<void> {
+  async changeFolder(editor: EditorWindow, pathname: string, replace: boolean, select = true): Promise<void> {
     await editor.sessionReady
     const id = editor.sessionStateId
     if (!id) return
     await this._enqueueWindowOperation(id, async() => {
       await this._requestCheckpoint(id)
-      editor.projectRoots.add(pathname, replace)
+      editor.projectRoots.add(pathname, replace, select)
       await this._synchronizeRoots(editor)
     })
   }

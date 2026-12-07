@@ -37,6 +37,7 @@ export type SaveDocumentResult =
 
 import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationState'
 import type { LinkPreviewDestination, LinkPreviewTarget, WebPreview } from './linkPreview'
+import type { BundleRequest, BundleResult } from './bundles'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::workspace::save': { args: [saveAs: boolean]; ret: string | null }
@@ -79,6 +80,7 @@ export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::fs::path-exists': { args: [path: string]; ret: boolean }
   'mt::fs::read-file': { args: [path: string, encoding?: string]; ret: string | Uint8Array }
   'mt::link-preview::resolve': { args: [href: string, dirname: string, kind: LinkPreviewDestination]; ret: LinkPreviewTarget }
+  'mt::bundle::generate': { args: [request: BundleRequest]; ret: BundleResult }
   'mt::link-preview::fetch-web': { args: [href: string]; ret: WebPreview | null }
   'mt::link-preview::sign-in': { args: [href: string]; ret: boolean }
   'mt::fs::readdir': { args: [path: string]; ret: string[] }

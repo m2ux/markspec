@@ -17,6 +17,25 @@ interface IActiveLinkHover extends ILinkHover {
     restoreTooltip: () => void;
 }
 
+const authoredTitles = new WeakMap<Element, string>();
+
+export function renderedLinkAt(target: EventTarget | null) {
+    const diagram = findDiagramLink(target);
+    if (diagram) {
+        const href = getDiagramLinkHref(diagram);
+        if (!href)
+            return null;
+        return { href, title: getDiagramLinkTooltip(diagram), label: diagram.querySelector('.nodeLabel, text')?.textContent ?? '', element: diagram };
+    }
+    const link = target instanceof Element ? target.closest<HTMLElement>(`${LINK_SELECTOR}, a[href]`) : null;
+    if (!(link instanceof HTMLElement))
+        return null;
+    const href = getLinkInfo(link)?.href ?? link.getAttribute('href');
+    return href
+        ? { href, title: authoredTitles.get(link) ?? link.getAttribute('title') ?? '', label: link.textContent ?? '', element: link }
+        : null;
+}
+
 function setLinkTitle(link: HTMLElement, title: string | null): void {
     if (title === null)
         link.removeAttribute('title');
@@ -59,8 +78,14 @@ function hoveredLink(target: EventTarget | null, readOnly: boolean): IActiveLink
         href,
         title: title ?? '',
         element: link,
-        setTooltipVisible: visible => setLinkTitle(link, visible ? tooltip : ''),
-        restoreTooltip: () => setLinkTitle(link, title),
+        setTooltipVisible: (visible) => {
+            authoredTitles.set(link, title ?? '');
+            setLinkTitle(link, visible ? tooltip : '');
+        },
+        restoreTooltip: () => {
+            authoredTitles.delete(link);
+            setLinkTitle(link, title);
+        },
     };
 }
 

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import en from '../../static/locales/en.json'
 import type { ElectronApplication, Page } from 'playwright'
 import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expectNoRendererErrors, launchWithMarkdown } from './helpers'
 
@@ -59,6 +60,31 @@ test('settings search focuses the exact control, including repeated selections',
     await search.fill('imageRelativeDirectoryName')
     await settings.locator('.pref-autocomplete').getByText(en.preferences.image.folderSetting.relativeFolderName, { exact: true }).click()
     await expect(settings.locator('#setting-imageRelativeDirectoryName')).toBeFocused()
+    await expectNoRendererErrors(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('bundle output settings validate and persist a path template', async() => {
+  const { app, page } = await launchWithMarkdown('# Bundle settings\n', {
+    preferences: { language: 'en' }, suppressErrorDialog: true
+  })
+  try {
+    const settings = await openSettings(app, page)
+    const row = settings.locator('#setting-bundleOutputRoot')
+    const input = row.getByRole('textbox', { name: 'Bundle output root' })
+    await input.fill(join(tmpdir(), '{unknown}'))
+    await row.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(row.getByRole('alert')).toContainText('Unknown bundle path placeholder')
+
+    const template = join(tmpdir(), '{sourceFolder}', '{link}', '{dateTime}')
+    await input.fill(template)
+    await row.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect.poll(async() => (await preferences(app)).bundleOutputRoot).toBe(template)
+    await closeSettings(app, settings)
+    const reopened = await openSettings(app, page)
+    await expect(reopened.getByRole('textbox', { name: 'Bundle output root' })).toHaveValue(template)
     await expectNoRendererErrors(app)
   } finally {
     await app.close()

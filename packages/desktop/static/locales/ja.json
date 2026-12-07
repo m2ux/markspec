@@ -1089,6 +1089,20 @@
     "copyLink": "リンクのアドレスをコピー",
     "resumed": "編集モードになりました。自動保存を再開しました。"
   },
+  "bundles": {
+    "generate": "バンドルを生成",
+    "failed": "バンドルを生成できませんでした",
+    "choose": "バンドルの選択肢を選ぶ",
+    "alternative": "選択肢",
+    "select": "選択肢を選んでください",
+    "repeatedChoice": "pf が回答済みの選択を再度要求しました。",
+    "output": "バンドルの出力先",
+    "pathNote": "絶対パスまたはパスのテンプレートを指定します。空欄の場合はホームフォルダーの MarkSpec Bundles を使用します。",
+    "browse": "フォルダーを選択",
+    "save": "保存",
+    "invalidPath": "絶対パスを入力してください。",
+    "saveFailed": "出力先を保存できませんでした。"
+  },
   "linkPreview": {
     "signInForPreview": "プレビューのためにログイン",
     "useGitHubCli": "GitHub CLI のアカウントを使う",

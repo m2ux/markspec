@@ -1089,6 +1089,20 @@
     "copyLink": "Bağlantı Adresini Kopyala",
     "resumed": "Düzenleme Modu açık. Otomatik kaydetme devam ediyor."
   },
+  "bundles": {
+    "generate": "Paket oluştur",
+    "failed": "Paket oluşturulamadı",
+    "choose": "Paket seçeneklerini belirleyin",
+    "alternative": "Seçenek",
+    "select": "Bir seçenek seçin",
+    "repeatedChoice": "pf, yanıtlanmış bir seçimi yeniden istedi.",
+    "output": "Paket çıktı klasörü",
+    "pathNote": "Mutlak bir yol veya yol şablonu kullanın. Boş bırakırsanız ana klasörünüzdeki MarkSpec Bundles kullanılır.",
+    "browse": "Klasör seç",
+    "save": "Kaydet",
+    "invalidPath": "Mutlak bir yol girin.",
+    "saveFailed": "Çıktı klasörü kaydedilemedi."
+  },
   "linkPreview": {
     "signInForPreview": "Önizleme için oturum aç",
     "useGitHubCli": "GitHub CLI hesabını kullan",
