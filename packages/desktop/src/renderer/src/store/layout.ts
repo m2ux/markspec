@@ -46,6 +46,7 @@ export const useLayoutStore = defineStore('layout', () => {
   const rightColumn = ref(defaultLayout.sidebar.activeView)
   const showSideBar = ref(defaultLayout.sidebar.visible)
   const showTabBar = ref(defaultLayout.tabBar.visible)
+  // An unset pane opens on the first bundle run. The menu can set visibility for the session.
   const showBundleOutput = ref<boolean>()
   const bundleOutputHeightPx = ref<number>()
   const splitPreview = ref(defaultLayout.modes.splitPreview)
@@ -156,7 +157,6 @@ export const useLayoutStore = defineStore('layout', () => {
     rightColumn.value = state.sidebar.activeView
     sideBarWidth.value = normalizeSideBarWidth(state.sidebar.preferredWidthPx)
     showTabBar.value = state.tabBar.visible
-    showBundleOutput.value = state.bundleOutputVisible
     bundleOutputHeightPx.value = state.bundleOutputHeightPx
     outlineVisible.value = state.outline.visible
     outlinePosition.value = state.outline.position
@@ -193,7 +193,6 @@ export const useLayoutStore = defineStore('layout', () => {
         preferredWidthPx: outlineWidth.value
       },
       tabBar: { visible: showTabBar.value },
-      bundleOutputVisible: showBundleOutput.value,
       bundleOutputHeightPx: bundleOutputHeightPx.value,
       modes: {
         sourceCode: preferencesStore.sourceCode,
@@ -244,7 +243,6 @@ export const useLayoutStore = defineStore('layout', () => {
       rightColumn.value,
       showSideBar.value,
       showTabBar.value,
-      showBundleOutput.value,
       bundleOutputHeightPx.value,
       sideBarWidth.value,
       outlineVisible.value,

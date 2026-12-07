@@ -179,7 +179,7 @@ test('Bundle Output hides the editor pane horizontal scrollbar', async() => {
   }
 })
 
-test('Bundle Output keeps its resized height and visibility across restart', async() => {
+test('Bundle Output starts closed after restart and keeps its resized height', async() => {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-layout-'))
   let running: ElectronApplication | undefined
   try {
@@ -189,7 +189,7 @@ test('Bundle Output keeps its resized height and visibility across restart', asy
     const transcript = first.page.getByRole('region', { name: 'Bundle Output' })
     await expect(transcript).toHaveCount(0)
     await clickMenuById(first.app, bundleOutputMenuId)
-    await expect(transcript.getByText('Bundle commands and their output will appear here.')).toBeVisible()
+    await expect(transcript.getByRole('log')).toBeEmpty()
     const resizer = transcript.getByRole('separator', { name: 'Resize bundle output' })
     const initialHeight = Number(await resizer.getAttribute('aria-valuenow'))
     const handle = await resizer.boundingBox()
@@ -205,20 +205,25 @@ test('Bundle Output keeps its resized height and visibility across restart', asy
     const resizedHeight = initialHeight + 70
     await expect.poll(async() => (await transcript.boundingBox())?.height).toBe(resizedHeight)
     const statePath = path.join(userDataDir, 'state', 'application-state.json')
-    const savedLayout = () => JSON.parse(fs.readFileSync(statePath, 'utf8')).session.windows[0]?.layout
-    await expect.poll(savedLayout).toMatchObject({ bundleOutputVisible: true, bundleOutputHeightPx: resizedHeight })
+    const readState = () => JSON.parse(fs.readFileSync(statePath, 'utf8'))
+    await expect.poll(() => readState().session.windows[0]?.layout.bundleOutputHeightPx).toBe(resizedHeight)
+    expect(readState().session.windows[0].layout).not.toHaveProperty('bundleOutputVisible')
     await first.app.close()
     running = undefined
 
+    const priorState = readState()
+    priorState.session.windows[0].layout.bundleOutputVisible = true
+    fs.writeFileSync(statePath, JSON.stringify(priorState))
     const restored = await launchElectron([], { userDataDir })
     running = restored.app
+    await waitForMenuReady(restored.app)
     const restoredTranscript = restored.page.getByRole('region', { name: 'Bundle Output' })
+    await expect(restoredTranscript).toHaveCount(0)
+    await expect.poll(() => bundleOutputChecked(restored.app)).toBe(false)
+    await clickMenuById(restored.app, bundleOutputMenuId)
     await expect(restoredTranscript).toBeVisible()
     await expect.poll(async() => (await restoredTranscript.boundingBox())?.height).toBe(resizedHeight)
     await expect.poll(() => bundleOutputChecked(restored.app)).toBe(true)
-    await clickMenuById(restored.app, bundleOutputMenuId)
-    await expect(restoredTranscript).toHaveCount(0)
-    await expect.poll(savedLayout).toMatchObject({ bundleOutputVisible: false, bundleOutputHeightPx: resizedHeight })
   } finally {
     await running?.close()
     fs.rmSync(userDataDir, { recursive: true, force: true })

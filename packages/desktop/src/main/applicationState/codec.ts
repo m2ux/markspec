@@ -91,8 +91,6 @@ const layout = (value: unknown): WindowLayoutState => {
   }
   if (object(value.tabBar) && typeof value.tabBar.visible === 'boolean')
     result.tabBar.visible = value.tabBar.visible
-  if (typeof value.bundleOutputVisible === 'boolean')
-    result.bundleOutputVisible = value.bundleOutputVisible
   if (nonnegative(value.bundleOutputHeightPx))
     result.bundleOutputHeightPx = value.bundleOutputHeightPx
   if (object(value.modes)) {

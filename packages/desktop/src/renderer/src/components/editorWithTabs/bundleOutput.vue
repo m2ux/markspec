@@ -35,12 +35,6 @@
       tabindex="0"
       @scroll="onScroll"
     >
-      <div
-        v-if="!transcript"
-        class="bundle-output-meta"
-      >
-        {{ t('bundles.noOutput') }}
-      </div>
       <template
         v-for="(entry, index) in transcript?.events"
         :key="index"
