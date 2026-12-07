@@ -230,7 +230,7 @@ watch(() => {
   overflow: auto;
   padding: 8px 12px;
   background: var(--editorBgColor);
-  font: 12px/1.5 ui-monospace, monospace;
+  font: 12px ui-monospace, monospace;
   user-select: text;
 }
 
@@ -269,7 +269,7 @@ watch(() => {
   flex: none;
   width: 5px;
   height: 5px;
-  margin-block-start: 5px;
+  margin-block-start: 4px;
   border-block-start: 1px solid currentColor;
   border-inline-end: 1px solid currentColor;
   transform: rotate(45deg);
@@ -286,6 +286,7 @@ watch(() => {
 
 .bundle-command code {
   min-width: 0;
+  padding-block: 0;
   font: inherit;
   white-space: pre-wrap;
 }

@@ -152,6 +152,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const options = commandLine.locator('.bundle-command-option')
     const linkArgument = commandLine.locator('.bundle-command-reference')
     await expect(commandLine).toHaveCSS('font-size', '12px')
+    await expect(commandLine).toHaveCSS('line-height', 'normal')
+    await expect(commandLine).toHaveCSS('padding-block', '0px')
     const foreground = await commandLine.evaluate(element => getComputedStyle(element).color)
     await expect(executable).toHaveText(/pf"?$/)
     await expect(executable).toHaveCSS('color', foreground)
@@ -165,6 +167,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(stdout).toHaveText('Raw <b>pf response</b>')
     await expect(stdout.locator('pre')).toHaveCSS('font-size', '11px')
     await expect(diagnosticText).toHaveCSS('font-size', '11px')
+    await expect(stdout.locator('pre')).toHaveCSS('line-height', 'normal')
     await expect(stdout.locator('pre')).toHaveCSS('font-style', 'normal')
     await expect(transcript.getByRole('heading', { name: 'Bundle Output' })).toHaveCount(0)
     await expect(stdout.locator('b')).toHaveCount(0)
@@ -190,9 +193,13 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     expect(fs.statSync(runFolder).mode & 0o077).toBe(0)
     const executableText = await executable.textContent()
     expect(await commandLine.textContent()).toBe(`${executableText} -d json --ledger -o ${runFolder} ${JSON.stringify(reference)}`)
-    const lineHeight = await commandLine.evaluate(element => parseFloat(getComputedStyle(element).lineHeight))
+    const singleLineHeight = await executable.evaluate(element => {
+      const firstPart = document.createRange()
+      firstPart.selectNodeContents(element)
+      return firstPart.getClientRects()[0].height
+    })
     const commandHeight = (await commandLine.boundingBox())!.height
-    expect(commandHeight).toBeGreaterThan(lineHeight)
+    expect(commandHeight).toBeGreaterThan(singleLineHeight)
     expect((await command.boundingBox())!.height).toBe(commandHeight)
     expect((await section.boundingBox())!.height).toBeCloseTo(
       commandHeight + (await stdout.boundingBox())!.height + (await stderr.boundingBox())!.height
