@@ -1,6 +1,6 @@
-import { ref, shallowRef } from 'vue'
+import { reactive, shallowRef } from 'vue'
 import { renderedLinkAt } from '@muyajs/core'
-import type { BundleChoice, BundleLink } from '@shared/types/bundles'
+import type { BundleChoice, BundleLink, BundleProcessEvent } from '@shared/types/bundles'
 import { useLayoutStore } from '@/store/layout'
 import { useProjectStore } from '@/store/project'
 import { t } from '@/i18n'
@@ -14,37 +14,82 @@ export const bundleChoicePrompt = shallowRef<{
   groups: BundleChoice[]
   finish: (picks: string[] | null) => void
 } | null>(null)
-export const generatingBundle = ref(false)
+export interface BundleTranscript {
+  startedAt: number
+  events: BundleProcessEvent[]
+  status: 'generating' | 'waitingForChoices' | 'published' | 'cancelled' | 'failed'
+  detail: string
+}
+
+export const bundleTranscript = shallowRef<BundleTranscript | null>(null)
+let generatingBundle = false
+let stopOutput: (() => void) | undefined
+
+export function closeBundleOutput(): void {
+  stopOutput?.()
+  stopOutput = undefined
+  bundleTranscript.value = null
+}
 
 async function generateBundle(link: BundleLink): Promise<void> {
-  if (generatingBundle.value) return
-  generatingBundle.value = true
-  const startedAt = Date.now()
+  if (generatingBundle) return
+  generatingBundle = true
+  closeBundleOutput()
+  const transcript = reactive<BundleTranscript>({
+    startedAt: Date.now(),
+    events: [],
+    status: 'generating',
+    detail: ''
+  })
+  bundleTranscript.value = transcript
+  const ipc = window.electron.ipcRenderer
+  stopOutput = ipc.on('mt::bundle::output', (_event, startedAt, output) => {
+    if (startedAt !== transcript.startedAt || bundleTranscript.value !== transcript) return
+    const last = transcript.events.at(-1)
+    if ((output.kind === 'stdout' || output.kind === 'stderr') && last?.kind === output.kind) {
+      last.text += output.text
+    } else {
+      transcript.events.push(output)
+    }
+  })
   const picks: string[] = []
   try {
     for (;;) {
-      const result = await window.electron.ipcRenderer.invoke('mt::bundle::generate', {
-        ...link, startedAt, picks
+      const result = await ipc.invoke('mt::bundle::generate', {
+        ...link, startedAt: transcript.startedAt, picks
       })
-      if (result.status === 'published') return
+      if (result.status === 'published') {
+        transcript.detail = result.folder
+        transcript.status = 'published'
+        return
+      }
       if (result.status === 'failed') throw new Error(result.message)
+      transcript.status = 'waitingForChoices'
       const answers = await new Promise<string[] | null>(finish => {
         bundleChoicePrompt.value = { groups: result.groups, finish }
       })
       bundleChoicePrompt.value = null
-      if (!answers) return
+      if (!answers) {
+        transcript.status = 'cancelled'
+        return
+      }
       if (answers.some(answer => picks.includes(answer))) throw new Error(t('bundles.repeatedChoice'))
       picks.push(...answers)
+      transcript.status = 'generating'
     }
   } catch (error) {
-    void notice.notify({
-      title: t('bundles.failed'),
-      type: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
+    transcript.detail = error instanceof Error ? error.message : String(error)
+    transcript.status = 'failed'
+    if (bundleTranscript.value !== transcript) {
+      void notice.notify({
+        title: t('bundles.failed'),
+        type: 'error',
+        message: transcript.detail
+      })
+    }
   } finally {
     bundleChoicePrompt.value = null
-    generatingBundle.value = false
+    generatingBundle = false
   }
 }
 
@@ -58,7 +103,7 @@ export function bundleMenuItem(target: TargetLink | null, source?: string, pane 
     origin: { pane, root: project.activeRoot?.key ?? null }
   }
   return {
-    label: t('bundles.generate'), enabled: !generatingBundle.value,
+    label: t('bundles.generate'), enabled: !generatingBundle,
     click: () => void generateBundle(request)
   }
 }

@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { parse } from 'yaml'
-import type { BundleRequest, BundleResult } from '@shared/types/bundles'
+import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
 import { expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
 import { resolveCommand } from '../utils/resolveCommand'
@@ -101,7 +101,7 @@ async function publishedBundle(directory: string): Promise<GeneratedBundle> {
   return { status: 'published', folder, files }
 }
 
-async function readFailure(executable: string, cwd: string, env: NodeJS.ProcessEnv, error: unknown): Promise<GenerationResult> {
+async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<GenerationResult> {
   const stderr = (error as { stderr?: string })?.stderr?.trim()
   const fallback = error instanceof Error ? error.message : String(error)
   if (!stderr) return { status: 'failed', message: fallback }
@@ -116,13 +116,17 @@ async function readFailure(executable: string, cwd: string, env: NodeJS.ProcessE
   if (!first) return { status: 'failed', message: stderr }
   const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
   if (errors.length === 1 && labels.length && first.resolved) {
-    const { stdout } = await exec(executable, ['--presets=' + encodePfPath(first.resolved)], { cwd, env, ...pfOptions })
+    const { stdout } = await runPf(['--presets=' + encodePfPath(first.resolved)])
     return { status: 'choices', groups: readBundleChoices(stdout, labels) }
   }
   return { status: 'failed', message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n') }
 }
 
-export async function generateBundle(request: BundleRequest, template: string): Promise<GenerationResult> {
+export async function generateBundle(
+  request: BundleRequest,
+  template: string,
+  report: (output: BundleProcessEvent) => void
+): Promise<GenerationResult> {
   let directory: string | undefined
   try {
     if (!request || !request.source) throw new Error('Save the source document before generating a bundle.')
@@ -134,16 +138,27 @@ export async function generateBundle(request: BundleRequest, template: string): 
     if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
+    const { cwd } = entry
+    const runPf = (args: string[]) => {
+      report({ kind: 'command', executable, args, cwd })
+      const completion = exec(executable, args, { cwd, env, ...pfOptions })
+      const { child } = completion
+      child.stdout?.on('data', (text: string) => report({ kind: 'stdout', text }))
+      child.stderr?.on('data', (text: string) => report({ kind: 'stderr', text }))
+      return completion.finally(() => {
+        report({ kind: 'exit', code: child.exitCode, signal: child.signalCode })
+      })
+    }
     const parent = bundleOutputPath(template, source, entry.filename, label, origin.root, new Date(startedAt))
     // pf resolves choices before creating the output directory and can replace an existing run.
     directory = path.join(parent, 'run-' + randomUUID())
     try {
-      await exec(executable, [
+      await runPf([
         '-d', 'json', '--ledger', '-o', directory,
         ...picks.map(pick => '--pick=' + pick), entry.ref
-      ], { cwd: entry.cwd, env, ...pfOptions })
+      ])
     } catch (error) {
-      return await readFailure(executable, entry.cwd, env, error)
+      return await readFailure(runPf, error)
     }
     return await publishedBundle(directory)
   } catch (error) {

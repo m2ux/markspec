@@ -376,7 +376,10 @@ class WindowManager extends TypedEmitter<WindowManagerEvents> {
       if (!editor || !request?.origin || ![0, 1, 2, 3].includes(request.origin.pane)) {
         return { status: 'failed', message: 'The source pane is unavailable.' }
       }
-      const result = await generateBundle(request, preferences.getItem<string>('bundleOutputRoot'))
+      const frame = event.senderFrame
+      const result = await generateBundle(request, preferences.getItem<string>('bundleOutputRoot'), output => {
+        if (frame && !frame.isDestroyed()) frame.send('mt::bundle::output', request.startedAt, output)
+      })
       if (result.status !== 'published') return result
       try {
         await editor.openBundle(result.folder, result.files, request.origin)

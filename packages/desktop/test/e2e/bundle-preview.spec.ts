@@ -83,6 +83,49 @@ for (const mode of ['read', 'edit'] as const) {
   })
 }
 
+test('the bundle transcript shows live pf output before the process exits', async() => {
+  test.skip(process.platform === 'win32', 'The fixture uses an executable shebang.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pf-output-'))
+  const release = path.join(fixture, 'finish')
+  fs.writeFileSync(path.join(fixture, 'pf'), [
+    '#!/usr/bin/env node',
+    'const fs = require("node:fs")',
+    'process.stdout.write("Raw <b>pf response</b>\\n")',
+    'process.stderr.write("Diagnostic from pf\\n")',
+    'const waiting = setInterval(() => {',
+    '  if (!fs.existsSync(' + JSON.stringify(release) + ')) return',
+    '  clearInterval(waiting)',
+    '  clearTimeout(timeout)',
+    '  process.exitCode = 1',
+    '}, 25)',
+    'const timeout = setTimeout(() => process.exit(1), 15000)',
+    ''
+  ].join('\n'), { mode: 0o755 })
+  const { app, page } = await launchWithMarkdown('[Bundle input](entry.md)\n', {
+    preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: path.join(fixture, 'output') },
+    env: { PATH: fixture + path.delimiter + process.env.PATH }
+  })
+  try {
+    await interceptBundleMenu(app)
+    await page.getByRole('link', { name: 'Bundle input' }).click({ button: 'right' })
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    const status = transcript.getByRole('status')
+    await expect(transcript.locator('.stdout pre')).toHaveText('Raw <b>pf response</b>')
+    await expect(transcript.locator('.stdout b')).toHaveCount(0)
+    await expect(transcript.locator('.stderr pre')).toHaveText('Diagnostic from pf')
+    await expect(status).toHaveText('Generating bundle…')
+
+    fs.writeFileSync(release, '')
+    await expect(transcript.locator('.bundle-exit')).toHaveText('pf exited with code 1')
+    await expect(status).toHaveText('Bundle generation failed')
+    expect(app.windows()).toEqual([page])
+  } finally {
+    fs.writeFileSync(release, '')
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
+
 test('a link with two pf picks publishes every bundle and opens its tabs in the next pane', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
@@ -125,14 +168,20 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     await interceptBundleMenu(app)
     const link = page.getByRole('link', { name: 'Make Bundle' })
     const chooser = page.getByRole('dialog', { name: 'Choose Bundle Alternatives' })
-    const progress = page.getByRole('status').filter({ hasText: 'Generating bundle' })
+    const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    const status = transcript.getByRole('status')
+    const commands = transcript.locator('.bundle-command pre')
+    const presets = /--presets=entry%20%23file\.md/
     await link.click({ button: 'right' })
-    await expect(progress).toBeVisible()
     await expect(chooser).toBeVisible()
-    await expect(progress).toHaveCount(0)
+    await expect(status).toHaveText('Waiting for alternatives')
+    await expect(commands).toHaveText([/pf -d json --ledger/, presets])
+    await expect(transcript.locator('.stderr pre')).toContainText('E_ALTERNATIVE_UNRESOLVED')
+    await expect(transcript.locator('.stdout pre')).toContainText('Use beta.')
     const darkSurface = await expectChooserTheme(chooser)
     await chooser.getByRole('button', { name: 'Cancel' }).click()
     await expect(chooser).toHaveCount(0)
+    await expect(status).toHaveText('Bundle generation cancelled')
     await expect(page.locator('.document-pane')).toHaveCount(1)
     await expect(page.locator('.folder-rail__item')).toHaveCount(1)
     expect(fs.existsSync(output)).toBe(false)
@@ -157,7 +206,11 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     await expect(tabs(page, 0)).toHaveText(['index.md'])
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
     await expect(pane(page, 1).getByRole('heading', { name: 'Bundle Entry' })).toBeVisible()
-    await expect(progress).toHaveCount(0)
+    await expect(status).toHaveText('Bundle ready')
+    await expect(commands).toHaveText([/pf -d json --ledger/, presets, /--pick=beta --pick=live/])
+    await expect(transcript.locator('.bundle-exit')).toHaveText([
+      /pf exited with code [1-9]/, 'pf exited with code 0', 'pf exited with code 0'
+    ])
     await expect(editorBackground).toHaveCSS('background-color', lightBackground)
     await expect(page.locator('.folder-rail__item')).toHaveCount(2)
     const activeFolder = page.locator('.folder-rail__item[aria-current="true"]')
@@ -167,6 +220,9 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     expect(runs).toHaveLength(1)
     const published = path.join(destination, runs[0], 'entry #file-beta+live.bundles')
     expect(fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')).toContain('picks: ["beta", "live"]')
+    await expect(transcript.locator('.bundle-output-detail')).toContainText(path.basename(published))
+    await transcript.getByRole('button', { name: 'Close bundle output' }).click()
+    await expect(transcript).toHaveCount(0)
 
     await pane(page, 0).getByRole('link', { name: 'Open Followup' }).click()
     await pane(page, 1).getByRole('link', { name: 'Run Preset' }).click({ button: 'right' })
@@ -174,6 +230,7 @@ test('a link with two pf picks publishes every bundle and opens its tabs in the 
     await expect(tabs(page, 0)).toHaveText(['index.md'])
     await expect(tabs(page, 1)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md', 'followup.md'])
     await expect(tabs(page, 2)).toHaveText(['entry #file-beta+live.bundle.md', 'worker.bundle.md'])
+    await expect(commands).toHaveText([/pf -d json --ledger/])
     await expect(activeFolder).toHaveAttribute('data-folder-key', fs.realpathSync(source))
     await expect(page.locator('.folder-rail__item')).toHaveCount(3)
     expect(openedWindows).toHaveLength(0)
