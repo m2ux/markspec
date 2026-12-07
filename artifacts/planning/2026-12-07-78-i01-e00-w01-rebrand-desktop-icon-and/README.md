@@ -6,7 +6,7 @@
 
 W01 and W02 deliver the desktop identity and release packaging as one unit. They share the builder configuration and target the [rebrand preparation base](https://github.com/m2ux/markspec/tree/i01/e00/develop).
 
-The packaged app keeps its installed profile while the displayed name, original icon, and release artifacts identify Prosiform Studio. The documentation and website work uses the resulting artifact contract.
+The packaged app keeps its installed profile while the displayed name, Prosiform mark, and release artifacts identify Prosiform Studio. The documentation and website work uses the same mark and the resulting artifact contract.
 
 ## Artifacts
 

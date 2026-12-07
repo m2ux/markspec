@@ -2,6 +2,8 @@
 
 The [current candidate](https://github.com/m2ux/markspec/commit/5d82b99a340af1cdf50ebcf402f7437b2df6607c) includes the review fixes below. The desktop, upgrade and artifact sections preserve evidence from earlier candidate revisions. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
 
+AC6 calls for the pinned Prosiform mark. The packaged icon results below record the artwork in the builds they inspected. Acceptance requires inspecting packaged builds derived from the [Prosiform source SVG](https://github.com/m2ux/prosiform/blob/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg).
+
 ## Review Fixes
 
 - The macOS bundle retains `MarkSpec.app` and supplies Prosiform Studio through its localized bundle metadata. Foundation reported `Prosiform Studio` for the packaged app on the macOS runner. [macOS display-name check](https://github.com/m2ux/markspec/actions/runs/47813233316/job/146608745713)

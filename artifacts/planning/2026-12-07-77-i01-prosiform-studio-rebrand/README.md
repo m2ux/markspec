@@ -4,7 +4,7 @@
 
 ## Executive Summary
 
-Prosiform Studio is the Markdown editor for agent specs, skills, and instructions. The rebrand gives the existing MarkSpec GitHub repository, desktop app, docs, CI, and release assets that identity, with an original app icon and the existing user data intact.
+Prosiform Studio is the Markdown editor for agent specs, skills, and instructions. The rebrand gives the existing repository, desktop app, docs, CI, and release assets that identity and retains existing user data. The desktop and web branding share the [Prosiform mark](https://github.com/m2ux/prosiform/blob/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg).
 
 The plan prepares the desktop and release pipeline before renaming the GitHub repository in place and publishing the first branded release. Website validation stays in CI. Publishing is paused until the owner creates the new Prosiform site.
 

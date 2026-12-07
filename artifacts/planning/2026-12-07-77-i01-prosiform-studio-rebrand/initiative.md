@@ -18,7 +18,7 @@ The old name collides with another Markdown specification project.
 ## Proposal
 
 - **One public identity.**
-  Use Prosiform Studio and its original icon in the desktop app, active documentation, GitHub metadata, and the first branded release. Preserve the installation identity and existing profile.
+  Use the Prosiform Studio name and the Prosiform mark in the desktop app, current documentation, website, GitHub metadata, and first branded release. Preserve the installation identity and existing profile.
 - **An in-place repository rename.**
   Keep issues, pull requests, releases, and board links on the same repository. Verify active workflows and canonical links at the new slug.
 - **Website checks without publishing.**
@@ -38,7 +38,7 @@ The old name collides with another Markdown specification project.
 - [ ] **AC3.** Current docs describe Prosiform Studio and resolve to the correct repo, release, and support links, as verified by the public link and install-command checks.
 - [ ] **AC4.** The release pipeline publishes a complete branded platform manifest at the new repository, as verified by the first tagged CI run and release readback.
 - [ ] **AC5.** Website CI validates the project during the publishing pause, as verified by a successful workflow run on the renamed repository.
-- [ ] **AC6.** The packaged desktop app displays an original Prosiform Studio icon on each supported desktop family, as verified by the platform icon smoke.
+- [ ] **AC6.** The packaged desktop app and installers display the Prosiform mark on Windows, macOS, and Linux, as verified by inspection against the source SVG in R4.
 
 ## Non-Goals
 
@@ -51,3 +51,4 @@ The old name collides with another Markdown specification project.
 - **R1.** [Planning Record](https://github.com/m2ux/markspec/tree/engineering/artifacts/planning/2026-12-07-77-i01-prosiform-studio-rebrand) — Scope, reviewed work items, and evidence.
 - **R2.** **Source.** [Confirmed Goal](https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-07-77-i01-prosiform-studio-rebrand/goal.md) — Requirements as agreed for the rebrand.
 - **R3.** [Repository Rename Behavior](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository) — Redirect behavior and exceptions.
+- **R4.** **Source.** [Prosiform Mark](https://github.com/m2ux/prosiform/blob/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg) — Canonical artwork for Prosiform Studio branding.
