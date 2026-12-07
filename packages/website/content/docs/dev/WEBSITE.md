@@ -50,4 +50,4 @@ pnpm --filter marktext-website cf:smoke
 pnpm --filter marktext-website cf:preview
 ```
 
-The smoke check starts a local Worker on port `8788` and checks the homepage, documentation, metadata and search index. Use the local Worker preview to check deployment-specific behavior. Publishing uses the separate `cf:deploy` command and requires the project's Cloudflare credentials.
+The smoke check starts a local Worker on port `8788` and checks the homepage, documentation, metadata and search index. Use the local Worker preview to check deployment-specific behavior. Website CI runs validation on pull requests and updates to `develop`. Publishing is paused until the new Prosiform site is ready.

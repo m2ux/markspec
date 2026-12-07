@@ -154,7 +154,7 @@ pnpm run minify-locales
 pnpm run perf:inspect       # attach when ready
 pnpm run perf:inspect-brk   # break on first line
 
-# Website (validated and deployed by website-deploy.yml)
+# Website (validated by website-deploy.yml)
 pnpm --filter marktext-website dev      # Next.js dev server
 pnpm --filter marktext-website build    # Next.js build → packages/website/.next/
 ```
