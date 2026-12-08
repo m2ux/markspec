@@ -20,7 +20,7 @@ The current application requires macOS 13 (Ventura) or later; see [supported pla
 | Artifact                            | When to choose                    |
 | ----------------------------------- | --------------------------------- |
 | `prosiform-studio-mac-arm64-<version>.dmg`  | Apple Silicon, when a native build is available.                    |
-| `prosiform-studio-mac-x64-<version>.dmg`    | Intel Macs.                       |
+| `prosiform-studio-mac-x64-<version>.dmg`    | Intel Macs and Apple Silicon Macs with Rosetta 2. |
 | `prosiform-studio-mac-<arch>-<version>.zip` | Plain zip alternative to the DMG. |
 
 Open the DMG and drag Prosiform Studio into **Applications**. The bundle is named `MarkSpec.app` so it replaces an installed copy. The packaging configuration sets `mac.notarize: false`, so macOS may block the first launch. If macOS blocks the app, review the system's security prompt before proceeding.
@@ -68,9 +68,9 @@ This example packages Linux x64. On another host or architecture, choose the mat
 
 ## Updating
 
-Use the application's **Check for Updates** action to look for an update. If one is available, Prosiform Studio asks whether to download and install it. Downloading starts after confirmation; once it finishes, the application quits to install the update. Save your work before accepting.
+The Windows setup installation and Linux AppImage offer **Check for Updates**. Save your work before accepting an update, because the application quits to install it.
 
-You can also download a newer package from the releases page and install or extract it using the instructions above.
+For any package format, you can download a newer build from the releases page and install or extract it using the instructions above.
 
 ## Uninstall
 
