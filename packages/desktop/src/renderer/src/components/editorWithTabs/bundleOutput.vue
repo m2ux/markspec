@@ -447,6 +447,7 @@ watch(() => {
 .bundle-command code {
   min-width: 0;
   padding-block: 0;
+  color: inherit;
   font: inherit;
   white-space: pre-wrap;
 }
@@ -457,6 +458,16 @@ watch(() => {
 
 .bundle-command-option {
   color: color-mix(in srgb, var(--editorColor), var(--themeColor) 30%);
+}
+
+@media (prefers-contrast: no-preference) {
+  .bundle-process:not(:last-of-type) > .bundle-command:not(:hover, :focus-visible) {
+    color: color-mix(in srgb, var(--editorColor) 85%, var(--editorBgColor));
+
+    & .bundle-command-option {
+      color: inherit;
+    }
+  }
 }
 
 .bundle-command-reference {
