@@ -41,7 +41,7 @@
   WriteRegStr SHELL_CONTEXT "Software\Classes\${MT_PROGID}" \
     "" "Prosiform Studio Markdown Document"
   WriteRegExpandStr SHELL_CONTEXT "Software\Classes\${MT_PROGID}\DefaultIcon" \
-    "" "$INSTDIR\resources\icons\md.ico,0"
+    "" '"$INSTDIR\resources\md.ico",0'
   WriteRegExpandStr SHELL_CONTEXT "Software\Classes\${MT_PROGID}\shell\open\command" \
     "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
 

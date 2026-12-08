@@ -50,6 +50,11 @@ describe('Windows Markdown file association (build/windows/installer.nsh)', () =
     expect(script).toContain('OpenWithProgids')
   })
 
+  it('points Explorer at the icon electron-builder installs for the file association', () => {
+    const iconEntry = customInstall.match(/DefaultIcon"\s+\\\s*\n[^\n]+/)
+    expect(iconEntry?.[0]).toContain('"$INSTDIR\\resources\\md.ico",0')
+  })
+
   it('quotes the executable path in every open command it writes', () => {
     const commands = customInstall.match(/shell\\open\\command"\s+\\\s*\n[^\n]+/g) ?? []
     expect(commands).toHaveLength(2)

@@ -8,6 +8,7 @@ import { move } from 'fs-extra'
 import { parse } from 'yaml'
 import writeFileAtomic from 'write-file-atomic'
 import { contentSha256 } from 'common/filesystem'
+import { APP_NAME } from '@shared/product'
 import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
 import { expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
@@ -318,7 +319,7 @@ export async function generateBundle(
       || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
     const entry = entryFor(source, href, title, label)
     const executable = await resolveCommand('pf')
-    if (!executable) throw new Error('Prosiform pf was not found. Install pf so MarkSpec can find it on your PATH.')
+    if (!executable) throw new Error(`Prosiform pf was not found. Install pf so ${APP_NAME} can find it on your PATH.`)
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }
     const { cwd } = entry
