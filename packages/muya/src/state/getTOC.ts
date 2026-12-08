@@ -1,10 +1,12 @@
 import type Content from '../block/base/content';
 import type Parent from '../block/base/parent';
 import type { Muya } from '../muya';
+import { CLASS_NAMES } from '../config';
 import { parseInline } from '../inline/parser/lexer';
 import { tokensToInlineHtml, tokensToPlainText } from '../inline/projection';
 import { getUniqueId } from '../utils';
-import { generateGithubSlug } from '../utils/slug';
+import { getBlock } from '../utils/dom';
+import { createHeadingSlugger, HEADING_SELECTOR } from '../utils/slug';
 
 export interface ITocItem {
     content: string;
@@ -31,7 +33,7 @@ export function stableSlug(block: Parent): string {
 
 export function getTOC(muya: Muya): ITocItem[] {
     const { scrollPage } = muya.editor;
-    if (!scrollPage)
+    if (!scrollPage?.domNode)
         return [];
 
     // Headings are tokenized outside a rendered block, so the reference
@@ -40,11 +42,16 @@ export function getTOC(muya: Muya): ITocItem[] {
     const labels = muya.editor.inlineEngine.collectReferenceDefinitions();
 
     const items: ITocItem[] = [];
+    const claimSlug = createHeadingSlugger(scrollPage.domNode);
 
-    for (const node of scrollPage.children.iterator()) {
-        const { blockName } = node;
-        if (blockName !== 'atx-heading' && blockName !== 'setext-heading')
+    for (const heading of scrollPage.domNode.querySelectorAll(HEADING_SELECTOR)) {
+        const node = getBlock(heading);
+        const blockName = node?.blockName;
+        if (blockName !== 'atx-heading' && blockName !== 'setext-heading') {
+            if (!heading.id && heading.closest(`.${CLASS_NAMES.MU_HTML_PREVIEW}`))
+                claimSlug(heading.textContent ?? '');
             continue;
+        }
 
         const block = node as IHeadingBlock;
         const head = block.children.head as Content | null;
@@ -61,14 +68,16 @@ export function getTOC(muya: Muya): ITocItem[] {
         });
 
         const content = tokensToPlainText(tokens).trim();
-        const contentHtml = tokensToInlineHtml(tokens).trim();
+        const githubSlug = claimSlug(content);
+        if (block.parent !== scrollPage)
+            continue;
 
         items.push({
             content,
-            contentHtml,
+            contentHtml: tokensToInlineHtml(tokens).trim(),
             lvl: block.meta.level,
             slug: stableSlug(block),
-            githubSlug: generateGithubSlug(content),
+            githubSlug,
         });
     }
 
