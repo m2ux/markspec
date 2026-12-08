@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from 'yaml'
 import type { BundleChoice } from '@shared/types/bundles'
@@ -10,13 +10,20 @@ type Preset = {
   imports?: unknown
 }
 
+function resolvePresetReference(reference: string, file: string): { pathname: string; anchor: string } {
+  const hash = reference.indexOf('#')
+  const name = hash < 0 ? reference : reference.slice(0, hash)
+  return {
+    pathname: name ? resolveLocalLinkTarget(name, path.dirname(file)).pathname : file,
+    anchor: hash < 0 ? '' : decodeURIComponent(reference.slice(hash + 1))
+  }
+}
+
 export async function entryRoutesMissingTarget(
   entry: string, cwd: string, target: { reference: string; source: string }
 ): Promise<boolean> {
   const writer = path.resolve(cwd, target.source.replace(/(?::\d+){1,2}$/, ''))
-  const missing = target.reference.startsWith('#')
-    ? { pathname: writer, anchor: target.reference.slice(1) }
-    : resolveLocalLinkTarget(target.reference, path.dirname(writer))
+  const missing = resolvePresetReference(target.reference, writer)
   const frontmatter = /^\uFEFF?---\r?\n([\s\S]*?)^(?:---|\.\.\.)(?:\r?\n|$)/m
   const head = frontmatter.exec(await readFile(entry, 'utf8'))
   if (!head || head.index !== 0) return false
@@ -31,8 +38,12 @@ export async function entryRoutesMissingTarget(
         if (!pair || typeof pair !== 'object') continue
         for (const [key, substitute] of Object.entries(pair)) {
           if (typeof substitute !== 'string') continue
-          const { pathname, anchor } = resolveLocalLinkTarget(key, path.dirname(file))
-          if (pathname === missing.pathname && (!anchor || anchor === missing.anchor)) return true
+          const { pathname, anchor } = resolvePresetReference(key, file)
+          if (pathname !== missing.pathname || (anchor && anchor !== missing.anchor)) continue
+          // A replacement path is relative to the document named by the key.
+          const replacement = resolvePresetReference(substitute, pathname).pathname
+          const available = await stat(replacement).then(file => file.isFile()).catch(() => false)
+          if (available) return true
         }
       }
     }

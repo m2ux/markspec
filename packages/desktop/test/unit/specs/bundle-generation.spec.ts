@@ -31,7 +31,7 @@ describe('bundle output paths', () => {
 })
 
 describe('pf choice diagnostics', () => {
-  it('requires a matching choice substitution in the scope of the missing link', async() => {
+  it('requires an available replacement for the decoded reference in the scope of the missing link', async() => {
     const directory = await mkdtemp(path.join(tmpdir(), 'markspec-choice-routing-'))
     const entry = path.join(directory, 'entry.md')
     try {
@@ -48,9 +48,12 @@ describe('pf choice diagnostics', () => {
         '---', '# Entry', ''
       ].join('\n'))
       await writeFile(path.join(directory, 'settings', 'rules.yaml'),
-        'strict: {subst: {pairs: [{"../shared.md#rules": alternate.md}]}}\n')
+        'strict: {subst: {pairs: [{"../shared.md#ru%6Ces": alternate.md}]}}\n')
+      await writeFile(path.join(directory, 'available.md'), '---\nprosiform: {}\n---\n')
       await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'entry.md:4' })).resolves.toBe(true)
       await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'stage.md:4' })).resolves.toBe(false)
+      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#rules', source: 'stage.md:4' })).resolves.toBe(false)
+      await writeFile(path.join(directory, 'alternate.md'), '---\nprosiform: {}\n---\n')
       await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#rules', source: 'stage.md:4' })).resolves.toBe(true)
       await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#other', source: 'stage.md:4' })).resolves.toBe(false)
     } finally {

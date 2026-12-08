@@ -1121,23 +1121,23 @@ test('an untitled bundle link offers alternatives that supply a missing target',
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-untitled-'))
   const entry = path.join(fixture, 'index.md')
-  fs.writeFileSync(entry, '# Source\n\n[Choose](workflow.md)\n\n[Broken](broken.md)\n')
-  fs.writeFileSync(path.join(fixture, 'stage.md'), '---\nprosiform: {}\n---\n# Stages\n\n## Stage\n\nFollow [¬ harness](harness.md).\n')
-  const choices = [
+  fs.writeFileSync(entry, '# Source\n\n[Choose](workflow.md)\n\n[Broken](broken.md)\n\n[Stale](stale.md)\n')
+  fs.writeFileSync(path.join(fixture, 'stage.md'), '---\nprosiform: {}\n---\n# Stages\n\n## Stage\n\nFollow [¬ harness](harness.md#review).\n')
+  const choices = (alpha: string, beta: string) => [
     '---', 'prosiform:',
     '  alpha:',
     '    choice: {group: harness, states: Use alpha.}',
-    '    subst: {scope: run, pairs: [{harness.md: alpha.md}]}',
+    '    subst: {scope: run, pairs: [{"harness.md#re%76iew": "' + alpha + '#ready"}]}',
     '  beta:',
     '    choice: {group: harness, states: Use beta.}',
-    '    subst: {scope: run, pairs: [{harness.md: beta.md}]}',
+    '    subst: {scope: run, pairs: [{"harness.md#re%76iew": "' + beta + '#ready"}]}',
     '---', ''
   ].join('\n')
-  fs.writeFileSync(path.join(fixture, 'broken.md'), choices + '# Broken\n\nFollow [¬ missing](missing.md).\n')
-  fs.writeFileSync(path.join(fixture, 'workflow.md'), choices + '# Entry\n\n[↳ Stage](stage.md#stage)\n')
-  for (const name of ['alpha', 'beta']) {
-    fs.writeFileSync(path.join(fixture, name + '.md'), '---\nprosiform: {}\n---\n# ' + name + '\n')
-  }
+  const availableChoices = choices('missing-alpha.md', 'beta.md')
+  fs.writeFileSync(path.join(fixture, 'broken.md'), availableChoices + '# Broken\n\nFollow [¬ missing](missing.md).\n')
+  fs.writeFileSync(path.join(fixture, 'workflow.md'), availableChoices + '# Entry\n\n[↳ Stage](stage.md#stage)\n')
+  fs.writeFileSync(path.join(fixture, 'stale.md'), choices('missing-alpha.md', 'missing-beta.md') + '# Stale\n\n[↳ Stage](stage.md#stage)\n')
+  fs.writeFileSync(path.join(fixture, 'beta.md'), '---\nprosiform: {}\n---\n# Beta\n\n## Ready\n\nReplacement content.\n')
   const { app, page } = await launchElectron([fixture, entry], {
     preferences: { language: 'en', defaultOpenMode: 'read' }
   })
@@ -1158,12 +1158,14 @@ test('an untitled bundle link offers alternatives that supply a missing target',
     await expect(output.locator('.bundle-command code').last()).toContainText('--pick=beta')
 
     const commands = output.locator('.bundle-process')
-    const count = await commands.count()
-    await page.getByRole('link', { name: 'Broken' }).click({ button: 'right' })
-    await expect(output.getByRole('status')).toHaveText('Bundle generation failed')
-    await expect(chooser).toHaveCount(0)
-    await expect(commands).toHaveCount(count + 1)
-    await expect(commands.last().locator('.stderr')).toContainText('E_TARGET_NOT_FOUND')
+    for (const name of ['Broken', 'Stale']) {
+      const count = await commands.count()
+      await page.getByRole('link', { name }).click({ button: 'right' })
+      await expect(commands).toHaveCount(count + 1)
+      await expect(output.getByRole('status')).toHaveText('Bundle generation failed')
+      await expect(chooser).toHaveCount(0)
+      await expect(commands.last().locator('.stderr')).toContainText('E_TARGET_NOT_FOUND')
+    }
   } finally {
     await app.close()
     fs.rmSync(fixture, { recursive: true, force: true })
