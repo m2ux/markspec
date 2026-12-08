@@ -11,7 +11,7 @@ import { renderMermaid } from '../utils/diagram/mermaid';
 
 import { getHighlightHtml } from '../utils/marked';
 import { sanitizeExportHtml } from '../utils/sanitizeExportHtml';
-import { claimHeadingSlug } from '../utils/slug';
+import { createHeadingSlugger, HEADING_SELECTOR } from '../utils/slug';
 import { transformFootnotes } from './transformFootnotes';
 
 // Inline core styles so exported documents render offline.
@@ -158,19 +158,12 @@ export class MarkdownToHtml {
 
     // Generate unique GitHub-style heading IDs without replacing or colliding with explicit IDs.
     private _injectHeadingIds(container: HTMLElement) {
-        const headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
-        const seen = new Set<string>();
-
-        // Reserve any pre-existing ids first so generated slugs never collide
-        // with them.
-        for (const heading of headings) {
-            if (heading.id)
-                seen.add(heading.id);
-        }
+        const headings = container.querySelectorAll(HEADING_SELECTOR);
+        const claimSlug = createHeadingSlugger(container);
 
         for (const heading of headings) {
             if (!heading.id)
-                heading.id = claimHeadingSlug(heading.textContent ?? '', seen);
+                heading.id = claimSlug(heading.textContent ?? '');
         }
 
         return [...headings].map(heading => ({

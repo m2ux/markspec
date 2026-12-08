@@ -1,7 +1,8 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Muya } from '../muya';
+import { MarkdownToHtml } from '../state/markdownToHtml';
 
 // Regression coverage for PR-15: re-introduces marktext's TOC API as a
 // public muya method (`muya.getTOC()`). Mirrors marktext's `tocCtrl.js`
@@ -234,6 +235,27 @@ describe('muya.getTOC()', () => {
         ]);
         expect(new Set(toc.map(item => item.slug)).size).toBe(toc.length);
         expect(muya.getTOC()).toEqual(toc);
+    });
+
+    it('matches export numbering across nested headings and explicit HTML anchors', async () => {
+        const markdown = [
+            '## Template',
+            '> ## Template',
+            '<h2>Template</h2>',
+            '## Template',
+            '<div id="template-2">Explicit anchor</div>',
+        ].join('\n\n');
+        const muya = bootMuya(markdown);
+        const { html, headings } = await new MarkdownToHtml(markdown).renderHtmlWithHeadings();
+
+        expect(headings.map(heading => heading.slug)).toEqual([
+            'template',
+            'template-1',
+            'template-3',
+            'template-4',
+        ]);
+        expect(muya.getTOC().map(heading => heading.githubSlug)).toEqual(['template', 'template-4']);
+        expect(html.match(/id="template-2"/g)).toHaveLength(1);
     });
 
     it('returns the same `slug` across repeated getTOC() calls on the same document', () => {

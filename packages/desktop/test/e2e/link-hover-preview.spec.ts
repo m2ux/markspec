@@ -15,7 +15,7 @@ const writeDocs = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-link-preview-'))
   fs.mkdirSync(path.join(dir, 'flows'))
   const files: Record<string, string> = {
-    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#template-2) or preview [JSON](config.json "Configuration"), [YAML](config.yaml), [YML](config.YML), [TOML](config.toml), or [Makefile](Makefile).\n\nDownload the [binary](binary.dat "Archive").\n\n## Template\n\nFirst template.\n\n## Template\n\nSecond template.\n\n## Template\n\nThird template.\n',
+    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#template-3) or preview [JSON](config.json "Configuration"), [YAML](config.yaml), [YML](config.YML), [TOML](config.toml), or [Makefile](Makefile).\n\nDownload the [binary](binary.dat "Archive").\n\n> ## Template\n\n## Template\n\nFirst template.\n\n## Template\n\nSecond template.\n\n## Template\n\nThird template.\n',
     'flows/prepare.md': '# Prepare\n\nIntro text.\n\n## Harness flow\n\nFlow text, then [next](next.md).\n\n### Detail\n\nDetail text.\n\n## Other\n\nOther text.\n',
     'flows/next.md': '# Next\n\nNext text.\n',
     'config.json': json,
