@@ -44,14 +44,14 @@
           </button>
         </icon-tooltip>
         <icon-tooltip
-          :content="t(transcript?.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson')"
+          :content="formatAction"
           placement="top-end"
         >
           <button
             type="button"
             class="plain-button bundle-output-action bundle-output-format"
-            :aria-label="t('bundles.prettifyJson')"
-            :aria-pressed="transcript?.pretty ?? false"
+            :aria-label="formatAction"
+            :class="{ 'is-active': transcript?.pretty }"
             :disabled="!transcript"
             @click="togglePrettify"
           >
@@ -128,12 +128,16 @@
           <code><icon-tooltip
             :content="command.executable"
             placement="top-start"
-          ><span class="bundle-command-executable">pf</span></icon-tooltip><span
+          ><span
+            class="bundle-command-executable"
+            role="code"
+            :aria-description="command.executable"
+          >pf</span></icon-tooltip><span
             v-for="(part, partIndex) in parts"
             :key="partIndex"
             :class="part.style"
           >{{ part.text }}</span><span
-            v-if="transcript?.status === 'generating' && command === transcript.commands.at(-1) && !command.exit"
+            v-if="command === runningCommand"
             class="bundle-command-progress"
             aria-hidden="true"
           ><span
@@ -146,7 +150,11 @@
           :content="exitLabel"
           placement="top-start"
         >
-          <div class="bundle-command-output">
+          <div
+            class="bundle-command-output"
+            role="group"
+            :aria-description="exitLabel"
+          >
             <bundle-response
               v-for="(response, responseIndex) in command.responses"
               :key="responseIndex"
@@ -172,6 +180,14 @@
         class="bundle-output-detail"
         plain
       />
+      <span
+        v-if="transcript?.status === 'generating' && !runningCommand"
+        class="bundle-command-progress bundle-output-progress"
+        aria-hidden="true"
+      ><span
+        v-for="dot in 3"
+        :key="dot"
+      /></span>
     </div>
   </section>
 </template>
@@ -187,6 +203,11 @@ import BundleResponse from './bundleResponse'
 
 const props = defineProps<{ transcript?: BundleTranscript }>()
 const commands = computed(() => props.transcript?.commands.map(describeCommand))
+const runningCommand = computed(() => {
+  const command = props.transcript?.commands.at(-1)
+  return props.transcript?.status === 'generating' && !command?.exit ? command : undefined
+})
+const formatAction = computed(() => t(props.transcript?.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson'))
 const hasOutput = computed(() => Boolean(props.transcript?.commands.length || props.transcript?.detail))
 const MIN_FONT_SIZE = 8
 const MAX_FONT_SIZE = 28
@@ -291,7 +312,7 @@ function commandParts(args: string[]): Array<{ text: string; style?: string }> {
 watch(() => {
   const last = props.transcript?.commands.at(-1)
   const responses = last?.responses
-  return [log.value, height.value, last, responses?.length, responses?.at(-1)?.text, last?.detail, props.transcript?.detail]
+  return [log.value, height.value, last, responses?.length, responses?.at(-1)?.text, last?.detail, props.transcript?.detail, props.transcript?.status]
 }, () => {
   if (follow && log.value) log.value.scrollTop = log.value.scrollHeight
 }, { flush: 'post' })
@@ -299,11 +320,16 @@ watch(() => {
 
 <style scoped>
 .bundle-output {
+  --bundle-history-luminance: max(0, calc((y + 0.05) / 4.6 - 0.05));
   flex: none;
   display: flex;
   flex-direction: column;
   color: var(--editorColor);
   background: var(--floatBgColor);
+}
+
+:global(body.dark .bundle-output) {
+  --bundle-history-luminance: min(1, calc((y + 0.05) * 4.6 - 0.05));
 }
 
 .bundle-output-controls {
@@ -330,11 +356,11 @@ watch(() => {
 }
 
 .bundle-output-action:hover:not(:disabled),
-.bundle-output-action[aria-pressed='true'] {
+.bundle-output-action.is-active {
   background: var(--editorColor10);
 }
 
-.bundle-output-action[aria-pressed='true'] {
+.bundle-output-action.is-active {
   color: var(--themeColor);
 }
 
@@ -470,7 +496,13 @@ watch(() => {
 
 @media (prefers-contrast: no-preference) {
   .bundle-process:not(:last-of-type) > .bundle-command:not(:focus-visible) {
-    color: color-mix(in srgb, var(--editorColor) 40%, var(--editorBgColor));
+    /* XYZ Y is relative luminance. Use a neutral gray at 4.6:1 against the log background. */
+    color: color(
+      from var(--editorBgColor) xyz-d65
+      calc(0.95047 * var(--bundle-history-luminance))
+      var(--bundle-history-luminance)
+      calc(1.08883 * var(--bundle-history-luminance))
+    );
 
     & .bundle-command-option {
       color: inherit;
@@ -484,6 +516,10 @@ watch(() => {
 
 .bundle-command-progress {
   display: block;
+}
+
+.bundle-output-progress {
+  padding-inline-start: 23px;
 }
 
 .bundle-command-progress > span::before {

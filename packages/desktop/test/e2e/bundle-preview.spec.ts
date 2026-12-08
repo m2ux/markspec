@@ -212,15 +212,17 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     '  process.stderr.write(' + JSON.stringify(warning) + ')',
     '  return',
     '}',
+    'const repeated = fs.existsSync(' + JSON.stringify(invocation) + ')',
     'fs.writeFileSync(' + JSON.stringify(invocation) + ', JSON.stringify(args))',
     'process.stdout.write("Raw <b>pf response</b>\\n")',
     'process.stderr.write("Diagnostic from pf\\n")',
+    'if (repeated) process.stderr.write(' + JSON.stringify(firstDiagnostic + '\n') + ')',
     'const waiting = setInterval(() => {',
     '  if (!fs.existsSync(' + JSON.stringify(release) + ')) return',
     '  clearInterval(waiting)',
     '  clearTimeout(timeout)',
     '  process.stderr.write("Final diagnostic from pf\\n")',
-    '  process.stderr.write(' + JSON.stringify(firstDiagnostic + '\n') + ')',
+    '  if (!repeated) process.stderr.write(' + JSON.stringify(firstDiagnostic + '\n') + ')',
     '  process.exitCode = 1',
     '}, 25)',
     'const timeout = setTimeout(() => process.exit(1), 15000)',
@@ -238,7 +240,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await nativeWindow.evaluate(window => window.setContentSize(680, 800))
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
     const status = transcript.getByRole('status')
-    const format = transcript.getByRole('button', { name: 'Prettify JSON' })
+    const format = transcript.getByRole('button', { name: /^(Prettify JSON|Show raw)$/ })
     const clear = transcript.getByRole('button', { name: 'Clear output' })
     const increase = transcript.getByRole('button', { name: 'Increase font size' })
     const decrease = transcript.getByRole('button', { name: 'Decrease font size' })
@@ -262,6 +264,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(commandLine).toHaveCSS('padding-block', '0px')
     const foreground = await commandLine.evaluate(element => getComputedStyle(element).color)
     await expect(executable).toHaveText('pf')
+    await expect(executable).toHaveAccessibleDescription(path.join(fixture, 'pf'))
     await expect(executable).toHaveCSS('color', foreground)
     await expect(executable).toHaveCSS('font-weight', '500')
     await expect(options).toHaveText(['-d', '--ledger', '-o'])
@@ -394,11 +397,37 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const mutedColor = await earlierCommandText.evaluate(element => getComputedStyle(element).color)
     await earlierCommand.hover()
     await expect(earlierCommandText).toHaveCSS('color', mutedColor)
+    const historyContrast = () => earlierCommandText.evaluate(element => {
+      const log = element.closest('.bundle-output-log')
+      const canvas = document.createElement('canvas')
+      const context = canvas.getContext('2d', { willReadFrequently: true })
+      if (!log || !context) throw new Error('Cannot measure Bundle Output colors')
+      const luminance = (color: string) => {
+        context.fillStyle = color
+        context.fillRect(0, 0, 1, 1)
+        const channels = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3), value => {
+          const srgb = value / 255
+          return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+        })
+        return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
+      }
+      const [dark, light] = [
+        luminance(getComputedStyle(log).backgroundColor),
+        luminance(getComputedStyle(element).color)
+      ].sort((a, b) => a - b)
+      return (light + 0.05) / (dark + 0.05)
+    })
+    await expect.poll(historyContrast).toBeGreaterThanOrEqual(4.5)
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'cadmium-prism' }))
+    await expect(transcript.getByRole('log')).toHaveCSS('background-color', 'rgb(40, 40, 40)')
+    await expect.poll(historyContrast).toBeGreaterThanOrEqual(4.5)
+    await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
+    await expect(transcript.getByRole('log')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(diagnosticText).toHaveCSS('color', commandColor)
     await expect(diagnosticText.locator('.token.property').first()).not.toHaveCSS('color', commandColor)
     const previousDiagnostic = sections.first().locator('.stderr pre')
     await expect(format.locator('svg')).toBeVisible()
-    await expect(format).toHaveAttribute('aria-pressed', 'false')
+    await expect(format).toHaveAccessibleName('Prettify JSON')
     await expect(sections.getByRole('button', { name: 'Prettify JSON', includeHidden: true })).toHaveCount(0)
     const clearBox = await clear.boundingBox()
     const closeBox = await transcript.getByRole('button', { name: 'Close', exact: true }).boundingBox()
@@ -415,7 +444,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await format.hover()
     await expect(tooltip.filter({ hasText: 'Prettify JSON' })).toBeVisible()
     await format.click()
-    await expect(format).toHaveAttribute('aria-pressed', 'true')
+    await expect(format).toHaveAccessibleName('Show raw')
     expect(await diagnosticText.textContent()).toBe([
       'Diagnostic from pf',
       '{',
@@ -436,14 +465,14 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript).toHaveCount(0)
     await clickMenuById(app, bundleOutputMenuId)
-    await expect(format).toHaveAttribute('aria-pressed', 'true')
+    await expect(format).toHaveAccessibleName('Show raw')
     await expect(diagnosticText).toHaveCSS('font-size', '12px')
     await decrease.press('Space')
     await expect(diagnosticText).toHaveCSS('font-size', '11px')
     await expect(stdout.locator('pre')).toHaveCSS('font-size', '11px')
     await expect(previousDiagnostic).toHaveCSS('font-size', '11px')
     await format.press('Space')
-    await expect(format).toHaveAttribute('aria-pressed', 'false')
+    await expect(format).toHaveAccessibleName('Prettify JSON')
     expect(await previousDiagnostic.textContent()).toContain(firstDiagnostic)
     expect(await stdout.locator('pre').textContent()).toBe(result)
     expect(await diagnosticText.textContent()).toBe(warning)
@@ -459,14 +488,17 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     fs.unlinkSync(release)
     await page.getByRole('link', { name: '¬ workflow' }).click({ button: 'right' })
     await expect(stdout).toHaveText('Raw <b>pf response</b>')
+    await expect(stderr).toContainText(firstDiagnostic)
     await clear.click()
-    await expect(log).toBeEmpty()
+    await expect(sections).toHaveCount(0)
+    await expect(log.locator('.bundle-output-progress')).toBeVisible()
     await expect(status).toHaveText('Generating bundle…')
     fs.writeFileSync(release, '')
     await expect(status).toHaveText('Bundle generation failed')
+    await expect(log.locator('.bundle-output-progress')).toHaveCount(0)
     await expect(stderr).toContainText('Final diagnostic from pf')
     await expect(log).not.toContainText('Raw <b>pf response</b>')
-    await expect(section.locator('.bundle-output-detail')).toHaveCount(0)
+    await expect(section.locator('.bundle-output-detail')).toHaveText('Structured failure\nTry again.')
     expect(app.windows()).toEqual([page])
   } finally {
     fs.writeFileSync(release, '')
@@ -1091,8 +1123,7 @@ test('an untitled bundle link offers alternatives that supply a missing target',
   const entry = path.join(fixture, 'index.md')
   fs.writeFileSync(entry, '# Source\n\n[Choose](workflow.md)\n\n[Broken](broken.md)\n')
   fs.writeFileSync(path.join(fixture, 'stage.md'), '---\nprosiform: {}\n---\n# Stages\n\n## Stage\n\nFollow [¬ harness](harness.md).\n')
-  fs.writeFileSync(path.join(fixture, 'broken.md'), '---\nprosiform: {}\n---\n# Broken\n\nFollow [¬ missing](missing.md).\n')
-  fs.writeFileSync(path.join(fixture, 'workflow.md'), [
+  const choices = [
     '---', 'prosiform:',
     '  alpha:',
     '    choice: {group: harness, states: Use alpha.}',
@@ -1100,8 +1131,10 @@ test('an untitled bundle link offers alternatives that supply a missing target',
     '  beta:',
     '    choice: {group: harness, states: Use beta.}',
     '    subst: {scope: run, pairs: [{harness.md: beta.md}]}',
-    '---', '# Entry', '', '[↳ Stage](stage.md#stage)', ''
-  ].join('\n'))
+    '---', ''
+  ].join('\n')
+  fs.writeFileSync(path.join(fixture, 'broken.md'), choices + '# Broken\n\nFollow [¬ missing](missing.md).\n')
+  fs.writeFileSync(path.join(fixture, 'workflow.md'), choices + '# Entry\n\n[↳ Stage](stage.md#stage)\n')
   for (const name of ['alpha', 'beta']) {
     fs.writeFileSync(path.join(fixture, name + '.md'), '---\nprosiform: {}\n---\n# ' + name + '\n')
   }
