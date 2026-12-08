@@ -131,6 +131,7 @@ jobs:
             [[ "$(dpkg-deb --field "${deb[0]}" Architecture)" == "$arch" ]]
           done
           python -m pip install PyYAML==6.0.3
+          python scripts/test-merge-release-artifacts.py
           python scripts/merge-release-artifacts.py artifacts dist "$version"
       - name: Generate candidate checksum manifest
         working-directory: dist
