@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useDeviceTarget } from '@/hooks/useDeviceTarget'
-import { DOWNLOAD, DOWNLOAD_PLATFORMS, architectureLabel } from '@/lib/downloads'
+import { DOWNLOAD, DOWNLOAD_PLATFORMS, PRODUCT_NAME, architectureLabel } from '@/lib/downloads'
 import { PROJECT_INFO, RELEASE_DOWNLOADS } from '@/lib/project-info'
 import { EXT_LINK } from '@/lib/links'
 import { SECTIONS } from '@/lib/sections'
@@ -26,13 +26,15 @@ export default function Download() {
         <div className="download-heading reveal">
           <span className="kicker kicker--center">Made for your desktop</span>
           <h2 id="download-title">
-            Download <span className="grad-text">MarkText</span>
+            Download <span className="grad-text">{PRODUCT_NAME}</span>
           </h2>
           <p>Free and open source. Your Markdown editor, on macOS, Windows, and Linux.</p>
-          <div className="download-version">
-            <span className="tag">{PROJECT_INFO.releaseVersion}</span>
-            <span>Latest stable release</span>
-          </div>
+          {PROJECT_INFO.releaseVersion && (
+            <div className="download-version">
+              <span className="tag">{PROJECT_INFO.releaseVersion}</span>
+              <span>Latest stable release</span>
+            </div>
+          )}
         </div>
 
         <div className="download-grid">
@@ -67,7 +69,7 @@ export default function Download() {
                           className={`download-choice${recommended ? ' download-choice--recommended' : ''}`}
                           href={item.url}
                           key={item.architecture}
-                          aria-label={`Download MarkText for ${platform.label}, ${architectureLabel(platform.id, item.architecture)}, ${item.format}${recommended ? ', recommended for your device' : ''}`}
+                          aria-label={`Download ${PRODUCT_NAME} for ${platform.label}, ${architectureLabel(platform.id, item.architecture)}, ${item.format}${recommended ? ', recommended for your device' : ''}`}
                         >
                           <DownloadIcon aria-hidden="true" />
                           {architectureLabel(platform.id, item.architecture)}
@@ -76,12 +78,12 @@ export default function Download() {
                     })}
                   </div>
                   {!primary.length && (
-                    <a href={DOWNLOAD.releases} {...EXT_LINK}>
+                    <a href={DOWNLOAD.availableReleases} {...EXT_LINK}>
                       View available releases
                     </a>
                   )}
                 </div>
-                <div className="download-other">
+                {otherFormats.length > 0 && <div className="download-other">
                   <h4>Other downloads</h4>
                   <table>
                     <caption className="sr-only">Other downloads for {platform.label}</caption>
@@ -129,14 +131,7 @@ export default function Download() {
                       ))}
                     </tbody>
                   </table>
-                </div>
-                {platform.id === 'mac' && (
-                  <p className="download-homebrew">
-                    Or install with Homebrew:
-                    <br />
-                    <code className="inline">brew install --cask mark-text</code>
-                  </p>
-                )}
+                </div>}
               </article>
             )
           })}
@@ -162,10 +157,12 @@ export default function Download() {
           </details>
           <div className="download-footer-links">
             <Link href="/docs/installation">Installation guide</Link>
-            <a href={`${DOWNLOAD.releases}/tag/${PROJECT_INFO.releaseVersion}`} {...EXT_LINK}>
-              Release notes
-            </a>
-            <a href={DOWNLOAD.releases} {...EXT_LINK}>
+            {PROJECT_INFO.releaseVersion && (
+              <a href={`${DOWNLOAD.releases}/tag/${encodeURIComponent(PROJECT_INFO.releaseVersion)}`} {...EXT_LINK}>
+                Release notes
+              </a>
+            )}
+            <a href={DOWNLOAD.availableReleases} {...EXT_LINK}>
               All releases
             </a>
           </div>

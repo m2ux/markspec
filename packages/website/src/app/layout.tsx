@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
+import { DOWNLOAD, PRODUCT_NAME, REPOSITORY } from '@/lib/downloads'
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from '@/lib/sections'
 import './globals.css'
 
@@ -15,19 +16,18 @@ const geistMono = Geist_Mono({
   display: 'swap'
 })
 
-const SITE_URL = 'https://marktext.me'
-const TITLE = 'MarkText — The Markdown editor that gets out of your way'
-const DESCRIPTION =
-  'A free, open-source, real-time preview Markdown editor for macOS, Windows and Linux. Beautiful typography, 33 built-in themes, math, diagrams, footnotes — all rendered live.'
+const TITLE = `${PRODUCT_NAME} · Markdown for agent work`
+const DESCRIPTION = 'A Markdown editor for agent specs, skills, and instructions.'
+const SOCIAL_IMAGE = `https://raw.githubusercontent.com/${REPOSITORY}/develop/packages/website/public/favicon.png`
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(DOWNLOAD.repo),
   title: {
     default: TITLE,
-    template: '%s | MarkText'
+    template: `%s | ${PRODUCT_NAME}`
   },
   description: DESCRIPTION,
-  applicationName: 'MarkText',
+  applicationName: PRODUCT_NAME,
   keywords: [
     'markdown editor',
     'WYSIWYG markdown',
@@ -44,23 +44,22 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Ran Luo', url: 'https://github.com/Jocs' }],
   creator: 'Ran Luo',
-  alternates: { canonical: '/' },
+  alternates: { canonical: DOWNLOAD.repo },
   icons: { icon: '/favicon.png' },
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: SITE_URL,
-    siteName: 'MarkText',
+    url: DOWNLOAD.repo,
+    siteName: PRODUCT_NAME,
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: '/favicon.png', width: 512, height: 512, alt: 'MarkText logo' }]
+    images: [{ url: SOCIAL_IMAGE, width: 512, height: 512, alt: `${PRODUCT_NAME} logo` }]
   },
   twitter: {
     card: 'summary_large_image',
-    site: '@marktextapp',
     title: TITLE,
     description: DESCRIPTION,
-    images: ['/favicon.png']
+    images: [SOCIAL_IMAGE]
   }
 }
 
@@ -73,16 +72,15 @@ export const viewport: Viewport = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'MarkText',
+  name: PRODUCT_NAME,
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'macOS, Windows, Linux',
   description: DESCRIPTION,
-  url: SITE_URL,
-  license: 'https://github.com/marktext/marktext/blob/develop/LICENSE',
+  url: DOWNLOAD.repo,
+  license: `${DOWNLOAD.repo}/blob/develop/LICENSE`,
   author: { '@type': 'Person', name: 'Ran Luo', url: 'https://github.com/Jocs' },
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  downloadUrl: 'https://github.com/marktext/marktext/releases/latest',
-  softwareVersion: 'latest'
+  downloadUrl: DOWNLOAD.availableReleases
 }
 
 // Inline before paint to avoid theme flash.
