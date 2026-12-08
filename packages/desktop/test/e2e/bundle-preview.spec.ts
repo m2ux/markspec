@@ -321,10 +321,14 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     })
     const commandHeight = (await commandLine.boundingBox())!.height
     expect(commandHeight).toBeGreaterThan(singleLineHeight)
-    expect((await command.boundingBox())!.height).toBe(commandHeight)
-    expect((await section.boundingBox())!.height).toBeCloseTo(
-      commandHeight + (await stdout.boundingBox())!.height + (await stderr.boundingBox())!.height
-    )
+    const commandBox = await command.boundingBox()
+    const stdoutBox = await stdout.boundingBox()
+    const stderrBox = await stderr.boundingBox()
+    const sectionBox = await section.boundingBox()
+    if (!commandBox || !stdoutBox || !stderrBox || !sectionBox) throw new Error('Bundle Output is missing')
+    expect(commandBox.height).toBe(commandHeight)
+    expect(stdoutBox.y - (commandBox.y + commandHeight)).toBeCloseTo(4)
+    expect(sectionBox.height).toBeCloseTo(commandHeight + 4 + stdoutBox.height + stderrBox.height)
 
     await command.click()
     await expect(section).toHaveJSProperty('open', false)

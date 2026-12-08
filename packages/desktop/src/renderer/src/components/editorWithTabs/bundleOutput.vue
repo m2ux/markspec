@@ -421,6 +421,7 @@ watch(() => {
 
 .bundle-command-output {
   margin-inline-start: 13px;
+  padding-block-start: 4px;
 }
 
 .bundle-command {
