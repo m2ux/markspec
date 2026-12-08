@@ -11,6 +11,7 @@ W03 applies the Prosiform Studio identity and pinned Prosiform mark to current d
 | Artifact | What It Holds |
 | --- | --- |
 | [Work Item](w03.md) | Documentation, website, and CI scope |
+| [Validation](validation.md) | Artifact matching, branding, and website checks |
 
 ## Links
 
