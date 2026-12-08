@@ -19,3 +19,6 @@ This record accompanies the integration review for the desktop identity, release
 | --- | --- |
 | Epic | [Rebrand Preparation](https://github.com/m2ux/markspec/issues/78) |
 | Review pull request | [Prosiform Studio rebrand candidate](https://github.com/m2ux/markspec/pull/89) |
+| Combined desktop suite | [Hosted end-to-end checks](https://github.com/m2ux/markspec/actions/runs/48049502350/job/147419226606) |
+| Combined website validation | [Hosted site checks](https://github.com/m2ux/markspec/actions/runs/48049502415) |
+| Combined package matrix | [Candidate packaging](https://github.com/m2ux/markspec/actions/runs/48049502484) |
