@@ -1,8 +1,18 @@
 # Desktop and Packaging Validation
 
-The [current candidate](https://github.com/m2ux/markspec/commit/de2490ee67113555a521252cf1d5009cf1c306ba) integrates the desktop rebrand with the current epic base. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+The [current candidate](https://github.com/m2ux/markspec/commit/ef4af05f7e351e8052aa19a054791e75f873e3bf) integrates the desktop rebrand with the v0.9.0 development base. [Pull request #84](https://github.com/m2ux/markspec/pull/84)
+
+## v0.9.0 Development Integration
+
+The epic base is at `e7ec541a`. Both package manifests use version `0.9.0-dev` and the desktop displays Prosiform Studio. The pinned Prosiform SVG retains blob `b14945342b62165bfa601c4c93fa242002e8d887`.
+
+The desktop typecheck and build passed, along with all three startup checks. The reading-mode Cancel-and-Save test passed ten repetitions with the synchronization fix from the epic base. [PR Build](https://github.com/m2ux/markspec/actions/runs/48037170429) · [Desktop E2E](https://github.com/m2ux/markspec/actions/runs/48037170334)
+
+The checksum-verified v0.8.0 Debian package and rebuilt candidate opened the same seeded `MarkSpec` profile. The candidate reported Prosiform Studio in its launcher, title, About dialog and CLI, retained the preferences and stored Crashpad inside that profile. The launcher PNG, window PNG, SVG and license match their respective source files. The candidate Debian SHA-256 is `2a7d048a2886dd441276863dd9036c27dd3f98b537f444759df19cf7223bebf1`.
 
 ## Epic Base Integration
+
+This section records candidate `de2490ee`.
 
 The epic base is at `98b8a728b` and includes the website publishing pause and the bundle-preview integration. The editor window uses both the upstream bundle-origin type and the Prosiform Studio product name. The pinned SVG retains blob `b14945342b62165bfa601c4c93fa242002e8d887`.
 
