@@ -18,3 +18,5 @@ Reviewed the three fix commits and checked how the bundle error reaches the rend
 The rebuilt x64 Windows installer contains `resources/md.ico` at the registered path. Its update channel points to the x64 setup executable. [Windows x64 artifact](https://github.com/m2ux/markspec/actions/runs/48054742757/artifacts/16165368444)
 
 The hosted updater job passed all five regression tests and verified the outputs of the five required platform builds. The downloaded artifact contains four updater channels and 23 checksum entries. The x64 Windows installer, blockmap, and portable ZIP match their published checksums. [Validation job](https://github.com/m2ux/markspec/actions/runs/48054742757/job/147441704698) · [Combined manifest](https://github.com/m2ux/markspec/actions/runs/48054742757/artifacts/16163909236)
+
+All checks passed on the fixed commit. The full desktop end-to-end suite reported 781 passed and six skipped. [Desktop end-to-end job](https://github.com/m2ux/markspec/actions/runs/48054742444/job/147437231276)
