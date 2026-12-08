@@ -114,7 +114,7 @@
       @scroll="onScroll"
     >
       <details
-        v-for="({ command, parts, exitLabel, severity }, index) in commands"
+        v-for="({ command, parts, exitLabel, severity, launchDateTime }, index) in commands"
         :key="index"
         class="bundle-process"
         :class="severity"
@@ -125,7 +125,11 @@
           class="bundle-command"
           :aria-description="exitLabel"
         >
-          <code><icon-tooltip
+          <code><time
+            class="bundle-command-time"
+            :datetime="launchDateTime"
+            dir="ltr"
+          >{{ command.launchTime }}</time> › <icon-tooltip
             :content="command.executable"
             placement="top-start"
           ><span
@@ -248,7 +252,10 @@ function describeCommand(command: BundleCommand) {
     if (exit.signal || (exit.code !== 0 && !command.choiceRequired)) severity = 'is-error'
     else if (exit.code === 0) severity = hasDiagnostics ? 'is-warning' : 'is-success'
   }
-  return { command, parts: commandParts(command.args), exitLabel, severity }
+  return {
+    command, parts: commandParts(command.args), exitLabel, severity,
+    launchDateTime: new Date(command.launchedAt).toISOString()
+  }
 }
 
 const layout = useLayoutStore()
@@ -321,6 +328,7 @@ watch(() => {
 <style scoped>
 .bundle-output {
   --bundle-history-luminance: max(0, calc((y + 0.05) / 4.6 - 0.05));
+  --bundle-command-time-color: #00675e;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -330,6 +338,7 @@ watch(() => {
 
 :global(body.dark .bundle-output) {
   --bundle-history-luminance: min(1, calc((y + 0.05) * 4.6 - 0.05));
+  --bundle-command-time-color: #80cfc3;
 }
 
 .bundle-output-controls {
@@ -484,6 +493,16 @@ watch(() => {
   color: inherit;
   font: inherit;
   white-space: pre-wrap;
+}
+
+.bundle-command-time {
+  white-space: nowrap;
+}
+
+@media (prefers-contrast: no-preference) {
+  .bundle-command-time {
+    color: var(--bundle-command-time-color);
+  }
 }
 
 .bundle-command-executable {

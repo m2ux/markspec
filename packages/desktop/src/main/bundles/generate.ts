@@ -344,7 +344,9 @@ export async function generateBundle(
     const { cwd } = entry
     const sourceRoot = await realpath(cwd)
     const runPf = (args: string[], emit = report) => {
-      emit({ kind: 'command', executable: executablePath, args })
+      const launchDate = new Date()
+      const launchTime = launchDate.toTimeString().slice(0, 8) + '.' + String(launchDate.getMilliseconds()).padStart(3, '0')
+      emit({ kind: 'command', executable: executablePath, args, launchedAt: launchDate.getTime(), launchTime })
       const completion = exec(executable, args, { cwd: sourceRoot, env, ...pfOptions })
       const { child } = completion
       child.stdout?.on('data', (text: string) => emit({ kind: 'stdout', text }))
