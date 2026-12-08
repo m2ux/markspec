@@ -1,0 +1,63 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/93",
+    "head": "4a70ae150959a2922f1880d2ee779f943c1648d8",
+    "base": "f297794457e4bce7b4b9fa8b0a7bbb2c0df15938",
+    "base_ref": "release/v0.8.0",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-08-93-review-heading-fragments/review-rounds.md",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-08",
+    "scope": "Pass 1 reviewed the complete hotfix diff, the live heading index, desktop anchor consumers, HTML export, and regression coverage.",
+    "criteria": "A numbered fragment selects the corresponding top-level heading section in document order and preserves existing HTML anchors.",
+    "validation": "The reported bundle and simple repeated-heading regression passed on this revision. The review identified the mixed-heading, explicit-anchor, and repeated-scan findings.",
+    "findings": [
+      {
+        "description": "Nested Markdown and HTML headings can shift the exported suffix sequence relative to the live index.",
+        "severity": "blocking",
+        "disposition": "open"
+      },
+      {
+        "description": "Generated heading IDs can take the ID of a rendered explicit HTML anchor.",
+        "severity": "blocking",
+        "disposition": "open"
+      },
+      {
+        "description": "Suffix allocation repeatedly scans used IDs for large groups of identical titles.",
+        "severity": "nonblocking",
+        "disposition": "open"
+      }
+    ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/93",
+    "head": "866c34784836da3f378ea9ff341634b43faf1160",
+    "base": "f297794457e4bce7b4b9fa8b0a7bbb2c0df15938",
+    "base_ref": "release/v0.8.0",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-08-93-review-heading-fragments/review-rounds.md",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-08T15:40:48Z",
+    "scope": "Pass 2 reviewed the fix diff against the prior findings and traced its IDs through editor navigation, copied anchors, hover and pane preview, outline resolution, and HTML export. The outline and preview section lookup cover top-level headings.",
+    "criteria": "Numbered links identify the intended top-level section when earlier nested or HTML headings share its title. Explicit anchor IDs stay available, and export agrees for the tested mixed document.",
+    "validation": "4,998 Muya unit tests, 1,347 conformance examples, 53 desktop unit tests, 17 Electron tests, the original bundle smoke test, and static checks passed. A 10,006-entry allocator comparison matched the reference. No new findings on the fix commit.",
+    "findings": [
+      {
+        "description": "Nested Markdown and HTML headings can shift the exported suffix sequence relative to the live index.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/866c34784836da3f378ea9ff341634b43faf1160/packages/muya/src/__tests__/getTOC.spec.ts#L240"
+      },
+      {
+        "description": "Generated heading IDs can take the ID of a rendered explicit HTML anchor.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/866c34784836da3f378ea9ff341634b43faf1160/packages/muya/src/__tests__/getTOC.spec.ts#L240"
+      },
+      {
+        "description": "Suffix allocation repeatedly scans used IDs for large groups of identical titles.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-08-93-review-heading-fragments/review-rounds.md#pass-2"
+      }
+    ]
+  }
+]
