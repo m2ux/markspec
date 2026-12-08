@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { DOWNLOAD } from '@/lib/downloads'
+import { DOWNLOAD, PRODUCT_NAME } from '@/lib/downloads'
 import { useToggleTheme } from '@/hooks/useTheme'
 import { GitHubIcon, MoonIcon, SearchIcon, SunIcon } from '@/components/Icons'
 
@@ -22,8 +22,8 @@ export default function DocsHeader({ onSearchOpen }: Props) {
     <header className="dochdr">
       <div className="dochdr-in">
         <Link className="brand" href="/">
-          <img className="mark" src="/assets/logo.png" alt="MarkText logo" />
-          <span>MarkText</span>
+          <img className="mark" src="/assets/logo.svg" alt="" width={28} height={28} />
+          <span>{PRODUCT_NAME}</span>
           <span className="divider" aria-hidden />
           <span className="sub">Docs</span>
         </Link>

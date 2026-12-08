@@ -34,7 +34,10 @@ export async function generateMetadata({
   if (!page) return {}
   return {
     title: page.title,
-    description: page.hint
+    description: page.hint,
+    alternates: {
+      canonical: `${DOWNLOAD.repo}/blob/develop/packages/website/content/docs/${page.file}`
+    }
   }
 }
 

@@ -1,6 +1,6 @@
 # Key Bindings for Windows
 
-MarkText key bindings for Windows. Please see [general key bindings](KEYBINDINGS.md) for information how to use custom key bindings.
+Prosiform Studio key bindings for Windows. Please see [general key bindings](KEYBINDINGS.md) for information how to use custom key bindings.
 
 Redo uses <kbd>Ctrl</kbd>+<kbd>Y</kbd>. The previous default, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, is no longer a default application shortcut. Explicit custom key bindings are preserved.
 
@@ -23,7 +23,7 @@ Redo uses <kbd>Ctrl</kbd>+<kbd>Y</kbd>. The previous default, <kbd>Ctrl</kbd>+<k
 | `file.preferences`     | <kbd>Ctrl</kbd>+<kbd>,</kbd>                  | Open settings window                  |
 | `file.close-tab`       | <kbd>Ctrl</kbd>+<kbd>W</kbd>                  | Close tab                             |
 | `file.close-window`    | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | Close window                          |
-| `file.quit`            | <kbd>Ctrl</kbd>+<kbd>Q</kbd>                  | Quit MarkText                         |
+| `file.quit`            | <kbd>Ctrl</kbd>+<kbd>Q</kbd>                  | Quit Prosiform Studio                         |
 
 #### Edit menu
 

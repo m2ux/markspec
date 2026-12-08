@@ -1,6 +1,6 @@
-import { getReleaseDownloads } from '../src/lib/downloads'
+import { getReleaseDownloads, REPOSITORY } from '../src/lib/downloads'
 
-const REPOSITORY_API = 'https://api.github.com/repos/marktext/marktext'
+const REPOSITORY_API = `https://api.github.com/repos/${REPOSITORY}`
 
 export type ProjectInfo = {
   releaseVersion?: string

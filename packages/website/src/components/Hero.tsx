@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import { DOWNLOAD } from '@/lib/downloads'
+import { DOWNLOAD, PRODUCT_NAME } from '@/lib/downloads'
 import { PROJECT_INFO } from '@/lib/project-info'
 import { EXT_LINK } from '@/lib/links'
 import { SECTIONS, hash, revealClass } from '@/lib/sections'
@@ -20,13 +20,14 @@ export default function Hero() {
     <header className="hero">
       <div className="wrap">
         <div className={revealClass(undefined, 'eyebrow')}>
-          <span className="tag">{releaseVersion}</span> Free &amp; open source forever
+          {releaseVersion && <span className="tag">{releaseVersion}</span>}
+          Free &amp; open source
         </div>
         <h1 className={revealClass('d1', 'hero-title')}>
-          Write in Markdown. <span className="grad-text">Stay in flow.</span>
+          {PRODUCT_NAME}
         </h1>
         <p className={revealClass('d2', 'hero-sub')}>
-          Realtime preview, beautiful typography, and zero distractions.
+          A Markdown editor for agent specs, skills, and instructions.
         </p>
         <div className={revealClass('d3', 'hero-cta')}>
           <DownloadButton />
@@ -38,7 +39,7 @@ export default function Hero() {
         <div className={revealClass('d3', 'hero-download-links')}>
           <a href={hash(SECTIONS.download)}>Other platforms and downloads</a>
           <span aria-hidden="true">·</span>
-          <a href={`${DOWNLOAD.releases}/tag/${PROJECT_INFO.releaseVersion}`} {...EXT_LINK}>
+          <a href={releaseVersion ? `${DOWNLOAD.releases}/tag/${encodeURIComponent(releaseVersion)}` : DOWNLOAD.availableReleases} {...EXT_LINK}>
             Release notes
           </a>
         </div>
@@ -49,9 +50,9 @@ export default function Hero() {
           <span>
             <CheckIcon /> No account, no tracking
           </span>
-          <span>
+          {githubStars !== null && <span>
             <CheckIcon /> {githubStars.toLocaleString('en-US')} stars on GitHub
-          </span>
+          </span>}
         </div>
 
         <div className={revealClass('d2', 'stage')} id="stage" ref={stageRef}>
@@ -62,7 +63,7 @@ export default function Hero() {
             </h1>
             <p className="doc-sub">A living document, written entirely in Markdown.</p>
             <p className="lead">
-              MarkText renders your formatting <strong>as you type</strong> — headings grow,{' '}
+              {PRODUCT_NAME} renders formatting <strong>as you type</strong> — headings grow,{' '}
               <em>emphasis</em> leans, and <code className="inline">code</code> snaps into place
               without ever leaving the page.
             </p>
@@ -72,14 +73,11 @@ export default function Hero() {
               <li>33 built-in themes plus full custom CSS</li>
               <li>Tables, math, footnotes &amp; diagrams out of the box</li>
             </ul>
-            <blockquote>
-              “The best Markdown editors disappear. MarkText disappears beautifully.”
-            </blockquote>
             <pre>
-              <span className="c">{'# export.sh'}</span>
+              <span className="c">{'# Review in reading mode'}</span>
               {'\n'}
-              <span className="k">marktext</span> notes.md <span className="f">--export</span>{' '}
-              <span className="s">pdf</span>
+              <span className="k">markspec</span> <span className="f">--read-only</span>{' '}
+              <span className="s">notes.md</span>
             </pre>
           </MockWindow>
         </div>

@@ -1,6 +1,6 @@
-<!-- Link the issue(s) this PR addresses. "Closes #NNN" auto-closes on merge. -->
+<!-- Link the issues this pull request addresses. -->
 
-Closes #
+Related issues:
 
 ## Summary
 
@@ -24,4 +24,4 @@ Closes #
 
 ---
 
-By submitting this pull request, I confirm that my contribution is made under the terms of the [MIT license](https://github.com/marktext/marktext/blob/develop/LICENSE).
+By submitting this pull request, I confirm that my contribution is made under the terms of the [MIT license](https://github.com/m2ux/prosiform-studio/blob/develop/LICENSE).

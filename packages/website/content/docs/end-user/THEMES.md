@@ -1,6 +1,6 @@
 # Themes
 
-MarkText includes 34 built-in themes organized into Light and Dark categories. Each theme provides a complete color scheme for the editor interface and syntax highlighting.
+Prosiform Studio includes 34 built-in themes organized into Light and Dark categories. Each theme provides a complete color scheme for the editor interface and syntax highlighting.
 
 The names below match the labels shown in the **Theme** menu. The underlying id stored in `preferences.json` under the `theme` field can differ — e.g. _Cadmium Light_ → `light`, _Cadmium Dark_ → `dark`, _Graphite Light_ → `graphite`, _Ulysses Light_ → `ulysses`. The full label↔id mapping lives in `packages/desktop/src/main/menu/templates/theme.ts`.
 

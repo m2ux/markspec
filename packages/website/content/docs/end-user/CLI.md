@@ -1,7 +1,7 @@
 # Command Line Interface
 
 ```
-Usage: marktext [commands] [path ...]
+Usage: markspec [commands] [path ...]
 
   Available commands:
 
@@ -26,7 +26,7 @@ Pass `--read-only` before or after the files to open every file from that comman
 editor's Reading Mode:
 
 ```sh
-marktext --read-only README.md notes.md
+markspec --read-only README.md notes.md
 ```
 
 The option applies only to the files supplied to that invocation. It does not change the
@@ -34,46 +34,44 @@ default open mode for later files, and you can switch a document back to Edit Mo
 View menu when needed. A missing file is reported as an error instead of being created as an
 empty read-only buffer.
 
-## Making `marktext` available in your shell
+## Making `markspec` available in your shell
 
-`marktext` has to point at your installation of MarkText. Where that is — and what you have
+`markspec` has to point at your installation of Prosiform Studio. Where that is — and what you have
 to do about it — varies from platform to platform.
 
 ### Linux
 
-The `.deb` and `.rpm` packages already install `/usr/bin/marktext`, and the Snap exposes a
-`marktext` command, so there is nothing to set up. For the AppImage or the tarball, alias the
-binary you extracted:
+The `.deb` and `.rpm` packages install `/usr/bin/markspec`. For an AppImage or
+tarball, use the full path to the extracted executable. This x64 AppImage
+example uses `VERSION` as the downloaded release version:
 
 ```sh
-alias marktext="$HOME/Applications/marktext.AppImage"
+alias markspec="$HOME/Applications/prosiform-studio-linux-x86_64-VERSION.AppImage"
 ```
 
 ### macOS
 
 ```sh
-alias marktext="/Applications/marktext.app/Contents/MacOS/marktext"
+alias markspec="/Applications/MarkSpec.app/Contents/MacOS/MarkSpec"
 ```
 
 ### Windows
 
-Add the installation directory to your `PATH` — `%LOCALAPPDATA%\Programs\marktext` for a
-default install — or save a wrapper like this one as `marktext.cmd` in a directory that is
-already on it:
+Add the installation directory to your `PATH`, or save a wrapper named `markspec.cmd` in a directory on it. Use the actual path of your installed `markspec.exe`:
 
 ```bat
 @echo off
-"%LOCALAPPDATA%\Programs\marktext\marktext.exe" %*
+"%LOCALAPPDATA%\Programs\Prosiform Studio\markspec.exe" %*
 ```
 
-Do **not** put a symlink, a hard link or a lone copy of `marktext.exe` on your `PATH`.
+Do **not** put a symlink, a hard link or a lone copy of `markspec.exe` on your `PATH`.
 Chromium looks for `icudtl.dat` and the other bundled resources in the directory of the
 executable path it was launched from, and Windows reports the link's own path rather than the
-target's. MarkText then aborts before it starts, printing only:
+target's. Prosiform Studio then aborts before it starts, printing only:
 
 ```
 [ERROR:base\i18n\icu_util.cc:232] Invalid file descriptor to ICU data received.
 ```
 
-Linking is safe on Linux — `/usr/bin/marktext` from the `.deb` and `.rpm` packages is itself a
-symlink into `/opt/marktext` — because the kernel resolves the link before the process starts.
+Linking is safe on Linux — `/usr/bin/markspec` from the `.deb` and `.rpm` packages is itself a
+symlink into `/opt/Prosiform Studio` — because the kernel resolves the link before the process starts.

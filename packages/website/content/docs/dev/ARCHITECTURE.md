@@ -1,6 +1,6 @@
 # Project Architecture
 
-MarkText is an Electron application with a Vue 3 interface and a separate TypeScript editor engine, Muya. The desktop application, editor engine and website share a pnpm workspace.
+Prosiform Studio is an Electron application with a Vue 3 interface and a separate TypeScript editor engine, Muya. The desktop application, editor engine and website share a pnpm workspace.
 
 ## Repository layout
 

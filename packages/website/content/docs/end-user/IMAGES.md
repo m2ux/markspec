@@ -1,6 +1,6 @@
 # Image support
 
-MarkText can automatically copy your images into a specified directory or handle images from clipboard.
+Prosiform Studio can automatically copy your images into a specified directory or handle images from clipboard.
 
 ### Upload to cloud using selected uploader
 
@@ -12,9 +12,9 @@ With `imageInsertAction=folder`, inserted local image files and binary images ar
 
 **Prefer relative assets folder:**
 
-Enable this option to use a relative destination for local copies associated with a saved document. Choose `imageRelativeDirectoryBase=file` to anchor the directory next to the document or `folder` to anchor it at its project root. You can specify the path via the _relative image folder name_ text box and include variables like `${filename}` to add the file name to the relative directory. For unsaved documents, copies use the configured global image folder instead. If the folder base is selected but no matching project root contains the file, MarkText falls back to the document directory. `${filename}` expands to the document name without its extension.
+Enable this option to use a relative destination for local copies associated with a saved document. Choose `imageRelativeDirectoryBase=file` to anchor the directory next to the document or `folder` to anchor it at its project root. You can specify the path via the _relative image folder name_ text box and include variables like `${filename}` to add the file name to the relative directory. For unsaved documents, copies use the configured global image folder instead. If the folder base is selected but no matching project root contains the file, Prosiform Studio falls back to the document directory. `${filename}` expands to the document name without its extension.
 
-Note: The assets directory name must be a valid path name and MarkText need write access to the directory.
+Note: The assets directory name must be a valid path name and Prosiform Studio need write access to the directory.
 
 Examples for relative paths:
 
