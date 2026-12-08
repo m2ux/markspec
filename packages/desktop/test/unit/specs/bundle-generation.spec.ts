@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { entryRoutesMissingTarget, readBundleChoices, readRequiredChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
 import { bundleOutputPath } from '../../../src/main/bundles/generate'
 
@@ -41,6 +41,9 @@ describe('pf choice diagnostics', () => {
         '  local:',
         '    choice: A local choice.',
         '    subst: {pairs: [{local.md: available.md}]}',
+        '  same:',
+        '    choice: The same replacement.',
+        '    subst: {pairs: [{local.md: ./available.md}]}',
         '  shared:',
         '    choice: A shared choice.',
         '    subst: {scope: run, pairs: []}',
@@ -53,6 +56,10 @@ describe('pf choice diagnostics', () => {
         entryRoutesMissingTarget(entry, directory, { reference, source }, async() => true)
       await writeFile(path.join(directory, 'available.md'), '---\nprosiform: {}\n---\n')
       await expect(check('local.md', 'entry.md:4')).resolves.toBe(true)
+      const rejectsReplacement = vi.fn(async() => false)
+      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'entry.md:4' }, rejectsReplacement))
+        .resolves.toBe(false)
+      expect(rejectsReplacement).toHaveBeenCalledExactlyOnceWith(path.join(directory, 'available.md'), '')
       await expect(check('local.md', 'stage.md:4')).resolves.toBe(false)
       await expect(check('shared.md#rules', 'stage.md:4')).resolves.toBe(false)
       await writeFile(path.join(directory, 'alternate.md'), '---\nprosiform: {}\n---\n')

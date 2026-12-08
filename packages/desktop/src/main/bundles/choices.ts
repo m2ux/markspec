@@ -33,6 +33,7 @@ export async function entryRoutesMissingTarget(
     .filter(preset => preset?.choice && (writer === entry || preset.subst?.scope === 'run'))
     .map(preset => ({ file: entry, preset }))
   const visited = new Set<string>()
+  const checkedReplacements = new Set<string>()
   for (const { file, preset } of queue) {
     if (Array.isArray(preset.subst?.pairs)) {
       for (const pair of preset.subst.pairs) {
@@ -43,8 +44,12 @@ export async function entryRoutesMissingTarget(
           if (pathname !== missing.pathname || (anchor && anchor !== missing.anchor)) continue
           // A replacement path is relative to the document named by the key.
           const replacement = resolvePresetReference(substitute, pathname)
+          const replacementAnchor = replacement.anchor || missing.anchor
+          const identity = JSON.stringify([replacement.pathname, replacementAnchor])
+          if (checkedReplacements.has(identity)) continue
+          checkedReplacements.add(identity)
           const available = await stat(replacement.pathname).then(file => file.isFile()).catch(() => false)
-          if (available && await canReadReplacement(replacement.pathname, replacement.anchor || missing.anchor)) return true
+          if (available && await canReadReplacement(replacement.pathname, replacementAnchor)) return true
         }
       }
     }
