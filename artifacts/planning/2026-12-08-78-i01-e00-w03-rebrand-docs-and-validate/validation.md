@@ -31,3 +31,5 @@ Tested source [4a6655a5834baf2fb4c787e3ea13ec058d5a3754](https://github.com/m2ux
 The website workflow has one read-only validation job, including the download tests, both builds, and the local Worker smoke. The checked-in Worker configuration has no Cloudflare custom domain or preview route. The robots file disallows indexing while the sitemap and canonical metadata use GitHub. [Website workflow](https://github.com/m2ux/markspec/blob/4a6655a5834baf2fb4c787e3ea13ec058d5a3754/.github/workflows/website-deploy.yml)
 
 The hosted website validation passed at `4a6655a5`, including the release download fixtures, both builds and the local Worker runtime smoke. The job logs show validation steps only. [Hosted website validation](https://github.com/m2ux/markspec/actions/runs/48044428563/job/147401782695)
+
+The shared desktop suite finished with 781 passed and six skipped, and all five packaging jobs and the updater manifest passed. PR #90 merged as `25c26320`, whose tree matches the tested task head. [Desktop E2E](https://github.com/m2ux/markspec/actions/runs/48044428587/job/147401782263) · [Candidate packaging](https://github.com/m2ux/markspec/actions/runs/48044428757)

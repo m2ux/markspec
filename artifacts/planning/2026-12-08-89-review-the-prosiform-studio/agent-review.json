@@ -1,0 +1,14 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/89",
+    "head": "25c263203affddbb66e61a9a7020648f4144a604",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-08-89-review-the-prosiform-studio/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-08T11:25:39Z",
+    "scope": "Reviewed the combined rebrand diff against develop. Inspected desktop bootstrap and profile callers, About artwork rendering, Windows and macOS installer identity, shared release manifest validation, website build and release-data callers, public links and asset attribution. Checked the integrated tree against the tested W03 commit and measured the exact review head with GitNexus.",
+    "criteria": "AC1 and AC2 were checked with the rebuilt desktop and seeded v0.8.0 profile. AC3 and AC6 were checked against the platform package matrix, candidate manifest and packaged icon bytes. AC4 and AC5 were checked with the installer fixture, current documentation links, rendered website and hosted local Worker validation.",
+    "validation": "PR #84 passed its build, typecheck, desktop tests and candidate packaging. PR #90 passed its local and hosted website checks, candidate packaging and full desktop suite with 781 passed and six skipped. The merge commit tree matches the tested PR #90 head.",
+    "findings": []
+  }
+]
