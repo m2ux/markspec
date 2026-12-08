@@ -14,6 +14,8 @@ Hosted unit, lint and license checks passed. Both Windows executables and NSIS i
 
 All five package jobs passed. The manifest contained four updater YAML files and 23 checksums. Every downloaded Windows and macOS installer, archive and blockmap matched it. [Manifest check](https://github.com/m2ux/markspec/actions/runs/48037170429/job/147381661340) · [Candidate manifest](https://github.com/m2ux/markspec/actions/runs/48037170429/artifacts/16157467539)
 
+The full hosted desktop end-to-end suite finished with 781 passed and six skipped. [Hosted end-to-end result](https://github.com/m2ux/markspec/actions/runs/48037170334/job/147376797063)
+
 ## Epic Base Integration
 
 This section records candidate `de2490ee`.
