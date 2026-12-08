@@ -15,7 +15,7 @@ import { findOnPath, resolveCommand } from '../utils/resolveCommand'
 import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
 
 type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
-type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }> & { missingEntryChoices?: boolean }
+type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }> & { probeEntryChoices?: boolean }
 type GenerationResult = UnpublishedBundle | GeneratedBundle
 type LedgerBundle = { file?: unknown; role?: unknown; document?: unknown; selected?: unknown; deferrals?: unknown }
 
@@ -315,7 +315,7 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
     status: 'failed',
     message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n'),
     reported: true,
-    missingEntryChoices
+    probeEntryChoices: missingEntryChoices || (errors.length === 1 && first.code === 'E_TARGET_NOT_FOUND')
   }
 }
 
@@ -346,14 +346,14 @@ export async function generateBundle(
     const executablePath = path.isAbsolute(executable) ? executable : findOnPath(executable, process.platform, env) ?? executable
     const { cwd } = entry
     const sourceRoot = await realpath(cwd)
-    const runPf = (args: string[]) => {
-      report({ kind: 'command', executable: executablePath, args })
+    const runPf = (args: string[], emit = report) => {
+      emit({ kind: 'command', executable: executablePath, args })
       const completion = exec(executable, args, { cwd: sourceRoot, env, ...pfOptions })
       const { child } = completion
-      child.stdout?.on('data', (text: string) => report({ kind: 'stdout', text }))
-      child.stderr?.on('data', (text: string) => report({ kind: 'stderr', text }))
+      child.stdout?.on('data', (text: string) => emit({ kind: 'stdout', text }))
+      child.stderr?.on('data', (text: string) => emit({ kind: 'stderr', text }))
       return completion.finally(() => {
-        report({ kind: 'exit', code: child.exitCode, signal: child.signalCode })
+        emit({ kind: 'exit', code: child.exitCode, signal: child.signalCode })
       })
     }
     const temporaryRoot = template.trim() ? undefined : temporaryBundleRoot(userData)
@@ -382,12 +382,20 @@ export async function generateBundle(
           await compileRef(entry.ref)
         } catch (error) {
           const failure = await readFailure(runPf, error)
-          if (!choiceRef || !failure.missingEntryChoices) return failure
+          if (!choiceRef || !failure.probeEntryChoices) return failure
+          // A preset can supply a missing target. Keep the original diagnostic unless pf discloses choices.
+          const events: BundleProcessEvent[] = []
+          const capture = (output: BundleProcessEvent): void => { events.push(output) }
           try {
-            await compileRef(choiceRef)
-          } catch (retryError) {
-            return await readFailure(runPf, retryError)
+            await runPf(['-d', 'json', '-c', choiceRef], capture)
+          } catch (probeError) {
+            const choices = await readFailure(args => runPf(args, capture), probeError).catch(() => null)
+            if (choices?.status === 'choices') {
+              events.forEach(report)
+              return choices
+            }
           }
+          return failure
         }
         const generated = await bundleFolders(stage.output)
         if (generated.length !== 1) throw new Error('pf did not publish a single bundle folder.')

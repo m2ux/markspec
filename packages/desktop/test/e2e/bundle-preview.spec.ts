@@ -1068,21 +1068,23 @@ for (const destination of ['default', 'configured', 'legacy'] as const) {
   })
 }
 
-test('an untitled bundle link offers its required alternatives', async() => {
+test('an untitled bundle link offers alternatives that supply a missing target', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-untitled-'))
   const entry = path.join(fixture, 'index.md')
-  fs.writeFileSync(entry, '# Source\n\n[Choose](workflow.md)\n')
+  fs.writeFileSync(entry, '# Source\n\n[Choose](workflow.md)\n\n[Broken](broken.md)\n')
+  fs.writeFileSync(path.join(fixture, 'stage.md'), '---\nprosiform: {}\n---\n# Stages\n\n## Stage\n\nFollow [¬ harness](harness.md).\n')
+  fs.writeFileSync(path.join(fixture, 'broken.md'), '---\nprosiform: {}\n---\n# Broken\n\nFollow [¬ missing](missing.md).\n')
   fs.writeFileSync(path.join(fixture, 'workflow.md'), [
     '---', 'prosiform:',
     '  alpha:',
     '    choice: {group: harness, states: Use alpha.}',
-    '    subst: {pairs: [{harness.md: alpha.md}]}',
+    '    subst: {scope: run, pairs: [{harness.md: alpha.md}]}',
     '  beta:',
     '    choice: {group: harness, states: Use beta.}',
-    '    subst: {pairs: [{harness.md: beta.md}]}',
-    '---', '# Entry', '', 'Read [harness](harness.md).', ''
+    '    subst: {scope: run, pairs: [{harness.md: beta.md}]}',
+    '---', '# Entry', '', '[↳ Stage](stage.md#stage)', ''
   ].join('\n'))
   for (const name of ['alpha', 'beta']) {
     fs.writeFileSync(path.join(fixture, name + '.md'), '---\nprosiform: {}\n---\n# ' + name + '\n')
@@ -1097,12 +1099,22 @@ test('an untitled bundle link offers its required alternatives', async() => {
     const chooser = page.getByRole('dialog', { name: 'Choose Bundle Alternatives' })
     await expect(chooser).toBeVisible()
     await expect(output.getByRole('status')).toHaveText('Waiting for alternatives')
+    const firstCommand = output.locator('.bundle-process').first()
+    await expect(firstCommand.locator('.stderr')).toContainText('E_TARGET_NOT_FOUND')
     await expect(output.locator('.bundle-output-detail')).toHaveCount(0)
     await chooser.locator('.bundle-field').filter({ hasText: 'harness' }).locator('.el-select').click()
     await page.getByRole('option', { name: /^beta/ }).click()
     await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
     await expect(output.getByRole('status')).toHaveText('Bundle ready')
     await expect(output.locator('.bundle-command code').last()).toContainText('--pick=beta')
+
+    const commands = output.locator('.bundle-process')
+    const count = await commands.count()
+    await page.getByRole('link', { name: 'Broken' }).click({ button: 'right' })
+    await expect(output.getByRole('status')).toHaveText('Bundle generation failed')
+    await expect(chooser).toHaveCount(0)
+    await expect(commands).toHaveCount(count + 1)
+    await expect(commands.last().locator('.stderr')).toContainText('E_TARGET_NOT_FOUND')
   } finally {
     await app.close()
     fs.rmSync(fixture, { recursive: true, force: true })
