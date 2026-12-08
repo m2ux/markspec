@@ -49,6 +49,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
   bundleTranscripts.set(root, transcript)
   let command: BundleCommand | undefined
   let stderr = ''
+  let failureReported = false
   let finishOutput: (() => void) | undefined
   const ipc = window.electron.ipcRenderer
   const stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
@@ -98,7 +99,10 @@ async function generateBundle(link: BundleLink): Promise<void> {
         bundleReadyFolder.value = { folder: result.folder, startedAt }
         return
       }
-      if (result.status === 'failed') throw new Error(result.message)
+      if (result.status === 'failed') {
+        failureReported = result.reported === true && command === transcript.commands.at(-1) && !!stderr
+        throw new Error(result.message)
+      }
       if (command) command.choiceRequired = true
       transcript.status = 'waitingForChoices'
       const answers = await new Promise<string[] | null>(finish => {
@@ -115,7 +119,8 @@ async function generateBundle(link: BundleLink): Promise<void> {
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    if (stderr.trim() !== detail && !command?.responses.some(response => response.text.trim() === detail)) showDetail(detail)
+    if (!failureReported && stderr.trim() !== detail
+      && !command?.responses.some(response => response.text.trim() === detail)) showDetail(detail)
     transcript.status = 'failed'
     if (!layout.showBundleOutput || bundleTranscripts.get(project.activeRoot?.key ?? null) !== transcript) {
       void notice.notify({

@@ -19,7 +19,7 @@ export interface BundleRequest extends BundleLink {
 export type BundleResult =
   | { status: 'published'; folder: string }
   | { status: 'choices'; groups: BundleChoice[] }
-  | { status: 'failed'; message: string }
+  | { status: 'failed'; message: string; reported?: boolean }
 
 export type BundleProcessEvent =
   | { kind: 'command'; executable: string; args: string[] }

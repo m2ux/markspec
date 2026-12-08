@@ -184,7 +184,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   const invocation = path.join(fixture, 'invocation.json')
   const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
   const warning = 'Diagnostic from pf\n{"severity":"warning","message":"Check <b>this</b>","line":4,"id":9007199254740993}\n{"incomplete":\n'
-  const firstDiagnostic = '{"stage":"first"}'
+  const firstDiagnostic = '{"stage":"first","severity":"error","message":"Structured failure","remedy":"Try again."}'
   const published = { published: true, entries: [{ name: 'Result: "ready"' }, []] }
   const result = JSON.stringify(published) + '\n'
   const source = path.join(fixture, 'source')
@@ -397,7 +397,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
       '{"incomplete":',
       ''
     ].join('\n'))
-    expect(await previousDiagnostic.textContent()).toContain('{\n  "stage": "first"\n}')
+    expect(await previousDiagnostic.textContent()).toContain('{\n  "stage": "first",')
     expect(await stdout.locator('pre').textContent()).toBe(JSON.stringify(published, null, 2) + '\n')
     await stderr.getByRole('button', { name: 'Copy', exact: true }).press('Enter')
     const prettifiedDiagnostic = await diagnosticText.textContent()
@@ -1061,6 +1061,47 @@ for (const destination of ['default', 'configured', 'legacy'] as const) {
     }
   })
 }
+
+test('an untitled bundle link offers its required alternatives', async() => {
+  if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
+  test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-untitled-'))
+  const entry = path.join(fixture, 'index.md')
+  fs.writeFileSync(entry, '# Source\n\n[Choose](workflow.md)\n')
+  fs.writeFileSync(path.join(fixture, 'workflow.md'), [
+    '---', 'prosiform:',
+    '  alpha:',
+    '    choice: {group: harness, states: Use alpha.}',
+    '    subst: {pairs: [{harness.md: alpha.md}]}',
+    '  beta:',
+    '    choice: {group: harness, states: Use beta.}',
+    '    subst: {pairs: [{harness.md: beta.md}]}',
+    '---', '# Entry', '', 'Read [harness](harness.md).', ''
+  ].join('\n'))
+  for (const name of ['alpha', 'beta']) {
+    fs.writeFileSync(path.join(fixture, name + '.md'), '---\nprosiform: {}\n---\n# ' + name + '\n')
+  }
+  const { app, page } = await launchElectron([fixture, entry], {
+    preferences: { language: 'en', defaultOpenMode: 'read' }
+  })
+  try {
+    await interceptBundleMenu(app)
+    const output = page.getByRole('region', { name: 'Bundle Output' })
+    await page.getByRole('link', { name: 'Choose' }).click({ button: 'right' })
+    const chooser = page.getByRole('dialog', { name: 'Choose Bundle Alternatives' })
+    await expect(chooser).toBeVisible()
+    await expect(output.getByRole('status')).toHaveText('Waiting for alternatives')
+    await expect(output.locator('.bundle-output-detail')).toHaveCount(0)
+    await chooser.locator('.bundle-field').filter({ hasText: 'harness' }).locator('.el-select').click()
+    await page.getByRole('option', { name: /^beta/ }).click()
+    await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
+    await expect(output.getByRole('status')).toHaveText('Bundle ready')
+    await expect(output.locator('.bundle-command code').last()).toContainText('--pick=beta')
+  } finally {
+    await app.close()
+    fs.rmSync(fixture, { recursive: true, force: true })
+  }
+})
 
 test('a link with two pf picks publishes and replaces its bundle in its own view', async() => {
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)

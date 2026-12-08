@@ -15,7 +15,7 @@ import { findOnPath, resolveCommand } from '../utils/resolveCommand'
 import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
 
 type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
-type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }>
+type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }> & { missingEntryChoices?: boolean }
 type GenerationResult = UnpublishedBundle | GeneratedBundle
 type LedgerBundle = { file?: unknown; role?: unknown; document?: unknown; selected?: unknown; deferrals?: unknown }
 
@@ -288,7 +288,7 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
   const fallback = error instanceof Error ? error.message : String(error)
   if (!stderr) return { status: 'failed', message: fallback }
   const diagnostics: Array<Parameters<typeof readRequiredChoices>[0] & {
-    severity?: string; code?: string; message?: string; remedy?: string; resolved?: string
+    severity?: string; code?: string; message?: string; remedy?: string; resolved?: string; chain?: string[]; location?: unknown
   }> = []
   for (const line of stderr.split('\n')) {
     try {
@@ -307,7 +307,16 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
     const { stdout } = await runPf(['--presets=' + encodePfPath(first.resolved)])
     return { status: 'choices', groups: readBundleChoices(stdout, labels) }
   }
-  return { status: 'failed', message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n') }
+  const missingEntryChoices = errors.length === 1 && first.code === 'E_ALTERNATIVE_UNRESOLVED'
+    && first.location === undefined && Array.isArray(first.chain) && first.chain.length === 1
+    && typeof first.remedy === 'string'
+    && first.remedy.split('\n').every(line => /^Select one alternative for .+ in the title\.$/.test(line))
+  return {
+    status: 'failed',
+    message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n'),
+    reported: true,
+    missingEntryChoices
+  }
 }
 
 export async function generateBundle(
@@ -321,7 +330,9 @@ export async function generateBundle(
     const { href, source, title, label, projectRoot, startedAt, picks } = request
     if (!Array.isArray(picks) || picks.length > 256 || picks.some(pick => typeof pick !== 'string' || pick.length > 1024)
       || !Number.isFinite(new Date(startedAt).getTime())) throw new Error('Invalid bundle request.')
-    const entry = entryFor(source, href, title, label)
+    const untitled = !title.trim()
+    const entry = entryFor(source, href, untitled && picks.length ? '?' : title, label)
+    const choiceRef = untitled && !picks.length ? entryFor(source, href, '?', label).ref : undefined
     if (pfExecutablePath && !path.isAbsolute(pfExecutablePath))
       throw new Error('Enter an absolute path for the pf executable in Settings.')
     const executable = await resolveCommand('pf', { override: pfExecutablePath })
@@ -360,16 +371,23 @@ export async function generateBundle(
       const directory = path.join(parent, 'run-' + id.slice(0, 32))
       const systemTemp = tmpdir()
       const legacyDirectory = path.join(systemTemp, 'run-' + idFor(systemTemp).slice(0, 32))
-      const selection = [...picks.map(pick => '--pick=' + pick), entry.ref]
+      const pickArgs = picks.map(pick => '--pick=' + pick)
       if (temporaryRoot) await ensurePrivateBundleDirectory(temporaryRoot)
       const stages: string[] = []
       const compile = async(stageParent: string) => {
         const stage = await bundleStage(stageParent)
         stages.push(stage.root)
+        const compileRef = (ref: string) => runPf(['-d', 'json', '--ledger', '-o', stage.output, ...pickArgs, ref])
         try {
-          await runPf(['-d', 'json', '--ledger', '-o', stage.output, ...selection])
+          await compileRef(entry.ref)
         } catch (error) {
-          return await readFailure(runPf, error)
+          const failure = await readFailure(runPf, error)
+          if (!choiceRef || !failure.missingEntryChoices) return failure
+          try {
+            await compileRef(choiceRef)
+          } catch (retryError) {
+            return await readFailure(runPf, retryError)
+          }
         }
         const generated = await bundleFolders(stage.output)
         if (generated.length !== 1) throw new Error('pf did not publish a single bundle folder.')
