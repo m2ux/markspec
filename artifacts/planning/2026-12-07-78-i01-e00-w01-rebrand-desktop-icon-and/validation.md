@@ -10,6 +10,10 @@ The desktop typecheck and build passed, along with all three startup checks. The
 
 The checksum-verified v0.8.0 Debian package and rebuilt candidate opened the same seeded `MarkSpec` profile. The candidate reported Prosiform Studio in its launcher, title, About dialog and CLI, retained the preferences and stored Crashpad inside that profile. The launcher PNG, window PNG, SVG and license match their respective source files. The candidate Debian SHA-256 is `2a7d048a2886dd441276863dd9036c27dd3f98b537f444759df19cf7223bebf1`.
 
+Hosted unit, lint and license checks passed. Both Windows executables and NSIS installers contain all seven source ICO frames. The macOS bundle and disk-image volume use the source ICNS, and Foundation reported the display name Prosiform Studio. [Unit](https://github.com/m2ux/markspec/actions/runs/48037170367) · [Lint](https://github.com/m2ux/markspec/actions/runs/48037170474) · [Licenses](https://github.com/m2ux/markspec/actions/runs/48037170445) · [Windows x64](https://github.com/m2ux/markspec/actions/runs/48037170429/artifacts/16157621014) · [Windows arm64](https://github.com/m2ux/markspec/actions/runs/48037170429/artifacts/16157980952) · [macOS](https://github.com/m2ux/markspec/actions/runs/48037170429/artifacts/16157413801) · [Display name](https://github.com/m2ux/markspec/actions/runs/48037170429/job/147376798070)
+
+All five package jobs passed. The manifest contained four updater YAML files and 23 checksums. Every downloaded Windows and macOS installer, archive and blockmap matched it. [Manifest check](https://github.com/m2ux/markspec/actions/runs/48037170429/job/147381661340) · [Candidate manifest](https://github.com/m2ux/markspec/actions/runs/48037170429/artifacts/16157467539)
+
 ## Epic Base Integration
 
 This section records candidate `de2490ee`.
