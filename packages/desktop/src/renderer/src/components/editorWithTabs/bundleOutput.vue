@@ -461,8 +461,8 @@ watch(() => {
 }
 
 @media (prefers-contrast: no-preference) {
-  .bundle-process:not(:last-of-type) > .bundle-command:not(:hover, :focus-visible) {
-    color: color-mix(in srgb, var(--editorColor) 55%, var(--editorBgColor));
+  .bundle-process:not(:last-of-type) > .bundle-command:not(:focus-visible) {
+    color: color-mix(in srgb, var(--editorColor) 40%, var(--editorBgColor));
 
     & .bundle-command-option {
       color: inherit;
