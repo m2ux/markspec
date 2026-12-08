@@ -189,6 +189,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-pf-output-'))
   const release = path.join(fixture, 'finish')
   const invocation = path.join(fixture, 'invocation.json')
+  const launched = path.join(fixture, 'launched')
   const reference = '[¬ workflow](workflow.md "?harness, ?profile")'
   const warning = 'Diagnostic from pf\n{"severity":"warning","message":"Check <b>this</b>","line":4,"id":9007199254740993}\n{"incomplete":\n'
   const firstDiagnostic = '{"stage":"first","severity":"error","message":"Structured failure","remedy":"Try again."}'
@@ -203,6 +204,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     'const fs = require("node:fs")',
     'const path = require("node:path")',
     'const args = process.argv.slice(2)',
+    'fs.writeFileSync(' + JSON.stringify(launched) + ', String(Date.now()))',
     'if (args.at(-1) === "[Warning](warning.md)") {',
     '  const folder = path.join(args[args.indexOf("-o") + 1], "warning.bundles")',
     '  fs.mkdirSync(folder, { recursive: true })',
@@ -246,6 +248,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const decrease = transcript.getByRole('button', { name: 'Decrease font size' })
     await expect(transcript).toHaveCount(0)
     await expect.poll(() => bundleOutputChecked(app)).toBe(false)
+    const beforeFirstCommand = Date.now()
     await page.getByRole('link', { name: '¬ workflow' }).click({ button: 'right' })
     const sections = transcript.locator('.bundle-process')
     const section = sections.last()
@@ -255,10 +258,11 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     const command = section.locator('summary')
     await expect(section).toHaveJSProperty('open', true)
     const commandLine = command.locator('code')
+    const commandTime = commandLine.locator('time')
     const executable = commandLine.locator('.bundle-command-executable')
     const options = commandLine.locator('.bundle-command-option')
     const linkArgument = commandLine.locator('.bundle-command-reference')
-    await expect(command).toHaveAccessibleName(/^pf -d json --ledger/)
+    await expect(command).toHaveAccessibleName(/^\d{2}:\d{2}:\d{2}\.\d{3} › pf -d json --ledger/)
     await expect(commandLine).toHaveCSS('font-size', '12px')
     await expect(commandLine).toHaveCSS('line-height', 'normal')
     await expect(commandLine).toHaveCSS('padding-block', '0px')
@@ -320,7 +324,11 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     expect(temporaryRoot).toBe(path.join(fixture, 'prosiform-bundles'))
     expect(fs.statSync(temporaryRoot).mode & 0o077).toBe(0)
     expect(fs.statSync(runFolder).mode & 0o077).toBe(0)
-    expect(await commandLine.textContent()).toBe(`pf -d json --ledger -o ${runFolder} ${JSON.stringify(reference)}`)
+    const firstLaunch = new Date(await commandTime.getAttribute('datetime') ?? '')
+    expect(firstLaunch.getTime()).toBeGreaterThanOrEqual(beforeFirstCommand)
+    expect(firstLaunch.getTime()).toBeLessThanOrEqual(Number(fs.readFileSync(launched, 'utf8')))
+    const clock = firstLaunch.toTimeString().slice(0, 8) + '.' + String(firstLaunch.getMilliseconds()).padStart(3, '0')
+    expect(await commandLine.textContent()).toBe(`${clock} › pf -d json --ledger -o ${runFolder} ${JSON.stringify(reference)}`)
     const singleLineHeight = await executable.evaluate(element => {
       const firstPart = document.createRange()
       firstPart.selectNodeContents(element)
@@ -351,6 +359,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(transcript).toHaveCount(0)
     await clickMenuById(app, bundleOutputMenuId)
     await expect(section).toHaveJSProperty('open', false)
+    await expect(commandTime).toHaveText(clock)
     await expect(command).toHaveAttribute('aria-description', 'pf exited with code 1')
     await expect(command).toHaveAccessibleDescription('pf exited with code 1')
     await expect(progress).toHaveCount(0)
@@ -378,9 +387,13 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await increase.click()
 
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
+    const beforeNextCommand = Date.now()
     await page.getByRole('link', { name: 'Warning' }).click({ button: 'right' })
     await expect(status).toHaveText('Bundle ready')
     await expect(sections).toHaveCount(2)
+    const nextLaunch = Date.parse(await commandTime.getAttribute('datetime') ?? '')
+    expect(nextLaunch).toBeGreaterThanOrEqual(beforeNextCommand)
+    expect(nextLaunch).toBeLessThanOrEqual(Number(fs.readFileSync(launched, 'utf8')))
     await expect(progress).toHaveCount(0)
     await expect(diagnosticText.locator('.token.property')).toHaveText(['"severity"', '"message"', '"line"', '"id"'])
     await expect(diagnosticText.locator('.token.number')).toHaveText(['4', '9007199254740993'])
@@ -392,12 +405,14 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(diagnosticText).toHaveCSS('font-style', 'italic')
     const commandColor = await command.locator('code').evaluate(element => getComputedStyle(element).color)
     const earlierCommand = sections.first().locator('summary')
+    const earlierTime = earlierCommand.locator('time')
+    await expect(earlierTime).toHaveText(clock)
     const earlierCommandText = earlierCommand.locator('code')
     await expect(earlierCommandText).not.toHaveCSS('color', commandColor)
     const mutedColor = await earlierCommandText.evaluate(element => getComputedStyle(element).color)
     await earlierCommand.hover()
     await expect(earlierCommandText).toHaveCSS('color', mutedColor)
-    const historyContrast = () => earlierCommandText.evaluate(element => {
+    const historyContrast = (target: Locator) => target.evaluate(element => {
       const log = element.closest('.bundle-output-log')
       const canvas = document.createElement('canvas')
       const context = canvas.getContext('2d', { willReadFrequently: true })
@@ -417,10 +432,12 @@ test('Bundle Output opens on the first run and collects output while hidden', as
       ].sort((a, b) => a - b)
       return (light + 0.05) / (dark + 0.05)
     })
-    await expect.poll(historyContrast).toBeGreaterThanOrEqual(4.5)
+    await expect.poll(() => historyContrast(earlierCommandText)).toBeGreaterThanOrEqual(4.5)
+    await expect.poll(() => historyContrast(earlierTime)).toBeGreaterThanOrEqual(4.5)
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'cadmium-prism' }))
     await expect(transcript.getByRole('log')).toHaveCSS('background-color', 'rgb(40, 40, 40)')
-    await expect.poll(historyContrast).toBeGreaterThanOrEqual(4.5)
+    await expect.poll(() => historyContrast(earlierCommandText)).toBeGreaterThanOrEqual(4.5)
+    await expect.poll(() => historyContrast(earlierTime)).toBeGreaterThanOrEqual(4.5)
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', { theme: 'light' }))
     await expect(transcript.getByRole('log')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(diagnosticText).toHaveCSS('color', commandColor)
@@ -1155,18 +1172,30 @@ test('an untitled bundle link offers alternatives that supply a missing target',
   try {
     await interceptBundleMenu(app)
     const output = page.getByRole('region', { name: 'Bundle Output' })
+    const beforeDiscovery = Date.now()
     await page.getByRole('link', { name: 'Choose' }).click({ button: 'right' })
     const chooser = page.getByRole('dialog', { name: 'Choose Bundle Alternatives' })
     await expect(chooser).toBeVisible()
     await expect(output.getByRole('status')).toHaveText('Waiting for alternatives')
     const firstCommand = output.locator('.bundle-process').first()
+    const timestamps = output.locator('.bundle-command time')
+    const discovered = await timestamps.evaluateAll(elements => elements.map(element => (element as HTMLTimeElement).dateTime))
+    expect(discovered.length).toBeGreaterThan(0)
+    for (const datetime of discovered) {
+      expect(Date.parse(datetime)).toBeGreaterThanOrEqual(beforeDiscovery)
+      expect(Date.parse(datetime)).toBeLessThanOrEqual(Date.now())
+    }
     await expect(firstCommand.locator('.stderr')).toContainText('E_TARGET_NOT_FOUND')
     await expect(output.locator('.bundle-output-detail')).toHaveCount(0)
     await chooser.locator('.bundle-field').filter({ hasText: 'harness' }).locator('.el-select').click()
     await page.getByRole('option', { name: /^beta/ }).click()
+    const beforeRetry = Date.now()
     await chooser.getByRole('button', { name: 'Generate Bundle' }).click()
     await expect(output.getByRole('status')).toHaveText('Bundle ready')
     await expect(output.locator('.bundle-command code').last()).toContainText('--pick=beta')
+    await expect(timestamps).toHaveCount(discovered.length + 1)
+    await expect(timestamps.first()).toHaveAttribute('datetime', discovered[0])
+    expect(Date.parse(await timestamps.last().getAttribute('datetime') ?? '')).toBeGreaterThanOrEqual(beforeRetry)
 
     const commands = output.locator('.bundle-process')
     for (const name of ['Broken', 'Stale', 'Missing section', 'Undeclared replacement', 'Malformed replacement']) {

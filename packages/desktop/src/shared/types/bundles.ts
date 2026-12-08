@@ -22,7 +22,7 @@ export type BundleResult =
   | { status: 'failed'; message: string; reported?: string[] }
 
 export type BundleProcessEvent =
-  | { kind: 'command'; executable: string; args: string[] }
+  | { kind: 'command'; executable: string; args: string[]; launchedAt: number }
   | { kind: 'stdout' | 'stderr'; text: string }
   | { kind: 'exit'; code: number | null; signal: string | null }
 
