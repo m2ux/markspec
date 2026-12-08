@@ -11,7 +11,7 @@ import { renderMermaid } from '../utils/diagram/mermaid';
 
 import { getHighlightHtml } from '../utils/marked';
 import { sanitizeExportHtml } from '../utils/sanitizeExportHtml';
-import { generateGithubSlug } from '../utils/slug';
+import { claimHeadingSlug } from '../utils/slug';
 import { transformFootnotes } from './transformFootnotes';
 
 // Inline core styles so exported documents render offline.
@@ -169,17 +169,8 @@ export class MarkdownToHtml {
         }
 
         for (const heading of headings) {
-            if (heading.id)
-                continue;
-
-            const base = generateGithubSlug(heading.textContent ?? '') || 'heading';
-            let slug = base;
-            let n = 1;
-            while (seen.has(slug))
-                slug = `${base}-${n++}`;
-
-            seen.add(slug);
-            heading.id = slug;
+            if (!heading.id)
+                heading.id = claimHeadingSlug(heading.textContent ?? '', seen);
         }
 
         return [...headings].map(heading => ({

@@ -7,3 +7,14 @@ export function generateGithubSlug(text: string): string {
         .replace(/\s+/g, '-')
         .replace(/-+/g, '-');
 }
+
+export function claimHeadingSlug(text: string, used: Set<string>): string {
+    const base = generateGithubSlug(text) || 'heading';
+    let slug = base;
+    let suffix = 1;
+    while (used.has(slug))
+        slug = `${base}-${suffix++}`;
+
+    used.add(slug);
+    return slug;
+}

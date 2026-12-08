@@ -4,7 +4,7 @@ import type { Muya } from '../muya';
 import { parseInline } from '../inline/parser/lexer';
 import { tokensToInlineHtml, tokensToPlainText } from '../inline/projection';
 import { getUniqueId } from '../utils';
-import { generateGithubSlug } from '../utils/slug';
+import { claimHeadingSlug } from '../utils/slug';
 
 export interface ITocItem {
     content: string;
@@ -40,6 +40,7 @@ export function getTOC(muya: Muya): ITocItem[] {
     const labels = muya.editor.inlineEngine.collectReferenceDefinitions();
 
     const items: ITocItem[] = [];
+    const usedSlugs = new Set<string>();
 
     for (const node of scrollPage.children.iterator()) {
         const { blockName } = node;
@@ -68,7 +69,7 @@ export function getTOC(muya: Muya): ITocItem[] {
             contentHtml,
             lvl: block.meta.level,
             slug: stableSlug(block),
-            githubSlug: generateGithubSlug(content),
+            githubSlug: claimHeadingSlug(content, usedSlugs),
         });
     }
 
