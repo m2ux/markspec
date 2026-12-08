@@ -10,5 +10,42 @@
     "criteria": "AC1 and AC2 were checked with the rebuilt desktop and seeded v0.8.0 profile. AC3 and AC6 were checked against the platform package matrix, candidate manifest and packaged icon bytes. AC4 and AC5 were checked with the installer fixture, current documentation links, rendered website and hosted local Worker validation.",
     "validation": "PR #84 passed its build, typecheck, desktop tests and candidate packaging. PR #90 passed its local and hosted website checks, candidate packaging and full desktop suite. The merge commit tree matches the tested PR #90 head. On the combined review head, website validation, platform packaging, updater metadata, unit, lint, license and full desktop checks passed. The combined desktop suite reported 781 passed and six skipped.",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/89",
+    "head": "f90ff817636eb350a12e96f7c0bc7f37a9591b80",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-08-89-review-the-prosiform-studio/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-08T12:00:11Z",
+    "scope": "Reviewed the full integration against develop in round 1. In round 2 checked the fix diff from 25c263203affddbb66e61a9a7020648f4144a604, including the common release merger, the Windows installer icon, the bundle error and installation and release guidance. The future repository URLs are staged for the separately planned cutover. Checked the exact fix diff with GitNexus and traced the workflow and renderer callers directly.",
+    "criteria": "Rechecked package and updater checks for AC3, installer docs and links for AC4, the rebuilt Windows archive for AC6, and hosted local Worker validation for AC5. AC1, AC2 and the product mark retain their desktop and package evidence from the original integration review. The follow-up touched the bundle error text and the Markdown document icon registration among desktop surfaces.",
+    "validation": "Five updater tests, fourteen targeted desktop tests, 1861 local desktop unit tests, seventeen website tests, lint and type check passed. Rendered 378 internal links and fragments across the changed docs with zero new failures. All five hosted installer builds, combined updater and checksum validation, the website Worker workflow, Windows and Linux unit checks, lint and license checks passed on the reviewed head. The hosted desktop end-to-end suite is running.",
+    "findings": [
+      {
+        "description": "The artifact merger accepted architecture-swapped Linux channels and Apple Silicon installers with a missing manifest or missing update ZIP.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/f90ff817636eb350a12e96f7c0bc7f37a9591b80/scripts/test-merge-release-artifacts.py#L66"
+      },
+      {
+        "description": "Windows Explorer's Markdown icon registration pointed to a directory that does not contain the installed icon.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/f90ff817636eb350a12e96f7c0bc7f37a9591b80/packages/desktop/test/unit/specs/windows-file-association.spec.ts#L53"
+      },
+      {
+        "description": "The missing-pf bundle generation error displayed the old product name.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/blob/f90ff817636eb350a12e96f7c0bc7f37a9591b80/packages/desktop/src/main/bundles/generate.ts#L321"
+      },
+      {
+        "description": "The guides gave an outdated release asset inventory and incomplete instructions for Apple Silicon and in-app updates.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/f90ff817636eb350a12e96f7c0bc7f37a9591b80"
+      }
+    ]
   }
 ]
