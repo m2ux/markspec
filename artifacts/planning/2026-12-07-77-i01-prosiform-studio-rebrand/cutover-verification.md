@@ -1,6 +1,6 @@
 # Repository Cutover Preflight
 
-E01 preparation runs on the local `i01/e01/cutover-preflight` branch, based on the reviewed E00 commit `f90ff817636eb350a12e96f7c0bc7f37a9591b80`. PR #89 stays open while the release candidate is prepared. The preflight branch is local. [E00 review](https://github.com/m2ux/markspec/pull/89)
+E01 preparation runs on `i01/e01/cutover-preflight`, based on the reviewed E00 commit `f90ff817636eb350a12e96f7c0bc7f37a9591b80`. Draft PR #91 runs candidate checks against that base. PR #89 stays open while the release candidate is prepared. [E00 review](https://github.com/m2ux/markspec/pull/89) · [E01 candidate](https://github.com/m2ux/markspec/pull/91)
 
 ## Live baseline
 
@@ -14,9 +14,11 @@ E01 preparation runs on the local `i01/e01/cutover-preflight` branch, based on t
 | Candidate build | Five platform builds, combined updater validation, website validation and desktop tests passed on E00. The five manifest regression tests also passed in the E01 preflight worktree. |
 | Companion reference | The current Prosiform README recommends MarkSpec. The edit can say “Use of [Prosiform Studio](https://github.com/m2ux/prosiform-studio) for managing Prosiform’s linked Markdown files is strongly recommended.” [Current recommendation](https://github.com/m2ux/prosiform/blob/main/README.md#L43) |
 
-## Release prerequisite
+## Shipped Bundle Output fixes
 
-The current stable release includes the Bundle Output changes merged in PR #88. E00 lacks the configurable `pfExecutablePath` preference and associated fixes. The merge preview from `fcd6cc3cc` into the E00 candidate conflicts in `packages/desktop/src/main/bundles/generate.ts` and `packages/desktop/src/main/windows/editor.ts`. Carry the shipped changes into the stacked candidate, preserve the new branding, and validate the combined revision before public cutover. [Shipped hotfix](https://github.com/m2ux/markspec/pull/88) · [Executable preference change](https://github.com/m2ux/markspec/commit/f229d103181176cfc436f0ab23ff8ba1d7733087)
+The E01 stack includes the source merge of the v0.8.1 Bundle Output changes, `fcd6cc3ccd518d527cd9311b22d8a045f3574feb`. Both conflicts were resolved in merge `fdf62e5be483cff3a2e7ed7d280975aed7eb976c`, retaining the configurable `pfExecutablePath`, the Prosiform Studio error text, and the packaged Linux window icon. The branch retains development version `0.9.0-dev` and includes the published v0.8.1 changelog entry in head `41f5ae535b698741d755ebd35079038f25f8a049`. [Shipped hotfix](https://github.com/m2ux/markspec/pull/88) · [E01 merge](https://github.com/m2ux/markspec/commit/fdf62e5be483cff3a2e7ed7d280975aed7eb976c)
+
+Desktop lint, type checking, 1,864 desktop unit tests, the application build, all five updater manifest tests, and the website Markdown suite passed locally. All 37 focused Electron tests passed with the checksum-verified Prosiform 0.40.2 build pinned by CI. Prosiform 0.42.0 produced the expected choice in the missing-target scenario and used a different diagnostic from the one that test asserts. The hosted checks run on the stacked draft. [Candidate checks](https://github.com/m2ux/markspec/pull/91/checks)
 
 ## Cutover order
 
