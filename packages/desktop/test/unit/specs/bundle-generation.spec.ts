@@ -2,7 +2,7 @@ import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
 import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
-import { bundleOutputPath, temporaryBundleRoot } from '../../../src/main/bundles/generate'
+import { bundleOutputPath } from '../../../src/main/bundles/generate'
 
 describe('bundle output paths', () => {
   const base = path.resolve('/tmp', 'bundle-output')
@@ -23,16 +23,9 @@ describe('bundle output paths', () => {
     expect(bundleOutputPath(base, ...args)).toBe(base)
   })
 
-  it('uses the OS temporary folder when the setting is blank', () => {
-    expect(bundleOutputPath(' ', path.join(base, 'Guide.md'), 'entry', 'link', null, new Date())).toBe(tmpdir())
-  })
-
-  it('reserves a stable, separate temporary namespace for each profile', () => {
-    const first = path.join(base, 'profile-a')
-    const second = path.join(base, 'profile-b')
-    expect(path.dirname(temporaryBundleRoot(first))).toBe(tmpdir())
-    expect(temporaryBundleRoot(first)).toBe(temporaryBundleRoot(first))
-    expect(temporaryBundleRoot(first)).not.toBe(temporaryBundleRoot(second))
+  it('uses the Prosiform folder under the OS temporary folder when the setting is blank', () => {
+    expect(bundleOutputPath(' ', path.join(base, 'Guide.md'), 'entry', 'link', null, new Date()))
+      .toBe(path.join(tmpdir(), 'prosiform-bundles'))
   })
 })
 

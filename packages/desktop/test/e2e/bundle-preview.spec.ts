@@ -20,17 +20,22 @@ const railFolder = (page: Page, folder: string) =>
 const readyBundleFolder = (page: Page) =>
   page.locator('.folder-rail__item').filter({ has: page.locator('.folder-rail__bundle-ready') })
 
-function seedBundle(source: string, template: string, parent: string, mode = 0o700, ref = '[Run](entry.md)'): string {
+const defaultBundleDirectory = (temp: string, entryDirectory: string) =>
+  path.join(temp, 'prosiform-bundles', path.basename(entryDirectory))
+
+function seedBundle(source: string, template: string, parent: string): string {
   const identity = JSON.stringify([template, parent, fs.realpathSync(source), 'entry.md'])
   const id = createHash('sha256').update(identity).digest('hex')
-  const run = path.join(parent, 'run-' + id.slice(0, 32))
-  fs.mkdirSync(run, { recursive: true, mode })
-  fs.chmodSync(run, mode)
-  const result = spawnSync('pf', ['-d', 'json', '--ledger', '-o', run, ref], { cwd: source, encoding: 'utf8' })
+  return compileBundle(source, path.join(parent, 'run-' + id.slice(0, 32)))
+}
+
+function compileBundle(source: string, directory: string, ref = '[Run](entry.md)'): string {
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 })
+  const result = spawnSync('pf', ['-d', 'json', '--ledger', '-o', directory, ref], { cwd: source, encoding: 'utf8' })
   expect(result.status, result.stderr).toBe(0)
-  const published = fs.readdirSync(run).find(name => name.endsWith('.bundles'))
-  if (!published) throw new Error('The fixture did not publish a bundle')
-  return path.join(run, published)
+  const published = fs.readdirSync(directory).filter(name => name.endsWith('.bundles'))
+  expect(published).toHaveLength(1)
+  return path.join(directory, published[0])
 }
 
 test('the saved pf executable takes precedence over PATH until cleared', async() => {
@@ -309,8 +314,7 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     expect(args.at(-1)).toBe(reference)
     const runFolder = args[args.indexOf('-o') + 1]
     const temporaryRoot = path.dirname(runFolder)
-    expect(path.dirname(temporaryRoot)).toBe(fixture)
-    expect(path.basename(temporaryRoot)).toMatch(/^markspec-bundles-/)
+    expect(temporaryRoot).toBe(path.join(fixture, 'prosiform-bundles'))
     expect(fs.statSync(temporaryRoot).mode & 0o077).toBe(0)
     expect(fs.statSync(runFolder).mode & 0o077).toBe(0)
     expect(await commandLine.textContent()).toBe(`pf -d json --ledger -o ${runFolder} ${JSON.stringify(reference)}`)
@@ -763,38 +767,46 @@ for (const retargeted of [false, true]) {
 }
 
 for (const mode of [0o700, 0o755]) {
-  test(`regeneration ${mode === 0o700 ? 'reuses a private' : 'bypasses a shared'} existing default temp run`, async() => {
+  test(`default generation ${mode === 0o700 ? 'replaces the existing bundle' : 'rejects a shared temp root'}`, async() => {
     test.skip(process.platform === 'win32', 'The fixture exercises POSIX directory permissions.')
     if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
     test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
     const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-temp-'))
     const source = path.join(fixture, 'source')
     const tempRoot = path.join(fixture, 'temp')
-    const entry = path.join(source, 'entry.md')
-    fs.mkdirSync(source)
+    const entryDirectory = path.join(source, 'entries')
+    const entry = path.join(entryDirectory, 'entry.md')
+    fs.mkdirSync(entryDirectory, { recursive: true })
     fs.mkdirSync(tempRoot)
-    fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Run](entry.md)\n')
+    fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Run](entries/entry.md)\n')
     fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Original Bundle\n')
-    const original = seedBundle(source, '', tempRoot, mode, '[Earlier Label](entry.md)')
+    const directory = defaultBundleDirectory(tempRoot, entryDirectory)
+    const original = path.join(directory, 'entries_entry.bundles')
+    fs.mkdirSync(original, { recursive: true, mode: 0o700 })
+    fs.chmodSync(path.dirname(directory), mode)
+    const obsolete = path.join(original, 'obsolete.txt')
+    fs.writeFileSync(obsolete, 'Old bundle output')
     const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
       env: { TMPDIR: tempRoot },
       preferences: { language: 'en', defaultOpenMode: 'read', bundleOutputRoot: '' }
     })
     try {
       await interceptBundleMenu(app)
-      await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), original)
-      await expect(railFolder(page, original)).toBeVisible()
-      await railFolder(page, source).click()
       fs.writeFileSync(entry, '---\nprosiform: {}\n---\n# Updated Bundle\n')
       await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
       const transcript = page.getByRole('region', { name: 'Bundle Output' })
+      if (mode !== 0o700) {
+        await expect(transcript.getByRole('status')).toHaveText('Bundle generation failed')
+        await expect(transcript.locator('.bundle-output-detail')).toHaveText('The temporary bundle directory is unavailable.')
+        expect(fs.readFileSync(obsolete, 'utf8')).toBe('Old bundle output')
+        return
+      }
       await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
-      await readyBundleFolder(page).click()
-      await treeFile(page, 'entry.bundle.md').click()
-      await expect(page.getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
-      const reusable = mode === 0o700
-      expect(fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')).toContain(reusable ? '# Updated Bundle' : '# Original Bundle')
-      await expect(page.locator('.folder-rail__item')).toHaveCount(reusable ? 2 : 3)
+      await railFolder(page, original).click()
+      await expect(railFolder(page, original)).toHaveAttribute('aria-current', 'true')
+      expect(fs.readFileSync(path.join(original, 'entries', 'entry.bundle.md'), 'utf8')).toContain('# Updated Bundle')
+      expect(fs.existsSync(obsolete)).toBe(false)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(2)
     } finally {
       await app.close()
       fs.rmSync(fixture, { recursive: true, force: true })
@@ -802,7 +814,7 @@ for (const mode of [0o700, 0o755]) {
   })
 }
 
-test('regeneration keeps a pinned section in its private run alongside an older full bundle', async() => {
+test('regeneration updates a pinned section alongside the full bundle', async() => {
   test.skip(process.platform === 'win32', 'The fixture exercises POSIX directory permissions.')
   if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
   test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
@@ -816,11 +828,8 @@ test('regeneration keeps a pinned section in its private run alongside an older 
   fs.writeFileSync(path.join(source, 'index.md'), '# Source\n\n[Run Details](entry.md#details)\n')
   const body = (content: string) => ['---', 'prosiform: {}', '---', '# Entry', '', '## Details', '', content, ''].join('\n')
   fs.writeFileSync(entry, body('Original section body.'))
-  const original = seedBundle(source, '', temp)
-  const profileKey = createHash('sha256').update(JSON.stringify([process.getuid?.(), profile])).digest('hex')
-  const privateRoot = path.join(temp, 'markspec-bundles-' + profileKey.slice(0, 32))
-  fs.mkdirSync(privateRoot, { mode: 0o700 })
-  const section = seedBundle(source, '', privateRoot, 0o700, '[Earlier Label](entry.md#details)')
+  const original = compileBundle(source, defaultBundleDirectory(temp, source))
+  const section = path.join(path.dirname(original), 'entry__details.bundles')
   const { app, page } = await launchElectron([source, path.join(source, 'index.md')], {
     userDataDir: profile,
     env: { TMPDIR: temp },
@@ -828,21 +837,24 @@ test('regeneration keeps a pinned section in its private run alongside an older 
   })
   try {
     await interceptBundleMenu(app)
-    for (const folder of [original, section]) {
-      await page.evaluate(root => window.electron.ipcRenderer.send('mt::project-add-root', root), folder)
-      await expect(railFolder(page, folder)).toBeVisible()
-    }
+    await page.evaluate(root => window.electron.ipcRenderer.send('mt::project-add-root', root), original)
+    await expect(railFolder(page, original)).toBeVisible()
     await railFolder(page, source).click()
-    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
-    fs.writeFileSync(entry, body('Updated section body.'))
     await page.getByRole('link', { name: 'Run Details' }).click({ button: 'right' })
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
+    await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
+    await expect(railFolder(page, section)).toBeVisible()
+    const originalContent = fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')
+    fs.writeFileSync(entry, body('Updated section body.'))
+    await page.getByRole('link', { name: 'Run Details' }).click({ button: 'right' })
+    await expect(transcript.locator('.bundle-command')).toHaveCount(2)
     await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
     await expect(readyBundleFolder(page)).toHaveAttribute('data-folder-key', fs.realpathSync(section))
     await railFolder(page, section).click()
     await treeFile(page, 'entry__details.bundle.md').click()
     await expect(page.getByText('Updated section body.', { exact: true })).toBeVisible()
     await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+    expect(fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')).toBe(originalContent)
   } finally {
     await app.close()
     fs.rmSync(fixture, { recursive: true, force: true })
@@ -912,7 +924,7 @@ test('regeneration preserves an input document inside the destination bundle', a
   fs.mkdirSync(source)
   fs.writeFileSync(index, '# Source\n\n[Run](entry.md)\n')
   fs.writeFileSync(entry, body)
-  const original = seedBundle(source, '', source)
+  const original = compileBundle(source, defaultBundleDirectory(source, source))
   const generated = path.join(original, 'entry.bundle.md')
   const previous = fs.readFileSync(generated, 'utf8')
   const notes = path.join(original, 'notes.md')
@@ -956,13 +968,9 @@ test('regeneration publishes the variant pf compiled when a preset is renamed du
   const body = (preset: string, heading: string) =>
     ['---', 'prosiform:', '  ' + preset + ':', '    levels: {review: opus}', '---', '# ' + heading, ''].join('\n')
   fs.writeFileSync(index, '# Source\n\n' + ref + '\n')
-  fs.writeFileSync(entry, body('Alpha', 'Original legacy bundle'))
-  const legacy = seedBundle(source, '', temp, 0o700, ref)
-  const profileKey = createHash('sha256').update(JSON.stringify([process.getuid?.(), profile])).digest('hex')
-  const privateRoot = path.join(temp, 'markspec-bundles-' + profileKey.slice(0, 32))
-  fs.mkdirSync(privateRoot, { mode: 0o700 })
-  fs.writeFileSync(entry, body('alpha', 'Original private bundle'))
-  const pinned = seedBundle(source, '', privateRoot, 0o700, ref)
+  fs.writeFileSync(entry, body('alpha', 'Original bundle'))
+  const directory = defaultBundleDirectory(temp, source)
+  const pinned = compileBundle(source, directory, ref)
   fs.writeFileSync(entry, body('Alpha', 'Before save'))
   fs.writeFileSync(path.join(bin, 'pf'), [
     '#!/usr/bin/env node',
@@ -983,10 +991,8 @@ test('regeneration publishes the variant pf compiled when a preset is renamed du
   })
   try {
     await interceptBundleMenu(app)
-    for (const folder of [legacy, pinned]) {
-      await page.evaluate(root => window.electron.ipcRenderer.send('mt::project-add-root', root), folder)
-      await expect(railFolder(page, folder)).toBeVisible()
-    }
+    await page.evaluate(root => window.electron.ipcRenderer.send('mt::project-add-root', root), pinned)
+    await expect(railFolder(page, pinned)).toBeVisible()
     await railFolder(page, source).click()
     await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
@@ -996,19 +1002,17 @@ test('regeneration publishes the variant pf compiled when a preset is renamed du
     await railFolder(page, pinned).click()
     await treeFile(page, 'entry-alpha.bundle.md').click()
     await expect(page.getByRole('heading', { name: 'After save' })).toBeVisible()
-    await expect(page.locator('.folder-rail__item')).toHaveCount(3)
-    expect(fs.readdirSync(path.dirname(legacy))).toEqual([path.basename(legacy)])
+    await expect(page.locator('.folder-rail__item')).toHaveCount(2)
     expect(fs.readFileSync(path.join(pinned, 'entry-alpha.bundle.md'), 'utf8')).toContain('# After save')
-    expect(fs.readdirSync(privateRoot)).toEqual([path.basename(path.dirname(pinned))])
+    expect(fs.readdirSync(directory)).toEqual([path.basename(pinned)])
   } finally {
     await app.close()
     fs.rmSync(fixture, { recursive: true, force: true })
   }
 })
 
-for (const destination of ['default', 'configured', 'legacy'] as const) {
-  test(`distinct selections with the same pf filename keep separate ${destination} bundle folders`, async() => {
-    test.skip(process.platform === 'win32' && destination === 'legacy', 'The fixture uses a private POSIX temp run.')
+for (const configured of [false, true]) {
+  test(`selections with the same pf filename ${configured ? 'use separate configured folders' : 'replace the default folder'}`, async() => {
     if (process.env.MARKSPEC_REQUIRE_PF === '1') expect(hasPf, 'Prosiform pf must be installed').toBe(true)
     test.skip(!hasPf, 'The desktop integration uses the installed Prosiform pf.')
     const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-bundle-collision-'))
@@ -1029,8 +1033,7 @@ for (const destination of ['default', 'configured', 'legacy'] as const) {
     fs.writeFileSync(index, '# Source\n\n' + first + '\n\n' + second + '\n')
     fs.writeFileSync(entry, body('Original'))
     fs.writeFileSync(followup, '---\nprosiform: {}\n---\n# Followup\n')
-    const outputRoot = destination === 'configured' ? path.join(fixture, 'output') : ''
-    const legacy = destination === 'legacy' ? seedBundle(source, '', temp, 0o700, first) : undefined
+    const outputRoot = configured ? path.join(fixture, 'output') : ''
     const { app, page } = await launchElectron([source, index], {
       userDataDir: path.join(fixture, 'profile'),
       env: { TMPDIR: temp, TEMP: temp },
@@ -1040,23 +1043,15 @@ for (const destination of ['default', 'configured', 'legacy'] as const) {
       await interceptBundleMenu(app)
       const output = page.getByRole('region', { name: 'Bundle Output' })
       let commandCount = 0
-      const generate = async(name: string, commands = 1) => {
+      const generate = async(name: string) => {
         await pane(page, 0).getByRole('link', { name }).click({ button: 'right' })
-        commandCount += commands
+        commandCount += 1
         await expect(output.locator('.bundle-command')).toHaveCount(commandCount)
         await expect(output.getByRole('status')).toHaveText('Bundle ready')
         const folder = await readyBundleFolder(page).getAttribute('data-folder-key')
         if (!folder) throw new Error('The generated folder is missing from the rail')
         return folder
       }
-      if (legacy) {
-        await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), legacy)
-        await expect(railFolder(page, legacy)).toBeVisible()
-        await railFolder(page, source).click()
-      }
-      const fastSection = legacy ? fs.realpathSync(legacy) : await generate('Build Fast Section')
-      const fastPreset = await generate('Build Review With Fast Preset')
-      expect(fastPreset).not.toBe(fastSection)
       const file = 'entry__review-fast.bundle.md'
       const content = (folder: string) => fs.readFileSync(path.join(folder, file), 'utf8')
       const checkFollowup = (folder: string) => {
@@ -1064,20 +1059,24 @@ for (const destination of ['default', 'configured', 'legacy'] as const) {
         expect(href).toBeDefined()
         expect(path.resolve(folder, href ?? '')).toBe(fs.realpathSync(followup))
       }
+      const fastSection = await generate('Build Fast Section')
       expect(content(fastSection)).toContain('Original fast section content.')
-      expect(content(fastPreset)).toContain('Original review content.')
       checkFollowup(fastSection)
+      const fastPreset = await generate('Build Review With Fast Preset')
+      if (configured) expect(fastPreset).not.toBe(fastSection)
+      else expect(fastPreset).toBe(fastSection)
+      expect(content(fastPreset)).toContain('Original review content.')
       checkFollowup(fastPreset)
-      await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(configured ? 3 : 2)
 
       fs.writeFileSync(entry, body('Updated'))
-      expect(await generate('Build Fast Section', legacy ? 2 : 1)).toBe(fastSection)
-      expect(await generate('Build Review With Fast Preset')).toBe(fastPreset)
+      expect(await generate('Build Fast Section')).toBe(fastSection)
       expect(content(fastSection)).toContain('Updated fast section content.')
-      expect(content(fastPreset)).toContain('Updated review content.')
       checkFollowup(fastSection)
+      expect(await generate('Build Review With Fast Preset')).toBe(fastPreset)
+      expect(content(fastPreset)).toContain('Updated review content.')
       checkFollowup(fastPreset)
-      await expect(page.locator('.folder-rail__item')).toHaveCount(3)
+      await expect(page.locator('.folder-rail__item')).toHaveCount(configured ? 3 : 2)
     } finally {
       await app.close()
       fs.rmSync(fixture, { recursive: true, force: true })
