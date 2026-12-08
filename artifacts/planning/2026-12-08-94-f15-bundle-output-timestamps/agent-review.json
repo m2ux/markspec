@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/95",
+    "head": "a486b92954f80abe69aeced65362deeef24ff3bd",
+    "base": "3d5502fade2ac4712e7be217b87e6ac5271fc236",
+    "base_ref": "release/v0.8.0",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-08-94-f15-bundle-output-timestamps/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-08",
+    "scope": "Reviewed the shared command event, the main-process launch and buffered reporting paths, IPC and transcript callers, summary rendering, theme rules, and Electron assertions. The transcript stores the complete command event and retains its timestamp when output is buffered or a running row is reconstructed after Clear.",
+    "criteria": "AC1: Checked exact local time output at midnight and the end of the day and verified the visible and accessible prefix in Electron. AC2: Verified launch bounds against the fixture process, stable history after close and reopen, and timestamps on choice discovery and retries. AC3: Verified keyboard disclosure, response text and copying, narrow-pane wrapping, and dark and light theme contrast. Inspected the rendered command rows in both themes.",
+    "validation": "Desktop build and typecheck passed. Lint reported zero errors. Eight bundle generation unit tests passed. All 21 Bundle Output Electron tests passed with the CI-pinned Prosiform 0.40.2. The focused visual recheck also passed.",
+    "findings": []
+  }
+]
