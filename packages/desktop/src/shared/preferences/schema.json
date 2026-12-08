@@ -62,6 +62,11 @@
     "type": "string",
     "default": ""
   },
+  "pfExecutablePath": {
+    "description": "General--The absolute path to the Prosiform executable. An empty value uses executable discovery.",
+    "type": "string",
+    "default": ""
+  },
   "previousFolderRailHomeDirectory": {
     "description": "General--The previous Home shortcut directory. An empty string means the system home directory and null means there is no previous location.",
     "anyOf": [{ "type": "string" }, { "const": null }],

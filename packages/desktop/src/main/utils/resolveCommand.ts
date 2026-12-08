@@ -3,6 +3,34 @@ import commandExists from 'command-exists'
 import { isExecutableFile } from 'common/filesystem'
 import { ensureShellEnvPath, extraPathDirs } from '../app/envPath'
 
+/** Node spawns executables directly. Windows batch files require a shell. */
+export const isBatchFile = (
+  command: string,
+  platform: NodeJS.Platform = process.platform
+): boolean => platform === 'win32' && /\.(bat|cmd)$/i.test(command.trim())
+
+// The file PATH would run for command, or null when it holds none.
+export const findOnPath = (
+  command: string,
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env
+): string | null => {
+  const separator = platform === 'win32' ? ';' : ':'
+  // Windows runs a bare name by extension, so the PATHEXT spellings are what make it one.
+  const suffixes =
+    platform === 'win32'
+      ? (env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
+      : ['']
+  for (const folder of (env.PATH ?? '').split(separator)) {
+    if (!folder) continue
+    for (const suffix of suffixes) {
+      const candidate = path.join(folder, `${command}${suffix}`)
+      if (!isBatchFile(candidate, platform) && isExecutableFile(candidate)) return candidate
+    }
+  }
+  return null
+}
+
 // The name comes from the renderer over IPC. `commandExists.sync('')` answers
 // true, and `../../bin/sh` would join its way out of the dirs searched below.
 const isCommandName = (name: string): boolean =>

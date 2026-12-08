@@ -1093,6 +1093,10 @@
     "resumed": "Le mode édition est activé. L’enregistrement automatique a repris."
   },
   "bundles": {
+    "executable": "Exécutable pf",
+    "executableNote": "Saisissez le chemin absolu d’une version locale de pf. Laissez ce champ vide pour utiliser pf depuis le PATH.",
+    "invalidExecutable": "Saisissez le chemin absolu d’un fichier exécutable.",
+    "executableSaveFailed": "Impossible d’enregistrer le chemin de l’exécutable pf.",
     "generate": "Générer un bundle",
     "generating": "Génération du bundle…",
     "waitingForChoices": "En attente des alternatives",
@@ -1101,6 +1105,7 @@
     "failed": "Échec de la génération du bundle",
     "outputPanel": "Sortie du bundle",
     "resizeOutput": "Redimensionner la sortie du bundle",
+    "clearOutput": "Effacer la sortie",
     "prettifyJson": "Formater le JSON",
     "showRawOutput": "Afficher l’original",
     "decreaseFontSize": "Réduire la taille du texte",
