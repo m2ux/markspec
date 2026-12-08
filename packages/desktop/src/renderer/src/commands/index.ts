@@ -3,6 +3,7 @@ import { delay, isMac } from '@/util'
 import { isUpdatable } from './utils'
 import getCommandDescriptionById from './descriptions'
 import { t } from '../i18n'
+import { GITHUB_REPO_URL } from '@shared/product'
 
 export { default as FileEncodingCommand } from './fileEncoding'
 export { default as LineEndingCommand } from './lineEnding'
@@ -643,13 +644,13 @@ const commands: CommandDescriptor[] = [
   {
     id: 'docs.user-guide',
     execute: async() => {
-      window.electron.shell.openExternal('https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/BASICS.md')
+      window.electron.shell.openExternal(`${GITHUB_REPO_URL}/blob/develop/packages/website/content/docs/end-user/BASICS.md`)
     }
   },
   {
     id: 'docs.markdown-syntax',
     execute: async() => {
-      window.electron.shell.openExternal('https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md')
+      window.electron.shell.openExternal(`${GITHUB_REPO_URL}/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md`)
     }
   },
 

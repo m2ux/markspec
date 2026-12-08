@@ -16,7 +16,7 @@ const REBUILT_ENTRIES = new Set([
 ])
 
 /**
- * Copies a MarkText profile to `target` the first time MarkSpec starts with it, so preferences,
+ * Copies a MarkText profile to an empty `target`, so preferences,
  * sessions and keybindings carry over. The MarkText profile is left untouched for MarkText.
  * A failed copy is removed so the next start tries again instead of using a partial profile.
  */

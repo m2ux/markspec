@@ -1,8 +1,9 @@
 {
   "name": "marktext",
-  "productName": "MarkSpec",
+  "productName": "Prosiform Studio",
+  "desktopName": "markspec.desktop",
   "version": "0.9.0-dev",
-  "description": "MarkSpec, a Markdown editor for agentic development",
+  "description": "A Markdown editor for agent specs, skills, and instructions.",
   "license": "MIT",
   "main": "./out/main/index.js",
   "author": {
@@ -27,10 +28,10 @@
       "url": "https://github.com/Tkaixiang"
     }
   ],
-  "homepage": "https://github.com/m2ux/markspec",
+  "homepage": "https://github.com/m2ux/prosiform-studio",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/m2ux/markspec.git"
+    "url": "git+https://github.com/m2ux/prosiform-studio.git"
   },
   "scripts": {
     "minify-locales": "tsx ../../scripts/minify-locales.ts",
@@ -47,7 +48,7 @@
     "build:mac:arm64": "tsx ../../scripts/minify-locales.ts && electron-rebuild && electron-vite build && electron-builder --mac --arm64 --publish never",
     "build:linux": "tsx ../../scripts/minify-locales.ts && electron-rebuild && electron-vite build && electron-builder --linux --publish never",
     "build:linux:x64": "tsx ../../scripts/minify-locales.ts && electron-rebuild && electron-vite build && electron-builder --linux --x64 --publish never",
-    "build:linux:arm64": "tsx ../../scripts/minify-locales.ts && electron-rebuild && electron-vite build && electron-builder --linux AppImage deb rpm tar.gz --arm64 -c.linux.artifactName='markspec-linux-arm64-${version}.${ext}' --publish never",
+    "build:linux:arm64": "tsx ../../scripts/minify-locales.ts && electron-rebuild && electron-vite build && electron-builder --linux AppImage deb rpm tar.gz --arm64 --publish never",
     "perf:inspect": "electron-vite preview -- --inspect=5858",
     "perf:inspect-brk": "electron-vite preview -- --inspect-brk=5858",
     "test": "vitest run",

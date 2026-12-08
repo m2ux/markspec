@@ -1,17 +1,17 @@
 [Desktop Entry]
-Name=MarkText
-Comment=Next generation markdown editor
-Exec=marktext %F
+Name=Prosiform Studio
+Comment=A Markdown editor for agent specs, skills, and instructions.
+Exec=markspec %F
 Terminal=false
 Type=Application
-Icon=marktext
+Icon=markspec
 Categories=Office;TextEditor;Utility;
 MimeType=text/markdown;
-Keywords=marktext;
-StartupWMClass=marktext
+Keywords=prosiform;markdown;
+StartupWMClass=markspec
 Actions=NewWindow;
 
 [Desktop Action NewWindow]
 Name=New Window
-Exec=marktext --new-window %F
-Icon=marktext
+Exec=markspec --new-window %F
+Icon=markspec

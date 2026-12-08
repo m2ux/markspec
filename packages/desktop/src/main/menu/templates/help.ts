@@ -4,6 +4,7 @@ import { isFile } from 'common/filesystem'
 import * as actions from '../actions/help'
 import { checkUpdates } from '../actions/marktext'
 import { t } from '../../i18n'
+import { GITHUB_REPO_URL } from '@shared/product'
 
 const isUpdatable = (): boolean => {
   // TODO: If not updatable, allow to check whether there is a new version available.
@@ -29,14 +30,14 @@ export default function(): MenuItemConstructorOptions {
       label: t('menu.help.markdownReference'),
       click() {
         shell.openExternal(
-          'https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md'
+          `${GITHUB_REPO_URL}/blob/develop/packages/website/content/docs/end-user/MARKDOWN_SYNTAX.md`
         )
       }
     },
     {
       label: t('menu.help.changelog'),
       click() {
-        shell.openExternal('https://github.com/m2ux/markspec/releases')
+        shell.openExternal(`${GITHUB_REPO_URL}/releases`)
       }
     },
     {
@@ -45,13 +46,13 @@ export default function(): MenuItemConstructorOptions {
     {
       label: t('menu.help.reportBug'),
       click() {
-        shell.openExternal('https://github.com/m2ux/markspec/issues')
+        shell.openExternal(`${GITHUB_REPO_URL}/issues`)
       }
     },
     {
       label: t('menu.help.viewSource'),
       click() {
-        shell.openExternal('https://github.com/m2ux/markspec')
+        shell.openExternal(GITHUB_REPO_URL)
       }
     },
     {
@@ -60,7 +61,7 @@ export default function(): MenuItemConstructorOptions {
     {
       label: t('menu.help.license'),
       click() {
-        shell.openExternal('https://github.com/m2ux/markspec/blob/develop/LICENSE')
+        shell.openExternal(`${GITHUB_REPO_URL}/blob/develop/LICENSE`)
       }
     }
   ]
