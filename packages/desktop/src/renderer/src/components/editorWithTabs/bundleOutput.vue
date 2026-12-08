@@ -114,7 +114,7 @@
       @scroll="onScroll"
     >
       <details
-        v-for="({ command, parts, exitLabel, severity, launchTime, launchDateTime }, index) in commands"
+        v-for="({ command, parts, exitLabel, severity, launchDateTime }, index) in commands"
         :key="index"
         class="bundle-process"
         :class="severity"
@@ -129,7 +129,7 @@
             class="bundle-command-time"
             :datetime="launchDateTime"
             dir="ltr"
-          >{{ launchTime }}</time> › <icon-tooltip
+          >{{ command.launchTime }}</time> › <icon-tooltip
             :content="command.executable"
             placement="top-start"
           ><span
@@ -207,9 +207,6 @@ import BundleResponse from './bundleResponse'
 
 const props = defineProps<{ transcript?: BundleTranscript }>()
 const commands = computed(() => props.transcript?.commands.map(describeCommand))
-const commandTimeFormat = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hourCycle: 'h23'
-})
 const runningCommand = computed(() => {
   const command = props.transcript?.commands.at(-1)
   return props.transcript?.status === 'generating' && !command?.exit ? command : undefined
@@ -244,7 +241,6 @@ function togglePrettify(): void {
 
 function describeCommand(command: BundleCommand) {
   const { exit } = command
-  const launchDate = new Date(command.launchedAt)
   const hasDiagnostics = command.responses.some(response => response.kind === 'stderr')
   let exitLabel = t('bundles.generating')
   let severity: 'is-success' | 'is-warning' | 'is-error' | undefined
@@ -258,7 +254,7 @@ function describeCommand(command: BundleCommand) {
   }
   return {
     command, parts: commandParts(command.args), exitLabel, severity,
-    launchTime: commandTimeFormat.format(launchDate), launchDateTime: launchDate.toISOString()
+    launchDateTime: new Date(command.launchedAt).toISOString()
   }
 }
 
