@@ -17,6 +17,8 @@ const bundleOutputChecked = (app: ElectronApplication) => app.evaluate(({ Menu }
   Menu.getApplicationMenu()?.getMenuItemById(id)?.checked, bundleOutputMenuId)
 const railFolder = (page: Page, folder: string) =>
   page.locator('.folder-rail__item[data-folder-key=' + JSON.stringify(fs.realpathSync(folder)) + ']')
+const readyBundleFolder = (page: Page) =>
+  page.locator('.folder-rail__item').filter({ has: page.locator('.folder-rail__bundle-ready') })
 
 function seedBundle(source: string, template: string, parent: string, mode = 0o700, ref = '[Run](entry.md)'): string {
   const identity = JSON.stringify([template, parent, fs.realpathSync(source), 'entry.md'])
@@ -386,7 +388,8 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await expect(diagnosticText).toHaveCSS('font-size', '12px')
     await expect(stdout.locator('pre')).toHaveCSS('font-size', '12px')
     await expect(previousDiagnostic).toHaveCSS('font-size', '12px')
-    await expect(section.locator('.bundle-output-detail')).toHaveCSS('font-size', '12px')
+    await expect(transcript.locator('.bundle-output-detail')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'warning.bundles', exact: true })).toBeVisible()
     await expect(commandLine).toHaveCSS('font-size', '12px')
     await format.hover()
     await expect(tooltip.filter({ hasText: 'Prettify JSON' })).toBeVisible()
@@ -408,10 +411,6 @@ test('Bundle Output opens on the first run and collects output while hidden', as
     await stderr.getByRole('button', { name: 'Copy', exact: true }).press('Enter')
     const prettifiedDiagnostic = await diagnosticText.textContent()
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(prettifiedDiagnostic)
-    const detail = section.locator('.bundle-output-detail')
-    await detail.getByRole('button', { name: 'Copy', exact: true }).click()
-    const bundlePath = await detail.locator('pre').textContent()
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(bundlePath)
     await expect(stdout.locator('.token.boolean')).toHaveText('true')
     await clickMenuById(app, bundleOutputMenuId)
     await expect(transcript).toHaveCount(0)
@@ -562,7 +561,7 @@ test('a generated folder blinks without switching views or taking the source tra
     await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
     await expect(railFolder(page, source)).toHaveAttribute('aria-current', 'true')
     await expect(bundle).toHaveCount(0)
-    const folder = railFolder(page, await transcript.locator('.bundle-output-detail').innerText())
+    const folder = page.locator('.folder-rail__list--bundles .folder-rail__item')
     const blink = folder.locator('.folder-rail__bundle-ready')
     await expect(blink).toHaveCSS('animation-iteration-count', '3')
     await expect(blink).toHaveCount(0)
@@ -773,7 +772,7 @@ for (const mode of [0o700, 0o755]) {
       await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
       const transcript = page.getByRole('region', { name: 'Bundle Output' })
       await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
-      await railFolder(page, await transcript.locator('.bundle-output-detail').innerText()).click()
+      await readyBundleFolder(page).click()
       await treeFile(page, 'entry.bundle.md').click()
       await expect(page.getByRole('heading', { name: 'Updated Bundle' })).toBeVisible()
       const reusable = mode === 0o700
@@ -822,7 +821,7 @@ test('regeneration keeps a pinned section in its private run alongside an older 
     await page.getByRole('link', { name: 'Run Details' }).click({ button: 'right' })
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
     await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
-    await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(section))
+    await expect(readyBundleFolder(page)).toHaveAttribute('data-folder-key', fs.realpathSync(section))
     await railFolder(page, section).click()
     await treeFile(page, 'entry__details.bundle.md').click()
     await expect(page.getByText('Updated section body.', { exact: true })).toBeVisible()
@@ -865,7 +864,7 @@ test('regeneration stages above a read-only configured root and preserves deferr
       await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
       const output = page.getByRole('region', { name: 'Bundle Output' })
       await expect(output.getByRole('status')).toHaveText('Bundle ready')
-      await expect(output.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(original))
+      await expect(readyBundleFolder(page)).toHaveAttribute('data-folder-key', fs.realpathSync(original))
       await expect(output.locator('.bundle-command')).toHaveCount(1)
       await expect(page.locator('.folder-rail__item')).toHaveCount(2)
       const markdown = fs.readFileSync(path.join(original, 'entry.bundle.md'), 'utf8')
@@ -975,7 +974,7 @@ test('regeneration publishes the variant pf compiled when a preset is renamed du
     await page.getByRole('link', { name: 'Run' }).click({ button: 'right' })
     const transcript = page.getByRole('region', { name: 'Bundle Output' })
     await expect(transcript.getByRole('status')).toHaveText('Bundle ready')
-    await expect(transcript.locator('.bundle-output-detail')).toHaveText(fs.realpathSync(pinned))
+    await expect(readyBundleFolder(page)).toHaveAttribute('data-folder-key', fs.realpathSync(pinned))
     await expect(transcript.locator('.bundle-command')).toHaveCount(1)
     await railFolder(page, pinned).click()
     await treeFile(page, 'entry-alpha.bundle.md').click()
@@ -1023,14 +1022,15 @@ for (const destination of ['default', 'configured', 'legacy'] as const) {
     try {
       await interceptBundleMenu(app)
       const output = page.getByRole('region', { name: 'Bundle Output' })
-      const details = output.locator('.bundle-output-detail')
       let commandCount = 0
       const generate = async(name: string, commands = 1) => {
         await pane(page, 0).getByRole('link', { name }).click({ button: 'right' })
         commandCount += commands
         await expect(output.locator('.bundle-command')).toHaveCount(commandCount)
         await expect(output.getByRole('status')).toHaveText('Bundle ready')
-        return details.last().innerText()
+        const folder = await readyBundleFolder(page).getAttribute('data-folder-key')
+        if (!folder) throw new Error('The generated folder is missing from the rail')
+        return folder
       }
       if (legacy) {
         await page.evaluate(folder => window.electron.ipcRenderer.send('mt::project-add-root', folder), legacy)
@@ -1258,7 +1258,7 @@ test('a link with two pf picks publishes and replaces its bundle in its own view
     const ledger = fs.readFileSync(path.join(published, 'ledger.yaml'), 'utf8')
     expect(ledger).toContain('picks: ["beta", "live"]')
     expect(ledger).toContain('entry: ' + JSON.stringify('[Make Bundle](entry%20%23file.md "?harness, ?profile")'))
-    await expect(transcript.locator('.bundle-output-detail')).toContainText(path.basename(published))
+    await expect(transcript.locator('.bundle-output-detail')).toHaveCount(0)
     await railFolder(page, published).click()
     await expect(singleTabs).toHaveCount(0)
     await treeFile(page, 'entry #file-beta+live.bundle.md').click()
@@ -1287,7 +1287,7 @@ test('a link with two pf picks publishes and replaces its bundle in its own view
     await expect(status).toHaveText('Bundle ready')
     await expect(expanded).toHaveCount(1)
     await expect(sections.last()).toHaveJSProperty('open', true)
-    await expect(transcript.locator('.bundle-output-detail')).toHaveText([fs.realpathSync(published), fs.realpathSync(published)])
+    await expect(transcript.locator('.bundle-output-detail')).toHaveCount(0)
     await expect(singleTabs).toHaveText(['index.md'])
     await expect(page.locator('.folder-rail__item')).toHaveCount(2)
     expect(fs.readdirSync(destination)).toEqual(dates)

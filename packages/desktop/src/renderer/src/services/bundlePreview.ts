@@ -94,7 +94,6 @@ async function generateBundle(link: BundleLink): Promise<void> {
       // The invoke response and the streamed output arrive on separate IPC channels.
       await outputComplete
       if (result.status === 'published') {
-        showDetail(result.folder)
         transcript.status = 'published'
         bundleReadyFolder.value = { folder: result.folder, startedAt }
         return
