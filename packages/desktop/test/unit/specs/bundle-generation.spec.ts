@@ -1,7 +1,8 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
-import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
+import { entryRoutesMissingTarget, readBundleChoices, readRequiredChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
 import { bundleOutputPath } from '../../../src/main/bundles/generate'
 
 describe('bundle output paths', () => {
@@ -30,6 +31,33 @@ describe('bundle output paths', () => {
 })
 
 describe('pf choice diagnostics', () => {
+  it('requires a matching choice substitution in the scope of the missing link', async() => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'markspec-choice-routing-'))
+    const entry = path.join(directory, 'entry.md')
+    try {
+      await mkdir(path.join(directory, 'settings'))
+      await writeFile(entry, [
+        '---', 'prosiform:',
+        '  local:',
+        '    choice: A local choice.',
+        '    subst: {pairs: [{local.md: available.md}]}',
+        '  shared:',
+        '    choice: A shared choice.',
+        '    subst: {scope: run, pairs: []}',
+        '    imports: [{path: settings/rules.yaml, preset: Strict}]',
+        '---', '# Entry', ''
+      ].join('\n'))
+      await writeFile(path.join(directory, 'settings', 'rules.yaml'),
+        'strict: {subst: {pairs: [{"../shared.md#rules": alternate.md}]}}\n')
+      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'entry.md:4' })).resolves.toBe(true)
+      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'stage.md:4' })).resolves.toBe(false)
+      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#rules', source: 'stage.md:4' })).resolves.toBe(true)
+      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#other', source: 'stage.md:4' })).resolves.toBe(false)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
   it('shows only the unanswered groups and preserves authored alternative names and descriptions', () => {
     const presets = { groups: [
       { name: 'harness', alternatives: [{ name: 'claude', choice: 'Use Claude.' }] },

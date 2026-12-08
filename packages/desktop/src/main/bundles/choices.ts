@@ -1,4 +1,56 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { parse } from 'yaml'
 import type { BundleChoice } from '@shared/types/bundles'
+import { resolveLocalLinkTarget } from '../filesystem'
+
+type Preset = {
+  choice?: unknown
+  subst?: { scope?: unknown; pairs?: unknown }
+  imports?: unknown
+}
+
+export async function entryRoutesMissingTarget(
+  entry: string, cwd: string, target: { reference: string; source: string }
+): Promise<boolean> {
+  const writer = path.resolve(cwd, target.source.replace(/(?::\d+){1,2}$/, ''))
+  const missing = target.reference.startsWith('#')
+    ? { pathname: writer, anchor: target.reference.slice(1) }
+    : resolveLocalLinkTarget(target.reference, path.dirname(writer))
+  const frontmatter = /^\uFEFF?---\r?\n([\s\S]*?)^(?:---|\.\.\.)(?:\r?\n|$)/m
+  const head = frontmatter.exec(await readFile(entry, 'utf8'))
+  if (!head || head.index !== 0) return false
+  const { prosiform } = parse(head[1], { maxAliasCount: 0 }) as { prosiform?: Record<string, Preset> }
+  const queue = Object.values(prosiform ?? {})
+    .filter(preset => preset?.choice && (writer === entry || preset.subst?.scope === 'run'))
+    .map(preset => ({ file: entry, preset }))
+  const visited = new Set<string>()
+  for (const { file, preset } of queue) {
+    if (Array.isArray(preset.subst?.pairs)) {
+      for (const pair of preset.subst.pairs) {
+        if (!pair || typeof pair !== 'object') continue
+        for (const [key, substitute] of Object.entries(pair)) {
+          if (typeof substitute !== 'string') continue
+          const { pathname, anchor } = resolveLocalLinkTarget(key, path.dirname(file))
+          if (pathname === missing.pathname && (!anchor || anchor === missing.anchor)) return true
+        }
+      }
+    }
+    if (!Array.isArray(preset.imports)) continue
+    for (const imported of preset.imports) {
+      if (typeof imported?.path !== 'string' || typeof imported.preset !== 'string') continue
+      const settings = resolveLocalLinkTarget(imported.path, path.dirname(file)).pathname
+      const name = imported.preset.trim().toLowerCase()
+      const key = JSON.stringify([settings, name])
+      if (visited.has(key)) continue
+      visited.add(key)
+      const entries = parse(await readFile(settings, 'utf8'), { maxAliasCount: 0 }) as Record<string, Preset>
+      const match = Object.keys(entries ?? {}).find(entry => entry.trim().toLowerCase() === name)
+      if (match && entries[match]) queue.push({ file: settings, preset: entries[match] })
+    }
+  }
+  return false
+}
 
 export function readRequiredChoices(diagnostic: {
   required_groups?: unknown

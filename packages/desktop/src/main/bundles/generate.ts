@@ -12,10 +12,12 @@ import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/ty
 import { BUNDLE_FOLDER_SUFFIX, expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
 import { findOnPath, resolveCommand } from '../utils/resolveCommand'
-import { readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
+import { entryRoutesMissingTarget, readBundleChoices, readRequiredChoices, requestedChoiceLabels } from './choices'
 
 type GeneratedBundle = { status: 'published'; folder: string; files: string[] }
-type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }> & { probeEntryChoices?: boolean }
+type UnpublishedBundle = Exclude<BundleResult, { status: 'published' }> & {
+  probeEntryChoices?: true | { reference: string; source: string }
+}
 type GenerationResult = UnpublishedBundle | GeneratedBundle
 type LedgerBundle = { file?: unknown; role?: unknown; document?: unknown; selected?: unknown }
 
@@ -269,20 +271,23 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
   const stderr = output?.trim()
   const fallback = error instanceof Error ? error.message : String(error)
   if (!stderr) return { status: 'failed', message: fallback }
-  const diagnostics: Array<Parameters<typeof readRequiredChoices>[0] & {
-    severity?: string; code?: string; message?: string; remedy?: string; resolved?: string; chain?: string[]; location?: unknown
-  }> = []
-  for (const line of stderr.split('\n')) {
+  type Diagnostic = Parameters<typeof readRequiredChoices>[0] & {
+    severity?: string; code?: string; message?: string; remedy?: string; resolved?: string
+    chain?: string[]; location?: unknown; reference?: unknown; source?: unknown
+  }
+  const diagnostics: Array<{ line: string; diagnostic: Diagnostic }> = []
+  for (const line of stderr.split(/\r?\n/)) {
     try {
-      diagnostics.push(JSON.parse(line))
+      const diagnostic = JSON.parse(line) as Diagnostic
+      if (diagnostic?.severity) diagnostics.push({ line: line.trim(), diagnostic })
     } catch { /* An unrecognized CLI still reports its original error below. */ }
   }
-  const errors = diagnostics.filter(item => item?.severity === 'error')
+  const errors = diagnostics.filter(({ diagnostic }) => diagnostic.severity === 'error')
   if (code === 5 && !errors.length) {
-    const disclosures = diagnostics.filter(item => item?.severity === 'info' && item.code === 'I_CHOICE_REQUIRED')
-    if (disclosures.length === 1) return { status: 'choices', groups: readRequiredChoices(disclosures[0]) }
+    const disclosures = diagnostics.filter(({ diagnostic }) => diagnostic.severity === 'info' && diagnostic.code === 'I_CHOICE_REQUIRED')
+    if (disclosures.length === 1) return { status: 'choices', groups: readRequiredChoices(disclosures[0].diagnostic) }
   }
-  const [first] = errors
+  const first = errors[0]?.diagnostic
   if (!first) return { status: 'failed', message: stderr }
   const labels = first.code === 'E_ALTERNATIVE_UNRESOLVED' ? requestedChoiceLabels(first.remedy ?? '') : []
   if (errors.length === 1 && labels.length && first.resolved) {
@@ -293,11 +298,15 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
     && first.location === undefined && Array.isArray(first.chain) && first.chain.length === 1
     && typeof first.remedy === 'string'
     && first.remedy.split('\n').every(line => /^Select one alternative for .+ in the title\.$/.test(line))
+  const missingTarget = errors.length === 1 && first.code === 'E_TARGET_NOT_FOUND'
+    && typeof first.reference === 'string' && typeof first.source === 'string'
+    ? { reference: first.reference, source: first.source }
+    : undefined
   return {
     status: 'failed',
-    message: errors.map(item => [item.message, item.remedy].filter(Boolean).join('\n')).join('\n\n'),
-    reported: true,
-    probeEntryChoices: missingEntryChoices || (errors.length === 1 && first.code === 'E_TARGET_NOT_FOUND')
+    message: errors.map(({ diagnostic }) => [diagnostic.message, diagnostic.remedy].filter(Boolean).join('\n')).join('\n\n'),
+    reported: errors.map(({ line }) => line),
+    probeEntryChoices: missingEntryChoices ? true : missingTarget
   }
 }
 
@@ -358,8 +367,9 @@ export async function generateBundle(
           await runPf(['-d', 'json', '--ledger', '-o', stage.output, ...pickArgs, entry.ref])
         } catch (error) {
           const failure = await readFailure(runPf, error)
-          if (!choiceRef || !failure.probeEntryChoices) return failure
-          // A preset can supply a missing target. Keep the original diagnostic unless pf discloses choices.
+          const probe = failure.probeEntryChoices
+          if (!choiceRef || !probe) return failure
+          if (probe !== true && !await entryRoutesMissingTarget(entry.pathname, sourceRoot, probe).catch(() => false)) return failure
           const events: BundleProcessEvent[] = []
           const capture = (output: BundleProcessEvent): void => { events.push(output) }
           try {
