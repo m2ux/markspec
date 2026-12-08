@@ -22,6 +22,7 @@ The plan targets the stable `release/v0.8.0` branch that ships Bundle Output in 
 | --- | --- |
 | Hotfix issue | [MarkSpec #94](https://github.com/m2ux/markspec/issues/94) |
 | Hotfix pull request | [MarkSpec #95](https://github.com/m2ux/markspec/pull/95) |
+| Published release | [MarkSpec v0.8.2](https://github.com/m2ux/markspec/releases/tag/v0.8.2) |
 | Project board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
 | Affected release | [MarkSpec v0.8.1](https://github.com/m2ux/markspec/releases/tag/v0.8.1) |
 | Stable PR target | [release/v0.8.0](https://github.com/m2ux/markspec/tree/release/v0.8.0) |
