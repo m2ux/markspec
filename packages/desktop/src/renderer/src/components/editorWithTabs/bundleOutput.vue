@@ -150,17 +150,21 @@
               role="group"
               :aria-label="'pf ' + response.kind"
             />
-            <pre
+            <bundle-response
               v-if="command.detail"
+              :content="command.detail"
               class="bundle-output-detail"
-            >{{ command.detail }}</pre>
+              plain
+            />
           </div>
         </icon-tooltip>
       </details>
-      <pre
+      <bundle-response
         v-if="transcript?.detail"
+        :content="transcript.detail"
         class="bundle-output-detail"
-      >{{ transcript.detail }}</pre>
+        plain
+      />
     </div>
   </section>
 </template>
@@ -391,6 +395,8 @@ watch(() => {
 
 .bundle-output-log :deep(pre) {
   --codeBlockBgColor: transparent;
+  flex: 1;
+  min-width: 0;
   margin: 0;
   background: transparent;
   font: inherit;
@@ -459,6 +465,28 @@ watch(() => {
 
 .bundle-response {
   padding-inline: 8px;
+}
+
+.bundle-output-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.bundle-output-block :deep(.bundle-output-copy) {
+  flex: none;
+  inline-size: 20px;
+  block-size: 18px;
+  border-radius: 3px;
+}
+
+.bundle-output-block :deep(.bundle-output-copy:hover) {
+  background: var(--editorColor10);
+}
+
+.bundle-output-block :deep(.bundle-output-copy svg) {
+  inline-size: 14px;
+  block-size: 14px;
 }
 
 .bundle-response :deep(pre),
