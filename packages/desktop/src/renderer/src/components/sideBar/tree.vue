@@ -40,7 +40,7 @@
             }}
           </div>
           <folder
-            v-for="folder of root.tree.folders"
+            v-for="folder of root.tree.folders.filter(projectStore.IS_TREE_ENTRY_VISIBLE)"
             :key="folder.id"
             :folder="folder"
             :depth="depth"
@@ -59,7 +59,7 @@
             @keypress.enter="handleInputEnter"
           >
           <file
-            v-for="file of root.tree.files"
+            v-for="file of root.tree.files.filter(projectStore.IS_TREE_ENTRY_VISIBLE)"
             :key="file.id"
             :file="file"
             :depth="depth"
@@ -67,8 +67,8 @@
           <div
             v-if="
               root.status === 'ready' &&
-                !root.tree.files.length &&
-                !root.tree.folders.length &&
+                !root.tree.files.some(projectStore.IS_TREE_ENTRY_VISIBLE) &&
+                !root.tree.folders.some(projectStore.IS_TREE_ENTRY_VISIBLE) &&
                 createCacheDirname !== root.pathname
             "
             class="empty-project"
@@ -358,6 +358,18 @@ const handleTreeKeydown = (event: KeyboardEvent): void => {
     return
   }
 }
+
+watch(
+  () => preferencesStore.showHiddenSidebarFiles,
+  (showHidden) => {
+    const pathname = activeItem.value?.pathname
+    if (!showHidden && typeof pathname === 'string' && !findRow(pathname)) {
+      projectStore.CLEAR_NAME_INPUT_STATE()
+      projectStore.CHANGE_ACTIVE_ITEM({})
+    }
+  },
+  { flush: 'post' }
+)
 
 // The row can arrive after the tab does: opening a project delivers its
 // contents incrementally, so every tree change is a new chance to reveal.

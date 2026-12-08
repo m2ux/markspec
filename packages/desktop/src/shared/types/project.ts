@@ -17,13 +17,15 @@ export interface ProjectRoot {
   watchToken: string
   status: 'loading' | 'ready' | 'unavailable'
   error?: string
+  homeShortcut?: boolean
 }
 
 export interface ProjectRootsSnapshot {
   revision: number
   roots: ProjectRoot[]
-  reason: 'add' | 'remove' | 'replace' | 'restore' | 'status' | 'reveal' | 'pin'
+  reason: 'add' | 'remove' | 'replace' | 'restore' | 'status' | 'reveal' | 'home' | 'pin'
   targetKey?: string
+  nextHomeKey?: string
 }
 
 export interface ProjectTreeEvent {

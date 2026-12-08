@@ -251,16 +251,22 @@ test('closing a locked dirty tab honors Cancel, then explicitly unlocks and save
     await typeIntoEditor(page, ' retained edit')
     await toggleReadingMode(page)
     await expect(page.locator('.mu-read-only')).toBeVisible()
-    await app.evaluate(({ dialog }) => {
-      dialog.showMessageBox = async() => ({ response: 2, checkboxChecked: false })
+    const responses = await app.evaluateHandle(({ dialog }) => {
+      const selected: number[] = []
+      dialog.showMessageBox = async() => {
+        const response = selected.length === 0 ? 2 : 0
+        selected.push(response)
+        return { response, checkboxChecked: false }
+      }
+      return selected
     })
-    await page.locator('.tabs-container li .close-icon').click()
+    const closeTab = page.locator('.tabs-container li .close-icon')
+    await closeTab.click()
+    await expect.poll(() => responses.jsonValue()).toEqual([2])
     await expect(page.locator('.mu-read-only')).toBeVisible()
     expect(readFileSync(filePath, 'utf8')).toBe('original\n')
-    await app.evaluate(({ dialog }) => {
-      dialog.showMessageBox = async() => ({ response: 0, checkboxChecked: false })
-    })
-    await page.locator('.tabs-container li .close-icon').click()
+    await closeTab.click()
+    await expect.poll(() => responses.jsonValue()).toEqual([2, 0])
     await expect(page.locator('.tabs-container li')).toHaveCount(0)
     await expect(page.locator('.recent-files-projects')).toBeVisible()
     expect(readFileSync(filePath, 'utf8')).toContain('retained edit')

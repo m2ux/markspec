@@ -62,6 +62,16 @@
     "type": "string",
     "default": ""
   },
+  "previousFolderRailHomeDirectory": {
+    "description": "General--The previous Home shortcut directory. An empty string means the system home directory and null means there is no previous location.",
+    "anyOf": [{ "type": "string" }, { "const": null }],
+    "default": null
+  },
+  "showHiddenSidebarFiles": {
+    "description": "General--Show dot-prefixed files and folders in the file sidebar.",
+    "type": "boolean",
+    "default": true
+  },
   "treePathExcludePatterns": {
     "description": "General--Glob patterns excluded from the sidebar file tree.",
     "type": "array",
