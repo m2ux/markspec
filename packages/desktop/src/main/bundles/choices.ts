@@ -20,7 +20,8 @@ function resolvePresetReference(reference: string, file: string): { pathname: st
 }
 
 export async function entryRoutesMissingTarget(
-  entry: string, cwd: string, target: { reference: string; source: string }
+  entry: string, cwd: string, target: { reference: string; source: string },
+  canReadReplacement: (pathname: string, anchor: string) => Promise<boolean>
 ): Promise<boolean> {
   const writer = path.resolve(cwd, target.source.replace(/(?::\d+){1,2}$/, ''))
   const missing = resolvePresetReference(target.reference, writer)
@@ -41,9 +42,9 @@ export async function entryRoutesMissingTarget(
           const { pathname, anchor } = resolvePresetReference(key, file)
           if (pathname !== missing.pathname || (anchor && anchor !== missing.anchor)) continue
           // A replacement path is relative to the document named by the key.
-          const replacement = resolvePresetReference(substitute, pathname).pathname
-          const available = await stat(replacement).then(file => file.isFile()).catch(() => false)
-          if (available) return true
+          const replacement = resolvePresetReference(substitute, pathname)
+          const available = await stat(replacement.pathname).then(file => file.isFile()).catch(() => false)
+          if (available && await canReadReplacement(replacement.pathname, replacement.anchor || missing.anchor)) return true
         }
       }
     }

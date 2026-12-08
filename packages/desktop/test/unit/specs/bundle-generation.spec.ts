@@ -49,13 +49,15 @@ describe('pf choice diagnostics', () => {
       ].join('\n'))
       await writeFile(path.join(directory, 'settings', 'rules.yaml'),
         'strict: {subst: {pairs: [{"../shared.md#ru%6Ces": alternate.md}]}}\n')
+      const check = (reference: string, source: string) =>
+        entryRoutesMissingTarget(entry, directory, { reference, source }, async() => true)
       await writeFile(path.join(directory, 'available.md'), '---\nprosiform: {}\n---\n')
-      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'entry.md:4' })).resolves.toBe(true)
-      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'stage.md:4' })).resolves.toBe(false)
-      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#rules', source: 'stage.md:4' })).resolves.toBe(false)
+      await expect(check('local.md', 'entry.md:4')).resolves.toBe(true)
+      await expect(check('local.md', 'stage.md:4')).resolves.toBe(false)
+      await expect(check('shared.md#rules', 'stage.md:4')).resolves.toBe(false)
       await writeFile(path.join(directory, 'alternate.md'), '---\nprosiform: {}\n---\n')
-      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#rules', source: 'stage.md:4' })).resolves.toBe(true)
-      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'shared.md#other', source: 'stage.md:4' })).resolves.toBe(false)
+      await expect(check('shared.md#rules', 'stage.md:4')).resolves.toBe(true)
+      await expect(check('shared.md#other', 'stage.md:4')).resolves.toBe(false)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }

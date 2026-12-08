@@ -266,15 +266,12 @@ async function rememberBundleParent(userData: string, id: string, parent: string
   }
 }
 
-async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<UnpublishedBundle> {
-  const { code, stderr: output } = error as { code?: number | string; stderr?: string } ?? {}
-  const stderr = output?.trim()
-  const fallback = error instanceof Error ? error.message : String(error)
-  if (!stderr) return { status: 'failed', message: fallback }
-  type Diagnostic = Parameters<typeof readRequiredChoices>[0] & {
-    severity?: string; code?: string; message?: string; remedy?: string; resolved?: string
-    chain?: string[]; location?: unknown; reference?: unknown; source?: unknown
-  }
+type Diagnostic = Parameters<typeof readRequiredChoices>[0] & {
+  severity?: string; code?: string; message?: string; remedy?: string; resolved?: string
+  chain?: string[]; location?: unknown; reference?: unknown; source?: unknown
+}
+
+function readDiagnostics(stderr: string): Array<{ line: string; diagnostic: Diagnostic }> {
   const diagnostics: Array<{ line: string; diagnostic: Diagnostic }> = []
   for (const line of stderr.split(/\r?\n/)) {
     try {
@@ -282,6 +279,15 @@ async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }
       if (diagnostic?.severity) diagnostics.push({ line: line.trim(), diagnostic })
     } catch { /* An unrecognized CLI still reports its original error below. */ }
   }
+  return diagnostics
+}
+
+async function readFailure(runPf: (args: string[]) => Promise<{ stdout: string }>, error: unknown): Promise<UnpublishedBundle> {
+  const { code, stderr: output } = error as { code?: number | string; stderr?: string } ?? {}
+  const stderr = output?.trim()
+  const fallback = error instanceof Error ? error.message : String(error)
+  if (!stderr) return { status: 'failed', message: fallback }
+  const diagnostics = readDiagnostics(stderr)
   const errors = diagnostics.filter(({ diagnostic }) => diagnostic.severity === 'error')
   if (code === 5 && !errors.length) {
     const disclosures = diagnostics.filter(({ diagnostic }) => diagnostic.severity === 'info' && diagnostic.code === 'I_CHOICE_REQUIRED')
@@ -347,6 +353,20 @@ export async function generateBundle(
         emit({ kind: 'exit', code: child.exitCode, signal: child.signalCode })
       })
     }
+    const canReadReplacement = async(pathname: string, anchor: string): Promise<boolean> => {
+      const reference = './' + encodePfPath(path.relative(sourceRoot, pathname)) + (anchor ? '#' + encodeURIComponent(anchor) : '')
+      try {
+        await runPf(['-d', 'json', '-c', reference], () => {})
+        return true
+      } catch (error) {
+        const { stderr } = error as { stderr?: string } ?? {}
+        const diagnostics = readDiagnostics(stderr ?? '')
+        // A deeper failure may need the entry's own routing pairs.
+        return diagnostics.length > 0 && !diagnostics.some(({ diagnostic }) =>
+          diagnostic.severity === 'error' && diagnostic.code !== 'E_ALTERNATIVE_UNRESOLVED'
+          && Array.isArray(diagnostic.chain) && diagnostic.chain.length === 1)
+      }
+    }
     const outputTemplate = template.trim()
     const parentAt = (time: Date) => bundleOutputPath(outputTemplate, source, entry.filename, label, projectRoot, time)
     const base = parentAt(new Date(2000, 0, 1))
@@ -369,7 +389,7 @@ export async function generateBundle(
           const failure = await readFailure(runPf, error)
           const probe = failure.probeEntryChoices
           if (!choiceRef || !probe) return failure
-          if (probe !== true && !await entryRoutesMissingTarget(entry.pathname, sourceRoot, probe).catch(() => false)) return failure
+          if (probe !== true && !await entryRoutesMissingTarget(entry.pathname, sourceRoot, probe, canReadReplacement).catch(() => false)) return failure
           const events: BundleProcessEvent[] = []
           const capture = (output: BundleProcessEvent): void => { events.push(output) }
           try {
