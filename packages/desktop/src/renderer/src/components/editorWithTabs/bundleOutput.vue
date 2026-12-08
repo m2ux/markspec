@@ -132,7 +132,14 @@
             v-for="(part, partIndex) in parts"
             :key="partIndex"
             :class="part.style"
-          >{{ part.text }}</span></code>
+          >{{ part.text }}</span><span
+            v-if="transcript?.status === 'generating' && command === transcript.commands.at(-1) && !command.exit"
+            class="bundle-command-progress"
+            aria-hidden="true"
+          ><span
+            v-for="dot in 3"
+            :key="dot"
+          /></span></code>
         </summary>
         <icon-tooltip
           v-if="command.responses.length || command.detail"
@@ -472,6 +479,33 @@ watch(() => {
 
 .bundle-command-reference {
   font-style: italic;
+}
+
+.bundle-command-progress {
+  display: block;
+}
+
+.bundle-command-progress > span::before {
+  content: '.';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bundle-command-progress > span {
+    animation: bundle-command-pulse 1.2s ease-in-out infinite;
+  }
+
+  .bundle-command-progress > span:nth-child(2) {
+    animation-delay: 160ms;
+  }
+
+  .bundle-command-progress > span:nth-child(3) {
+    animation-delay: 320ms;
+  }
+}
+
+@keyframes bundle-command-pulse {
+  0%, 65%, 100% { opacity: 0.35; }
+  30% { opacity: 1; }
 }
 
 .bundle-response {
