@@ -25,8 +25,8 @@ Install Visual Studio 2022 C++ build tools and a Windows SDK. The root `.npmrc` 
 ### 1.4 Clone and Install
 
 ```bash
-git clone https://github.com/marktext/marktext.git
-cd marktext
+git clone https://github.com/m2ux/prosiform-studio.git
+cd prosiform-studio
 pnpm install
 ```
 
@@ -80,6 +80,6 @@ Run `pnpm run lint`, `pnpm run typecheck` and `pnpm run test:unit` for desktop c
 - [Debugging](DEBUGGING.md)
 - [Inter-process communication (IPC)](IPC.md)
 - [Interface](INTERFACE.md)
-- [Steps to release MarkText](RELEASE.md)
+- [Steps to release Prosiform Studio](RELEASE.md)
 - [Prepare a hotfix](RELEASE_HOTFIX.md)
 - [TypeScript layout and conventions](TYPESCRIPT.md)

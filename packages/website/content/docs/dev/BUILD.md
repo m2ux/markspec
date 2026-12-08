@@ -1,6 +1,6 @@
 # Build Instructions
 
-MarkText is built from the pnpm workspace at the repository root. Compiling the application and packaging installers are separate steps.
+Prosiform Studio is built from the pnpm workspace at the repository root. Compiling the application and packaging installers are separate steps.
 
 ## Prerequisites
 
@@ -41,8 +41,8 @@ Install Xcode Command Line Tools. The CI build sets `CXXFLAGS` to `-std=gnu++20 
 ## Install and compile
 
 ```sh
-git clone https://github.com/marktext/marktext.git
-cd marktext
+git clone https://github.com/m2ux/prosiform-studio.git
+cd prosiform-studio
 pnpm install
 pnpm run build:unpack
 pnpm -C packages/desktop exec electron-vite preview --skipBuild

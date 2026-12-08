@@ -1,6 +1,6 @@
-# MarkText Website
+# Prosiform Studio Website
 
-The official MarkText website and documentation, built with Next.js 15, React 19, TypeScript and Tailwind CSS. This package belongs to the root pnpm workspace.
+The Prosiform Studio website and documentation, built with Next.js 15, React 19, TypeScript and Tailwind CSS. This package belongs to the root pnpm workspace.
 
 ## Development
 
@@ -13,7 +13,7 @@ pnpm --filter marktext-website dev
 
 The site runs at `http://localhost:3000`. Markdown documentation lives in `content/docs/`, static documentation assets in `public/docs/`, and the navigation registry in `src/lib/docs-nav.ts`.
 
-See [Website development](content/docs/dev/WEBSITE.md) for authoring conventions, search-index generation, validation and Cloudflare preview commands.
+See [Website development](content/docs/dev/WEBSITE.md) for authoring conventions, search-index generation, validation and local Worker commands.
 
 ## Checks and production preview
 
@@ -29,9 +29,9 @@ pnpm --filter marktext-website start
 
 ## Cloudflare runtime validation
 
-The Next.js version is pinned in `package.json`. The deployed site uses the OpenNext Cloudflare adapter; validate the Worker as well as the Next.js build before deploying.
+The Next.js version is pinned in `package.json`. The OpenNext adapter verifies that the site also builds for the Worker runtime.
 
-From the repository root, validate the built Worker before deploying:
+Validate the built Worker from the repository root:
 
 ```bash
 pnpm --filter marktext-website run cf:build
@@ -39,8 +39,7 @@ pnpm --filter marktext-website run cf:smoke
 ```
 
 The smoke test runs Wrangler locally on port 8788 and checks the homepage,
-documentation, metadata, and search index. The website
-deployment workflow runs it before uploading production or preview versions.
+documentation, metadata, and search index. The website workflow runs these checks without publishing. GitHub is the canonical source for the product and its documentation.
 
 ## Repository layout
 

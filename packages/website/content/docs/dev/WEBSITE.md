@@ -38,7 +38,7 @@ pnpm --filter marktext-website build
 
 Preview edited pages and check the sidebar, heading links, search results, tables, code blocks and images. Check relative links and anchors as well as compilation: a successful Next.js build does not establish that every documentation link works.
 
-The build's `prebuild` script refreshes project information and the search index. Project information is fetched from GitHub; if fetching fails, the build keeps the checked-in snapshot values. Next.js writes its output to `packages/website/.next/`; `pnpm --filter marktext-website start` serves that production build.
+The build's `prebuild` script refreshes project information and the search index. Project information comes from the Prosiform Studio repository on GitHub. If GitHub is unavailable or an installer is missing, download controls link to the releases page or offer the available platform choices. Next.js writes its output to `packages/website/.next/`; `pnpm --filter marktext-website start` serves that production build.
 
 ## Cloudflare preview
 
@@ -50,4 +50,4 @@ pnpm --filter marktext-website cf:smoke
 pnpm --filter marktext-website cf:preview
 ```
 
-The smoke check starts a local Worker on port `8788` and checks the homepage, documentation, metadata and search index. Use the local Worker preview to check deployment-specific behavior. Website CI runs validation on pull requests and updates to `develop`. Publishing is paused until the new Prosiform site is ready.
+The smoke check starts a local Worker on port `8788` and checks the homepage, documentation, metadata, artwork and search index. Website CI runs the validation build and local smoke check on pull requests and updates to `develop`. GitHub is the canonical source for the product and its documentation while site publishing is paused.
