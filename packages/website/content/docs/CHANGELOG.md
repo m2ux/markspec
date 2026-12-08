@@ -1,3 +1,10 @@
+## MarkSpec 0.8.2
+
+### Fixes
+
+- Links to repeated Markdown headings open and preview the matching numbered fragment, such as `#template-2`. [#93](https://github.com/m2ux/markspec/pull/93)
+- Bundle Output shows each command’s local launch time with milliseconds, such as `15:33:29.310 › pf …`. The time stays visible in collapsed rows and remains the same when the timezone changes. [#95](https://github.com/m2ux/markspec/pull/95)
+
 ## MarkSpec 0.8.1
 
 ### Prosiform bundles
