@@ -44,25 +44,6 @@
           </button>
         </icon-tooltip>
         <icon-tooltip
-          :content="t('bundles.clearOutput')"
-          placement="top-end"
-        >
-          <button
-            type="button"
-            class="plain-button bundle-output-action"
-            :aria-label="t('bundles.clearOutput')"
-            :disabled="!hasOutput"
-            @click="clearOutput"
-          >
-            <el-icon
-              :size="14"
-              aria-hidden="true"
-            >
-              <Delete />
-            </el-icon>
-          </button>
-        </icon-tooltip>
-        <icon-tooltip
           :content="t(transcript?.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson')"
           placement="top-end"
         >
@@ -80,6 +61,25 @@
             >
               <path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11" />
             </svg>
+          </button>
+        </icon-tooltip>
+        <icon-tooltip
+          :content="t('bundles.clearOutput')"
+          placement="top-end"
+        >
+          <button
+            type="button"
+            class="plain-button bundle-output-action"
+            :aria-label="t('bundles.clearOutput')"
+            :disabled="!hasOutput"
+            @click="clearOutput"
+          >
+            <el-icon
+              :size="14"
+              aria-hidden="true"
+            >
+              <Delete />
+            </el-icon>
           </button>
         </icon-tooltip>
         <button
