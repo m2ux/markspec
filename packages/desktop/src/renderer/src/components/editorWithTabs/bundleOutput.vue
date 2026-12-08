@@ -44,6 +44,26 @@
           </button>
         </icon-tooltip>
         <icon-tooltip
+          :content="formatAction"
+          placement="top-end"
+        >
+          <button
+            type="button"
+            class="plain-button bundle-output-action bundle-output-format"
+            :aria-label="formatAction"
+            :class="{ 'is-active': transcript?.pretty }"
+            :disabled="!transcript"
+            @click="togglePrettify"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11" />
+            </svg>
+          </button>
+        </icon-tooltip>
+        <icon-tooltip
           :content="t('bundles.clearOutput')"
           placement="top-end"
         >
@@ -60,26 +80,6 @@
             >
               <Delete />
             </el-icon>
-          </button>
-        </icon-tooltip>
-        <icon-tooltip
-          :content="t(transcript?.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson')"
-          placement="top-end"
-        >
-          <button
-            type="button"
-            class="plain-button bundle-output-action bundle-output-format"
-            :aria-label="t('bundles.prettifyJson')"
-            :aria-pressed="transcript?.pretty ?? false"
-            :disabled="!transcript"
-            @click="togglePrettify"
-          >
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path d="M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11" />
-            </svg>
           </button>
         </icon-tooltip>
         <button
@@ -128,18 +128,33 @@
           <code><icon-tooltip
             :content="command.executable"
             placement="top-start"
-          ><span class="bundle-command-executable">pf</span></icon-tooltip><span
+          ><span
+            class="bundle-command-executable"
+            role="code"
+            :aria-description="command.executable"
+          >pf</span></icon-tooltip><span
             v-for="(part, partIndex) in parts"
             :key="partIndex"
             :class="part.style"
-          >{{ part.text }}</span></code>
+          >{{ part.text }}</span><span
+            v-if="command === runningCommand"
+            class="bundle-command-progress"
+            aria-hidden="true"
+          ><span
+            v-for="dot in 3"
+            :key="dot"
+          /></span></code>
         </summary>
         <icon-tooltip
           v-if="command.responses.length || command.detail"
           :content="exitLabel"
           placement="top-start"
         >
-          <div class="bundle-command-output">
+          <div
+            class="bundle-command-output"
+            role="group"
+            :aria-description="exitLabel"
+          >
             <bundle-response
               v-for="(response, responseIndex) in command.responses"
               :key="responseIndex"
@@ -150,17 +165,29 @@
               role="group"
               :aria-label="'pf ' + response.kind"
             />
-            <pre
+            <bundle-response
               v-if="command.detail"
+              :content="command.detail"
               class="bundle-output-detail"
-            >{{ command.detail }}</pre>
+              plain
+            />
           </div>
         </icon-tooltip>
       </details>
-      <pre
+      <bundle-response
         v-if="transcript?.detail"
+        :content="transcript.detail"
         class="bundle-output-detail"
-      >{{ transcript.detail }}</pre>
+        plain
+      />
+      <span
+        v-if="transcript?.status === 'generating' && !runningCommand"
+        class="bundle-command-progress bundle-output-progress"
+        aria-hidden="true"
+      ><span
+        v-for="dot in 3"
+        :key="dot"
+      /></span>
     </div>
   </section>
 </template>
@@ -176,6 +203,11 @@ import BundleResponse from './bundleResponse'
 
 const props = defineProps<{ transcript?: BundleTranscript }>()
 const commands = computed(() => props.transcript?.commands.map(describeCommand))
+const runningCommand = computed(() => {
+  const command = props.transcript?.commands.at(-1)
+  return props.transcript?.status === 'generating' && !command?.exit ? command : undefined
+})
+const formatAction = computed(() => t(props.transcript?.pretty ? 'bundles.showRawOutput' : 'bundles.prettifyJson'))
 const hasOutput = computed(() => Boolean(props.transcript?.commands.length || props.transcript?.detail))
 const MIN_FONT_SIZE = 8
 const MAX_FONT_SIZE = 28
@@ -280,7 +312,7 @@ function commandParts(args: string[]): Array<{ text: string; style?: string }> {
 watch(() => {
   const last = props.transcript?.commands.at(-1)
   const responses = last?.responses
-  return [log.value, height.value, last, responses?.length, responses?.at(-1)?.text, last?.detail, props.transcript?.detail]
+  return [log.value, height.value, last, responses?.length, responses?.at(-1)?.text, last?.detail, props.transcript?.detail, props.transcript?.status]
 }, () => {
   if (follow && log.value) log.value.scrollTop = log.value.scrollHeight
 }, { flush: 'post' })
@@ -288,11 +320,16 @@ watch(() => {
 
 <style scoped>
 .bundle-output {
+  --bundle-history-luminance: max(0, calc((y + 0.05) / 4.6 - 0.05));
   flex: none;
   display: flex;
   flex-direction: column;
   color: var(--editorColor);
   background: var(--floatBgColor);
+}
+
+:global(body.dark .bundle-output) {
+  --bundle-history-luminance: min(1, calc((y + 0.05) * 4.6 - 0.05));
 }
 
 .bundle-output-controls {
@@ -319,11 +356,11 @@ watch(() => {
 }
 
 .bundle-output-action:hover:not(:disabled),
-.bundle-output-action[aria-pressed='true'] {
+.bundle-output-action.is-active {
   background: var(--editorColor10);
 }
 
-.bundle-output-action[aria-pressed='true'] {
+.bundle-output-action.is-active {
   color: var(--themeColor);
 }
 
@@ -391,6 +428,8 @@ watch(() => {
 
 .bundle-output-log :deep(pre) {
   --codeBlockBgColor: transparent;
+  flex: 1;
+  min-width: 0;
   margin: 0;
   background: transparent;
   font: inherit;
@@ -408,6 +447,7 @@ watch(() => {
 
 .bundle-command-output {
   margin-inline-start: 13px;
+  padding-block-start: 4px;
 }
 
 .bundle-command {
@@ -441,6 +481,7 @@ watch(() => {
 .bundle-command code {
   min-width: 0;
   padding-block: 0;
+  color: inherit;
   font: inherit;
   white-space: pre-wrap;
 }
@@ -453,12 +494,81 @@ watch(() => {
   color: color-mix(in srgb, var(--editorColor), var(--themeColor) 30%);
 }
 
+@media (prefers-contrast: no-preference) {
+  .bundle-process:not(:last-of-type) > .bundle-command:not(:focus-visible) {
+    /* XYZ Y is relative luminance. Use a neutral gray at 4.6:1 against the log background. */
+    color: color(
+      from var(--editorBgColor) xyz-d65
+      calc(0.95047 * var(--bundle-history-luminance))
+      var(--bundle-history-luminance)
+      calc(1.08883 * var(--bundle-history-luminance))
+    );
+
+    & .bundle-command-option {
+      color: inherit;
+    }
+  }
+}
+
 .bundle-command-reference {
   font-style: italic;
 }
 
+.bundle-command-progress {
+  display: block;
+}
+
+.bundle-output-progress {
+  padding-inline-start: 23px;
+}
+
+.bundle-command-progress > span::before {
+  content: '.';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bundle-command-progress > span {
+    animation: bundle-command-pulse 1.2s ease-in-out infinite;
+  }
+
+  .bundle-command-progress > span:nth-child(2) {
+    animation-delay: 160ms;
+  }
+
+  .bundle-command-progress > span:nth-child(3) {
+    animation-delay: 320ms;
+  }
+}
+
+@keyframes bundle-command-pulse {
+  0%, 65%, 100% { opacity: 0.35; }
+  30% { opacity: 1; }
+}
+
 .bundle-response {
   padding-inline: 8px;
+}
+
+.bundle-output-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.bundle-output-block :deep(.bundle-output-copy) {
+  flex: none;
+  inline-size: 20px;
+  block-size: 18px;
+  border-radius: 3px;
+}
+
+.bundle-output-block :deep(.bundle-output-copy:hover) {
+  background: var(--editorColor10);
+}
+
+.bundle-output-block :deep(.bundle-output-copy svg) {
+  inline-size: 14px;
+  block-size: 14px;
 }
 
 .bundle-response :deep(pre),

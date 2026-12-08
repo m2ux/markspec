@@ -48,7 +48,7 @@ async function generateBundle(link: BundleLink): Promise<void> {
   transcript.detail = ''
   bundleTranscripts.set(root, transcript)
   let command: BundleCommand | undefined
-  let stderr = ''
+  let reported: string[] | undefined
   let finishOutput: (() => void) | undefined
   const ipc = window.electron.ipcRenderer
   const stopOutput = ipc.on('mt::bundle::output', (_event, runStartedAt, output) => {
@@ -59,7 +59,6 @@ async function generateBundle(link: BundleLink): Promise<void> {
     }
     if (output.kind === 'command') {
       for (const previous of transcript.commands) previous.collapsed = true
-      stderr = ''
       command = reactive({ ...output, responses: [], collapsed: false })
       transcript.commands.push(command)
       return
@@ -68,7 +67,6 @@ async function generateBundle(link: BundleLink): Promise<void> {
     if (output.kind === 'exit') {
       command.exit = output
     } else {
-      if (output.kind === 'stderr') stderr += output.text
       if (transcript.commands.at(-1) !== command) {
         command.responses.length = 0
         command.collapsed = false
@@ -93,12 +91,14 @@ async function generateBundle(link: BundleLink): Promise<void> {
       // The invoke response and the streamed output arrive on separate IPC channels.
       await outputComplete
       if (result.status === 'published') {
-        showDetail(result.folder)
         transcript.status = 'published'
         bundleReadyFolder.value = { folder: result.folder, startedAt }
         return
       }
-      if (result.status === 'failed') throw new Error(result.message)
+      if (result.status === 'failed') {
+        reported = result.reported
+        throw new Error(result.message)
+      }
       if (command) command.choiceRequired = true
       transcript.status = 'waitingForChoices'
       const answers = await new Promise<string[] | null>(finish => {
@@ -115,7 +115,11 @@ async function generateBundle(link: BundleLink): Promise<void> {
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    if (stderr.trim() !== detail && !command?.responses.some(response => response.text.trim() === detail)) showDetail(detail)
+    const responses = command === transcript.commands.at(-1) ? command?.responses ?? [] : []
+    const stderr = responses.filter(response => response.kind === 'stderr').map(response => response.text).join('').trim()
+    const stderrLines = new Set(stderr.split(/\r?\n/).map(line => line.trim()))
+    if (!reported?.every(line => stderrLines.has(line)) && stderr !== detail
+      && !responses.some(response => response.text.trim() === detail)) showDetail(detail)
     transcript.status = 'failed'
     if (!layout.showBundleOutput || bundleTranscripts.get(project.activeRoot?.key ?? null) !== transcript) {
       void notice.notify({
