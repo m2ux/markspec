@@ -1,8 +1,9 @@
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
-import { describe, expect, it } from 'vitest'
-import { readBundleChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
-import { bundleOutputPath, temporaryBundleRoot } from '../../../src/main/bundles/generate'
+import { describe, expect, it, vi } from 'vitest'
+import { entryRoutesMissingTarget, readBundleChoices, readRequiredChoices, requestedChoiceLabels } from '../../../src/main/bundles/choices'
+import { bundleOutputPath } from '../../../src/main/bundles/generate'
 
 describe('bundle output paths', () => {
   const base = path.resolve('/tmp', 'bundle-output')
@@ -23,20 +24,76 @@ describe('bundle output paths', () => {
     expect(bundleOutputPath(base, ...args)).toBe(base)
   })
 
-  it('uses the OS temporary folder when the setting is blank', () => {
-    expect(bundleOutputPath(' ', path.join(base, 'Guide.md'), 'entry', 'link', null, new Date())).toBe(tmpdir())
-  })
-
-  it('reserves a stable, separate temporary namespace for each profile', () => {
-    const first = path.join(base, 'profile-a')
-    const second = path.join(base, 'profile-b')
-    expect(path.dirname(temporaryBundleRoot(first))).toBe(tmpdir())
-    expect(temporaryBundleRoot(first)).toBe(temporaryBundleRoot(first))
-    expect(temporaryBundleRoot(first)).not.toBe(temporaryBundleRoot(second))
+  it('uses the Prosiform folder under the OS temporary folder when the setting is blank', () => {
+    expect(bundleOutputPath(' ', path.join(base, 'Guide.md'), 'entry', 'link', null, new Date()))
+      .toBe(path.join(tmpdir(), 'prosiform-bundles'))
   })
 })
 
 describe('pf choice diagnostics', () => {
+  it('requires an available replacement for the decoded reference in the scope of the missing link', async() => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'markspec-choice-routing-'))
+    const entry = path.join(directory, 'entry.md')
+    try {
+      await mkdir(path.join(directory, 'settings'))
+      await writeFile(entry, [
+        '---', 'prosiform:',
+        '  local:',
+        '    choice: A local choice.',
+        '    subst: {pairs: [{local.md: available.md}]}',
+        '  same:',
+        '    choice: The same replacement.',
+        '    subst: {pairs: [{local.md: ./available.md}]}',
+        '  shared:',
+        '    choice: A shared choice.',
+        '    subst: {scope: run, pairs: []}',
+        '    imports: [{path: settings/rules.yaml, preset: Strict}]',
+        '---', '# Entry', ''
+      ].join('\n'))
+      await writeFile(path.join(directory, 'settings', 'rules.yaml'),
+        'strict: {subst: {pairs: [{"../shared.md#ru%6Ces": alternate.md}]}}\n')
+      const check = (reference: string, source: string) =>
+        entryRoutesMissingTarget(entry, directory, { reference, source }, async() => true)
+      await writeFile(path.join(directory, 'available.md'), '---\nprosiform: {}\n---\n')
+      await expect(check('local.md', 'entry.md:4')).resolves.toBe(true)
+      const rejectsReplacement = vi.fn(async() => false)
+      await expect(entryRoutesMissingTarget(entry, directory, { reference: 'local.md', source: 'entry.md:4' }, rejectsReplacement))
+        .resolves.toBe(false)
+      expect(rejectsReplacement).toHaveBeenCalledExactlyOnceWith(path.join(directory, 'available.md'), '')
+      await expect(check('local.md', 'stage.md:4')).resolves.toBe(false)
+      await expect(check('shared.md#rules', 'stage.md:4')).resolves.toBe(false)
+      await writeFile(path.join(directory, 'alternate.md'), '---\nprosiform: {}\n---\n')
+      await expect(check('shared.md#rules', 'stage.md:4')).resolves.toBe(true)
+      await expect(check('shared.md#other', 'stage.md:4')).resolves.toBe(false)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  })
+
+  it('shows only the unanswered groups and preserves authored alternative names and descriptions', () => {
+    const presets = { groups: [
+      { name: 'harness', alternatives: [{ name: 'claude', choice: 'Use Claude.' }] },
+      { name: 'profile', alternatives: [{ name: 'local  only', choice: 'Run on fixtures; keep the result: local.' }] },
+      { name: null, alternatives: [{ name: 'other', choice: 'Use the unnamed group.' }] }
+    ] }
+    expect(readRequiredChoices({ required_groups: ['profile', null], presets })).toEqual([
+      { name: 'profile', alternatives: [{ name: 'local  only', description: 'Run on fixtures; keep the result: local.' }] },
+      { name: '', alternatives: [{ name: 'other', description: 'Use the unnamed group.' }] }
+    ])
+  })
+
+  it('refuses disclosures with missing, duplicate, or malformed choices', () => {
+    const presets = { groups: [{ name: 'harness', alternatives: [{ name: 'claude', choice: 'Use Claude.' }] }] }
+    const unreadable = { groups: [{ name: 'harness', alternatives: [{ name: 'claude' }] }] }
+    for (const diagnostic of [
+      { required_groups: ['profile'], presets },
+      { required_groups: ['harness', 'harness'], presets },
+      { required_groups: ['harness'], presets: unreadable }
+    ]) {
+      expect(() => readRequiredChoices(diagnostic)).toThrow('pf returned an invalid list of required alternatives.')
+    }
+  })
+
   const listing = [
     'guide.md', '', 'default', '',
     'test  one in force wherever the bundled content depends on it',

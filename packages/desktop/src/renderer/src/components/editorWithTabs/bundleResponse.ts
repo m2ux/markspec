@@ -1,14 +1,13 @@
-import { computed, defineComponent, h, shallowRef, type ButtonHTMLAttributes } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { Check, DocumentCopy } from '@element-plus/icons-vue'
 import prism, { loadLanguage } from '@muyajs/core/utils/prism/index'
-import IconTooltip from '@/components/iconTooltip/index.vue'
 import { t } from '@/i18n'
+import notice from '@/services/notification'
 import { renderSyntaxToken } from '@/util/prismTokens'
 
 const jsonGrammar = shallowRef(prism.languages.json)
 let jsonLoading: Promise<void> | undefined
 const MAX_INDENT_SPACES = 80
-const MIN_FONT_SIZE = 8
-const MAX_FONT_SIZE = 28
 
 function isJson(source: string): boolean {
   const first = source.trimStart()[0]
@@ -44,29 +43,14 @@ function indentJson(source: string): string {
   return formatted.join('') + source.slice(source.trimEnd().length)
 }
 
-function responseButton(label: string, path: string, attrs: ButtonHTMLAttributes, tooltip = label) {
-  return h(IconTooltip, { content: tooltip, placement: 'top-end' }, {
-    default: () => h('button', {
-      ...attrs,
-      type: 'button',
-      class: 'plain-button bundle-response-button',
-      'aria-label': label
-    }, [h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, [h('path', { d: path })])])
-  })
-}
-
 export default defineComponent({
   props: {
     content: { type: String, required: true },
-    fontSize: { type: Number, default: 11 },
-    pretty: { type: Boolean, default: false }
+    pretty: { type: Boolean, default: false },
+    plain: { type: Boolean, default: false }
   },
-  emits: {
-    'update:fontSize': (size: number) => Number.isInteger(size) && size >= MIN_FONT_SIZE && size <= MAX_FONT_SIZE,
-    'update:pretty': (pretty: boolean) => typeof pretty === 'boolean'
-  },
-  setup(props, { emit }) {
-    if (!jsonGrammar.value) {
+  setup(props) {
+    if (!props.plain && !jsonGrammar.value) {
       jsonLoading ??= loadLanguage('json').then(() => {
         jsonGrammar.value = prism.languages.json
       }).catch(() => {
@@ -75,34 +59,41 @@ export default defineComponent({
     }
 
     const parts = computed(() => {
+      if (props.plain) return [{ source: props.content, json: false }]
       if (isJson(props.content)) return [{ source: props.content, json: true }]
       // pf can interleave line-delimited JSON diagnostics with plain text.
       return props.content.split(/(?<=\n)/).map(source => ({ source, json: isJson(source) }))
     })
-    const canPrettify = computed(() => parts.value.some(part => part.json))
-    const formatLabel = computed(() => t('bundles.prettifyJson'))
     const content = computed(() => parts.value.flatMap(({ source, json }) => {
       const grammar = jsonGrammar.value
       if (!json) return [source]
       const text = props.pretty ? indentJson(source) : source
       return grammar ? prism.tokenize(text, grammar).map(token => renderSyntaxToken(token)) : [text]
     }))
-    return () => h('div', { style: { '--bundle-response-font-size': props.fontSize + 'px' } }, [
-      h('pre', content.value),
-      h('div', { class: 'bundle-response-tools' }, [
-        responseButton(t('bundles.decreaseFontSize'), 'M3.5 8h9', {
-          disabled: props.fontSize <= MIN_FONT_SIZE,
-          onClick: () => emit('update:fontSize', props.fontSize - 1)
-        }),
-        responseButton(t('bundles.increaseFontSize'), 'M3.5 8h9M8 3.5v9', {
-          disabled: props.fontSize >= MAX_FONT_SIZE,
-          onClick: () => emit('update:fontSize', props.fontSize + 1)
-        }),
-        canPrettify.value ? responseButton(formatLabel.value, 'M2.5 3.5h11M5.5 6.5h8M5.5 9.5h6M2.5 12.5h11', {
-          'aria-pressed': props.pretty,
-          onClick: () => emit('update:pretty', !props.pretty)
-        }, props.pretty ? t('bundles.showRawOutput') : formatLabel.value) : null
-      ])
+    const output = ref<HTMLPreElement>()
+    const copied = ref(false)
+    let reset: ReturnType<typeof setTimeout> | undefined
+    onBeforeUnmount(() => clearTimeout(reset))
+
+    async function copy(): Promise<void> {
+      const text = output.value?.textContent
+      if (!text) return
+      const written = await window.electron.clipboard.writeText(text)
+      clearTimeout(reset)
+      copied.value = written
+      if (written) reset = setTimeout(() => { copied.value = false }, 1500)
+      else void notice.notify({ title: t('error.copyError'), type: 'error' })
+    }
+
+    return () => h('div', { class: 'bundle-output-block' }, [
+      h('pre', { ref: output }, content.value),
+      h('button', {
+        type: 'button',
+        class: 'plain-button bundle-output-copy',
+        'aria-label': t('menu.edit.copy'),
+        title: t('menu.edit.copy'),
+        onClick: copy
+      }, [h(copied.value ? Check : DocumentCopy, { 'aria-hidden': 'true' })])
     ])
   }
 })

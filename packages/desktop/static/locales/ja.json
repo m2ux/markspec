@@ -1093,6 +1093,10 @@
     "resumed": "編集モードになりました。自動保存を再開しました。"
   },
   "bundles": {
+    "executable": "pf の実行ファイル",
+    "executableNote": "ローカルでビルドした pf の絶対パスを入力します。空欄の場合は PATH 上の pf を使います。",
+    "invalidExecutable": "実行ファイルの絶対パスを入力してください。",
+    "executableSaveFailed": "pf の実行ファイルのパスを保存できませんでした。",
     "generate": "バンドルを生成",
     "generating": "バンドルを生成中…",
     "waitingForChoices": "候補の選択を待機中",
@@ -1101,6 +1105,7 @@
     "failed": "バンドルを生成できませんでした",
     "outputPanel": "バンドル出力",
     "resizeOutput": "バンドル出力のサイズを変更",
+    "clearOutput": "出力を消去",
     "prettifyJson": "JSON を整形",
     "showRawOutput": "元の出力を表示",
     "decreaseFontSize": "文字サイズを小さくする",

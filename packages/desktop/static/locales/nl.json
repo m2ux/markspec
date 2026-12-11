@@ -1093,6 +1093,10 @@
     "resumed": "De bewerkingsmodus is ingeschakeld. Automatisch opslaan is hervat."
   },
   "bundles": {
+    "executable": "Uitvoerbaar pf-bestand",
+    "executableNote": "Voer het absolute pad naar een lokale pf-build in. Laat dit veld leeg om pf uit je PATH te gebruiken.",
+    "invalidExecutable": "Voer het absolute pad naar een uitvoerbaar bestand in.",
+    "executableSaveFailed": "Het pad naar het uitvoerbare pf-bestand kon niet worden opgeslagen.",
     "generate": "Bundel genereren",
     "generating": "Bundel genereren…",
     "waitingForChoices": "Wachten op alternatieven",
@@ -1101,6 +1105,7 @@
     "failed": "Bundel genereren mislukt",
     "outputPanel": "Bundeluitvoer",
     "resizeOutput": "Grootte van bundeluitvoer wijzigen",
+    "clearOutput": "Uitvoer wissen",
     "prettifyJson": "JSON opmaken",
     "showRawOutput": "Origineel tonen",
     "decreaseFontSize": "Tekst verkleinen",

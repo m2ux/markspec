@@ -107,12 +107,13 @@ describe('icon-only controls have an accessible name (#4997)', () => {
         let control = children.length === 1 ? children[0] : undefined
         if (control?.tag === 'span') {
           const nested = (control.children ?? []).filter(c => c.type === ELEMENT)
-          control = nested.length === 1 && ['button', 'el-button'].includes(nested[0].tag ?? '') ? nested[0] : undefined
+          if (nested.length === 1 && ['button', 'el-button'].includes(nested[0].tag ?? '')) control = nested[0]
         }
         const label = control ? attr(control, 'aria-label') : null
-        const describesSummary = control?.tag === 'summary' && hasText(control) &&
-          label === null && attr(control, 'aria-description') === content
-        if (!content || (label !== content && !describesSummary)) mismatched.push(where(file, el))
+        const describesContent = control && label === null && attr(control, 'aria-description') === content &&
+          (attr(control, 'role') === 'group' ||
+            ((control.tag === 'summary' || attr(control, 'role') === 'code') && hasText(control)))
+        if (!content || (label !== content && !describesContent)) mismatched.push(where(file, el))
       }
     }
     expect(mismatched, `\n  ${mismatched.join('\n  ')}\n`).toEqual([])

@@ -82,6 +82,18 @@ describe('multi-root renderer state (#2222)', () => {
     expect(currentScope().directory).toBe('/alias')
   })
 
+  it('selects a startup folder for a blank tab and preserves a restored unfiled document', () => {
+    const store = useProjectStore()
+    const folders = workspace('/bundles')
+    store.APPLY_ROOTS(snapshot(1, [root('/bundles')], 'restore'))
+
+    store.RESTORE_PROJECT_VIEW(folders, { roots: [] }, { id: 'blank', pathname: '' })
+    expect(store.activeRoot?.key).toBe('/bundles')
+
+    store.RESTORE_PROJECT_VIEW(folders, { roots: [] }, { id: 'source', pathname: '/source.md' })
+    expect(store.activeRoot).toBeNull()
+  })
+
   it('ignores events outside the current subscription and rejects events after reopening a root', async() => {
     const store = useProjectStore()
     store.APPLY_ROOTS(snapshot(1, [root('/a'), root('/b')]))

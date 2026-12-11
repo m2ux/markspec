@@ -1093,6 +1093,10 @@
     "resumed": "已切换到编辑模式，自动保存已恢复。"
   },
   "bundles": {
+    "executable": "pf 可执行文件",
+    "executableNote": "输入本地 pf 构建的绝对路径。留空则使用 PATH 中的 pf。",
+    "invalidExecutable": "请输入可执行文件的绝对路径。",
+    "executableSaveFailed": "无法保存 pf 可执行文件的路径。",
     "generate": "生成捆绑包",
     "generating": "正在生成捆绑包…",
     "waitingForChoices": "等待选择备选项",
@@ -1101,6 +1105,7 @@
     "failed": "无法生成捆绑包",
     "outputPanel": "捆绑包输出",
     "resizeOutput": "调整捆绑包输出窗格大小",
+    "clearOutput": "清除输出",
     "prettifyJson": "格式化 JSON",
     "showRawOutput": "显示原始输出",
     "decreaseFontSize": "缩小字号",

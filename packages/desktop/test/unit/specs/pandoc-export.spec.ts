@@ -14,7 +14,6 @@ import { tmpdir } from 'os'
 import path from 'path'
 import pandoc, {
   PANDOC_EXPORT_FORMATS,
-  findOnPath,
   formatLinksMedia,
   getPandocLanguage,
   getPandocReader,
@@ -27,6 +26,7 @@ import pandoc, {
   type PandocReaderExtensions,
   type PandocToFileOptions
 } from 'main_renderer/utils/pandoc'
+import { findOnPath } from 'main_renderer/utils/resolveCommand'
 
 /** A stand-in for `--list-extensions`: gfm's set plus the extras `markdown` turns on. */
 const EXTENSIONS: PandocReaderExtensions = {

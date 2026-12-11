@@ -1093,6 +1093,10 @@
     "resumed": "El modo de edición está activado. Se ha reanudado el guardado automático."
   },
   "bundles": {
+    "executable": "Ejecutable de pf",
+    "executableNote": "Introduce la ruta absoluta a una compilación local de pf. Deja el campo vacío para usar pf desde el PATH.",
+    "invalidExecutable": "Introduce la ruta absoluta a un archivo ejecutable.",
+    "executableSaveFailed": "No se pudo guardar la ruta del ejecutable de pf.",
     "generate": "Generar bundle",
     "generating": "Generando el bundle…",
     "waitingForChoices": "Esperando alternativas",
@@ -1101,6 +1105,7 @@
     "failed": "No se pudo generar el bundle",
     "outputPanel": "Salida del bundle",
     "resizeOutput": "Cambiar el tamaño de la salida del bundle",
+    "clearOutput": "Borrar salida",
     "prettifyJson": "Formatear JSON",
     "showRawOutput": "Mostrar original",
     "decreaseFontSize": "Reducir tamaño de letra",
