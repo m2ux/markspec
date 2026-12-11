@@ -198,6 +198,28 @@ Run on 2026-12-11 against the PR Build artifacts of #104 head `6cf7c853` ([run 4
 | Linux upgrade | A second disposable container. `markspec_0.8.2_amd64.deb` installs to `/opt/MarkSpec`; a 0.8.2 launch creates `~/.config/MarkSpec`, whose `preferences.json` is then seeded with `fontSize` 17, beside a saved workspace file. `apt install ./markspec_0.9.0_amd64.deb`: one package, `markspec 0.9.0`; `/opt/MarkSpec` is removed; `/usr/bin/markspec` resolves into `/opt/Prosiform Studio`; `preferences.json` and `dataCenter.json` are byte-unchanged and the workspace file is kept; `--version` prints `v0.9.0`; after a 0.9.0 launch `fontSize` is still 17 and `~/.config` holds only `MarkSpec`. 11 of 11 checks pass |
 | Not run | Windows and macOS install smoke: no disposable Windows or macOS environment. The published-release steps 1, 2 and 7 follow the tag |
 
+## Published release verification
+
+Run on 2026-12-11 against the published [`v0.9.0`](https://github.com/m2ux/prosiform-studio/releases/tag/v0.9.0), downloaded with `gh release download` into an empty directory on the main disk. Steps 1, 2, 3, 4 (deb) and 7 pass.
+
+| Check | Result |
+| --- | --- |
+| Tag | Annotated tag `a14c4da5`, message `Prosiform Studio v0.9.0`, pushed 11:44:56 UTC after the E2E run on `bb32d449` succeeded; `refs/tags/v0.9.0^{}` is `bb32d449df041d24a50823787fc90dd52669274a` |
+| Workflow | [Release Prosiform Studio, run 48775956252](https://github.com/m2ux/prosiform-studio/actions/runs/48775956252): Validate tag, the five builds and Publish GitHub Release all succeed, finished 11:56:43 UTC |
+| Release | Published 11:56:40 UTC; not a draft, not a prerelease, named `v0.9.0`; exactly the 24 expected assets |
+| Latest | `releases/latest` is `v0.9.0`; the notes' Full Changelog compares `v0.8.2...v0.9.0` |
+| `SHA256SUMS.txt` | 23 lines, each `OK` |
+| API digests | Each asset's `digest` equals its `SHA256SUMS.txt` line |
+| Update manifests | All four `latest*.yml` at `0.9.0`; every listed file's `size` and `sha512` equal the published file |
+| `app-update.yml`, deb | `owner: m2ux`, `repo: prosiform-studio`, `provider: github` |
+| Old-name feed | `m2ux/markspec/releases.atom` redirects and its first entry is `v0.9.0` |
+| Old-name latest | `m2ux/markspec/releases/latest` with `Accept: application/json` returns `tag_name` `v0.9.0` |
+| Old-name manifests | `m2ux/markspec/releases/download/v0.9.0/<manifest>` resolves for all four, byte-identical to the release assets |
+| Old-name payloads | The same path serves the Windows x64 `setup.exe`, the macOS zip and both AppImages at their manifests' sizes |
+| Linux fresh install | The published deb differs in bytes from the pre-tag candidate, so the smoke runs again on it. Disposable `ubuntu:22.04` container (`docker run --rm`, only the debs and the check script mounted, read-only), Xvfb inside the container: `markspec 0.9.0` under `/opt/Prosiform Studio`, no `/opt/MarkSpec`, `/usr/bin/markspec` resolves into it, desktop entry named Prosiform Studio, `--version` prints `Prosiform Studio: v0.9.0`, a launch runs until stopped, and the only profile is `~/.config/MarkSpec`. 9 of 9 checks pass |
+| Linux upgrade | A second disposable container: `markspec_0.8.2_amd64.deb` installs to `/opt/MarkSpec` and its launch creates the profile, seeded with `fontSize` 17; the published 0.9.0 deb upgrades it to one package `markspec 0.9.0`, removes `/opt/MarkSpec`, leaves `preferences.json` byte-unchanged, and after a 0.9.0 launch `fontSize` is still 17 with `MarkSpec` the only profile folder. 10 of 10 checks pass |
+| Not run | Windows and macOS install smoke: no disposable Windows or macOS environment |
+
 ## Withhold and rollback
 
 - **Before publication.**
