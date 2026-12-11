@@ -72,7 +72,7 @@ The guide's `release/vX.Y.0` branch and its tracking pull request into `develop`
 | --- | --- |
 | Version | `0.9.0` |
 | Tag | `v0.9.0`, annotated, message `v0.9.0` |
-| Commit | The head of `i01/e01/develop` once the release change merges, with every #102 check succeeding on it. Its SHA is recorded here before the tag is pushed |
+| Commit | [`bb32d449df041d24a50823787fc90dd52669274a`](https://github.com/m2ux/prosiform-studio/commit/bb32d449df041d24a50823787fc90dd52669274a), the head of `i01/e01/develop` after #104 merges, tagged once every #102 check succeeds on it |
 | Trigger | `git tag -a v0.9.0 -m v0.9.0 <commit>`, then `git push origin v0.9.0` |
 | Workflow | Release Prosiform Studio: validate, five builds, assembly and publication, about 15 to 30 minutes |
 | Release | `https://github.com/m2ux/prosiform-studio/releases/tag/v0.9.0`, stable, notes from `v0.8.2` |
@@ -166,7 +166,36 @@ The Windows upgrade case is the end-to-end form of this check.
 
 ### Rehearsal before the tag
 
-The PR Build artifacts of `8f609079` ([run 48749292713](https://github.com/m2ux/prosiform-studio/actions/runs/48749292713), kept 30 days) differ from the release only in their `0.9.0-dev` version. Steps 3 to 6 run on them before the tag, so a defect surfaces before anything is public. The checks on the published release still run in full.
+The PR Build artifacts of the release change ([#104](https://github.com/m2ux/prosiform-studio/pull/104)) are built at version `0.9.0` from the same sources the tag builds. Steps 3 to 6 run on them before the tag, so a defect surfaces before anything is public. The checks on the published release still run in full. The results are in [Pre-tag verification](#pre-tag-verification).
+
+## Pre-tag verification
+
+Run on 2026-12-11 against the PR Build artifacts of #104 head `6cf7c853` ([run 48757649333](https://github.com/m2ux/prosiform-studio/actions/runs/48757649333)), downloaded with `gh run download` into an empty directory and assembled with `scripts/merge-release-artifacts.py <artifacts> <out> 0.9.0`, the release job's own step. Every check passes.
+
+| Commit to tag | Value |
+| --- | --- |
+| Merged head of `i01/e01/develop` | [`bb32d449df041d24a50823787fc90dd52669274a`](https://github.com/m2ux/prosiform-studio/commit/bb32d449df041d24a50823787fc90dd52669274a), the merge of #104. Its tree equals that of the verified head `6cf7c853`, so this readback covers the commit the tag builds |
+
+| Check | Result |
+| --- | --- |
+| Assembly | `merge-release-artifacts.py` at `0.9.0` exits 0: every build's manifest version is `0.9.0`, every listed asset is present, full-size and sha512-correct |
+| Asset names | Exactly the 24 names of [Expected assets](#expected-assets), with no extra and none missing |
+| `SHA256SUMS.txt` | 23 lines, each verified against its file; byte-identical to the candidate manifest CI assembled in the same run |
+| `latest.yml` | `version` `0.9.0`; `path` the Windows x64 `setup.exe`; files the x64 and arm64 `setup.exe`, each `size` and `sha512` equal to the file; top-level `sha512` equals the payload's |
+| `latest-linux.yml` | `version` `0.9.0`; `path` the x86_64 AppImage; files the AppImage, amd64 deb and x86_64 rpm, each `size` and `sha512` equal to the file |
+| `latest-linux-arm64.yml` | `version` `0.9.0`; `path` the arm64 AppImage; files the AppImage, arm64 deb and aarch64 rpm, each `size` and `sha512` equal to the file |
+| `latest-mac.yml` | `version` `0.9.0`; `path` the macOS zip; files the zip and dmg, each `size` and `sha512` equal to the file |
+| Per-build manifests | Each of the five builds' own `latest*.yml` matches its files by `size` and `sha512` before the merge |
+| `app-update.yml`, deb | `opt/Prosiform Studio/resources/app-update.yml`: `owner: m2ux`, `repo: prosiform-studio`, `provider: github` |
+| `app-update.yml`, AppImage | Same three values, read with `--appimage-extract` inside the disposable container |
+| `app-update.yml`, Windows | Same three values in `resources/app-update.yml` of the x64 installer's `app-64.7z` and the arm64 installer's `app-arm64.7z` |
+| `app-update.yml`, macOS zip | Same three values in `MarkSpec.app/Contents/Resources/app-update.yml` |
+| Icons, Linux | The deb's `usr/share/icons/hicolor/512x512/apps/markspec.png` and the AppImage's `.DirIcon` are byte-identical to `static/icon.png` |
+| Icons, Windows | The x64 `setup.exe` icon resource and the installed `markspec.exe` icon resource each hold 7 frames (16 to 256 px), every frame byte-identical to a frame of `static/icon.ico` |
+| Icons, macOS | The dmg's `.VolumeIcon.icns` and `MarkSpec.app/Contents/Resources/icon.icns` in the dmg and the zip are byte-identical to `static/icon.icns` |
+| Linux fresh install | Disposable `ubuntu:22.04` container (`docker run --rm`, no host home or display mounted), Xvfb inside the container. `apt install ./markspec_0.9.0_amd64.deb`: `dpkg` reports `markspec 0.9.0`; the app is under `/opt/Prosiform Studio`, `/usr/bin/markspec` resolves into it and no `/opt/MarkSpec` exists; the desktop entry is named Prosiform Studio; `markspec --version` prints `Prosiform Studio: v0.9.0`; a launch runs until stopped and creates the profile at `~/.config/MarkSpec`, Crashpad included. 9 of 9 checks pass |
+| Linux upgrade | A second disposable container. `markspec_0.8.2_amd64.deb` installs to `/opt/MarkSpec`; a 0.8.2 launch creates `~/.config/MarkSpec`, whose `preferences.json` is then seeded with `fontSize` 17, beside a saved workspace file. `apt install ./markspec_0.9.0_amd64.deb`: one package, `markspec 0.9.0`; `/opt/MarkSpec` is removed; `/usr/bin/markspec` resolves into `/opt/Prosiform Studio`; `preferences.json` and `dataCenter.json` are byte-unchanged and the workspace file is kept; `--version` prints `v0.9.0`; after a 0.9.0 launch `fontSize` is still 17 and `~/.config` holds only `MarkSpec`. 11 of 11 checks pass |
+| Not run | Windows and macOS install smoke: no disposable Windows or macOS environment. The published-release steps 1, 2 and 7 follow the tag |
 
 ## Withhold and rollback
 

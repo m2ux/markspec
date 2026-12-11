@@ -28,8 +28,17 @@ The desktop unit suite does not run locally in this worktree: its `node_modules`
 
 ## Pull request checks
 
-Pending.
+Head `6cf7c853` of [#104](https://github.com/m2ux/prosiform-studio/pull/104): all 13 check runs succeed.
+
+| Workflow | Checks | Run |
+| --- | --- | --- |
+| Lint | lint | [48757649426](https://github.com/m2ux/prosiform-studio/actions/runs/48757649426) |
+| Test | test on ubuntu-latest and windows-latest, the desktop unit suite among them | [48757649325](https://github.com/m2ux/prosiform-studio/actions/runs/48757649325) |
+| E2E | e2e | [48757649312](https://github.com/m2ux/prosiform-studio/actions/runs/48757649312) |
+| PR Build | Linux x64 and arm64, Windows x64 and arm64, macOS x64 at `0.9.0`; Validate candidate updater metadata; artifact links comment | [48757649333](https://github.com/m2ux/prosiform-studio/actions/runs/48757649333) |
+| Validate website | validate | [48757649206](https://github.com/m2ux/prosiform-studio/actions/runs/48757649206) |
+| Validate Licenses | validate-licenses | [48757649293](https://github.com/m2ux/prosiform-studio/actions/runs/48757649293) |
 
 ## Pre-tag readback
 
-Pending.
+The PR Build artifacts of `6cf7c853` read back against the release plan. Results are in the [release verification record](../2026-12-07-77-i01-prosiform-studio-rebrand/release-verification.md#pre-tag-verification).
