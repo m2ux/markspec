@@ -16,6 +16,7 @@ The repository slug is a public dependency for support links, automation and clo
 | [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w01.md) | The work item as the initiative plan scoped it |
 | [Cutover verification](../2026-12-07-77-i01-prosiform-studio-rebrand/cutover-verification.md) | The live baseline, slug references and their post-rename behaviour, the code changes the rename needs, the cutover runbook, and the rename and AC2 readbacks |
 | [Validation](validation.md) | The release-link change's local website checks and where its hosted checks are recorded |
+| [Agent review](agent-review.json) | The agent review record of pull request #99 |
 | [Plan changes](changes.md) | Each plan change the delivery session applied or held |
 
 ## Links

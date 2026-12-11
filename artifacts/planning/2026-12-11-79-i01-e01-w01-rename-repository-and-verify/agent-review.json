@@ -1,0 +1,14 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/99",
+    "head": "ca270b70c10490f39204f29bcc994df9ac8e6e9a",
+    "base": "7cb276e95ddec3ce1adc452d54b85a06e2de58b8",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-11-79-i01-e01-w01-rename-repository-and-verify/agent-review.json",
+    "reviewer": "Claude (independent review subagent, pass 1)",
+    "reviewed_at": "2026-12-11",
+    "scope": "Pass 1 of at most 5 reviewed the full base-to-head diff: downloads.ts, layout.tsx, Nav, Footer, Hero, Download and DownloadButton, downloads.test.tsx, README.md, INSTALLATION.md and LINUX.md. It inspected every DOWNLOAD.releases caller at head, the desktop publish configuration and the package homepage and repository fields. Excluded: MarkSpec as an installed product or package name (Debian package, app bundle, appId, environment variable), which is not a repository slug and which this change does not touch; CHANGELOG.md release history; Prettier drift on lines the change leaves alone, present at the base and saved as https://github.com/m2ux/prosiform-studio/issues/100. Rejected edge case: the listing test matching a tag or download URL, which cannot satisfy its exact releases href.",
+    "criteria": "AC1: The rename readback in the cutover record confirms the new slug holds the original repository id, node id, issues, releases, board items and ruleset. AC2: This pull request's checks are the first runs under the new slug; their results are recorded in the cutover record's AC2 readback result. Change checks: no availableReleases reference remains and every former caller reads DOWNLOAD.releases; the old-slug URL is removed, leaving one releases key; no current-product m2ux/markspec reference remains outside CHANGELOG.md history; no stale prose describes the removed key; the three doc links are well-formed.",
+    "validation": "Download listing tests (9), project info tests (4) and Markdown tests (4) passed; ESLint with zero warnings and TypeScript passed; the documentation index regenerated unchanged. The reviewer reran the download tests, type-check and lint at the reviewed head and found no defect.",
+    "findings": []
+  }
+]

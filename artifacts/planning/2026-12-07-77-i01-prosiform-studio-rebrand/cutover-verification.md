@@ -101,6 +101,27 @@ The repository was renamed to `m2ux/prosiform-studio` on 2026-12-11 at about 06:
 | Latest release | `v0.8.2` with 25 assets |
 | Updater feed | the old `releases.atom` answers 301 to the new slug; the old `releases/download/v0.8.2/latest-linux.yml` resolves to the asset |
 | Web redirects | the old repository, release tag, pull request and issue list URLs answer 301 to the new slug |
-| Issue pages | the old single-issue pages (`/issues/85`, `/issues/63`) answer 404 to an anonymous request while the API redirects them; open, to recheck |
+| Issue pages | the API redirects every old issue path to the repository id. Rechecked at about 07:20 UTC, the old web pages `/issues/78`, `/issues/85` and `/pull/89` answer 301 to the new slug, while `/issues/63`, `/issues/77` and `/issues/79` answer 404 to an anonymous request; the same issues answer 200 under the new slug |
 | Board 20 | all 26 items report `repos/m2ux/prosiform-studio` |
 | Branch rules | ruleset `default` (28582154) active, unchanged |
+
+## AC2 readback result
+
+Pull request [#99](https://github.com/m2ux/prosiform-studio/pull/99), the W01 release-link change into `i01/e01/develop`, ran the first CI under the new slug at head [`ca270b70`](https://github.com/m2ux/prosiform-studio/commit/ca270b70c10490f39204f29bcc994df9ac8e6e9a), read on 2026-12-11. Every run and job URL sits under `github.com/m2ux/prosiform-studio/actions`.
+
+| Check | Workflow | Conclusion | Run |
+| --- | --- | --- | --- |
+| lint | Lint | success | [48734245548](https://github.com/m2ux/prosiform-studio/actions/runs/48734245548/job/149810657615) |
+| test (ubuntu-latest) | Test | success | [48734245479](https://github.com/m2ux/prosiform-studio/actions/runs/48734245479/job/149810657784) |
+| test (windows-latest) | Test | success | [48734245479](https://github.com/m2ux/prosiform-studio/actions/runs/48734245479/job/149810657266) |
+| e2e | E2E Test | success | [48734245517](https://github.com/m2ux/prosiform-studio/actions/runs/48734245517/job/149810657225) |
+| validate | Validate website | success | [48734245518](https://github.com/m2ux/prosiform-studio/actions/runs/48734245518/job/149810657753) |
+| run-on-pr-head (linux-x64) | PR Build | success | [48734245516](https://github.com/m2ux/prosiform-studio/actions/runs/48734245516/job/149810657516) |
+| run-on-pr-head (linux-arm64) | PR Build | success | [48734245516](https://github.com/m2ux/prosiform-studio/actions/runs/48734245516/job/149810657869) |
+| run-on-pr-head (windows-x64) | PR Build | success | [48734245516](https://github.com/m2ux/prosiform-studio/actions/runs/48734245516/job/149810657986) |
+| run-on-pr-head (windows-arm64) | PR Build | success | [48734245516](https://github.com/m2ux/prosiform-studio/actions/runs/48734245516/job/149810658071) |
+| run-on-pr-head (macos-x64) | PR Build | success | [48734245516](https://github.com/m2ux/prosiform-studio/actions/runs/48734245516/job/149810658024) |
+| Validate candidate updater metadata | PR Build | success | [48734245516](https://github.com/m2ux/prosiform-studio/actions/runs/48734245516/job/149815130728) |
+| Comment artifact links on PR | PR Build | success | [48734245516](https://github.com/m2ux/prosiform-studio/actions/runs/48734245516/job/149815423811) |
+
+Release Check and Validate Licenses run only when their workflow, release scripts, `package.json` or `pnpm-lock.yaml` change, so this pull request does not trigger them. Validate website ran its full job: lint, type-check, the three website test suites, the Next.js and OpenNext builds and the Worker smoke. The repository has no required status checks, as the baseline's branch rules state.
