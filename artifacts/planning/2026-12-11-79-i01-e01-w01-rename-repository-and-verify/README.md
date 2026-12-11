@@ -14,13 +14,15 @@ The repository slug is a public dependency for support links, automation and clo
 | --- | --- |
 | [W01](w01.md) | The rename's analysis, plan, implementation, review and test parts |
 | [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w01.md) | The work item as the initiative plan scoped it |
-| [Cutover verification](../2026-12-07-77-i01-prosiform-studio-rebrand/cutover-verification.md) | The live baseline, slug references and their post-rename behaviour, the code changes the rename needs, and the cutover runbook |
+| [Cutover verification](../2026-12-07-77-i01-prosiform-studio-rebrand/cutover-verification.md) | The live baseline, slug references and their post-rename behaviour, the code changes the rename needs, the cutover runbook, and the rename and AC2 readbacks |
+| [Validation](validation.md) | The release-link change's local website checks and where its hosted checks are recorded |
+| [Plan changes](changes.md) | Each plan change the delivery session applied or held |
 
 ## Links
 
 | Resource | Link |
 | --- | --- |
-| Epic | [I01:E01 Repository Cutover #79](https://github.com/m2ux/markspec/issues/79) |
-| Initiative | [I01 Prosiform Studio Rebrand #77](https://github.com/m2ux/markspec/issues/77) |
-| Initiative review | [MarkSpec #98](https://github.com/m2ux/markspec/pull/98) |
+| Epic | [I01:E01 Repository Cutover #79](https://github.com/m2ux/prosiform-studio/issues/79) |
+| Initiative | [I01 Prosiform Studio Rebrand #77](https://github.com/m2ux/prosiform-studio/issues/77) |
+| Initiative review | [Prosiform Studio #98](https://github.com/m2ux/prosiform-studio/pull/98) |
 | Project board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
