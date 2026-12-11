@@ -5,8 +5,11 @@ on:
     types: [opened, synchronize, reopened]
     # packages/muya (TS v2) self-lints via .github/workflows/muya-lint.yml.
     # Skip the desktop lint+typecheck on muya-only PRs.
+    # Root Markdown and docs/ feed no build or test. Website docs feed docs-index.json, so they run.
     paths-ignore:
       - 'packages/muya/**'
+      - '*.md'
+      - 'docs/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

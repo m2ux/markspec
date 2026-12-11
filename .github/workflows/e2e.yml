@@ -5,8 +5,11 @@ on:
     types: [opened, synchronize, reopened]
     # This is the desktop electron Playwright suite. packages/muya has its
     # own e2e under packages/muya/e2e/ wired via muya-e2e.yml.
+    # Root Markdown and docs/ feed no build or test. Website docs feed docs-index.json, so they run.
     paths-ignore:
       - 'packages/muya/**'
+      - '*.md'
+      - 'docs/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

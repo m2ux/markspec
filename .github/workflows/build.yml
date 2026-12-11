@@ -4,8 +4,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     # Skip installer builds for Muya-only PRs; dedicated workflows check the engine.
+    # Root Markdown and docs/ feed no build or test. Website docs feed docs-index.json, so they run.
     paths-ignore:
       - 'packages/muya/**'
+      - '*.md'
+      - 'docs/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
