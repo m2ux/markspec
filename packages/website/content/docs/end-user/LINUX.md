@@ -6,7 +6,7 @@ shows `VERSION` or `<version>`.
 
 ## AppImage
 
-Download the matching file from [GitHub releases](https://github.com/m2ux/markspec/releases/latest).
+Download the matching file from [GitHub releases](https://github.com/m2ux/prosiform-studio/releases/latest).
 For x64:
 
 ```sh

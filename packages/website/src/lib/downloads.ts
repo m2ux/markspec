@@ -5,8 +5,6 @@ const repo = `https://github.com/${REPOSITORY}`
 export const DOWNLOAD = {
   repo,
   releases: `${repo}/releases`,
-  // The existing URL is live before the repository rename and redirects afterward.
-  availableReleases: 'https://github.com/m2ux/markspec/releases',
   docs: `${repo}/tree/develop/packages/website/content/docs`,
   contributing: `${repo}/blob/develop/.github/CONTRIBUTING.md`,
   issues: `${repo}/issues`,

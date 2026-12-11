@@ -80,7 +80,7 @@ const jsonLd = {
   license: `${DOWNLOAD.repo}/blob/develop/LICENSE`,
   author: { '@type': 'Person', name: 'Ran Luo', url: 'https://github.com/Jocs' },
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  downloadUrl: DOWNLOAD.availableReleases
+  downloadUrl: DOWNLOAD.releases
 }
 
 // Inline before paint to avoid theme flash.

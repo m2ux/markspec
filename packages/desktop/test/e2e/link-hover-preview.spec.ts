@@ -15,7 +15,7 @@ const writeDocs = (): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-link-preview-'))
   fs.mkdirSync(path.join(dir, 'flows'))
   const files: Record<string, string> = {
-    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#local-part) or preview [JSON](config.json "Configuration"), [YAML](config.yaml), [YML](config.YML), [TOML](config.toml), or [Makefile](Makefile).\n\nDownload the [binary](binary.dat "Archive").\n\n## Local part\n\nLocal text.\n',
+    'index.md': '# Index\n\nSee [the flow](flows/prepare.md#harness-flow "Prepare") and [gone](gone.md).\n\nJump to [local](#template-3) or preview [JSON](config.json "Configuration"), [YAML](config.yaml), [YML](config.YML), [TOML](config.toml), or [Makefile](Makefile).\n\nDownload the [binary](binary.dat "Archive").\n\n> ## Template\n\n## Template\n\nFirst template.\n\n## Template\n\nSecond template.\n\n## Template\n\nThird template.\n',
     'flows/prepare.md': '# Prepare\n\nIntro text.\n\n## Harness flow\n\nFlow text, then [next](next.md).\n\n### Detail\n\nDetail text.\n\n## Other\n\nOther text.\n',
     'flows/next.md': '# Next\n\nNext text.\n',
     'config.json': json,
@@ -736,11 +736,12 @@ for (const mode of ['read', 'edit'] as const) {
       await page.keyboard.press('Escape')
       await expect(panes(page)).toHaveCount(0)
 
-      // A fragment link previews the section of the same document.
+      // A numbered fragment previews the matching section of the same document.
       await rest(page, 'local')
       await expect(panes(page)).toHaveCount(1, { timeout: 4000 })
-      await expect(panes(page).first().getByText('Local text.')).toBeVisible()
-      await expect(panes(page).first().getByText('Intro')).toHaveCount(0)
+      await expect(pane.getByText('Third template.')).toBeVisible()
+      await expect(pane.getByText('First template.')).toBeHidden()
+      await expect(pane.getByText('Second template.')).toBeHidden()
 
       const propertyColor = mode === 'read' ? 'rgb(205, 92, 92)' : 'rgb(209, 154, 102)'
       for (const [name, content, token] of [

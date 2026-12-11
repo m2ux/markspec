@@ -79,7 +79,6 @@ import {
   closeLinkPreviews,
   enterPane,
   hoverLink,
-  linkPreviewState,
   leaveLink,
   leavePane,
   type LinkPreviewPane
@@ -107,9 +106,7 @@ const preview = shallowRef<Muya | null>(null)
 const sectionMissing = ref(false)
 const onLinkContextMenu = (event: MouseEvent): void => {
   if (props.pane.status !== 'markdown') return
-  const trigger = linkPreviewState.panes[0]?.link.closest<HTMLElement>('.document-pane')
-  const index = trigger?.dataset.pane
-  showBundleMenu(event, props.pane.pathname ?? undefined, index === undefined ? undefined : Number(index))
+  showBundleMenu(event, props.pane.pathname ?? undefined)
 }
 
 watchEffect(() => {

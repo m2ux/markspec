@@ -152,7 +152,7 @@ test('initial HTML uses only available installers and links to published release
     </>
   )
   assert.ok(html.includes('Download Prosiform Studio'))
-  assert.ok(html.includes(`href="${DOWNLOAD.availableReleases}"`))
+  assert.ok(html.includes(`href="${DOWNLOAD.releases}"`))
   if (RELEASE_DOWNLOADS.length) {
     for (const item of RELEASE_DOWNLOADS) assert.ok(html.includes(`href="${item.url}"`))
   } else {

@@ -6,9 +6,8 @@
 // the headings in document order, so we resolve the slug to its index in that
 // list and pick the heading at the same index in the DOM.
 //
-// The DOM query MUST match the exact set `getTOC` enumerates. `getTOC` only
-// walks top-level `scrollPage` children (it does not recurse), and those blocks
-// are the DIRECT children of the scrollPage root element (`.mu-container`).
+// The DOM query must match the set `getTOC` returns. Only top-level headings
+// appear in the TOC. Those blocks are direct children of `.mu-container`.
 // Note the scroll container we get from the host (`getScrollContainer()`,
 // i.e. muya's root `.mu-editor`) WRAPS `.mu-container` — the headings are one
 // level deeper — so we anchor on `.mu-container > hN` rather than the scroll

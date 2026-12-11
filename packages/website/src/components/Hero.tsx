@@ -39,7 +39,7 @@ export default function Hero() {
         <div className={revealClass('d3', 'hero-download-links')}>
           <a href={hash(SECTIONS.download)}>Other platforms and downloads</a>
           <span aria-hidden="true">·</span>
-          <a href={releaseVersion ? `${DOWNLOAD.releases}/tag/${encodeURIComponent(releaseVersion)}` : DOWNLOAD.availableReleases} {...EXT_LINK}>
+          <a href={releaseVersion ? `${DOWNLOAD.releases}/tag/${encodeURIComponent(releaseVersion)}` : DOWNLOAD.releases} {...EXT_LINK}>
             Release notes
           </a>
         </div>
