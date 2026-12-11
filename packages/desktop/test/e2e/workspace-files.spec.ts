@@ -55,9 +55,10 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
   fs.mkdirSync(notes, { recursive: true })
   fs.mkdirSync(drafts)
   const index = path.join(notes, 'index.md')
-  fs.writeFileSync(index, '# Index\n\n[Review](review.md)\n\n[Appendix](appendix.md)\n')
+  fs.writeFileSync(index, '# Index\n\n[Review](review.md)\n\n[Appendix](appendix.md)\n\n[Glossary](glossary.md)\n')
   fs.writeFileSync(path.join(notes, 'review.md'), '# Review\n')
   fs.writeFileSync(path.join(notes, 'appendix.md'), '# Appendix\n')
+  fs.writeFileSync(path.join(notes, 'glossary.md'), '# Glossary\n')
   let current = await launchElectron([notes, drafts, index], {
     userDataDir: profile,
     preferences: { language: 'en', defaultOpenMode: 'read', restoreEditors: false, restoreLayoutState: false },
@@ -87,9 +88,11 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
     await page.locator('.document-pane[data-pane="0"]').getByRole('link', { name: 'Appendix' }).click()
     await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Appendix')
-    await paneTabs(page, 1).filter({ hasText: 'review.md' }).click()
-    await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
-    await page.locator('.document-pane[data-pane="0"] h1').click()
+    await page.locator('.document-pane[data-pane="0"]').getByRole('link', { name: 'Glossary' }).click()
+    await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Glossary')
+    await paneTabs(page, 1).filter({ hasText: 'appendix.md' }).click()
+    await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Appendix')
+    await expect(page.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '1')
     await sendIpcToRenderer(app, 'mt::set-view-layout', { showSideBar: true, sideBarWidth: 320 })
     await clickMenuById(app, 'tocMenuItem')
     await page.evaluate(() => {
@@ -100,7 +103,7 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     })
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', {
       theme: 'dark', followSystemTheme: false, zoom: 1.2, fontSize: 19,
-      sideBarPosition: 'right', tocPosition: 'left'
+      sideBarPosition: 'right', tocPosition: 'right'
     }))
     const reading = path.join(bundle, 'Reading.workspace')
     await saveWorkspace(app, page, reading)
@@ -132,9 +135,11 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     const restored = await openWorkspace(current.app, path.join(moved, 'Reading.workspace'))
     await waitForEditor(restored)
     await expect(restored.locator('.document-pane[data-pane="0"] h1')).toContainText('Index')
-    await expect(restored.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
-    await expect(restored.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '0')
-    await expect(paneTabs(restored, 1)).toHaveText(['review.md', 'appendix.md'])
+    await expect(restored.locator('.document-pane[data-pane="1"] h1')).toContainText('Appendix')
+    await expect(restored.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '1')
+    await expect(paneTabs(restored, 1)).toHaveText(['review.md', 'appendix.md', 'glossary.md'])
+    await expect(restored.locator('.tabs-container[data-pane="1"] > li.active')).toHaveText('appendix.md')
+    await expect(restored).toHaveTitle(/^appendix\.md/)
     await expect(restored.locator('.folder-rail.is-right')).toBeVisible()
     await expect(restored.locator('.folder-rail__item').first()).toHaveAttribute('aria-label', /Notes/)
     await expect(restored.locator('.folder-rail__item').nth(1)).toHaveAttribute('aria-label', /Drafts/)
@@ -143,13 +148,13 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     await expect(sideBar).toHaveAttribute('style', /--side-bar-width: 320px/)
     const outline = restored.locator('.document-outline')
     await expect(outline).not.toHaveClass(/is-expanded/)
-    await expect(outline).not.toHaveClass(/is-right/)
+    await expect(outline).toHaveClass(/is-right/)
     await expect(outline).toHaveAttribute('style', /--outline-width: 300px/)
     await expect(restored.locator('.folder-rail__item').first()).toHaveAttribute('aria-current', 'true')
     await expect(restored.getByRole('button', { name: /^Reading Mode/ })).toHaveAttribute('aria-pressed', 'true')
     const preferences = await restored.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
     expect(preferences).toMatchObject({
-      theme: 'dark', zoom: 1.2, fontSize: 19, tocPosition: 'left',
+      theme: 'dark', zoom: 1.2, fontSize: 19, tocPosition: 'right',
       restoreLayoutState: false, restoreEditors: false, urlPreviewWhitelist: ['https://example.com/*']
     })
 
@@ -157,7 +162,7 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     const previewToggle = preview.getByRole('button', { name: 'Source and Preview' })
     await expect(previewToggle).toHaveAttribute('aria-pressed', 'true')
     await previewToggle.click()
-    await expect(preview.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
+    await expect(preview.locator('.document-pane[data-pane="1"] h1')).toContainText('Appendix')
     await expect(preview.getByRole('button', { name: /^Reading Mode/ })).toHaveAttribute('aria-pressed', 'true')
 
     const empty = await openWorkspace(current.app, path.join(moved, 'Empty folder.workspace'))
