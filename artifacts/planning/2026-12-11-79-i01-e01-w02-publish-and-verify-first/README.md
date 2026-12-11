@@ -12,7 +12,10 @@ It is the release existing MarkSpec installs update to through the old repositor
 
 | Artifact | What it holds |
 | --- | --- |
-| [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w02.md) | The release's analysis, plan, implementation, review and test parts |
+| [W02](w02.md) | The release's analysis, plan, implementation, review and test parts |
+| [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w02.md) | The work item as the initiative plan scoped it |
+| [Release verification](../2026-12-07-77-i01-prosiform-studio-rebrand/release-verification.md) | The release state, the release plan with its version, tag, commit and 24 expected assets, the AC3 readback steps and the withhold and rollback route |
+| [Plan changes](changes.md) | Each plan change the delivery session applied or held |
 
 ## Links
 
@@ -21,4 +24,6 @@ It is the release existing MarkSpec installs update to through the old repositor
 | Epic | [I01:E01 Repository Cutover #79](https://github.com/m2ux/prosiform-studio/issues/79) |
 | Epic review | [Prosiform Studio #102](https://github.com/m2ux/prosiform-studio/pull/102) |
 | Initiative | [I01 Prosiform Studio Rebrand #77](https://github.com/m2ux/prosiform-studio/issues/77) |
+| Initiative review | [Prosiform Studio #98](https://github.com/m2ux/prosiform-studio/pull/98) |
+| Latest prior release | [v0.8.2](https://github.com/m2ux/prosiform-studio/releases/tag/v0.8.2) |
 | Project board | [Markdown Management](https://github.com/users/m2ux/projects/20) |

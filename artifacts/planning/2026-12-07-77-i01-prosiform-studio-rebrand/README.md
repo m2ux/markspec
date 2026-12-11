@@ -18,6 +18,7 @@ The plan prepares the desktop and release pipeline before renaming the GitHub re
 | [Rebrand Preparation](e00.md) | Desktop, CI, and documentation issue body |
 | [Repository Cutover](e01.md) | GitHub rename and first release issue body |
 | [Cutover Verification](cutover-verification.md) | Live GitHub baseline, slug references, and the repository rename runbook |
+| [Release Verification](release-verification.md) | First release state, plan, AC3 readback steps, and the withhold route |
 | [Desktop Identity](e00/w01.md) | App branding and installed identity |
 | [Release Pipeline](e00/w02.md) | Package and CI artifact contracts |
 | [Docs and Website Checks](e00/w03.md) | Current docs, website metadata, and CI validation |
