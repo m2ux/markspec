@@ -61,7 +61,7 @@ Add the installation directory to your `PATH`, or save a wrapper named `markspec
 
 ```bat
 @echo off
-"%LOCALAPPDATA%\Programs\Prosiform Studio\markspec.exe" %*
+"%LOCALAPPDATA%\Programs\markspec\markspec.exe" %*
 ```
 
 Do **not** put a symlink, a hard link or a lone copy of `markspec.exe` on your `PATH`.

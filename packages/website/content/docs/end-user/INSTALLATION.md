@@ -4,8 +4,8 @@ Prosiform Studio is a free, open-source Markdown editor for **Linux**, **macOS**
 
 ## Windows
 
-| Artifact                               | When to choose                                                                                                                              |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Artifact                                       | When to choose                                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `prosiform-studio-win-x64-<version>-setup.exe` | Recommended. NSIS installer; per-user install, lets you pick the install directory, creates Start Menu and Desktop shortcuts.               |
 | `prosiform-studio-win-x64-<version>.zip`       | Portable zip. Extract anywhere and run `markspec.exe`. See [Portable mode](PORTABLE.md) for details on keeping your data alongside the app. |
 
@@ -17,11 +17,11 @@ After installing, Prosiform Studio registers itself as a handler for `.md`, `.ma
 
 The current application requires macOS 13 (Ventura) or later; see [supported platforms](FAQ.md#what-are-the-supported-platforms).
 
-| Artifact                            | When to choose                    |
-| ----------------------------------- | --------------------------------- |
-| `prosiform-studio-mac-arm64-<version>.dmg`  | Apple Silicon, when a native build is available.                    |
+| Artifact                                    | When to choose                                    |
+| ------------------------------------------- | ------------------------------------------------- |
+| `prosiform-studio-mac-arm64-<version>.dmg`  | Apple Silicon, when a native build is available.  |
 | `prosiform-studio-mac-x64-<version>.dmg`    | Intel Macs and Apple Silicon Macs with Rosetta 2. |
-| `prosiform-studio-mac-<arch>-<version>.zip` | Plain zip alternative to the DMG. |
+| `prosiform-studio-mac-<arch>-<version>.zip` | Plain zip alternative to the DMG.                 |
 
 Open the DMG and drag Prosiform Studio into **Applications**. The bundle is named `MarkSpec.app` so it replaces an installed copy. The packaging configuration sets `mac.notarize: false`, so macOS may block the first launch. If macOS blocks the app, review the system's security prompt before proceeding.
 
@@ -31,13 +31,13 @@ Linux builds support x64 and arm64. Snap is available for x64.
 For each command, use the filename of the installer you downloaded. The examples
 below use `VERSION` as the release version.
 
-| Artifact                            | When to choose                                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `prosiform-studio-linux-x86_64-<version>.AppImage` or `prosiform-studio-linux-arm64-<version>.AppImage` | Standalone executable. Requires compatible system libraries. `chmod +x` and double-click (or run directly). |
-| `markspec_<version>_amd64.deb` or `markspec_<version>_arm64.deb`      | Debian, Ubuntu, Linux Mint, Pop!_OS, … (`sudo apt install ./markspec_VERSION_amd64.deb`).                 |
-| `prosiform-studio-linux-x86_64-<version>.rpm` or `prosiform-studio-linux-aarch64-<version>.rpm`      | Fedora, RHEL, openSUSE, … (`sudo rpm -i prosiform-studio-linux-x86_64-VERSION.rpm`).                                     |
-| `prosiform-studio-linux-amd64-<version>.snap`     | Ubuntu / any snap-enabled distro (`sudo snap install prosiform-studio-linux-amd64-VERSION.snap --dangerous`).           |
-| `prosiform-studio-linux-<arch>-<version>.tar.gz`   | Portable tarball. Extract and run the included `markspec` binary.                                           |
+| Artifact                                                                                                | When to choose                                                                                                |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `prosiform-studio-linux-x86_64-<version>.AppImage` or `prosiform-studio-linux-arm64-<version>.AppImage` | Standalone executable. Requires compatible system libraries. `chmod +x` and double-click (or run directly).   |
+| `markspec_<version>_amd64.deb` or `markspec_<version>_arm64.deb`                                        | Debian, Ubuntu, Linux Mint, Pop!_OS, … (`sudo apt install ./markspec_VERSION_amd64.deb`).                     |
+| `prosiform-studio-linux-x86_64-<version>.rpm` or `prosiform-studio-linux-aarch64-<version>.rpm`         | Fedora, RHEL, openSUSE, … (`sudo rpm -i prosiform-studio-linux-x86_64-VERSION.rpm`).                          |
+| `prosiform-studio-linux-amd64-<version>.snap`                                                           | Ubuntu / any snap-enabled distro (`sudo snap install prosiform-studio-linux-amd64-VERSION.snap --dangerous`). |
+| `prosiform-studio-linux-<arch>-<version>.tar.gz`                                                        | Portable tarball. Extract and run the included `markspec` binary.                                             |
 
 > [!NOTE]
 > See [Linux notes](LINUX.md) for distro-specific tips (sandbox flags, font configuration, file-association quirks).
@@ -76,11 +76,11 @@ For any package format, you can download a newer build from the releases page an
 
 | Platform                  | How                                                                                                  |
 | ------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Windows                   | **Settings → Apps**, or run the bundled `Uninstall Prosiform Studio.exe`.                                    |
+| Windows                   | **Settings → Apps**, or run the bundled `Uninstall markspec.exe`.                                    |
 | macOS                     | Drag **MarkSpec.app** to the Trash. Optionally also remove `~/Library/Application Support/MarkSpec`. |
 | Linux (.deb)              | `sudo apt remove markspec`                                                                           |
 | Linux (.rpm)              | `sudo rpm -e markspec`                                                                               |
-| Linux (snap)              | Find the installed name with `snap list`, then run `sudo snap remove NAME`.                                                                          |
+| Linux (snap)              | Find the installed name with `snap list`, then run `sudo snap remove NAME`.                          |
 | Linux (AppImage / tar.gz) | Delete the file you extracted.                                                                       |
 
 To wipe the app's user data as well, remove its [application data directory](APPLICATION_DATA_DIRECTORY.md).
