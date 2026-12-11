@@ -72,7 +72,7 @@ Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. Prosiform Stud
 Prosiform Studio was released as MarkSpec up to version 0.8.2. To upgrade those installs in place, the Debian package, the `markspec` command, the macOS app bundle `MarkSpec.app` and the `MarkSpec` profile folder keep that name, so an upgrade opens your existing preferences, sessions and workspaces. If no profile exists yet, the app can copy preferences, sessions and keybindings from an installed MarkText profile.
 
 > [!WARNING]
-> macOS builds are not signed. After moving `MarkSpec.app` to Applications, clear the quarantine flag once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
+> macOS builds are not signed. After moving Prosiform Studio to Applications, clear the quarantine flag on its bundle, `MarkSpec.app`, once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
 >
 > Homebrew, Chocolatey, Winget, the Snap Store and other package stores install MarkText, not Prosiform Studio.
 
