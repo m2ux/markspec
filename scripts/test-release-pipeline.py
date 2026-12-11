@@ -7,11 +7,15 @@ Run with `python scripts/test-release-pipeline.py`; it needs PyYAML.
 import base64
 import hashlib
 import importlib.util
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
+
+# Loading the merge script by path leaves no bytecode cache in the working tree.
+sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / '.github' / 'workflows'
