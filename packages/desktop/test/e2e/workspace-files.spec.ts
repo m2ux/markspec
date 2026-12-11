@@ -313,7 +313,7 @@ test('saves back to the open workspace and preserves that destination after rest
     await pickWorkspaceFile(current.app, invalid)
     const windows = current.app.windows().length
     await clickWorkspaceMenu(current.app, current.page, 'openWorkspace')
-    await expect(current.page.locator('.el-notification').filter({ hasText: 'MarkSpec could not open this workspace.' }))
+    await expect(current.page.locator('.el-notification').filter({ hasText: 'Prosiform Studio could not open this workspace.' }))
       .toBeVisible()
     expect(current.app.windows()).toHaveLength(windows)
     expect(await current.page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get')))

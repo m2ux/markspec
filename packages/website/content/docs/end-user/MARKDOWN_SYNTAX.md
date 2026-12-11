@@ -1,6 +1,6 @@
 # Markdown Syntax
 
-This guide introduces Markdown syntax supported by MarkText and the optional extensions controlled by Preferences → Markdown.
+This guide introduces Markdown syntax supported by Prosiform Studio and the optional extensions controlled by Preferences → Markdown.
 
 **Contents**
 
@@ -95,7 +95,7 @@ First line with a backslash.\
 Second line.
 ```
 
-A single newline within a paragraph is a soft line break. MarkText's `softNewlineAsSpace` preference controls whether it displays as a space or a line break.
+A single newline within a paragraph is a soft line break. Prosiform Studio's `softNewlineAsSpace` preference controls whether it displays as a space or a line break.
 
 ### Horizontal Rule
 
@@ -198,18 +198,18 @@ Renders to (hover over the link, there should be a tooltip):
 Images have a similar syntax to links but include a preceding exclamation point.
 
 ```markdown
-![MarkText](https://raw.githubusercontent.com/marktext/marktext/develop/packages/desktop/static/icon.png)
+![Prosiform Studio](https://raw.githubusercontent.com/m2ux/prosiform/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg)
 ```
 
-![MarkText](https://raw.githubusercontent.com/marktext/marktext/develop/packages/desktop/static/icon.png)
+![Prosiform Studio](https://raw.githubusercontent.com/m2ux/prosiform/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg)
 
 or
 
 ```markdown
-![Alt text](https://raw.githubusercontent.com/marktext/marktext/develop/packages/desktop/static/icon.png 'MarkText logo')
+![Alt text](https://raw.githubusercontent.com/m2ux/prosiform/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg 'Prosiform Studio logo')
 ```
 
-![Alt text](https://raw.githubusercontent.com/marktext/marktext/develop/packages/desktop/static/icon.png 'MarkText logo')
+![Alt text](https://raw.githubusercontent.com/m2ux/prosiform/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg 'Prosiform Studio logo')
 
 Like links, images also have a reference-style syntax
 
@@ -221,10 +221,10 @@ Like links, images also have a reference-style syntax
 
 With a reference later in the document defining the URL location:
 
-[id]: https://raw.githubusercontent.com/marktext/marktext/develop/packages/desktop/static/icon.png 'MarkText logo'
+[id]: https://raw.githubusercontent.com/m2ux/prosiform/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg 'Prosiform Studio logo'
 
 ```markdown
-[id]: https://raw.githubusercontent.com/marktext/marktext/develop/packages/desktop/static/icon.png 'MarkText logo'
+[id]: https://raw.githubusercontent.com/m2ux/prosiform/a66a6b55bf5236687b6fdde65ed783be0ea5a2a4/docs/images/prosiform-mark.svg 'Prosiform Studio logo'
 ```
 
 <br>
@@ -372,7 +372,7 @@ Automatically re-numbers the items and renders to:
 ### Fancy lists
 
 Pandoc's `fancy_lists` extension numbers ordered lists with letters and Roman
-numerals as well as digits. MarkText reads these lists when **Preferences →
+numerals as well as digits. Prosiform Studio reads these lists when **Preferences →
 Markdown → Letter and Roman numeral lists** is enabled. With the setting off,
 the markers stay paragraph text.
 
@@ -392,10 +392,10 @@ V) continue the list
 
 A list keeps the marker style and delimiter of its first item. A top-level
 list starts at the value of its first marker, so `C.` starts at three. Pandoc
-reads a list nested in an item only when it starts at one, so MarkText numbers
+reads a list nested in an item only when it starts at one, so Prosiform Studio numbers
 new sublists from `1.`, `a.`, or `i.`. A `#`
-list shows digits, and MarkText keeps writing `#.`, `#)`, or `(#)` when you
-save it. MarkText writes two spaces after a capital letter followed by a
+list shows digits, and Prosiform Studio keeps writing `#.`, `#)`, or `(#)` when you
+save it. Prosiform Studio writes two spaces after a capital letter followed by a
 period, as in `B.  Russell`, because pandoc reads `B. Russell` with one space
 as a paragraph.
 
@@ -417,7 +417,7 @@ I.  Introduction
 II. Method
 ```
 
-When two lists in the same style follow each other, MarkText ends the first one
+When two lists in the same style follow each other, Prosiform Studio ends the first one
 with an empty HTML comment, `<!-- -->`, so pandoc reads them back as two lists.
 
 <br>
@@ -452,7 +452,7 @@ Appears like this when viewed in a browser:
 Example text here...
 ```
 
-Links written inside inline code, such as `[run membership](#run-membership)`, show in MarkSpec as clickable links: only the link text appears, in the link colour, while the rest of the code keeps its look. They follow and preview like any other link. Click into the code while editing to see and edit its raw text; the links return when the cursor leaves it. Links inside code blocks stay as written. The file keeps the code exactly as written.
+Links written inside inline code, such as `[run membership](#run-membership)`, show in Prosiform Studio as clickable links: only the link text appears, in the link colour, while the rest of the code keeps its look. They follow and preview like any other link. Click into the code while editing to see and edit its raw text; the links return when the cursor leaves it. Links inside code blocks stay as written. The file keeps the code exactly as written.
 
 #### Indented code
 
@@ -650,7 +650,7 @@ Water H~2~O and the value x^2^.
 
 ### Math Formulas
 
-MarkText exposes math parsing through these Pandoc-style extension switches in Preferences → Markdown:
+Prosiform Studio exposes math parsing through these Pandoc-style extension switches in Preferences → Markdown:
 
 | Preference               | Default | Syntax                                                           |
 | ------------------------ | ------- | ---------------------------------------------------------------- |
@@ -693,7 +693,7 @@ $$
 #### TeX Delimiters
 
 Documents written for Pandoc, MathJax or KaTeX auto-render often delimit their
-formulas with backslashes instead of dollar signs. MarkText reads both
+formulas with backslashes instead of dollar signs. Prosiform Studio reads both
 spellings, each behind its own switch under **Preferences → Markdown →
 Extensions**:
 
@@ -702,12 +702,12 @@ Extensions**:
 | `texMathSingleBackslash` | `\(…\)`   | `\[…\]`   |
 | `texMathDoubleBackslash` | `\\(…\\)` | `\\[…\\]` |
 
-Both are **off by default** in MarkText. Turning the first one on
+Both are **off by default** in Prosiform Studio. Turning the first one on
 costs you the ability to escape `(` and `[`, so a line such as `- \[TODO\]`
 starts reading as a formula rather than as literal brackets — which is why you
 have to ask for it.
 
-A formula written this way is saved the way you wrote it: MarkText does not
+A formula written this way is saved the way you wrote it: Prosiform Studio does not
 rewrite `\[…\]` into `$$…$$`, and the spacing inside the delimiters is left
 alone.
 
@@ -719,7 +719,7 @@ Additional supported conventions and editor rendering features are grouped here.
 
 ### GitHub Alerts
 
-Since 0.22.0, MarkText supports GitHub-style alert blocks when **GitHub Alerts** is enabled in Preferences → Markdown (`githubAlerts`, on by default).
+Prosiform Studio supports GitHub-style alert blocks when **GitHub Alerts** is enabled in Preferences → Markdown (`githubAlerts`, on by default).
 
 ```markdown
 > [!NOTE]
@@ -738,11 +738,11 @@ Since 0.22.0, MarkText supports GitHub-style alert blocks when **GitHub Alerts**
 > A consequence that needs particular care.
 ```
 
-With the setting enabled, use the Paragraph menu's GitHub Alerts submenu or the quick-insert and paragraph conversion menus to create or convert an alert. The alert marker is preserved in Markdown, and HTML/PDF exports render the alert styling. When disabled, the block is handled as an ordinary blockquote. Unlike github.com, which only recognizes alerts at the top level of a document, MarkText also renders alerts nested inside list items, blockquotes and other alerts; GitHub shows those as ordinary blockquotes.
+With the setting enabled, use the Paragraph menu's GitHub Alerts submenu or the quick-insert and paragraph conversion menus to create or convert an alert. The alert marker is preserved in Markdown, and HTML/PDF exports render the alert styling. When disabled, the block is handled as an ordinary blockquote. Unlike github.com, which only recognizes alerts at the top level of a document, Prosiform Studio also renders alerts nested inside list items, blockquotes and other alerts; GitHub shows those as ordinary blockquotes.
 
 ### Highlight
 
-Some editors write highlighted text as `==text==`. MarkText reads this
+Some editors write highlighted text as `==text==`. Prosiform Studio reads this
 non-standard syntax when **Preferences → Markdown → Highlight (==text==)** is
 enabled; it stays literal text otherwise, so documents are unaffected until you
 opt in. Both the editor and the HTML/PDF export render it as `<mark>`, the same
@@ -758,7 +758,7 @@ Renders to:
 
 ### Inline diff
 
-GitLab writes tracked additions and deletions with inline diff tags. MarkText
+GitLab writes tracked additions and deletions with inline diff tags. Prosiform Studio
 reads this non-standard syntax when **Preferences → Markdown → Inline diff
 ({+ … +})** is enabled; it stays literal text otherwise, so documents are
 unaffected until you opt in. As in GitLab, additions get a green wash and
@@ -788,7 +788,7 @@ empty or whitespace-only body (`{++}`) stays literal, as it does for `**`.
 ### Multiline blockquote
 
 GitLab fences a multi-line quote with `>>>` on its own line at both ends, so you
-do not have to prepend `>` to every line. MarkText reads this non-standard
+do not have to prepend `>` to every line. Prosiform Studio reads this non-standard
 syntax when **Preferences → Markdown → Multiline blockquote (>>>)** is enabled;
 with the setting off the fence stays literal text, so a document keeps its `>>>`
 lines until you opt in. The quote renders like any other blockquote, and the
@@ -827,7 +827,7 @@ To paste, please press <kbd>CmdOrCtrl</kbd>+<kbd>V</kbd>
 
 ### Emojis
 
-MarkText supports emoji shortcodes and an emoji picker. :heart_eyes: :smile: :joy:
+Prosiform Studio supports emoji shortcodes and an emoji picker. :heart_eyes: :smile: :joy:
 
 To add an emojis, just surround the emoji name with colons, like this:
 
@@ -839,7 +839,7 @@ Which renders to:
 
 :heart: :zap: :cow: :dollar: :star: :tada:
 
-**NOTE:** MarkText provides an emoji picker with search functionality.
+**NOTE:** Prosiform Studio provides an emoji picker with search functionality.
 
 <br>
 
@@ -847,7 +847,7 @@ Which renders to:
 
 Front matter allows you to insert metadata to your markdown document. The front matter block must be written in the first line before everything else, like in the examples below.
 
-MarkSpec shows YAML and JSON front matter as tables, in Reading Mode and while editing. When editing YAML, click a value to change it in place: <kbd>Enter</kbd> keeps the change, <kbd>Escape</kbd> drops it, and moving to another value keeps it too. Comments and layout elsewhere in the front matter are left as they were. To add or remove keys, choose **Edit source** in the table's corner, or move the cursor into the front matter with the arrow keys; the tables return when the cursor leaves it. TOML front matter, and front matter that does not parse, always shows as source.
+Prosiform Studio shows YAML and JSON front matter as tables, in Reading Mode and while editing. When editing YAML, click a value to change it in place: <kbd>Enter</kbd> keeps the change, <kbd>Escape</kbd> drops it, and moving to another value keeps it too. Comments and layout elsewhere in the front matter are left as they were. To add or remove keys, choose **Edit source** in the table's corner, or move the cursor into the front matter with the arrow keys; the tables return when the cursor leaves it. TOML front matter, and front matter that does not parse, always shows as source.
 
 #### YAML
 
@@ -981,7 +981,7 @@ grunt.initConfig({
 
 ### Diagrams
 
-MarkText recognizes the diagram fence languages `mermaid`, `plantuml`, `vega-lite`, `flowchart` and `sequence`. Mermaid supports diagram types such as flowcharts, Gantt charts, sequence diagrams and class diagrams. [Code](#code) blocks with special language identifiers are used for diagrams.
+Prosiform Studio recognizes the diagram fence languages `mermaid`, `plantuml`, `vega-lite`, `flowchart` and `sequence`. Mermaid supports diagram types such as flowcharts, Gantt charts, sequence diagrams and class diagrams. [Code](#code) blocks with special language identifiers are used for diagrams.
 
 Hover a rendered diagram to get its toolbar. The magnifier opens the diagram
 full-screen, scaled to fit the window so a large one arrives readable. From
@@ -1066,11 +1066,11 @@ flowchart LR
 ```
 
 The block only affects that diagram; diagrams without one keep following the
-MarkText theme. The equivalent directive form, `%%{init: {"theme": "forest"}}%%`,
+Prosiform Studio theme. The equivalent directive form, `%%{init: {"theme": "forest"}}%%`,
 also works, and `themeVariables` in the same `config` object tunes individual
 colors — see [Mermaid's theming documentation](https://mermaid.js.org/config/theming.html).
 
-`dark` is designed for dark backgrounds, so on a light MarkText theme its pale
+`dark` is designed for dark backgrounds, so on a light Prosiform Studio theme its pale
 text is hard to read.
 
 #### Mermaid flowchart

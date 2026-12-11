@@ -14,6 +14,7 @@ import App from './app'
 import { t } from './i18n'
 import { registerSandboxIpcHandlers } from './ipc'
 import { setPlantumlServerSource } from './ipc/diagram'
+import { APP_NAME } from '@shared/product'
 
 process.env.MARKTEXT_VERSION = MARKTEXT_VERSION
 process.env.MARKTEXT_VERSION_STRING = MARKTEXT_VERSION_STRING
@@ -48,8 +49,8 @@ const initializeLogger = (env: AppEnvironment): void => {
 initializeLogger(appEnvironment)
 
 crashReporter.start({
-  companyName: '',
-  productName: 'MarkSpec',
+  companyName: APP_NAME,
+  productName: APP_NAME,
   uploadToServer: false, // collect locally
   compress: true
 })

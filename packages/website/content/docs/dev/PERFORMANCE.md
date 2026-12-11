@@ -38,4 +38,4 @@ pnpm run build:unpack
 pnpm -C packages/desktop exec electron-vite preview --skipBuild -- --remote-debugging-port=8315 --debug
 ```
 
-`--debug` enables MarkText's debug menu in this production preview. See [Debugging](DEBUGGING.md) for packaged installer restrictions and VS Code attachment.
+`--debug` enables Prosiform Studio's debug menu in this production preview. See [Debugging](DEBUGGING.md) for packaged installer restrictions and VS Code attachment.

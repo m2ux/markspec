@@ -1,6 +1,6 @@
-# Releasing MarkSpec
+# Releasing Prosiform Studio
 
-The release pipeline is triggered by pushing a `v*` tag. The `Release MarkSpec` workflow (`.github/workflows/release.yml`) then runs **validate → build (5-platform matrix) → publish** and creates a GitHub Release with installers, update manifests and `SHA256SUMS.txt`.
+The release pipeline is triggered by pushing a `v*` tag. The `Release Prosiform Studio` workflow (`.github/workflows/release.yml`) then runs **validate → build (5-platform matrix) → publish** and creates a GitHub Release with installers, update manifests and `SHA256SUMS.txt`.
 
 Release notes explicitly compare against the highest published stable `vX.Y.Z` version below the new version, selected from all release pages by `scripts/select-release-base.py`. Drafts, prereleases, and the current version are excluded. RCs compare against the previous stable cycle; hotfixes exclude newer versions. For example, `v0.22.0` compares against `v0.21.2` even if that tag is on a separate release branch. The workflow fails if earlier stable releases exist but none is lower, instead of falling back to GitHub's automatic comparison base. A repository's first stable release has no base; its notes contain only the composed body, because GitHub's generated notes would list the whole inherited MarkText history. Verify the `Full Changelog` link during release review.
 
@@ -8,7 +8,7 @@ Release notes explicitly compare against the highest published stable `vX.Y.Z` v
 
 The release and pull request workflows build five installer sets automatically: Linux x64 and arm64, Windows x64 and arm64, and Intel macOS (x64). Publishing starts once all five pass.
 
-Apple silicon Macs install the Intel macOS build, `markspec-mac-x64-<version>.dmg`, which runs under Rosetta 2. macOS offers to install Rosetta 2 the first time it opens an Intel app; to install it beforehand, run `softwareupdate --install-rosetta --agree-to-license`.
+Apple silicon Macs install the Intel macOS build, `prosiform-studio-mac-x64-<version>.dmg`, which runs under Rosetta 2. macOS offers to install Rosetta 2 the first time it opens an Intel app; to install it beforehand, run `softwareupdate --install-rosetta --agree-to-license`.
 
 Native Apple silicon packaging runs on demand, on an Apple silicon Mac:
 
@@ -22,7 +22,7 @@ The flow below covers both release candidates and stable releases — same steps
 
 ## Prerequisites
 
-- Push access to `m2ux/markspec`
+- Push access to `m2ux/prosiform-studio`
 - `gh` CLI authenticated (`gh auth status`)
 - A clean checkout of the latest `develop`
 
@@ -94,14 +94,13 @@ gh release view vX.Y.Z-rc.N
 Confirm:
 
 - `Pre-release` badge on the release page (RC only)
-- **25 assets**:
+- **24 assets**:
   - **Linux x64** (5): `AppImage`, `deb` (`markspec_<version>_amd64.deb`, package `markspec`), `rpm`, `snap`, `tar.gz`
   - **Linux arm64** (4): `AppImage`, `deb` (`markspec_<version>_arm64.deb`), `rpm`, `tar.gz`
   - **macOS x64** (4): `dmg`, `dmg.blockmap`, `zip`, `zip.blockmap`
   - **Windows x64** (3): `setup.exe`, `setup.exe.blockmap`, `zip`
   - **Windows arm64** (3): `setup.exe`, `setup.exe.blockmap`, `zip`
   - **Auto-updater metadata** (4): `latest.yml`, `latest-mac.yml`, `latest-linux.yml`, `latest-linux-arm64.yml`
-  - **Build diagnostics** (1): `builder-debug.yml`
   - **Checksums** (1): `SHA256SUMS.txt`
 - Auto-generated release notes compare against the selected previous stable release
 

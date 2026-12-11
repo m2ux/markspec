@@ -1,7 +1,9 @@
-<h1 align="center">MarkSpec</h1>
+<p align="center"><img src="packages/desktop/static/icon.svg" alt="" width="80" height="80"></p>
+
+<h1 align="center">Prosiform Studio</h1>
 
 <p align="center">
-  <strong>A Markdown editor for writing the specs, skills and instructions that AI agents work from.</strong><br>
+  <strong>A Markdown editor for agent specs, skills, and instructions.</strong><br>
   <sub>Linux · macOS · Windows</sub>
 </p>
 
@@ -11,13 +13,13 @@
 </p>
 
 > [!NOTE]
-> MarkSpec is an independent fork of [MarkText](https://github.com/marktext/marktext). It is not affiliated with or endorsed by the MarkText project.
+> Prosiform Studio is an independent fork of [MarkText](https://github.com/marktext/marktext).
 
-![MarkSpec showing a folder rail, an agent skill in source and preview, and GitHub alerts](docs/assets/markspec.png)
+![The editor showing a folder rail, an agent skill in source and preview, and GitHub alerts](docs/assets/markspec.png)
 
-## Why MarkSpec
+## Why Prosiform Studio
 
-Agentic development runs on Markdown: agent guides, skills, rules, specs, prompts and procedures. These files are read by people and by models, live in folders beside the code, and have to fit in a model's context. MarkSpec keeps MarkText's fast, clean editor and adapts it to that work.
+Agentic development runs on Markdown: agent guides, skills, rules, specs, prompts and procedures. These files are read by people and by models, live in folders beside the code, and have to fit in a model's context. Prosiform Studio keeps MarkText's fast, clean editor and adapts it to that work.
 
 ## What's different from MarkText
 
@@ -57,28 +59,28 @@ See the [user guide](packages/website/content/docs/end-user/BASICS.md) for pane 
 
 ## Install
 
-Download the installer for your platform from the [latest release](https://github.com/m2ux/markspec/releases/latest):
+Download the installer for your platform from [GitHub Releases](https://github.com/m2ux/markspec/releases/latest). Branded releases use these filenames:
 
-| Platform | Files                                                                                                                               |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Linux    | `markspec-linux-*.AppImage`, `.rpm`, `.snap` or `.tar.gz`, or `markspec_*_amd64.deb` / `markspec_*_arm64.deb` for Ubuntu and Debian |
-| macOS    | `markspec-mac-x64-*.dmg` for Intel Macs, and for Apple silicon Macs under Rosetta 2                                                 |
-| Windows  | `markspec-win-x64-*-setup.exe` or `markspec-win-arm64-*-setup.exe`                                                                  |
+| Platform | Files                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux    | `prosiform-studio-linux-*.AppImage`, `.rpm`, `.snap` or `.tar.gz`, or `markspec_*_amd64.deb` / `markspec_*_arm64.deb` for Ubuntu and Debian |
+| macOS    | `prosiform-studio-mac-x64-*.dmg` for Intel Macs, and for Apple silicon Macs under Rosetta 2                                                 |
+| Windows  | `prosiform-studio-win-x64-*-setup.exe` or `prosiform-studio-win-arm64-*-setup.exe`                                                          |
 
-Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. MarkSpec checks this repository's releases for updates.
+Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. Prosiform Studio checks this repository's releases for updates.
 
-On first start, MarkSpec copies an existing MarkText profile, so your preferences, sessions and keybindings carry over. MarkText itself is left untouched and can stay installed alongside.
+An upgrade opens your existing MarkSpec profile. If no profile exists yet, the app can copy preferences, sessions and keybindings from an installed MarkText profile.
 
 > [!WARNING]
-> macOS builds are not signed. After moving MarkSpec to Applications, clear the quarantine flag once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
+> macOS builds are not signed. After moving Prosiform Studio to Applications, clear the quarantine flag once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
 >
-> Packages from Homebrew, Chocolatey, Winget, Snap and other stores install MarkText, not MarkSpec.
+> For Prosiform Studio, use the installers from the GitHub Releases link above.
 
 To build from source instead:
 
 ```bash
-git clone https://github.com/m2ux/markspec.git
-cd markspec
+git clone https://github.com/m2ux/prosiform-studio.git
+cd prosiform-studio
 pnpm install
 pnpm run dev          # run in development mode
 pnpm run build:linux  # or build:mac / build:win to package an installer
@@ -94,18 +96,18 @@ You need Node.js 22.12 or later and pnpm 10. Platform prerequisites are in the [
 
 ## Contributing
 
-Issues and pull requests are welcome in [this repository](https://github.com/m2ux/markspec). Please run `pnpm run lint`, `pnpm run typecheck` and `pnpm run test` before opening a pull request.
+Issues and pull requests are welcome in [this repository](https://github.com/m2ux/prosiform-studio). Please run `pnpm run lint`, `pnpm run typecheck` and `pnpm run test` before opening a pull request.
 
 ## Acknowledgements
 
-MarkSpec exists because of MarkText and the people who built it.
+Prosiform Studio exists because of MarkText and the people who built it.
 
 - MarkText was created by [Luo Ran (Jocs)](https://github.com/Jocs).
 - It is developed by the [MarkText contributors](https://github.com/marktext/marktext/graphs/contributors), whose work makes up most of this codebase.
 - The editor engine, [Muya](https://github.com/marktext/muya), comes from the same community.
 
-MarkSpec keeps MarkText's full commit history, so each contributor's work stays attributed to them. Please support the upstream project at [github.com/marktext/marktext](https://github.com/marktext/marktext).
+Prosiform Studio keeps MarkText's full commit history, so each contributor's work stays attributed to them. Please support the upstream project at [github.com/marktext/marktext](https://github.com/marktext/marktext).
 
 ## License
 
-MarkSpec is released under the [MIT License](LICENSE). The original copyright notices for Luo Ran and the MarkText contributors are kept unchanged, as the license requires. Third-party components keep their own licenses.
+Prosiform Studio is released under the [MIT License](LICENSE). The original copyright notices for Luo Ran and the MarkText contributors are kept unchanged, as the license requires. Third-party components keep their own licenses. The [Prosiform mark](packages/desktop/static/icon.svg) is distributed with its [Apache License 2.0 attribution](packages/desktop/static/icon.LICENSE).

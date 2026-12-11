@@ -4,7 +4,7 @@ Enable spell checking in Preferences → Spelling to underline misspelled words 
 show suggestions in the editor's context menu. It is disabled by default. The
 `--disable-spellcheck` command-line option disables it for the current session.
 
-MarkText uses [Electron's built-in spell checker](https://www.electronjs.org/docs/latest/tutorial/spellchecker/):
+Prosiform Studio uses [Electron's built-in spell checker](https://www.electronjs.org/docs/latest/tutorial/spellchecker/):
 Hunspell on Linux and Windows, and the native system checker on macOS.
 
 ![](../assets/marktext-spellchecker-menu.png)
@@ -18,7 +18,7 @@ language without changing the saved default. Electron downloads required
 Hunspell dictionaries automatically; an internet connection may be needed.
 
 On macOS, language detection is handled by the system. The automatic-detection
-control is always enabled and cannot be changed in MarkText. Manage spelling
+control is always enabled and cannot be changed in Prosiform Studio. Manage spelling
 languages in macOS system settings.
 
 ## Hide spelling marks
@@ -30,7 +30,7 @@ context-menu suggestions.
 
 Right-click a misspelled word and choose **Add to Dictionary** to accept it.
 On Linux and Windows, the custom dictionary list in Preferences → Spelling lets
-you remove previously added words. MarkText does not provide a separate
+you remove previously added words. Prosiform Studio does not provide a separate
 **Ignore** command or a manual dictionary-installation list.
 
 ![](../assets/marktext-spelling-settings.png)

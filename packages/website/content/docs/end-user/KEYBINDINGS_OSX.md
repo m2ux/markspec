@@ -1,19 +1,19 @@
 # Key Bindings for macOS
 
-MarkText key bindings for macOS. Please see [general key bindings](KEYBINDINGS.md) for information how to use custom key bindings.
+Prosiform Studio key bindings for macOS. Please see [general key bindings](KEYBINDINGS.md) for information how to use custom key bindings.
 
 Modifier keys use their full macOS names and appear in this order: Control, Option, Shift, Command, followed by the main key.
 
 ## Available menu key bindings
 
-#### MarkText menu
+#### Prosiform Studio menu
 
 | Id                 | Default                                           | Description                            |
 | ------------------ | ------------------------------------------------- | -------------------------------------- |
-| `mt.hide`          | <kbd>Command</kbd>+<kbd>H</kbd>                   | Hide MarkText                          |
-| `mt.hide-others`   | <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>H</kbd> | Hide all other windows except MarkText |
+| `mt.hide`          | <kbd>Command</kbd>+<kbd>H</kbd>                   | Hide Prosiform Studio                          |
+| `mt.hide-others`   | <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>H</kbd> | Hide all other windows except Prosiform Studio |
 | `file.preferences` | <kbd>Command</kbd>+<kbd>,</kbd>                   | Open settings window                   |
-| `file.quit`        | <kbd>Command</kbd>+<kbd>Q</kbd>                   | Quit MarkText                          |
+| `file.quit`        | <kbd>Command</kbd>+<kbd>Q</kbd>                   | Quit Prosiform Studio                          |
 
 #### File menu
 

@@ -13,7 +13,7 @@ export default function Footer({ home = true }: { home?: boolean }) {
           <div className="foot-brand">
             <Brand home={home} />
             <p>
-              A simple, elegant open-source Markdown editor. Made by the community, free forever.
+              A Markdown editor for agent specs, skills, and instructions.
             </p>
           </div>
           <div className="foot-col">
@@ -26,9 +26,9 @@ export default function Footer({ home = true }: { home?: boolean }) {
           </div>
           <div className="foot-col">
             <h5>Resources</h5>
-            <Link href="/sponsors">Sponsors</Link>
+            <Link href="/sponsors">Upstream sponsorship</Link>
             <Link href="/docs">Documentation</Link>
-            <a href={DOWNLOAD.releases} {...EXT_LINK}>
+            <a href={DOWNLOAD.availableReleases} {...EXT_LINK}>
               Releases
             </a>
             <a href={DOWNLOAD.contributing} {...EXT_LINK}>
@@ -43,13 +43,10 @@ export default function Footer({ home = true }: { home?: boolean }) {
             <a href={DOWNLOAD.repo} {...EXT_LINK}>
               GitHub
             </a>
-            <a href={DOWNLOAD.twitter} {...EXT_LINK}>
-              Twitter / X
-            </a>
           </div>
         </div>
         <div className="foot-bot">
-          <span>© 2017–2026 MarkText · Released under the MIT License</span>
+          <span>Based on <a href="https://github.com/marktext/marktext" {...EXT_LINK}>MarkText</a> · MIT License</span>
           <div className="foot-social">
             <a className="icon-btn" href={DOWNLOAD.repo} {...EXT_LINK} aria-label="GitHub">
               <GitHubIcon />

@@ -17,13 +17,13 @@ import './sponsors.css'
 
 export const dynamic = 'force-static'
 
-const title = 'Sponsor MarkText | Support Open Source Development'
+const title = 'Support Upstream MarkText | Prosiform Studio'
 const description =
-  'Support MarkText, the free and open-source Markdown editor. Explore individual and corporate sponsorship opportunities.'
+  'Support MarkText, the upstream project Prosiform Studio builds on.'
 const socialTitle = 'Sponsor MarkText — Keep Open Source Alive'
 const socialDescription =
   'Help keep MarkText free, open source, and actively maintained. Explore individual and corporate sponsorship opportunities.'
-const url = 'https://marktext.me/sponsors'
+const url = DOWNLOAD.upstreamSponsors
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -35,14 +35,12 @@ export const metadata: Metadata = {
     siteName: 'MarkText',
     url,
     title: socialTitle,
-    description: socialDescription,
-    images: [{ url: '/assets/logo.png', width: 512, height: 512, alt: 'MarkText logo' }]
+    description: socialDescription
   },
   twitter: {
     card: 'summary',
     title: socialTitle,
-    description: socialDescription,
-    images: ['/assets/logo.png']
+    description: socialDescription
   }
 }
 
@@ -55,7 +53,7 @@ const fundingIcons = {
 
 function SponsorLink({ children }: { children: React.ReactNode }) {
   return (
-    <a className="btn btn-primary btn-lg" href={DOWNLOAD.sponsor} {...EXT_LINK}>
+    <a className="btn btn-primary btn-lg" href={DOWNLOAD.upstreamSponsors} {...EXT_LINK}>
       {children}
     </a>
   )
@@ -69,13 +67,12 @@ export default function SponsorsPage() {
       <Nav home={false} />
       <main className="sponsorship" id="main-content">
         <section className="sponsorship-hero wrap">
-          <span className="kicker">SPONSORSHIP</span>
-          <h1>Support MarkText.</h1>
+          <h1>Support upstream MarkText</h1>
           <p className="sec-desc">
-            Help keep MarkText free, open source, and actively maintained for everyone.
+            Prosiform Studio builds on MarkText. The sponsorship program below supports the upstream MarkText project.
           </p>
           <div className="hero-cta hero-cta--center">
-            <SponsorLink>Become a Sponsor</SponsorLink>
+            <SponsorLink>Sponsor MarkText on GitHub</SponsorLink>
           </div>
         </section>
 
@@ -116,8 +113,7 @@ export default function SponsorsPage() {
               Support as an Individual
             </h2>
             <p className="sec-desc">
-              Enjoy using MarkText? A small contribution helps us continue improving and maintaining
-              the project.
+              A contribution helps the MarkText team maintain and improve its editor.
             </p>
           </div>
           <div className="sponsorship-grid sponsorship-grid--two">
@@ -137,7 +133,7 @@ export default function SponsorsPage() {
           </div>
           <p className="sponsorship-note">
             Prefer a{' '}
-            <a href={DOWNLOAD.sponsor} {...EXT_LINK}>
+            <a href={DOWNLOAD.upstreamSponsors} {...EXT_LINK}>
               one-time contribution
             </a>
             ? One-time sponsorships are also welcome.
@@ -215,10 +211,10 @@ export default function SponsorsPage() {
             </tbody>
           </table>
           <div className="sponsorship-contact">
-            <h3>Need a custom sponsorship arrangement?</h3>
+            <h3>Contact the MarkText team</h3>
             <p>
               For annual sponsorships, custom partnerships, or questions about corporate
-              sponsorship, contact us at <a href={CORPORATE_CONTACT}>{CORPORATE_EMAIL}</a>.
+              sponsorship, email <a href={CORPORATE_CONTACT}>{CORPORATE_EMAIL}</a>.
             </p>
             <a className="btn btn-ghost btn-lg" href={CORPORATE_CONTACT}>
               Contact Us
@@ -229,10 +225,10 @@ export default function SponsorsPage() {
         <section className="block wrap" aria-labelledby="our-sponsors">
           <div className="sec-head center">
             <h2 className="sec-title" id="our-sponsors">
-              Our Sponsors
+              MarkText sponsors
             </h2>
             <p className="sec-desc">
-              We&apos;re grateful to the companies and individuals who help support MarkText.
+              Companies and individuals who help support upstream MarkText.
             </p>
           </div>
           <SponsorWall placement="sponsors" />
@@ -257,7 +253,7 @@ export default function SponsorsPage() {
         <section className="block wrap sponsorship-final">
           <h2 className="sec-title">Help keep MarkText moving forward.</h2>
           <p className="sec-desc">
-            Every contribution helps us maintain and improve MarkText for the community.
+            Contributions support the MarkText project.
           </p>
           <div className="hero-cta hero-cta--center">
             <SponsorLink>Sponsor MarkText</SponsorLink>
