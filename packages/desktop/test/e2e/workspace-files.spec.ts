@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
 import { clickMenuById, expectNoRendererErrors, launchElectron, sendIpcToRenderer, waitForEditor, waitForMenuReady } from './helpers'
 
+const paneTabs = (page: Page, pane: number) => page.locator('.tabs-container[data-pane="' + pane + '"] > li')
+
 async function saveWorkspace(app: ElectronApplication, page: Page, pathname: string, saveAs = false): Promise<void> {
   await app.evaluate(({ dialog }, destination) => {
     dialog.showSaveDialog = async(target: Electron.BaseWindow | Electron.SaveDialogOptions, options?: Electron.SaveDialogOptions) => {
@@ -53,8 +55,9 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
   fs.mkdirSync(notes, { recursive: true })
   fs.mkdirSync(drafts)
   const index = path.join(notes, 'index.md')
-  fs.writeFileSync(index, '# Index\n\n[Review](review.md)\n')
+  fs.writeFileSync(index, '# Index\n\n[Review](review.md)\n\n[Appendix](appendix.md)\n')
   fs.writeFileSync(path.join(notes, 'review.md'), '# Review\n')
+  fs.writeFileSync(path.join(notes, 'appendix.md'), '# Appendix\n')
   let current = await launchElectron([notes, drafts, index], {
     userDataDir: profile,
     preferences: { language: 'en', defaultOpenMode: 'read', restoreEditors: false, restoreLayoutState: false },
@@ -82,6 +85,19 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     await halves.click()
     await page.locator('.document-pane[data-pane="0"]').getByRole('link', { name: 'Review' }).click()
     await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
+    await page.locator('.document-pane[data-pane="0"]').getByRole('link', { name: 'Appendix' }).click()
+    await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Appendix')
+    await paneTabs(page, 1).filter({ hasText: 'review.md' }).click()
+    await expect(page.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
+    await page.locator('.document-pane[data-pane="0"] h1').click()
+    await sendIpcToRenderer(app, 'mt::set-view-layout', { showSideBar: true, sideBarWidth: 320 })
+    await clickMenuById(app, 'tocMenuItem')
+    await page.evaluate(() => {
+      const root = document.querySelector('#app') as Element & {
+        __vue_app__: { config: { globalProperties: { $pinia: { _s: Map<string, { SET_OUTLINE_WIDTH(width: number): void }> } } } }
+      }
+      root.__vue_app__.config.globalProperties.$pinia._s.get('layout')?.SET_OUTLINE_WIDTH(300)
+    })
     await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::update', {
       theme: 'dark', followSystemTheme: false, zoom: 1.2, fontSize: 19,
       sideBarPosition: 'right', tocPosition: 'left'
@@ -118,7 +134,17 @@ test('opens moved workspace files with their layouts, folders, tabs, modes and s
     await expect(restored.locator('.document-pane[data-pane="0"] h1')).toContainText('Index')
     await expect(restored.locator('.document-pane[data-pane="1"] h1')).toContainText('Review')
     await expect(restored.locator('.document-pane.is-focused')).toHaveAttribute('data-pane', '0')
+    await expect(paneTabs(restored, 1)).toHaveText(['review.md', 'appendix.md'])
     await expect(restored.locator('.folder-rail.is-right')).toBeVisible()
+    await expect(restored.locator('.folder-rail__item').first()).toHaveAttribute('aria-label', /Notes/)
+    await expect(restored.locator('.folder-rail__item').nth(1)).toHaveAttribute('aria-label', /Drafts/)
+    const sideBar = restored.locator('.side-bar-host')
+    await expect(sideBar).toHaveClass(/is-expanded/)
+    await expect(sideBar).toHaveAttribute('style', /--side-bar-width: 320px/)
+    const outline = restored.locator('.document-outline')
+    await expect(outline).not.toHaveClass(/is-expanded/)
+    await expect(outline).not.toHaveClass(/is-right/)
+    await expect(outline).toHaveAttribute('style', /--outline-width: 300px/)
     await expect(restored.locator('.folder-rail__item').first()).toHaveAttribute('aria-current', 'true')
     await expect(restored.getByRole('button', { name: /^Reading Mode/ })).toHaveAttribute('aria-pressed', 'true')
     const preferences = await restored.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
