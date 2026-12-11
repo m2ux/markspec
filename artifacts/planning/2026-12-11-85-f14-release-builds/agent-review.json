@@ -63,5 +63,76 @@
     "validation": "[\"git diff da29ca71 af7a88ed: two hunks only (INSTALLATION.md revert, import sys + dont_write_bytecode).\", \"git diff e7ec541a HEAD -- INSTALLATION.md: 0 lines; git diff --stat e7ec541a...HEAD: 8 files.\", \"sbx python3 scripts/test-release-pipeline.py -v: 7 tests OK.\", \"ls scripts/__pycache__ before and after the run: absent; git status --short: clean.\", \"sbx env | grep -i bytecode: no PYTHONDONTWRITEBYTECODE, so the absence is due to the in-script flag.\", \"grep of README.md, RELEASE.md, BUILD.md and the test for INSTALLATION/Rosetta/arm64: no reference to the reverted page.\"]",
     "findings": [],
     "base_ref": "develop"
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/96",
+    "head": "af7a88edcdc41dcfe273054e07f552d132058862",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-85-f14-release-builds/agent-review.json",
+    "reviewer": "Claude (independent, pass 3 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T06:05:46Z",
+    "scope": "Test strength of scripts/test-release-pipeline.py, which release-check.yml runs, against 29 single-point breaks of release.yml, build.yml and merge-release-artifacts.py at af7a88ed. Each break was applied, the suite run under sbx, and the file restored byte-for-byte. Findings were fixed in test code only, and every break was re-run against the fixed suite. Mutations: 29 breaks applied one at a time and reverted.",
+    "criteria": "Criteria hold as earlier passes recorded.",
+    "validation": "[\"Before the fixes: 22 of 29 breaks caught. After them: 27 of 29. The two misses left are the size check, which the sha512 check makes equivalent, and releaseDate, which is outside AC1 and AC2.\", \"sbx python3 scripts/test-release-pipeline.py -v on the fixed suite: 9 tests OK.\", \"After every break run, each file was restored from its in-memory original. git status showed only scripts/test-release-pipeline.py before the commit, and git diff --stat showed 1 file, +19 -2.\", \"scripts/__pycache__ is absent after all runs.\", \"Commit 6ab92b9f was pushed to f14-release-builds (af7a88ed..6ab92b9f).\", \"Harness: /tmp/claude-1002/s/274988207226/scratchpad/review96/mutate.py. Raw results: /tmp/claude-1002/s/274988207226/scratchpad/review96/mutations-before.json (before the fixes) and /tmp/claude-1002/s/274988207226/scratchpad/review96/mutations.json (after them).\"]",
+    "findings": [
+      {
+        "description": "The matrix tests read the include list only. A job-level if on the release build job or the PR build job still passed, even though the job would then never be scheduled automatically (AC1).",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/6ab92b9fd44a0b5c067e7b66d6c307cf20b56b8b"
+      },
+      {
+        "description": "The tamper test wrote bytes of a different length and accepted either error message, so the size check alone satisfied it. Removing the sha512 comparison left the suite green (AC2 checksums).",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/6ab92b9fd44a0b5c067e7b66d6c307cf20b56b8b"
+      },
+      {
+        "description": "No test reached the per-manifest architecture check. Dropping x64 from the latest-mac.yml expectation, or skipping the check entirely, left the suite green (AC2 expected installers).",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/6ab92b9fd44a0b5c067e7b66d6c307cf20b56b8b"
+      },
+      {
+        "description": "No test reached the check of the legacy top-level path and sha512. Removing it left the suite green (AC2 update manifests).",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/6ab92b9fd44a0b5c067e7b66d6c307cf20b56b8b"
+      }
+    ],
+    "base_ref": "develop"
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/96",
+    "head": "6ab92b9fd44a0b5c067e7b66d6c307cf20b56b8b",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-85-f14-release-builds/agent-review.json",
+    "reviewer": "Claude (independent, pass 4 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T06:05:46Z",
+    "scope": "Re-check of the pass-3 fixes (af7a88ed..6ab92b9f) to scripts/test-release-pipeline.py: test-only diff, meaning and brittleness of each new or changed assertion, the two breaks left uncaught on purpose, a mutation spot-check with the pass-3 harness, and a full suite run under sbx. Rejected: {\"topic\": \"Exact-message regexes (P3-02, P3-03, P3-04)\", \"reason\": \"Each regex anchors on the manifest name plus a short phrase. P3-02 needs that precision to tell the checksum error from the size error. Rewording the message would make the tests fail loudly, never pass silently. Acceptable.\"}; {\"topic\": \"releaseDate left uncovered\", \"reason\": \"Justified. It affects only latest.yml, the one two-document manifest. electron-updater decides on version, not releaseDate, and the field is outside AC1 and AC2. The spot-check confirms it is still uncaught, as pass 3 intended.\"}; {\"topic\": \"Workflow trigger changes (e.g. removing pull_request from build.yml on:, or widening paths-ignore)\", \"reason\": \"Not caught by the suite, but outside what P3-01 claims. Its comment says only that an unconditioned job runs on every event its workflow triggers on, which is accurate. Not raised as a finding for this pass.\"}",
+    "criteria": "Criteria hold as earlier passes recorded.",
+    "validation": "[\"git diff af7a88ed 6ab92b9f --stat: 1 file, scripts/test-release-pipeline.py, +19 -2. Test-only.\", \"Spot-check with a copy of mutate.py that writes to mutations-pass4.json, so pass-3 results are not overwritten. 8 breaks run: release build job if, PR build job if, macOS manifest no longer requires x64, skip architecture check, skip sha512 tamper detection and skip legacy checksum check were CAUGHT. The two intended misses, skip size check and releaseDate from first manifest, were MISSED. Every file was restored by the harness.\", \"Size-equivalence probe (/tmp/claude-1002/s/274988207226/scratchpad/review96/probe/size_probe.py). It patches the module in memory and changes no worktree file. The original refuses a wrong size field; the size-check-removed variant accepts it.\", \"sbx python3 scripts/test-release-pipeline.py -v: Ran 9 tests, OK.\", \"git status --short is empty, HEAD is 6ab92b9f, and scripts/__pycache__ is absent, so nothing needed removing.\"]",
+    "findings": [
+      {
+        "description": "Pass 3 calls removing the size check equivalent because sha512 catches it. That is true for changed bytes but not for a changed manifest. A probe built a latest-linux.yml whose files[0].size is off by one while its bytes and sha512 are correct. The original script refuses it ('missing or truncated asset'). With the size check removed, the script accepts it and publishes the wrong size. The mutant is therefore not equivalent, and the suite cannot tell it apart.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/72c0ee33a76fc41bef9c6a3c078b3f72531fce68"
+      }
+    ],
+    "base_ref": "develop"
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/96",
+    "head": "72c0ee33a76fc41bef9c6a3c078b3f72531fce68",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-85-f14-release-builds/agent-review.json",
+    "reviewer": "Claude (independent, pass 5 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T06:05:46Z",
+    "scope": "Final re-check of the P4-01 fix: diff 6ab92b9f..72c0ee33, mutation test of the size comparison in scripts/merge-release-artifacts.py, brittleness of the new test, full suite. Rejected: {\"claim\": \"Test is tautological\", \"reason\": \"Mutation removing the size comparison makes it fail; asset bytes and sha512 stay valid, so no other check can raise.\"}; {\"claim\": \"Test is brittle\", \"reason\": \"Regex matches the stable message prefix 'latest-linux.yml: missing or truncated asset', not the URL; files[0] is the only entry in the linux-x64 manifest; size += 1 is independent of fixture content. It follows the YAML load/mutate/dump pattern of the neighbouring checksum tests. The message is shared with the missing-file branch, but the asset exists in this fixture, so the mutation run shows only the size branch can trigger it.\"}",
+    "criteria": "Criteria hold as earlier passes recorded.",
+    "validation": "{\"baseline\": \"sbx python3 scripts/test-release-pipeline.py -> Ran 10 tests, OK\", \"mutation\": \"size comparison replaced by False -> FAILED (failures=1), the new test only\", \"restored\": \"Ran 10 tests, OK; git status clean; no scripts/__pycache__\"}",
+    "findings": [],
+    "base_ref": "develop"
   }
 ]
