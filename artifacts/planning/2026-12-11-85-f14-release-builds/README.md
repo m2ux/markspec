@@ -12,6 +12,7 @@ Release v0.8.0 waited on a queued Apple silicon runner although that build is op
 
 | Artifact | What it holds |
 | --- | --- |
+| [F14 work item](f14.md) | Declared files, design and checks for the release build change |
 
 ## Links
 
