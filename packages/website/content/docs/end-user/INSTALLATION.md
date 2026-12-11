@@ -17,11 +17,10 @@ After installing, MarkText registers itself as a handler for `.md`, `.markdown`,
 
 The current application requires macOS 13 (Ventura) or later; see [supported platforms](FAQ.md#what-are-the-supported-platforms).
 
-| Artifact                            | When to choose                    |
-| ----------------------------------- | --------------------------------- |
-| `marktext-mac-arm64-<version>.dmg`  | Apple Silicon.                    |
-| `marktext-mac-x64-<version>.dmg`    | Intel Macs.                       |
-| `marktext-mac-<arch>-<version>.zip` | Plain zip alternative to the DMG. |
+| Artifact                            | When to choose                                      |
+| ----------------------------------- | --------------------------------------------------- |
+| `marktext-mac-x64-<version>.dmg`    | Intel Macs, and Apple Silicon Macs under Rosetta 2. |
+| `marktext-mac-<arch>-<version>.zip` | Plain zip alternative to the DMG.                   |
 
 Open the DMG and drag MarkText into your **Applications** folder. The packaging configuration sets `mac.notarize: false`, so macOS may block the first launch. If macOS blocks the app, review the system's security prompt before proceeding.
 
