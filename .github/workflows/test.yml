@@ -4,6 +4,10 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     # Desktop export tests consume Muya's HTML, so Muya-only changes must run them too.
+    # Root Markdown and docs/ feed no build or test. Website docs feed docs-index.json, so they run.
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
