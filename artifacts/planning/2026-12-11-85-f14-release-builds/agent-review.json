@@ -24,5 +24,44 @@
         "evidence": "https://github.com/m2ux/markspec/commit/81460b103023cef0e83687d1006ea14ee3296be1"
       }
     ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/96",
+    "head": "da29ca71fe4519aff3735af3fc79f70fd70ade61",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-85-f14-release-builds/agent-review.json",
+    "reviewer": "Claude (independent, pass 1 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T05:53:31Z",
+    "scope": "Full diff e7ec541a...da29ca71 (9 files): release.yml, build.yml, new release-check.yml, scripts/merge-release-artifacts.py, new scripts/test-release-pipeline.py, README.md, BUILD.md, RELEASE.md, INSTALLATION.md. Also read: release.yml publish steps (download, assemble, notes, softprops upload of dist/*), package.json and packages/desktop/package.json build:mac:* scripts, electron-builder.yml output dir and artifact names, electron-updater 6.8.12 MacUpdater arch filtering, website downloads.ts/device-target.ts, FAQ.md, base-commit RELEASE.md and SHA256SUMS step. Rejected: Failed or cancelled required build still publishes: no. The release job has needs: build with no if, so it runs only when all five matrix legs succeed; continue-on-error is gone. Single release job, nothing published twice.; Apple Silicon auto-update from latest-mac.yml: electron-updater 6.8.12 MacUpdater.filterFilesForArch falls back to non-arm64 files when no arm64 file exists, for native arm64 and Rosetta processes alike; x64-only manifest works.; Code expecting a mac arm64 asset: none in the release path. Website downloads.ts expects marktext-mac-arm64 from the upstream marktext/marktext repo, unaffected by MarkSpec releases.; SHA256SUMS format/order: identical to the removed shell step ('<hex>  <name>\\n', byte order equal to LC_ALL=C sort, top-level files only, excluding itself, computed after manifests are merged).; latest.yml merge from two Windows builds: unchanged logic; still requires both arm64 and x64 entries and the x64 legacy path.; Removal of the 'Require every non-optional build' step: the exact manifest counts in MANIFESTS now fail the merge for any missing build, and the test covers each of the five.; release-check.yml path triggers omit electron-builder.yml: the fixture hard-codes artifact names, so that file change would not exercise anything new; speculative.; INTEL_MAC_RUNNERS includes the retired macos-13 label and needs is compared as the string 'build': test style/brittleness, no runtime effect.; release-check.yml pins actions/checkout@v7 while release.yml pins v7.0.1: matches build.yml; style.; INSTALLATION.md uses marktext-* names that differ from MarkSpec's markspec-* artifacts: pre-existing across the whole page (covered in substance by P1-01).",
+    "criteria": "{\"AC1\": \"Holds. release.yml build and build.yml run-on-pr-head matrices list exactly linux-x64, linux-arm64, windows-x64, windows-arm64, macos-x64 (macos-15-intel); test_release_matrix/test_pull_request_matrix check names, platform-arch consistency and Intel runner.\", \"AC2\": \"Holds. release needs build with no condition and no continue-on-error on build; merge script requires all four manifests at the expected counts, verifies size and sha512 of every listed asset, and writes SHA256SUMS.txt; test asserts the 25-asset set, merged latest.yml/latest-mac.yml contents and checksum lines.\", \"AC3\": \"Holds. RELEASE.md 'Installer builds' lists the five automatic sets, 'pnpm run build:mac:arm64' (exists in root package.json and packages/desktop/package.json, outputs to ../../dist), and the Rosetta 2 path including softwareupdate --install-rosetta. Asset count 25 matches 19 installers + 4 manifests + builder-debug.yml + SHA256SUMS.txt.\"}",
+    "validation": "[\"sbx python3 scripts/test-release-pipeline.py -v: 7 tests OK.\", \"Grep for macos-arm64, mac-arm64, 6-platform, 29 assets in yml/md/ts/py outside node_modules: no stale references in MarkSpec release paths.\", \"Read electron-updater 6.8.12 out/MacUpdater.js filterFilesForArch and Rosetta detection.\", \"Compared base-commit SHA256SUMS shell step and RELEASE.md asset list with the new script and doc.\"]",
+    "findings": [
+      {
+        "description": "This end-user page documents upstream MarkText releases (it links github.com/marktext/marktext/releases and names marktext-* artifacts), not MarkSpec's. Upstream still ships marktext-mac-arm64-<version>.dmg (see packages/website/src/lib/project-info.snapshot.json and downloads.ts, which offers mac arm64 as 'Apple Silicon'), and FAQ.md still lists macOS arm64. The edit removes the arm64 row and sends Apple Silicon users to x64 under Rosetta for a release set that has a native build.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/af7a88edcdc41dcfe273054e07f552d132058862"
+      },
+      {
+        "description": "The test loads merge-release-artifacts.py via importlib spec_from_file_location/exec_module, which writes scripts/__pycache__/merge-release-artifacts.cpython-*.pyc. __pycache__ is not gitignored, so a local run leaves an untracked directory in the repo (observed after running the test; removed afterwards).",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/af7a88edcdc41dcfe273054e07f552d132058862"
+      }
+    ],
+    "base_ref": "develop"
+  },
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/96",
+    "head": "af7a88edcdc41dcfe273054e07f552d132058862",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-85-f14-release-builds/agent-review.json",
+    "reviewer": "Claude (independent, pass 2 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T05:53:31Z",
+    "scope": "Fix diff da29ca71..af7a88ed (INSTALLATION.md revert, sys.dont_write_bytecode in scripts/test-release-pipeline.py); docs and tests in the full PR diff e7ec541a...HEAD for contradictions with the reverted page; AC1-AC3 against the full diff (now 8 files).",
+    "criteria": "{\"AC1\": \"Holds; unchanged by the fix. Release and pull request matrices list exactly the five required builds; test_release_matrix and test_pull_request_matrix pass.\", \"AC2\": \"Holds; unchanged by the fix. test_release_publishes_once_every_build_passes and the four ReleaseAssembly tests pass.\", \"AC3\": \"Holds; RELEASE.md (untouched by the fix) lists the five automatic sets, pnpm run build:mac:arm64, and the Rosetta 2 path with softwareupdate --install-rosetta.\"}",
+    "validation": "[\"git diff da29ca71 af7a88ed: two hunks only (INSTALLATION.md revert, import sys + dont_write_bytecode).\", \"git diff e7ec541a HEAD -- INSTALLATION.md: 0 lines; git diff --stat e7ec541a...HEAD: 8 files.\", \"sbx python3 scripts/test-release-pipeline.py -v: 7 tests OK.\", \"ls scripts/__pycache__ before and after the run: absent; git status --short: clean.\", \"sbx env | grep -i bytecode: no PYTHONDONTWRITEBYTECODE, so the absence is due to the in-script flag.\", \"grep of README.md, RELEASE.md, BUILD.md and the test for INSTALLATION/Rosetta/arm64: no reference to the reverted page.\"]",
+    "findings": [],
+    "base_ref": "develop"
   }
 ]
