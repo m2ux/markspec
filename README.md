@@ -59,7 +59,7 @@ See the [user guide](packages/website/content/docs/end-user/BASICS.md) for pane 
 
 ## Install
 
-Download the installer for your platform from [GitHub Releases](https://github.com/m2ux/prosiform-studio/releases/latest). Branded releases use these filenames:
+Download the installer for your platform from the [latest release](https://github.com/m2ux/prosiform-studio/releases/latest):
 
 | Platform | Files                                                                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,12 +69,12 @@ Download the installer for your platform from [GitHub Releases](https://github.c
 
 Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. Prosiform Studio checks this repository's releases for updates.
 
-An upgrade opens your existing MarkSpec profile. If no profile exists yet, the app can copy preferences, sessions and keybindings from an installed MarkText profile.
+Prosiform Studio was released as MarkSpec up to version 0.8.2. To upgrade those installs in place, the Debian package, the `markspec` command, the macOS app bundle `MarkSpec.app` and the `MarkSpec` profile folder keep that name, so an upgrade opens your existing preferences, sessions and workspaces. If no profile exists yet, the app can copy preferences, sessions and keybindings from an installed MarkText profile.
 
 > [!WARNING]
-> macOS builds are not signed. After moving Prosiform Studio to Applications, clear the quarantine flag once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
+> macOS builds are not signed. After moving `MarkSpec.app` to Applications, clear the quarantine flag once with `xattr -d com.apple.quarantine /Applications/MarkSpec.app`.
 >
-> For Prosiform Studio, use the installers from the GitHub Releases link above.
+> Homebrew, Chocolatey, Winget, the Snap Store and other package stores install MarkText, not Prosiform Studio.
 
 To build from source instead:
 
