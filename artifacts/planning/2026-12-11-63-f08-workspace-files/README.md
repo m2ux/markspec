@@ -13,6 +13,7 @@ Pull request #65 merged the first implementation into `develop` on 2026-12-05, b
 | Artifact | What it holds |
 | --- | --- |
 | [F08](f08.md) | Workspace files: criterion evidence against `develop`, the remaining checks and their verification |
+| [Agent review](review.json) | The agent review record of pull request #97 |
 | [Earlier plan](../2026-12-05-63-f08-named-workspaces/README.md) | The first implementation's plan and verification for pull request #65 |
 
 ## Links

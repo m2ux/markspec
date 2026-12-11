@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/97",
+    "head": "96efea0e3c22fad864b38594a3879bdb5491d63f",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-63-f08-workspace-files/review.json",
+    "reviewer": "Claude",
+    "reviewed_at": "2026-12-11T05:21:22Z",
+    "scope": "Reviewed the full diff of packages/desktop/test/e2e/workspace-files.spec.ts against develop, the only changed file. Inspected the state it drives and observes: the layout store's sidebar and outline fields, SET_LAYOUT, SET_OUTLINE_WIDTH and the tocPosition watch (src/renderer/src/store/layout.ts), the side-bar-host and document-outline bindings (components/sideBar/index.vue, components/editorWithTabs/outline.vue), the pane tab bars (components/editorWithTabs/tabs.vue), the folder rail labels (components/sideBar/folderRail.vue), the createDefaultLayout defaults, and the workspace capture path in sessionHost._saveWorkspaceFile and _captureWorkspace with its awaited renderer checkpoint. Each new restored-window assertion compares against a value that differs from the fresh-profile default (sidebar visible at 320 px against hidden at 280 px, outline hidden at 300 px against visible at 220 px), so a layout that is not restored fails it. The optional call on the private Pinia store is guarded by the later 300 px width assertion. Rejected as speculative: reliance on the private Pinia store map, which session-recovery-multi.spec.ts already uses for the same store. No application code changed.",
+    "criteria": "AC1, AC2, AC5, AC7, AC8, AC9, AC10, AC11, AC12 and AC13 held on develop and still hold. AC3 now has assertions for sidebar visibility and width and outline visibility, side and width. AC4 now has assertions for folder order and the order of two tabs in one pane. AC6's scenario waits for the untitled tab before typing; on develop it failed 3 of 4 repeated runs with one recovery record, and on this head it passed every run.",
+    "validation": "On a private kwin_wayland compositor: workspace-files.spec.ts passed 4 of 4 and 8 of 8 in a repeated run, and the workspace-files, multi-folder-sidebar, menu-sanity, document-panes, folder-rail and split-preview specs passed 90 of 90 across three repetitions. The desktop unit suite passed 1,858 with 2 skipped. Build, typecheck and eslint on the changed spec passed.",
+    "findings": []
+  }
+]
