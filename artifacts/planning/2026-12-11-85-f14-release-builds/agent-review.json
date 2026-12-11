@@ -1,0 +1,28 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/markspec/pull/96",
+    "head": "da29ca71fe4519aff3735af3fc79f70fd70ade61",
+    "base": "e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-85-f14-release-builds/agent-review.json",
+    "reviewer": "Claude",
+    "reviewed_at": "2026-12-11",
+    "scope": "The first cycle reviewed the full develop-to-head diff: both installer workflows, the release job graph, scripts/merge-release-artifacts.py against the artifact names packages/desktop/electron-builder.yml and the build scripts produce, SHA256SUMS.txt parity with the removed shell step (file set, byte order, format), scripts/test-release-pipeline.py, the Release Check workflow, and repository docs describing the Apple silicon build. The second cycle reviewed the two fix commits and the findings they fixed. Rejected as speculative: native arm64 installs updating to the x64 build (electron-updater falls back to x64 and the app runs under Rosetta 2, as intended); Release Check not triggering on electron-builder.yml changes (the test does not read it); nested artifact directories (the upload globs are flat). Excluded as pre-existing and independent of this change: MarkText asset names and URLs in packages/website/src/lib/downloads.ts, the end-user docs and the stale generated packages/website/public/docs-index.json, present at develop e7ec541ad45b3dd104d4baebd25f2b5f776cc2e9 and not read by the release pipeline; the website and docs rebrand is planned under https://github.com/m2ux/markspec/issues/78 (W03), so no new issue was raised.",
+    "criteria": "AC1: The matrix check requires both matrices to list exactly the five builds, each with matching platform and architecture and an Intel macOS runner; the pull request's PR Build run scheduled those five jobs and no Apple silicon job. AC2: The release job needs build with no condition and the build job has no continue-on-error; the merge test assembles 25 expected files from five builds, verifies merged latest.yml and latest-mac.yml and every SHA256SUMS.txt line, and refuses a missing build, a wrong version and a tampered asset. AC3: The release guide's Installer builds section lists the automatic set, pnpm run build:mac:arm64 and the Rosetta 2 path.",
+    "validation": "scripts/test-release-pipeline.py: 7 tests passed locally and in the Release Check workflow. PR Build (five installer jobs), lint, unit tests on Ubuntu and Windows, e2e and validate passed on the head. Evidence: https://github.com/m2ux/markspec/blob/engineering/artifacts/planning/2026-12-11-85-f14-release-builds/verification.md",
+    "findings": [
+      {
+        "description": "The build guide, and the installation guide's macOS table, still described a native Apple silicon release build.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/da29ca71fe4519aff3735af3fc79f70fd70ade61"
+      },
+      {
+        "description": "The matrix check compared entry names only, so a relabelled Apple silicon entry would pass.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/markspec/commit/81460b103023cef0e83687d1006ea14ee3296be1"
+      }
+    ]
+  }
+]
