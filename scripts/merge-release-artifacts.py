@@ -81,9 +81,6 @@ def merge_artifacts(source: Path, destination: Path, version: str) -> None:
             continue
         target = destination / file.name
         if target.exists():
-            # Each builder emits platform-specific diagnostics under the same name.
-            if file.name == 'builder-debug.yml':
-                continue
             raise ValueError(f'Duplicate release asset: {file.name}')
         shutil.copy2(file, target)
 

@@ -94,7 +94,7 @@ gh release view vX.Y.Z-rc.N
 Confirm:
 
 - `Pre-release` badge on the release page (RC only)
-- **25 assets**:
+- **24 assets**:
   - **Linux x64** (5): `AppImage`, `deb` (`markspec_<version>_amd64.deb`, package `markspec`), `rpm`, `snap`, `tar.gz`
   - **Linux arm64** (4): `AppImage`, `deb` (`markspec_<version>_arm64.deb`), `rpm`, `tar.gz`
   - **macOS x64** (4): `dmg`, `dmg.blockmap`, `zip`, `zip.blockmap`
@@ -102,7 +102,6 @@ Confirm:
   - **Windows arm64** (3): `setup.exe`, `setup.exe.blockmap`, `zip`
   - **Auto-updater metadata** (4): `latest.yml`, `latest-mac.yml`, `latest-linux.yml`, `latest-linux-arm64.yml`
   - **Checksums** (1): `SHA256SUMS.txt`
-  - **Builder diagnostics** (1): `builder-debug.yml`
 - Auto-generated release notes compare against the selected previous stable release
 
 ## 8. Post-stable cleanup (after stable `vX.Y.0` ships)

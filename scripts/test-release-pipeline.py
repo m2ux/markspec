@@ -100,7 +100,6 @@ def build_artifacts(source, builds=REQUIRED_BUILDS):
     for build in builds:
         directory = source / f'{PREFIX}{build}'
         directory.mkdir(parents=True)
-        asset(directory, 'builder-debug.yml', build.encode())
         if build == 'linux-x64':
             linux = f'{PREFIX}linux-'
             appimage = asset(directory, f'{linux}x86_64-{VERSION}.AppImage', b'appimage x64')
@@ -170,7 +169,6 @@ class ReleaseAssembly(unittest.TestCase):
             'latest-mac.yml',
             'latest-linux.yml',
             'latest-linux-arm64.yml',
-            'builder-debug.yml',
             'SHA256SUMS.txt',
         ]))
 
