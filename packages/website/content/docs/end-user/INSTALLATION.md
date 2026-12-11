@@ -1,6 +1,6 @@
 # Installation
 
-Prosiform Studio is a free, open-source Markdown editor for **Linux**, **macOS** and **Windows**. Download the installer for your platform from [GitHub Releases](https://github.com/m2ux/markspec/releases/latest). The filenames below describe branded releases.
+Prosiform Studio is a free, open-source Markdown editor for **Linux**, **macOS** and **Windows**. Download the installer for your platform from [GitHub Releases](https://github.com/m2ux/prosiform-studio/releases/latest). The filenames below describe branded releases.
 
 ## Windows
 

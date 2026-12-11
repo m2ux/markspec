@@ -78,7 +78,7 @@ export default function Download() {
                     })}
                   </div>
                   {!primary.length && (
-                    <a href={DOWNLOAD.availableReleases} {...EXT_LINK}>
+                    <a href={DOWNLOAD.releases} {...EXT_LINK}>
                       View available releases
                     </a>
                   )}
@@ -162,7 +162,7 @@ export default function Download() {
                 Release notes
               </a>
             )}
-            <a href={DOWNLOAD.availableReleases} {...EXT_LINK}>
+            <a href={DOWNLOAD.releases} {...EXT_LINK}>
               All releases
             </a>
           </div>
