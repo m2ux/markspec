@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import Download from '../src/components/Download'
 import DownloadButton from '../src/components/DownloadButton'
 import { detectDeviceTarget, getDeviceTarget, type BrowserDevice } from '../src/lib/device-target'
-import { DOWNLOAD, getReleaseDownloads } from '../src/lib/downloads'
+import { DOWNLOAD, getReleaseDownloads, suitsDevice } from '../src/lib/downloads'
 import { RELEASE_DOWNLOADS } from '../src/lib/project-info'
 import { getProjectInfo } from './fetch-project-info'
 
@@ -135,13 +135,25 @@ test('the candidate installer manifest maps to matching architectures and canoni
     format,
     url: `https://github.com/m2ux/prosiform-studio/releases/download/${tag}/${name}`
   })))
-  assert.deepEqual(getReleaseDownloads(tag, ['prosiform-studio-mac-arm64-0.9.0-dev.dmg']), [{
-    platform: 'mac',
-    architecture: 'arm64',
-    format: 'dmg',
-    url: `https://github.com/m2ux/prosiform-studio/releases/download/${tag}/prosiform-studio-mac-arm64-0.9.0-dev.dmg`
-  }])
+  assert.deepEqual(getReleaseDownloads(tag, ['prosiform-studio-mac-arm64-0.9.0-dev.dmg']), [])
   assert.deepEqual(getReleaseDownloads('', []), [])
+})
+
+test('the Intel Mac build suits every Mac, and other platforms match the chip', () => {
+  const [macDmg, , winX64, , winArm] = getReleaseDownloads('v0.9.0', [
+    'prosiform-studio-mac-x64-0.9.0.dmg',
+    'prosiform-studio-mac-x64-0.9.0.zip',
+    'prosiform-studio-win-x64-0.9.0-setup.exe',
+    'prosiform-studio-win-x64-0.9.0.zip',
+    'prosiform-studio-win-arm64-0.9.0-setup.exe'
+  ])
+  for (const architecture of ['arm64', 'x64', null] as const) {
+    assert.ok(suitsDevice(macDmg, { platform: 'mac', architecture }))
+  }
+  assert.ok(!suitsDevice(macDmg, { platform: 'windows', architecture: 'x64' }))
+  assert.ok(suitsDevice(winArm, { platform: 'windows', architecture: 'arm64' }))
+  assert.ok(!suitsDevice(winX64, { platform: 'windows', architecture: 'arm64' }))
+  assert.ok(!suitsDevice(winX64, { platform: 'windows', architecture: null }))
 })
 
 test('initial HTML uses only available installers and links to published releases', () => {
