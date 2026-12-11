@@ -35,6 +35,8 @@ def workflow(name):
 
 class BuildMatrices(unittest.TestCase):
     def assert_required_builds(self, job):
+        # Without a condition the job runs on every event its workflow triggers on.
+        self.assertNotIn('if', job)
         entries = job['strategy']['matrix']['include']
         self.assertEqual([entry['name'] for entry in entries], REQUIRED_BUILDS)
         for entry in entries:
@@ -190,8 +192,23 @@ class ReleaseAssembly(unittest.TestCase):
 
     def test_refuses_an_asset_that_does_not_match_its_manifest(self):
         build_artifacts(self.source)
-        (self.source / 'markspec-macos-x64' / f'markspec-mac-x64-{VERSION}.dmg').write_bytes(b'tampered')
-        with self.assertRaisesRegex(ValueError, 'latest-mac.yml: missing or truncated|incorrect checksum'):
+        # Same size as the original, so only the checksum can reveal the change.
+        (self.source / 'markspec-macos-x64' / f'markspec-mac-x64-{VERSION}.dmg').write_bytes(b'dmg x65')
+        with self.assertRaisesRegex(ValueError, 'latest-mac.yml: incorrect checksum'):
+            merge.merge_artifacts(self.source, self.destination, VERSION)
+
+    def test_refuses_a_legacy_checksum_that_does_not_match_its_file(self):
+        build_artifacts(self.source)
+        path = self.source / 'markspec-linux-x64' / 'latest-linux.yml'
+        document = yaml.safe_load(path.read_text())
+        document['sha512'] = document['files'][0]['sha512'][::-1]
+        path.write_text(yaml.safe_dump(document, sort_keys=False))
+        with self.assertRaisesRegex(ValueError, 'latest-linux.yml: legacy path/checksum'):
+            merge.merge_artifacts(self.source, self.destination, VERSION)
+
+    def test_refuses_a_macos_release_without_the_x64_build(self):
+        build_artifacts(self.source, [build for build in REQUIRED_BUILDS if build != 'macos-x64'] + ['macos-arm64'])
+        with self.assertRaisesRegex(ValueError, 'latest-mac.yml: missing x64'):
             merge.merge_artifacts(self.source, self.destination, VERSION)
 
 
