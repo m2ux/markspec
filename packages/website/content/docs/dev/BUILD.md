@@ -6,7 +6,7 @@ Prosiform Studio is built from the pnpm workspace at the repository root. Compil
 
 - Node.js `>=22.12.0` and pnpm `>=10`. Use the pnpm version pinned by `packageManager` in the root `package.json`.
 - Python 3 and a C++ toolchain for native dependencies. Release CI selects Python 3.12.
-- Build on the target operating system: Linux, macOS or Windows. The release workflow builds x64 and arm64 on native runners.
+- Build on the target operating system: Linux, macOS or Windows. The release workflow builds Linux and Windows x64 and arm64, and macOS x64, on native runners; see [Installer builds](RELEASE.md#installer-builds).
 
 ### Linux
 

@@ -33,11 +33,11 @@ jobs:
     name: Build (${{ matrix.name }})
     needs: validate
     runs-on: ${{ matrix.os }}
-    # Optional builds are published when they succeed but never block the release.
-    continue-on-error: ${{ matrix.optional == true }}
 
     strategy:
       fail-fast: false
+      # The five required builds. Apple silicon Macs run the macOS x64 build under Rosetta 2;
+      # native Apple silicon packaging is the on-demand build:mac:arm64 command.
       matrix:
         include:
           - name: linux-x64
@@ -60,13 +60,6 @@ jobs:
             os: macos-15-intel
             platform: macos
             arch: x64
-          - name: macos-arm64
-            # Apple silicon runners are often unavailable to this repository, so the release does
-            # not wait for this build. Apple silicon Macs can run the x64 build under Rosetta 2.
-            os: macos-15
-            optional: true
-            platform: macos
-            arch: arm64
 
     steps:
       - name: Check out Git repository
@@ -188,8 +181,6 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: build
-    # Runs after an optional build fails or is cancelled; the next steps require the others.
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     # Per-job permissions REPLACE workflow-level ones, so re-declare
     # both: contents:write to publish the release, actions:read for
@@ -206,37 +197,18 @@ jobs:
         with:
           path: artifacts
 
-      - name: Require every non-optional build
-        run: |
-          for name in linux-x64 linux-arm64 windows-x64 windows-arm64 macos-x64; do
-            if [[ ! -d "artifacts/prosiform-studio-${name}" ]]; then
-              echo "::error::Required build ${name} produced no artifacts"
-              exit 1
-            fi
-          done
-          if [[ ! -d artifacts/prosiform-studio-macos-arm64 ]]; then
-            echo "::warning::Publishing without the optional macOS arm64 build"
-          fi
-
       - name: Install Python 3.12
         uses: actions/setup-python@v7.0.0
         with:
           python-version: '3.12'
 
-      - name: Merge architecture-specific update metadata
+      # Merges the architecture-specific update manifests, verifies every asset they list and
+      # writes SHA256SUMS.txt.
+      - name: Assemble release assets
         run: |
           python -m pip install PyYAML==6.0.3
           python scripts/merge-release-artifacts.py artifacts dist "${GITHUB_REF_NAME#v}"
-
-      - name: Generate SHA256SUMS.txt
-        working-directory: dist
-        run: |
-          # Deterministic ordering so identical inputs always produce identical output
-          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' \
-            | LC_ALL=C sort \
-            | xargs -I{} sha256sum "{}" > SHA256SUMS.txt
-          echo "---"
-          cat SHA256SUMS.txt
+          cat dist/SHA256SUMS.txt
 
       - name: Compose release notes body
         env:
@@ -248,11 +220,9 @@ jobs:
               echo "- May contain bugs and unfinished features."
               echo ""
             fi
-            if ! compgen -G 'dist/*-mac-arm64-*' > /dev/null; then
-              echo "## Apple silicon"
-              echo "This release has no Apple silicon build. On Apple silicon Macs, install the x64 build, which runs under Rosetta 2."
-              echo ""
-            fi
+            echo "## Apple silicon"
+            echo "On Apple silicon Macs, install the macOS x64 build, which runs under Rosetta 2."
+            echo ""
             echo "## Installing on Ubuntu and Debian"
             echo "Download the \`.deb\` for your architecture (\`amd64\` for Intel and AMD, \`arm64\` for Arm) and install it with apt:"
             echo '```'

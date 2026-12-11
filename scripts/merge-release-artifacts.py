@@ -6,11 +6,14 @@ from pathlib import Path
 
 import yaml
 
+CHECKSUMS = 'SHA256SUMS.txt'
+PREFIX = 'prosiform-studio-'
+
 
 def load_manifests(source: Path, version: str) -> dict[str, list[dict]]:
-    linux = 'prosiform-studio-linux-'
-    # Each target lists its channel and assets, with the updater payload first.
-    # x64 precedes arm64 so shared channels retain the x64 legacy fallback.
+    linux = f'{PREFIX}linux-'
+    # The five release builds. Each lists its channel and assets, with the updater payload first.
+    # Windows x64 precedes arm64 so their shared channel retains the x64 legacy fallback.
     installers = {
         'linux-x64': (
             'latest-linux.yml',
@@ -29,22 +32,27 @@ def load_manifests(source: Path, version: str) -> dict[str, list[dict]]:
         ),
     }
     for arch in ('x64', 'arm64'):
-        win = f'prosiform-studio-win-{arch}-{version}'
-        mac = f'prosiform-studio-mac-{arch}-{version}'
+        win = f'{PREFIX}win-{arch}-{version}'
         installers[f'windows-{arch}'] = (
             'latest.yml',
             f'{win}-setup.exe', f'{win}-setup.exe.blockmap', f'{win}.zip',
         )
-        installers[f'macos-{arch}'] = (
-            'latest-mac.yml',
-            f'{mac}.zip', f'{mac}.dmg', f'{mac}.dmg.blockmap', f'{mac}.zip.blockmap',
-        )
+    mac = f'{PREFIX}mac-x64-{version}'
+    installers['macos-x64'] = (
+        'latest-mac.yml',
+        f'{mac}.zip', f'{mac}.dmg', f'{mac}.dmg.blockmap', f'{mac}.zip.blockmap',
+    )
+
+    builds = {f'{PREFIX}{target}' for target in installers}
+    unexpected = sorted(path.name for path in source.iterdir() if path.name not in builds)
+    if unexpected:
+        raise ValueError(f'unexpected builds: {", ".join(unexpected)}')
 
     manifests: dict[str, list[dict]] = {}
     for target, (channel, primary, *other_assets) in installers.items():
-        folder = source / f'prosiform-studio-{target}'
-        if target == 'macos-arm64' and not folder.exists():
-            continue
+        folder = source / f'{PREFIX}{target}'
+        if not folder.is_dir():
+            raise ValueError(f'{target}: missing build')
         assets = [primary, *other_assets]
         missing = [name for name in [channel, *assets] if not (folder / name).is_file()]
         if missing:
@@ -99,6 +107,18 @@ def merge_artifacts(source: Path, destination: Path, version: str) -> None:
         merged['files'] = files
         merged['releaseDate'] = max(document['releaseDate'] for document in documents)
         (destination / name).write_text(yaml.safe_dump(merged, sort_keys=False))
+
+    write_checksums(destination)
+
+
+def write_checksums(destination: Path) -> None:
+    # Byte-ordered names, so identical assets always produce an identical file.
+    lines = []
+    for path in sorted(destination.iterdir(), key=lambda path: path.name.encode()):
+        if path.is_file() and path.name != CHECKSUMS:
+            with path.open('rb') as stream:
+                lines.append(f'{hashlib.file_digest(stream, "sha256").hexdigest()}  {path.name}\n')
+    (destination / CHECKSUMS).write_text(''.join(lines))
 
 
 if __name__ == '__main__':

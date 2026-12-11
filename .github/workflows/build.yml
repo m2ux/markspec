@@ -131,14 +131,7 @@ jobs:
             [[ "$(dpkg-deb --field "${deb[0]}" Architecture)" == "$arch" ]]
           done
           python -m pip install PyYAML==6.0.3
-          python scripts/test-merge-release-artifacts.py
           python scripts/merge-release-artifacts.py artifacts dist "$version"
-      - name: Generate candidate checksum manifest
-        working-directory: dist
-        run: |
-          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' \
-            | LC_ALL=C sort \
-            | xargs -I{} sha256sum "{}" > SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
           name: prosiform-studio-candidate-manifest

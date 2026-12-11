@@ -5,7 +5,7 @@
 Prosiform Studio is a desktop application and available for:
 
 - Linux x64 and arm64
-- macOS 13 (Ventura) or later. Check the release for a native Apple Silicon build.
+- macOS 13 (Ventura) or later: Intel Macs, and Apple silicon Macs under Rosetta 2
 - Windows x64 and arm64
 
 The current Electron 45-based application requires macOS 13 or later. See the [Electron breaking changes removing macOS 12 support](https://www.electronjs.org/docs/latest/breaking-changes#removed-macos-12-support).

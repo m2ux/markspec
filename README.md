@@ -61,11 +61,11 @@ See the [user guide](packages/website/content/docs/end-user/BASICS.md) for pane 
 
 Download the installer for your platform from [GitHub Releases](https://github.com/m2ux/markspec/releases/latest). Branded releases use these filenames:
 
-| Platform | Files                                                                                                                               |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Platform | Files                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Linux    | `prosiform-studio-linux-*.AppImage`, `.rpm`, `.snap` or `.tar.gz`, or `markspec_*_amd64.deb` / `markspec_*_arm64.deb` for Ubuntu and Debian |
-| macOS    | `prosiform-studio-mac-arm64-*.dmg` when available, or `prosiform-studio-mac-x64-*.dmg` for Intel Macs and Apple silicon with Rosetta 2              |
-| Windows  | `prosiform-studio-win-x64-*-setup.exe` or `prosiform-studio-win-arm64-*-setup.exe`                                                                  |
+| macOS    | `prosiform-studio-mac-x64-*.dmg` for Intel Macs, and for Apple silicon Macs under Rosetta 2                                                 |
+| Windows  | `prosiform-studio-win-x64-*-setup.exe` or `prosiform-studio-win-arm64-*-setup.exe`                                                          |
 
 Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. Prosiform Studio checks this repository's releases for updates.
 

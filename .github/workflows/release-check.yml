@@ -1,0 +1,36 @@
+name: Release Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/build.yml'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/release-check.yml'
+      - 'scripts/merge-release-artifacts.py'
+      - 'scripts/test-release-pipeline.py'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-pipeline:
+    name: Release pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Python 3.12
+        uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+
+      - name: Check the build matrices and release assembly
+        run: |
+          python -m pip install PyYAML==6.0.3
+          python scripts/test-release-pipeline.py -v

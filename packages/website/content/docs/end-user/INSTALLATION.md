@@ -17,11 +17,10 @@ After installing, Prosiform Studio registers itself as a handler for `.md`, `.ma
 
 The current application requires macOS 13 (Ventura) or later; see [supported platforms](FAQ.md#what-are-the-supported-platforms).
 
-| Artifact                                    | When to choose                                    |
-| ------------------------------------------- | ------------------------------------------------- |
-| `prosiform-studio-mac-arm64-<version>.dmg`  | Apple Silicon, when a native build is available.  |
-| `prosiform-studio-mac-x64-<version>.dmg`    | Intel Macs and Apple Silicon Macs with Rosetta 2. |
-| `prosiform-studio-mac-<arch>-<version>.zip` | Plain zip alternative to the DMG.                 |
+| Artifact                                 | When to choose                                      |
+| ---------------------------------------- | --------------------------------------------------- |
+| `prosiform-studio-mac-x64-<version>.dmg` | Intel Macs, and Apple silicon Macs under Rosetta 2. |
+| `prosiform-studio-mac-x64-<version>.zip` | Plain zip alternative to the DMG.                   |
 
 Open the DMG and drag Prosiform Studio into **Applications**. The bundle is named `MarkSpec.app` so it replaces an installed copy. The packaging configuration sets `mac.notarize: false`, so macOS may block the first launch. If macOS blocks the app, review the system's security prompt before proceeding.
 
