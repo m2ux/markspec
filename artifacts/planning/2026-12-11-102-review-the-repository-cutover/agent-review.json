@@ -147,5 +147,17 @@
         "evidence": "https://github.com/m2ux/prosiform-studio/pull/108"
       }
     ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/102",
+    "head": "6af216206221406e13942bebb9175211464e3ac8",
+    "base": "7cb276e95ddec3ce1adc452d54b85a06e2de58b8",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-11-102-review-the-repository-cutover/agent-review.json",
+    "reviewer": "Claude (independent, pass 2 on the W02 and README merges)",
+    "reviewed_at": "2026-12-11T13:05:00Z",
+    "scope": "{\"change\": \"PR #102 head 6af216206221406e13942bebb9175211464e3ac8: README.md Install section (lines 60-80), with the one-line macOS warning change from 054225d0\", \"checks\": [\"Release asset names in the table against gh api releases/tags/v0.9.0\", \"Artifact name patterns against packages/desktop/electron-builder.yml (linux, deb, mac, dmg, nsis)\", \"deb packageName markspec and linux executableName markspec\", \"macOS bundle filename: app-builder-lib 26.18.1 appInfo.js sets productFilename from mac.executableName (MarkSpec), and electronMac.js names the bundle productFilename.app, so the bundle is MarkSpec.app\", \"Finder display name: Info.plist CFBundleDisplayName MarkSpec matches the bundle filename; build/mac/InfoPlist.strings (copied to en.lproj) localizes it to Prosiform Studio\", \"Profile folder: packages/desktop/src/main/app/paths.ts uses appData/MarkSpec when packaged\", \"MarkText import: legacyUserData.ts copies appData/marktext only when the target profile does not exist\", \"Last MarkSpec-named release is v0.8.2 (releases list)\", \"SHA256SUMS.txt present in v0.9.0 assets\", \"Prose of the changed warning line\"]} Rejected: {\"item\": \"Finder shows MarkSpec.app rather than Prosiform Studio when the user enables 'Show all filename extensions'\", \"reason\": \"Standard macOS localized-name behaviour; the sentence names the bundle explicitly, so a reader is not misled\"}; {\"item\": \"Rename paragraph lists the Debian package but not the RPM package, which is also named markspec\", \"reason\": \"Omission, not a false statement; the RPM file name follows the prosiform-studio pattern as the table says\"}; {\"item\": \"macOS row offers only an x64 DMG\", \"reason\": \"Matches the published assets; the Rosetta 2 note states the Apple silicon path accurately\"}",
+    "criteria": "Report only real defects: factual claims in the Install section that disagree with code, config or published assets at 6af21620, or prose that misleads a reader.",
+    "validation": "{\"release_assets_v0.9.0\": \"markspec_0.9.0_amd64.deb, markspec_0.9.0_arm64.deb, prosiform-studio-linux-{x86_64,arm64}-0.9.0.AppImage, prosiform-studio-linux-{x86_64,aarch64}-0.9.0.rpm, prosiform-studio-linux-amd64-0.9.0.snap, prosiform-studio-linux-{x64,arm64}-0.9.0.tar.gz, prosiform-studio-mac-x64-0.9.0.dmg, prosiform-studio-win-{x64,arm64}-0.9.0-setup.exe, SHA256SUMS.txt; all match the table patterns\", \"mac_bundle\": \"MarkSpec.app (executableName MarkSpec drives productFilename in app-builder-lib 26.18.1); xattr path /Applications/MarkSpec.app is correct\", \"finder_name\": \"Prosiform Studio via en.lproj InfoPlist.strings CFBundleDisplayName; Info.plist default MarkSpec matches bundle filename\", \"profile_folder\": \"MarkSpec (paths.ts)\", \"rename_version\": \"v0.8.2 is the release before v0.9.0\", \"result\": \"All claims verified; no defects\"}",
+    "findings": []
   }
 ]
