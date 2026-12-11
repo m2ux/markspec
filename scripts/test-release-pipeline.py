@@ -16,6 +16,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / '.github' / 'workflows'
 REQUIRED_BUILDS = ['linux-x64', 'linux-arm64', 'windows-x64', 'windows-arm64', 'macos-x64']
+# Intel macOS runners; macos-15 and its unsuffixed siblings run on Apple silicon.
+INTEL_MAC_RUNNERS = {'macos-15-intel', 'macos-13'}
 VERSION = '1.2.3'
 
 spec = importlib.util.spec_from_file_location('merge_release_artifacts', ROOT / 'scripts' / 'merge-release-artifacts.py')
@@ -27,16 +29,22 @@ def workflow(name):
     return yaml.safe_load((WORKFLOWS / name).read_text())
 
 
-def matrix_names(job):
-    return [entry['name'] for entry in job['strategy']['matrix']['include']]
-
-
 class BuildMatrices(unittest.TestCase):
+    def assert_required_builds(self, job):
+        entries = job['strategy']['matrix']['include']
+        self.assertEqual([entry['name'] for entry in entries], REQUIRED_BUILDS)
+        for entry in entries:
+            with self.subTest(build=entry['name']):
+                # Each build packages the platform and architecture its name states.
+                self.assertEqual(f"{entry['platform']}-{entry['arch']}", entry['name'])
+                if entry['platform'] == 'macos':
+                    self.assertIn(entry['os'], INTEL_MAC_RUNNERS)
+
     def test_release_matrix_schedules_the_required_builds(self):
-        self.assertEqual(matrix_names(workflow('release.yml')['jobs']['build']), REQUIRED_BUILDS)
+        self.assert_required_builds(workflow('release.yml')['jobs']['build'])
 
     def test_pull_request_matrix_schedules_the_required_builds(self):
-        self.assertEqual(matrix_names(workflow('build.yml')['jobs']['run-on-pr-head']), REQUIRED_BUILDS)
+        self.assert_required_builds(workflow('build.yml')['jobs']['run-on-pr-head'])
 
     def test_release_publishes_once_every_build_passes(self):
         jobs = workflow('release.yml')['jobs']
