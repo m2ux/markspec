@@ -42,7 +42,7 @@ export default function Nav({ home = true }: { home?: boolean }) {
         </a>
         <a
           className="btn btn-primary"
-          href={home ? hash(SECTIONS.download) : DOWNLOAD.availableReleases}
+          href={home ? hash(SECTIONS.download) : DOWNLOAD.releases}
           {...(home ? {} : EXT_LINK)}
         >
           Download

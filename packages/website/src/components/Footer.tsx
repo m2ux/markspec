@@ -28,7 +28,7 @@ export default function Footer({ home = true }: { home?: boolean }) {
             <h5>Resources</h5>
             <Link href="/sponsors">Upstream sponsorship</Link>
             <Link href="/docs">Documentation</Link>
-            <a href={DOWNLOAD.availableReleases} {...EXT_LINK}>
+            <a href={DOWNLOAD.releases} {...EXT_LINK}>
               Releases
             </a>
             <a href={DOWNLOAD.contributing} {...EXT_LINK}>

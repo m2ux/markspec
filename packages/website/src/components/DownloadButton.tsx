@@ -16,7 +16,7 @@ export default function DownloadButton() {
       item.format === platform?.formats[0]
   )
   const chooser = platform ? `#download-${platform.id}` : hash(SECTIONS.download)
-  const href = download?.url ?? (RELEASE_DOWNLOADS.length ? chooser : DOWNLOAD.availableReleases)
+  const href = download?.url ?? (RELEASE_DOWNLOADS.length ? chooser : DOWNLOAD.releases)
 
   return (
     <a className="btn btn-primary btn-lg hero-download" href={href}>
