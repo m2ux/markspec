@@ -89,3 +89,18 @@ Rename back with `gh api --method PATCH repos/m2ux/prosiform-studio -f name=mark
 ### Ordering
 
 The rename precedes the merge of #98. Merging #98 publishes the new-slug homepage, publish config, issue templates and website repository to `develop`, and each returns 404 until the rename. The rename also precedes W02, since a build from `i01/develop` points its updater at `prosiform-studio`.
+
+## Rename readback
+
+The repository was renamed to `m2ux/prosiform-studio` on 2026-12-11 at about 06:55 UTC, after a fresh 404 on the new slug and with no release workflow running. The description names Prosiform Studio. Both local checkouts' `origin` point at `git@github.com:m2ux/prosiform-studio.git`.
+
+| Check | Result |
+| --- | --- |
+| Identity | id `1478859729`, node id `R_kgDOWCWb0Q`, unchanged; `repos/m2ux/markspec` resolves to `m2ux/prosiform-studio` |
+| Git | `develop` reads `81679b5f` from both the old and the new SSH URL |
+| Latest release | `v0.8.2` with 25 assets |
+| Updater feed | the old `releases.atom` answers 301 to the new slug; the old `releases/download/v0.8.2/latest-linux.yml` resolves to the asset |
+| Web redirects | the old repository, release tag, pull request and issue list URLs answer 301 to the new slug |
+| Issue pages | the old single-issue pages (`/issues/85`, `/issues/63`) answer 404 to an anonymous request while the API redirects them; open, to recheck |
+| Board 20 | all 26 items report `repos/m2ux/prosiform-studio` |
+| Branch rules | ruleset `default` (28582154) active, unchanged |
