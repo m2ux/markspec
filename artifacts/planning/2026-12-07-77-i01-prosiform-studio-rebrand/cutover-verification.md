@@ -23,7 +23,7 @@ Read on 2026-12-11, before the rename.
 
 ## Slug references
 
-Each hard-coded `m2ux/markspec` and how it behaves once the repository is renamed. GitHub redirects web, API and git traffic for the old name to the renamed repository for as long as no repository takes the old name.
+Each hard-coded `m2ux/markspec` and how it behaves once the repository is renamed. GitHub redirects API and git traffic and most web pages for the old name to the renamed repository for as long as no repository takes the old name. Old single-issue web pages resolve intermittently, as the readback records.
 
 | Where | Reference | After the rename |
 | --- | --- | --- |
@@ -46,6 +46,7 @@ Made after the rename, so no link points at a missing repository:
 
 - Remove `DOWNLOAD.availableReleases` and point its callers and `downloads.test.tsx` at `DOWNLOAD.releases`.
 - Point the release links in `README.md`, `INSTALLATION.md` and `LINUX.md` at `https://github.com/m2ux/prosiform-studio/releases/latest`.
+- Point every issue and pull request link in `CHANGELOG.md` at `m2ux/prosiform-studio`.
 
 ## Cutover runbook
 
@@ -64,7 +65,7 @@ Made after the rename, so no link points at a missing repository:
 
 - `GET repos/m2ux/prosiform-studio`: same id `1478859729` and node id `R_kgDOWCWb0Q`, default branch `develop` at the baseline head.
 - `GET repos/m2ux/markspec` resolves to `m2ux/prosiform-studio`.
-- `https://github.com/m2ux/markspec/issues/79` and `https://github.com/m2ux/markspec/releases/tag/v0.8.2` redirect to the same paths under the new name.
+- `GET repos/m2ux/markspec/issues/79` resolves to the same issue under the new name, and `https://github.com/m2ux/markspec/releases/tag/v0.8.2` redirects to the same path under the new name. Old single-issue web pages are not part of the check: they resolve intermittently, so published links name the new slug.
 - `GET repos/m2ux/prosiform-studio/releases/latest` returns `v0.8.2` with 25 assets; tags unchanged.
 - Board 20 lists `m2ux/prosiform-studio` with node id `R_kgDOWCWb0Q` and still holds its 26 items.
 - Ruleset `28582154` is unchanged.
@@ -102,7 +103,7 @@ The repository was renamed to `m2ux/prosiform-studio` on 2026-12-11 at about 06:
 | Latest release | `v0.8.2` with 25 assets |
 | Updater feed | the old `releases.atom` answers 301 to the new slug; the old `releases/download/v0.8.2/latest-linux.yml` resolves to the asset |
 | Web redirects | the old repository, release tag, pull request and issue list URLs answer 301 to the new slug |
-| Issue pages | the API redirects every old issue path to the repository id. Old web issue pages resolve intermittently to an anonymous request: the same URL answers 301 on one request and 404 on the next, and a sweep of the 48 issue URLs the changelog linked at 08:26 UTC gave 8 redirects and 40 404s. Old pull request, release, issue list and new-issue pages answer 301. The same issues answer 200 under the new slug. Old issue links do not resolve, so links the project publishes name the new slug |
+| Issue pages | the API redirects every old issue path to the repository id. Old web issue pages resolve intermittently to an anonymous request: the same URL answers 301 on one request and 404 on the next, and one sweep of the 48 issue URLs the changelog linked gave 8 redirects and 40 404s. Old pull request, release, issue list and new-issue pages answer 301. The same issues answer 200 under the new slug. Old issue links do not resolve reliably, so links the project publishes name the new slug |
 | Board 20 | all 26 items report `repos/m2ux/prosiform-studio` |
 | Branch rules | ruleset `default` (28582154) active, unchanged |
 
