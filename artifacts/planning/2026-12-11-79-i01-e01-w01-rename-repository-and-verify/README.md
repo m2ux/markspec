@@ -26,4 +26,7 @@ The repository slug is a public dependency for support links, automation and clo
 | Epic | [I01:E01 Repository Cutover #79](https://github.com/m2ux/prosiform-studio/issues/79) |
 | Initiative | [I01 Prosiform Studio Rebrand #77](https://github.com/m2ux/prosiform-studio/issues/77) |
 | Initiative review | [Prosiform Studio #98](https://github.com/m2ux/prosiform-studio/pull/98) |
+| Task pull request | [Prosiform Studio #99](https://github.com/m2ux/prosiform-studio/pull/99) |
+| Epic review | [Prosiform Studio #102](https://github.com/m2ux/prosiform-studio/pull/102) |
+| Arising issue | [Prosiform Studio #100](https://github.com/m2ux/prosiform-studio/issues/100) |
 | Project board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
