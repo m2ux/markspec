@@ -1,8 +1,22 @@
 # Releasing MarkSpec
 
-The release pipeline is triggered by pushing a `v*` tag. The `Release MarkSpec` workflow (`.github/workflows/release.yml`) then runs **validate → build (6-platform matrix) → publish** and creates a GitHub Release with installers and `SHA256SUMS.txt`.
+The release pipeline is triggered by pushing a `v*` tag. The `Release MarkSpec` workflow (`.github/workflows/release.yml`) then runs **validate → build (5-platform matrix) → publish** and creates a GitHub Release with installers, update manifests and `SHA256SUMS.txt`.
 
 Release notes explicitly compare against the highest published stable `vX.Y.Z` version below the new version, selected from all release pages by `scripts/select-release-base.py`. Drafts, prereleases, and the current version are excluded. RCs compare against the previous stable cycle; hotfixes exclude newer versions. For example, `v0.22.0` compares against `v0.21.2` even if that tag is on a separate release branch. The workflow fails if earlier stable releases exist but none is lower, instead of falling back to GitHub's automatic comparison base. A repository's first stable release has no base; its notes contain only the composed body, because GitHub's generated notes would list the whole inherited MarkText history. Verify the `Full Changelog` link during release review.
+
+## Installer builds
+
+The release and pull request workflows build five installer sets automatically: Linux x64 and arm64, Windows x64 and arm64, and Intel macOS (x64). Publishing starts once all five pass.
+
+Apple silicon Macs install the Intel macOS build, `markspec-mac-x64-<version>.dmg`, which runs under Rosetta 2. macOS offers to install Rosetta 2 the first time it opens an Intel app; to install it beforehand, run `softwareupdate --install-rosetta --agree-to-license`.
+
+Native Apple silicon packaging runs on demand, on an Apple silicon Mac:
+
+```bash
+pnpm run build:mac:arm64
+```
+
+Its DMG and zip land in `dist/` and are not part of the automatic release.
 
 The flow below covers both release candidates and stable releases — same steps, only the version string differs.
 
@@ -69,7 +83,7 @@ gh run list --workflow=release.yml --limit 3
 gh run watch <run-id> --exit-status
 ```
 
-Approximate timing: validate ~30 s · build matrix ~15–30 min (6 platforms in parallel) · publish ~1 min.
+Approximate timing: validate ~30 s · build matrix ~15–30 min (5 platforms in parallel) · publish ~1 min.
 
 ## 7. Verify the published release
 
@@ -80,10 +94,9 @@ gh release view vX.Y.Z-rc.N
 Confirm:
 
 - `Pre-release` badge on the release page (RC only)
-- **29 assets**:
+- **25 assets**:
   - **Linux x64** (5): `AppImage`, `deb` (`markspec_<version>_amd64.deb`, package `markspec`), `rpm`, `snap`, `tar.gz`
   - **Linux arm64** (4): `AppImage`, `deb` (`markspec_<version>_arm64.deb`), `rpm`, `tar.gz`
-  - **macOS arm64** (4): `dmg`, `dmg.blockmap`, `zip`, `zip.blockmap`
   - **macOS x64** (4): `dmg`, `dmg.blockmap`, `zip`, `zip.blockmap`
   - **Windows x64** (3): `setup.exe`, `setup.exe.blockmap`, `zip`
   - **Windows arm64** (3): `setup.exe`, `setup.exe.blockmap`, `zip`

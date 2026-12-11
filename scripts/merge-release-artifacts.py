@@ -6,20 +6,25 @@ from pathlib import Path
 
 import yaml
 
+CHECKSUMS = 'SHA256SUMS.txt'
+
+# Each update manifest the five release builds emit: the number of builds that write it and the
+# architectures its merged file list must name. Windows x64 and arm64 share latest.yml; Linux
+# writes one manifest per architecture; macOS ships x64 alone.
+MANIFESTS = {
+    'latest.yml': (2, ['arm64', 'x64']),
+    'latest-mac.yml': (1, ['x64']),
+    'latest-linux.yml': (1, []),
+    'latest-linux-arm64.yml': (1, []),
+}
+
 
 def merge_artifacts(source: Path, destination: Path, version: str) -> None:
     manifests = {}
-    # The macOS arm64 build is optional, so its manifest may be missing; x64 is always required.
-    for name, counts in [
-        ('latest.yml', {2}),
-        ('latest-mac.yml', {1, 2}),
-        ('latest-linux.yml', {1}),
-        ('latest-linux-arm64.yml', {1}),
-    ]:
+    for name, (count, _) in MANIFESTS.items():
         documents = [yaml.safe_load(path.read_text()) for path in sorted(source.glob(f'*/{name}'))]
-        if len(documents) not in counts:
-            expected = ' or '.join(str(count) for count in sorted(counts))
-            raise ValueError(f'{name}: expected {expected} architecture manifests')
+        if len(documents) != count:
+            raise ValueError(f'{name}: expected {count} architecture manifests')
         if any(document['version'] != version for document in documents):
             raise ValueError(f'{name}: version does not match release {version}')
         manifests[name] = documents
@@ -44,10 +49,7 @@ def merge_artifacts(source: Path, destination: Path, version: str) -> None:
         by_url = {file['url']: file for file in files}
         if len(by_url) != len(files):
             raise ValueError(f'{name}: duplicate assets')
-        required_archs = ['arm64', 'x64'] if len(documents) == 2 else []
-        if name == 'latest-mac.yml':
-            required_archs = sorted({'x64', *required_archs})
-        for arch in required_archs:
+        for arch in MANIFESTS[name][1]:
             if not any(f'-{arch}-' in url for url in by_url):
                 raise ValueError(f'{name}: missing {arch}')
         for file in files:
@@ -79,6 +81,18 @@ def merge_artifacts(source: Path, destination: Path, version: str) -> None:
         merged['files'] = files
         merged['releaseDate'] = max(document['releaseDate'] for document in documents)
         (destination / name).write_text(yaml.safe_dump(merged, sort_keys=False))
+
+    write_checksums(destination)
+
+
+def write_checksums(destination: Path) -> None:
+    # Byte-ordered names, so identical assets always produce an identical file.
+    lines = []
+    for path in sorted(destination.iterdir(), key=lambda path: path.name.encode()):
+        if path.is_file() and path.name != CHECKSUMS:
+            with path.open('rb') as stream:
+                lines.append(f'{hashlib.file_digest(stream, "sha256").hexdigest()}  {path.name}\n')
+    (destination / CHECKSUMS).write_text(''.join(lines))
 
 
 if __name__ == '__main__':

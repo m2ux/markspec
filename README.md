@@ -62,7 +62,7 @@ Download the installer for your platform from the [latest release](https://githu
 | Platform | Files                                                                                                                               |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Linux    | `markspec-linux-*.AppImage`, `.rpm`, `.snap` or `.tar.gz`, or `markspec_*_amd64.deb` / `markspec_*_arm64.deb` for Ubuntu and Debian |
-| macOS    | `markspec-mac-arm64-*.dmg` when available, or `markspec-mac-x64-*.dmg` for Intel Macs and Apple silicon with Rosetta 2              |
+| macOS    | `markspec-mac-x64-*.dmg` for Intel Macs, and for Apple silicon Macs under Rosetta 2                                                 |
 | Windows  | `markspec-win-x64-*-setup.exe` or `markspec-win-arm64-*-setup.exe`                                                                  |
 
 Each release lists the SHA-256 of every file in `SHA256SUMS.txt`. MarkSpec checks this repository's releases for updates.
