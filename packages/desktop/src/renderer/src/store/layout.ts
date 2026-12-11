@@ -1,7 +1,8 @@
-import { computed, ref, watch, onScopeDispose } from 'vue'
+import { computed, reactive, ref, watch, onScopeDispose } from 'vue'
 import { defineStore } from 'pinia'
 import bus from '../bus'
 import { usePreferencesStore } from './preferences'
+import { useProjectStore } from './project'
 import type { PaneArrangement, PaneLayoutState, WindowLayoutState } from '@shared/types/applicationState'
 import { createDefaultLayout } from '@shared/applicationState/defaults'
 
@@ -46,8 +47,10 @@ export const useLayoutStore = defineStore('layout', () => {
   const rightColumn = ref(defaultLayout.sidebar.activeView)
   const showSideBar = ref(defaultLayout.sidebar.visible)
   const showTabBar = ref(defaultLayout.tabBar.visible)
-  // An unset pane opens on the first bundle run. The menu can set visibility for the session.
-  const showBundleOutput = ref<boolean>()
+  // The unfiled view has its own setting alongside the pinned folders.
+  const bundleOutputVisibility = reactive(new Map<string | null, boolean>())
+  const activeBundleRoot = computed(() => useProjectStore().activeRoot?.key ?? null)
+  const showBundleOutput = computed(() => bundleOutputVisibility.get(activeBundleRoot.value) ?? false)
   const bundleOutputHeightPx = ref<number>()
   const splitPreview = ref(defaultLayout.modes.splitPreview)
   const paneArrangement = ref<PaneArrangement>(defaultLayout.panes.arrangement)
@@ -105,7 +108,11 @@ export const useLayoutStore = defineStore('layout', () => {
     if (entryName === 'showToc') outlineVisible.value = !outlineVisible.value
     else if (entryName === 'showSideBar') showSideBar.value = !showSideBar.value
     else if (entryName === 'showTabBar') showTabBar.value = !showTabBar.value
-    else if (entryName === 'showBundleOutput') showBundleOutput.value = !showBundleOutput.value
+    else if (entryName === 'showBundleOutput') bundleOutputVisibility.set(activeBundleRoot.value, !showBundleOutput.value)
+  }
+
+  function SHOW_BUNDLE_OUTPUT_ON_FIRST_RUN(root: string | null): void {
+    if (!bundleOutputVisibility.has(root)) bundleOutputVisibility.set(root, true)
   }
 
   function SET_SIDE_BAR_WIDTH(
@@ -312,6 +319,7 @@ export const useLayoutStore = defineStore('layout', () => {
     showSideBar,
     showTabBar,
     showBundleOutput,
+    SHOW_BUNDLE_OUTPUT_ON_FIRST_RUN,
     bundleOutputHeightPx,
     viewportHeight,
     splitPreview,

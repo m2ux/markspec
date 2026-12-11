@@ -37,7 +37,7 @@ export type SaveDocumentResult =
 
 import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationState'
 import type { LinkPreviewDestination, LinkPreviewTarget, WebPreview } from './linkPreview'
-import type { BundleProcessEvent, BundleRequest, BundleResult } from './bundles'
+import type { BundleOutputEvent, BundleRequest, BundleResult } from './bundles'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
   'mt::workspace::save': { args: [saveAs: boolean]; ret: string | null }
@@ -221,7 +221,7 @@ export interface IpcSyncChannels {
 }
 
 export interface IpcMainEventChannels extends StateIpcMainEvents {
-  'mt::bundle::output': [startedAt: number, output: BundleProcessEvent]
+  'mt::bundle::output': [startedAt: number, output: BundleOutputEvent]
   'mt::toggle-read-only': []
   'language-changed': [language: string]
   'mt::UPDATE_AVAILABLE': [info?: unknown]

@@ -1,7 +1,8 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Muya } from '../muya';
+import { MarkdownToHtml } from '../state/markdownToHtml';
 
 // Regression coverage for PR-15: re-introduces marktext's TOC API as a
 // public muya method (`muya.getTOC()`). Mirrors marktext's `tocCtrl.js`
@@ -15,9 +16,8 @@ import { Muya } from '../muya';
 //    and `githubSlug` is derived from that same plain text so it matches
 //    the anchor id the HTML export injects from `heading.textContent`.
 //  - Slug is a stable per-block identifier (so `getTOC()` returns the
-//    same slug across multiple invocations on the same document); duplicate
-//    headings keep distinct slugs but share `githubSlug`. The marktext
-//    fix didn't dedupe and we don't either — that is the caller's call.
+//    same slug across multiple invocations on the same document).
+//  - Fragment IDs are unique within the document, including repeated headings.
 //  - `generateGithubSlug` keeps Unicode letters, marks and numbers the way
 //    GitHub does, so `[jump](#中文标题)` resolves (#5292); emoji and
 //    punctuation are stripped.
@@ -222,14 +222,40 @@ describe('muya.getTOC()', () => {
         expect(toc[3].githubSlug).toBe('café-résumé');
     });
 
-    it('duplicate headings share githubSlug but get distinct stable slugs', () => {
-        const md = `## Foo\n\n## Foo`;
+    it('gives repeated headings unique fragment IDs in document order', () => {
+        const md = '## Template\n\n## Template\n\n## Template\n\n## Template-1\n\n## Template';
         const muya = bootMuya(md);
         const toc = muya.getTOC();
-        expect(toc).toHaveLength(2);
-        expect(toc[0].githubSlug).toBe('foo');
-        expect(toc[1].githubSlug).toBe('foo');
-        expect(toc[0].slug).not.toBe(toc[1].slug);
+        expect(toc.map(item => item.githubSlug)).toEqual([
+            'template',
+            'template-1',
+            'template-2',
+            'template-1-1',
+            'template-3',
+        ]);
+        expect(new Set(toc.map(item => item.slug)).size).toBe(toc.length);
+        expect(muya.getTOC()).toEqual(toc);
+    });
+
+    it('matches export numbering across nested headings and explicit HTML anchors', async () => {
+        const markdown = [
+            '## Template',
+            '> ## Template',
+            '<h2>Template</h2>',
+            '## Template',
+            '<div id="template-2">Explicit anchor</div>',
+        ].join('\n\n');
+        const muya = bootMuya(markdown);
+        const { html, headings } = await new MarkdownToHtml(markdown).renderHtmlWithHeadings();
+
+        expect(headings.map(heading => heading.slug)).toEqual([
+            'template',
+            'template-1',
+            'template-3',
+            'template-4',
+        ]);
+        expect(muya.getTOC().map(heading => heading.githubSlug)).toEqual(['template', 'template-4']);
+        expect(html.match(/id="template-2"/g)).toHaveLength(1);
     });
 
     it('returns the same `slug` across repeated getTOC() calls on the same document', () => {
