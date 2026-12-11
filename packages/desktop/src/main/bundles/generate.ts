@@ -8,6 +8,7 @@ import { move } from 'fs-extra'
 import { parse } from 'yaml'
 import writeFileAtomic from 'write-file-atomic'
 import { contentSha256 } from 'common/filesystem'
+import { APP_NAME } from '@shared/product'
 import type { BundleProcessEvent, BundleRequest, BundleResult } from '@shared/types/bundles'
 import { BUNDLE_FOLDER_SUFFIX, expandBundlePath } from '@shared/types/bundles'
 import { resolveLocalLinkTarget } from '../filesystem'
@@ -336,7 +337,7 @@ export async function generateBundle(
     if (!executable) {
       throw new Error(pfExecutablePath
         ? 'The pf executable selected in Settings is unavailable or cannot be executed.\n' + pfExecutablePath
-        : 'Prosiform pf was not found. Set the pf executable in Settings or install pf on your PATH.')
+        : `Prosiform pf was not found. Set the pf executable in ${APP_NAME} Settings or install pf on your PATH.`)
     }
     // A relative PATH entry is relative to the app, even when pf reads in a document's directory.
     const env = { ...process.env, PATH: process.env.PATH?.split(path.delimiter).map(dir => path.resolve(dir)).join(path.delimiter) }

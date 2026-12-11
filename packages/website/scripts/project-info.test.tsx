@@ -6,25 +6,31 @@ import Stats from '../src/components/Stats'
 import { PROJECT_INFO } from '../src/lib/project-info'
 import { getProjectInfo } from './fetch-project-info'
 
-const releaseAssets = ['marktext-mac-arm64-1.0.0.dmg']
+const releaseAssets = ['prosiform-studio-mac-x64-1.0.0.dmg']
 const release = { tag_name: 'v1.0.0', assets: releaseAssets.map((name) => ({ name })) }
 
-test('initial HTML includes project data without contacting GitHub', () => {
+test('initial HTML names the editor and presents available project data', () => {
   const html = renderToStaticMarkup(
     <>
       <Hero />
       <Stats />
     </>
   )
-  assert.ok(html.includes(PROJECT_INFO.releaseVersion))
-  assert.ok(html.includes(String(PROJECT_INFO.contributors)))
-  assert.ok(html.includes(PROJECT_INFO.githubStars.toLocaleString('en-US')))
+  assert.ok(html.includes('Prosiform Studio'))
+  assert.ok(html.includes('Platforms supported'))
+  assert.doesNotMatch(html, /marktext\/marktext/)
+  if (PROJECT_INFO.githubStars === null) assert.doesNotMatch(html, /GitHub stars/)
+  else assert.ok(html.includes(PROJECT_INFO.githubStars.toLocaleString('en-US')))
+  if (PROJECT_INFO.contributors === null) assert.doesNotMatch(html, /Contributors/)
+  else assert.ok(html.includes(PROJECT_INFO.contributors.toLocaleString('en-US')))
 })
 
 test('build values include every page of contributors', async () => {
   const pages: string[] = []
   const fetcher: typeof fetch = async (input) => {
     const url = new URL(String(input))
+    assert.equal(url.origin, 'https://api.github.com')
+    assert.ok(url.pathname.startsWith('/repos/m2ux/prosiform-studio'))
     if (url.pathname.endsWith('/releases/latest')) return Response.json(release)
     if (url.pathname.endsWith('/contributors')) {
       pages.push(url.searchParams.get('page')!)

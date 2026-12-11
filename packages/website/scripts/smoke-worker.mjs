@@ -29,11 +29,12 @@ try {
   }
 
   for (const [path, contentType, content] of [
-    ['/', 'text/html', 'MarkText'],
-    ['/docs', 'text/html', 'MarkText'],
+    ['/', 'text/html', 'Prosiform Studio'],
+    ['/docs', 'text/html', 'Prosiform Studio'],
     ['/docs/dev/architecture', 'text/html', 'Project Architecture'],
-    ['/robots.txt', 'text/plain', 'Sitemap:'],
-    ['/sitemap.xml', 'xml', 'https://marktext.me'],
+    ['/robots.txt', 'text/plain', 'Disallow: /'],
+    ['/sitemap.xml', 'xml', 'https://github.com/m2ux/prosiform-studio'],
+    ['/assets/logo.svg', 'image/svg+xml', 'prefers-color-scheme:dark'],
     ['/docs-index.json', 'application/json', 'introduction']
   ]) {
     const response = await fetch(`${origin}${path}`, {
@@ -45,6 +46,10 @@ try {
     assert.ok(body.includes(content), `${path}: expected ${content}`)
     console.log(`PASS ${path}`)
   }
+  const favicon = await fetch(`${origin}/favicon.png`, { signal: AbortSignal.timeout(10_000) })
+  assert.equal(favicon.status, 200)
+  assert.ok(favicon.headers.get('content-type')?.includes('image/png'))
+  console.log('PASS /favicon.png')
 } finally {
   // Wrangler launches workerd as a child; stop the whole preview process group.
   if (worker.pid) {

@@ -1,6 +1,6 @@
 # Preferences
 
-Preferences can be changed in the settings window or via `preferences.json` in the [application data directory](APPLICATION_DATA_DIRECTORY.md). Close MarkText before editing the file manually. Validation rules live in `packages/desktop/src/shared/preferences/schema.json`; `src/main/preferences/preferenceFile.ts` combines schema defaults, `packages/desktop/static/preference.json` and recovery defaults from `src/shared/types/preferences.ts`. Language and theme are initialized from the system. The tables below show application initial values; existing saved preferences can override them.
+Preferences can be changed in the settings window or via `preferences.json` in the [application data directory](APPLICATION_DATA_DIRECTORY.md). Close Prosiform Studio before editing the file manually. Validation rules live in `packages/desktop/src/shared/preferences/schema.json`; `src/main/preferences/preferenceFile.ts` combines schema defaults, `packages/desktop/static/preference.json` and recovery defaults from `src/shared/types/preferences.ts`. Language and theme are initialized from the system. The tables below show application initial values; existing saved preferences can override them.
 
 Invalid individual values fall back to defaults. An unreadable, malformed or non-object preference file is preserved and treated as read-only for that run. Unknown keys in a valid file are retained on disk but are not applied as preferences.
 

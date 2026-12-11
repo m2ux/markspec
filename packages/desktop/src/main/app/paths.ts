@@ -12,9 +12,11 @@ class AppPaths extends EnvPaths {
    */
   constructor(userDataPath: string = '') {
     if (!userDataPath) {
-      userDataPath = app.getPath('userData')
+      const appData = app.getPath('appData')
+      // The installed profile directory is independent of the displayed product name.
+      userDataPath = app.isPackaged ? path.join(appData, 'MarkSpec') : app.getPath('userData')
       // MarkText kept its profile in a folder named after its package.
-      importLegacyUserData(userDataPath, path.join(app.getPath('appData'), 'marktext'))
+      importLegacyUserData(userDataPath, path.join(appData, 'marktext'))
     }
 
     super(userDataPath)

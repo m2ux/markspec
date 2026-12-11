@@ -23,6 +23,7 @@ REQUIRED_BUILDS = ['linux-x64', 'linux-arm64', 'windows-x64', 'windows-arm64', '
 # Intel macOS runners; macos-15 and its unsuffixed siblings run on Apple silicon.
 INTEL_MAC_RUNNERS = {'macos-15-intel', 'macos-13'}
 VERSION = '1.2.3'
+PREFIX = 'prosiform-studio-'
 
 spec = importlib.util.spec_from_file_location('merge_release_artifacts', ROOT / 'scripts' / 'merge-release-artifacts.py')
 merge = importlib.util.module_from_spec(spec)
@@ -59,6 +60,13 @@ class BuildMatrices(unittest.TestCase):
         # Without a condition the publish job runs only when every build succeeds.
         self.assertNotIn('if', jobs['release'])
 
+    def test_builds_upload_the_artifacts_the_merge_reads(self):
+        for name, job in [('release.yml', 'build'), ('build.yml', 'run-on-pr-head')]:
+            with self.subTest(workflow=name):
+                steps = workflow(name)['jobs'][job]['steps']
+                upload = next(step for step in steps if step.get('name') == 'Upload artifact')
+                self.assertEqual(upload['with']['name'], PREFIX + '${{ matrix.name }}')
+
 
 def asset(directory, name, content):
     path = directory / name
@@ -82,37 +90,41 @@ def manifest(directory, name, paths):
         'sha512': files[0]['sha512'],
         'releaseDate': '2026-12-11T00:00:00.000Z',
     }
-    (directory / name).write_text(yaml.safe_dump(document, sort_keys=False))
+    path = directory / name
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    return path
 
 
 def build_artifacts(source, builds=REQUIRED_BUILDS):
     """Writes the artifact directory each build uploads, named as electron-builder names them."""
     for build in builds:
-        directory = source / f'markspec-{build}'
+        directory = source / f'{PREFIX}{build}'
         directory.mkdir(parents=True)
-        asset(directory, 'builder-debug.yml', build.encode())
         if build == 'linux-x64':
-            appimage = asset(directory, f'markspec-linux-{VERSION}.AppImage', b'linux x64')
-            for ext in ['snap', 'rpm', 'tar.gz']:
-                asset(directory, f'markspec-linux-{VERSION}.{ext}', ext.encode())
-            asset(directory, f'markspec_{VERSION}_amd64.deb', b'deb x64')
-            manifest(directory, 'latest-linux.yml', [appimage])
+            linux = f'{PREFIX}linux-'
+            appimage = asset(directory, f'{linux}x86_64-{VERSION}.AppImage', b'appimage x64')
+            rpm = asset(directory, f'{linux}x86_64-{VERSION}.rpm', b'rpm x64')
+            asset(directory, f'{linux}amd64-{VERSION}.snap', b'snap x64')
+            asset(directory, f'{linux}x64-{VERSION}.tar.gz', b'tar.gz x64')
+            deb = asset(directory, f'markspec_{VERSION}_amd64.deb', b'deb x64')
+            manifest(directory, 'latest-linux.yml', [appimage, deb, rpm])
         elif build == 'linux-arm64':
-            appimage = asset(directory, f'markspec-linux-arm64-{VERSION}.AppImage', b'linux arm64')
-            for ext in ['rpm', 'tar.gz']:
-                asset(directory, f'markspec-linux-arm64-{VERSION}.{ext}', ext.encode())
-            asset(directory, f'markspec_{VERSION}_arm64.deb', b'deb arm64')
-            manifest(directory, 'latest-linux-arm64.yml', [appimage])
+            linux = f'{PREFIX}linux-'
+            appimage = asset(directory, f'{linux}arm64-{VERSION}.AppImage', b'appimage arm64')
+            rpm = asset(directory, f'{linux}aarch64-{VERSION}.rpm', b'rpm arm64')
+            asset(directory, f'{linux}arm64-{VERSION}.tar.gz', b'tar.gz arm64')
+            deb = asset(directory, f'markspec_{VERSION}_arm64.deb', b'deb arm64')
+            manifest(directory, 'latest-linux-arm64.yml', [appimage, deb, rpm])
         elif build.startswith('windows-'):
             arch = build.removeprefix('windows-')
-            setup = asset(directory, f'markspec-win-{arch}-{VERSION}-setup.exe', arch.encode())
+            setup = asset(directory, f'{PREFIX}win-{arch}-{VERSION}-setup.exe', arch.encode())
             asset(directory, f'{setup.name}.blockmap', b'blockmap')
-            asset(directory, f'markspec-win-{arch}-{VERSION}.zip', b'zip')
+            asset(directory, f'{PREFIX}win-{arch}-{VERSION}.zip', b'zip')
             manifest(directory, 'latest.yml', [setup])
         elif build.startswith('macos-'):
             arch = build.removeprefix('macos-')
-            archive = asset(directory, f'markspec-mac-{arch}-{VERSION}.zip', f'zip {arch}'.encode())
-            image = asset(directory, f'markspec-mac-{arch}-{VERSION}.dmg', f'dmg {arch}'.encode())
+            archive = asset(directory, f'{PREFIX}mac-{arch}-{VERSION}.zip', f'zip {arch}'.encode())
+            image = asset(directory, f'{PREFIX}mac-{arch}-{VERSION}.dmg', f'dmg {arch}'.encode())
             asset(directory, f'{archive.name}.blockmap', b'blockmap')
             asset(directory, f'{image.name}.blockmap', b'blockmap')
             manifest(directory, 'latest-mac.yml', [archive, image])
@@ -125,50 +137,54 @@ class ReleaseAssembly(unittest.TestCase):
         self.source = Path(self.temp.name) / 'artifacts'
         self.destination = Path(self.temp.name) / 'dist'
 
+    def merge(self):
+        merge.merge_artifacts(self.source, self.destination, VERSION)
+
     def test_assembles_installers_manifests_and_checksums(self):
         build_artifacts(self.source)
-        merge.merge_artifacts(self.source, self.destination, VERSION)
+        self.merge()
 
         names = sorted(path.name for path in self.destination.iterdir())
         self.assertEqual(names, sorted([
-            f'markspec-linux-{VERSION}.AppImage',
-            f'markspec-linux-{VERSION}.rpm',
-            f'markspec-linux-{VERSION}.snap',
-            f'markspec-linux-{VERSION}.tar.gz',
+            f'{PREFIX}linux-x86_64-{VERSION}.AppImage',
+            f'{PREFIX}linux-x86_64-{VERSION}.rpm',
+            f'{PREFIX}linux-amd64-{VERSION}.snap',
+            f'{PREFIX}linux-x64-{VERSION}.tar.gz',
             f'markspec_{VERSION}_amd64.deb',
-            f'markspec-linux-arm64-{VERSION}.AppImage',
-            f'markspec-linux-arm64-{VERSION}.rpm',
-            f'markspec-linux-arm64-{VERSION}.tar.gz',
+            f'{PREFIX}linux-arm64-{VERSION}.AppImage',
+            f'{PREFIX}linux-aarch64-{VERSION}.rpm',
+            f'{PREFIX}linux-arm64-{VERSION}.tar.gz',
             f'markspec_{VERSION}_arm64.deb',
-            f'markspec-mac-x64-{VERSION}.dmg',
-            f'markspec-mac-x64-{VERSION}.dmg.blockmap',
-            f'markspec-mac-x64-{VERSION}.zip',
-            f'markspec-mac-x64-{VERSION}.zip.blockmap',
-            f'markspec-win-x64-{VERSION}-setup.exe',
-            f'markspec-win-x64-{VERSION}-setup.exe.blockmap',
-            f'markspec-win-x64-{VERSION}.zip',
-            f'markspec-win-arm64-{VERSION}-setup.exe',
-            f'markspec-win-arm64-{VERSION}-setup.exe.blockmap',
-            f'markspec-win-arm64-{VERSION}.zip',
+            f'{PREFIX}mac-x64-{VERSION}.dmg',
+            f'{PREFIX}mac-x64-{VERSION}.dmg.blockmap',
+            f'{PREFIX}mac-x64-{VERSION}.zip',
+            f'{PREFIX}mac-x64-{VERSION}.zip.blockmap',
+            f'{PREFIX}win-x64-{VERSION}-setup.exe',
+            f'{PREFIX}win-x64-{VERSION}-setup.exe.blockmap',
+            f'{PREFIX}win-x64-{VERSION}.zip',
+            f'{PREFIX}win-arm64-{VERSION}-setup.exe',
+            f'{PREFIX}win-arm64-{VERSION}-setup.exe.blockmap',
+            f'{PREFIX}win-arm64-{VERSION}.zip',
             'latest.yml',
             'latest-mac.yml',
             'latest-linux.yml',
             'latest-linux-arm64.yml',
-            'builder-debug.yml',
             'SHA256SUMS.txt',
         ]))
 
         windows = yaml.safe_load((self.destination / 'latest.yml').read_text())
         self.assertEqual(
             [file['url'] for file in windows['files']],
-            [f'markspec-win-arm64-{VERSION}-setup.exe', f'markspec-win-x64-{VERSION}-setup.exe'],
+            [f'{PREFIX}win-arm64-{VERSION}-setup.exe', f'{PREFIX}win-x64-{VERSION}-setup.exe'],
         )
-        self.assertEqual(windows['path'], f'markspec-win-x64-{VERSION}-setup.exe')
+        # Older updaters read the top-level path, which stays on the x64 installer.
+        self.assertEqual(windows['path'], f'{PREFIX}win-x64-{VERSION}-setup.exe')
         mac = yaml.safe_load((self.destination / 'latest-mac.yml').read_text())
         self.assertEqual(
             sorted(file['url'] for file in mac['files']),
-            [f'markspec-mac-x64-{VERSION}.dmg', f'markspec-mac-x64-{VERSION}.zip'],
+            [f'{PREFIX}mac-x64-{VERSION}.dmg', f'{PREFIX}mac-x64-{VERSION}.zip'],
         )
+        self.assertEqual(mac['path'], f'{PREFIX}mac-x64-{VERSION}.zip')
 
         lines = (self.destination / 'SHA256SUMS.txt').read_text().splitlines()
         listed = [line.split('  ', 1)[1] for line in lines]
@@ -182,44 +198,80 @@ class ReleaseAssembly(unittest.TestCase):
             with self.subTest(missing=missing), tempfile.TemporaryDirectory() as temp:
                 source = Path(temp) / 'artifacts'
                 build_artifacts(source, [build for build in REQUIRED_BUILDS if build != missing])
-                with self.assertRaisesRegex(ValueError, 'expected 1|expected 2|missing'):
+                with self.assertRaisesRegex(ValueError, f'{missing}: missing build'):
                     merge.merge_artifacts(source, Path(temp) / 'dist', VERSION)
+
+    def test_refuses_a_build_outside_the_required_set(self):
+        build_artifacts(self.source, REQUIRED_BUILDS + ['macos-arm64'])
+        with self.assertRaisesRegex(ValueError, f'unexpected builds: {PREFIX}macos-arm64'):
+            self.merge()
+
+    def test_refuses_a_build_missing_its_manifest(self):
+        build_artifacts(self.source)
+        (self.source / f'{PREFIX}macos-x64' / 'latest-mac.yml').unlink()
+        with self.assertRaisesRegex(ValueError, 'macos-x64: missing release assets: latest-mac.yml'):
+            self.merge()
 
     def test_refuses_a_manifest_for_another_version(self):
         build_artifacts(self.source)
-        with self.assertRaisesRegex(ValueError, 'version does not match'):
-            merge.merge_artifacts(self.source, self.destination, '1.2.4')
+        # The asset names stay those of the release, so only the manifest's version field differs.
+        path = self.source / f'{PREFIX}windows-arm64' / 'latest.yml'
+        document = yaml.safe_load(path.read_text())
+        document['version'] = '1.2.4'
+        path.write_text(yaml.safe_dump(document, sort_keys=False))
+        with self.assertRaisesRegex(ValueError, 'windows-arm64/latest.yml: version does not match'):
+            self.merge()
+
+    def test_refuses_a_mac_manifest_without_its_zip_payload(self):
+        build_artifacts(self.source)
+        folder = self.source / f'{PREFIX}macos-x64'
+        manifest(folder, 'latest-mac.yml', [folder / f'{PREFIX}mac-x64-{VERSION}.dmg'])
+        with self.assertRaisesRegex(ValueError, 'macos-x64/latest-mac.yml: missing updater payload'):
+            self.merge()
+
+    def test_refuses_a_manifest_listing_an_asset_of_another_build(self):
+        build_artifacts(self.source)
+        folder = self.source / f'{PREFIX}windows-x64'
+        stray = asset(folder, f'{PREFIX}win-arm64-{VERSION}-setup.exe', b'arm64')
+        manifest(folder, 'latest.yml', [folder / f'{PREFIX}win-x64-{VERSION}-setup.exe', stray])
+        with self.assertRaisesRegex(ValueError, 'windows-x64/latest.yml: unexpected assets'):
+            self.merge()
+
+    def test_refuses_swapped_linux_manifests(self):
+        build_artifacts(self.source)
+        x64 = self.source / f'{PREFIX}linux-x64' / 'latest-linux.yml'
+        arm64 = self.source / f'{PREFIX}linux-arm64' / 'latest-linux-arm64.yml'
+        x64_bytes, arm64_bytes = x64.read_bytes(), arm64.read_bytes()
+        x64.write_bytes(arm64_bytes)
+        arm64.write_bytes(x64_bytes)
+        with self.assertRaisesRegex(ValueError, 'linux-x64/latest-linux.yml: missing updater payload'):
+            self.merge()
 
     def test_refuses_an_asset_that_does_not_match_its_manifest(self):
         build_artifacts(self.source)
         # Same size as the original, so only the checksum can reveal the change.
-        (self.source / 'markspec-macos-x64' / f'markspec-mac-x64-{VERSION}.dmg').write_bytes(b'dmg x65')
+        (self.source / f'{PREFIX}macos-x64' / f'{PREFIX}mac-x64-{VERSION}.dmg').write_bytes(b'dmg x65')
         with self.assertRaisesRegex(ValueError, 'latest-mac.yml: incorrect checksum'):
-            merge.merge_artifacts(self.source, self.destination, VERSION)
+            self.merge()
 
     def test_refuses_a_manifest_size_that_does_not_match_its_asset(self):
         build_artifacts(self.source)
         # The bytes and checksum stay valid, so only the size check can refuse the manifest.
-        path = self.source / 'markspec-linux-x64' / 'latest-linux.yml'
+        path = self.source / f'{PREFIX}linux-x64' / 'latest-linux.yml'
         document = yaml.safe_load(path.read_text())
         document['files'][0]['size'] += 1
         path.write_text(yaml.safe_dump(document, sort_keys=False))
         with self.assertRaisesRegex(ValueError, 'latest-linux.yml: missing or truncated asset'):
-            merge.merge_artifacts(self.source, self.destination, VERSION)
+            self.merge()
 
     def test_refuses_a_legacy_checksum_that_does_not_match_its_file(self):
         build_artifacts(self.source)
-        path = self.source / 'markspec-linux-x64' / 'latest-linux.yml'
+        path = self.source / f'{PREFIX}linux-x64' / 'latest-linux.yml'
         document = yaml.safe_load(path.read_text())
         document['sha512'] = document['files'][0]['sha512'][::-1]
         path.write_text(yaml.safe_dump(document, sort_keys=False))
-        with self.assertRaisesRegex(ValueError, 'latest-linux.yml: legacy path/checksum'):
-            merge.merge_artifacts(self.source, self.destination, VERSION)
-
-    def test_refuses_a_macos_release_without_the_x64_build(self):
-        build_artifacts(self.source, [build for build in REQUIRED_BUILDS if build != 'macos-x64'] + ['macos-arm64'])
-        with self.assertRaisesRegex(ValueError, 'latest-mac.yml: missing x64'):
-            merge.merge_artifacts(self.source, self.destination, VERSION)
+        with self.assertRaisesRegex(ValueError, 'linux-x64/latest-linux.yml: legacy path/checksum'):
+            self.merge()
 
 
 if __name__ == '__main__':

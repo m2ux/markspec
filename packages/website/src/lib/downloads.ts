@@ -1,11 +1,14 @@
+export const PRODUCT_NAME = 'Prosiform Studio'
+export const REPOSITORY = 'm2ux/prosiform-studio'
+const repo = `https://github.com/${REPOSITORY}`
+
 export const DOWNLOAD = {
-  releases: 'https://github.com/marktext/marktext/releases',
-  repo: 'https://github.com/marktext/marktext',
-  contributing: 'https://github.com/marktext/marktext/blob/develop/.github/CONTRIBUTING.md',
-  issues: 'https://github.com/marktext/marktext/issues',
-  sponsor: 'https://github.com/sponsors/marktext',
-  twitter:
-    'https://twitter.com/intent/tweet?via=marktextme&url=https://github.com/marktext/marktext/&text=What%20do%20you%20want%20to%20say%20to%20app?&hashtags=happyMarkText',
+  repo,
+  releases: `${repo}/releases`,
+  docs: `${repo}/tree/develop/packages/website/content/docs`,
+  contributing: `${repo}/blob/develop/.github/CONTRIBUTING.md`,
+  issues: `${repo}/issues`,
+  upstreamSponsors: 'https://github.com/sponsors/marktext',
   serpapi: 'https://serpapi.com/?utm_source=marktext'
 }
 
@@ -29,8 +32,8 @@ export const DOWNLOAD_PLATFORMS: {
   {
     id: 'mac',
     label: 'macOS',
-    description: 'Apple Silicon and Intel Macs',
-    architectures: ['arm64', 'x64'],
+    description: 'Intel Macs, and Apple silicon Macs under Rosetta 2',
+    architectures: ['x64'],
     formats: ['dmg', 'zip']
   },
   {
@@ -50,23 +53,49 @@ export const DOWNLOAD_PLATFORMS: {
 ]
 
 export function architectureLabel(platform: Platform, architecture: Architecture): string {
-  if (platform === 'mac') return architecture === 'arm64' ? 'Apple Silicon' : 'Intel'
+  if (platform === 'mac') return 'Intel and Apple silicon'
   return architecture === 'arm64' ? 'Arm64' : 'x64'
 }
 
-// Only published assets are exposed; versioned URLs keep an older site build usable after a release.
+// A platform with one build serves every chip on it; otherwise the chips must match.
+export function suitsDevice(
+  download: ReleaseDownload,
+  device: { platform: Platform | null; architecture: Architecture | null }
+): boolean {
+  if (download.platform !== device.platform) return false
+  const platform = DOWNLOAD_PLATFORMS.find((item) => item.id === download.platform)
+  return platform?.architectures.length === 1 || download.architecture === device.architecture
+}
+
+function installerName(
+  platform: Platform,
+  architecture: Architecture,
+  format: DownloadFormat,
+  version: string
+): string | undefined {
+  const amd = architecture === 'x64'
+  if (format === 'deb') return `markspec_${version}_${amd ? 'amd64' : 'arm64'}.deb`
+  if (format === 'snap') return amd ? `prosiform-studio-linux-amd64-${version}.snap` : undefined
+  if (format === 'rpm') {
+    return `prosiform-studio-linux-${amd ? 'x86_64' : 'aarch64'}-${version}.rpm`
+  }
+  const prefix = platform === 'windows' ? 'win' : platform
+  const arch = format === 'AppImage' && amd ? 'x86_64' : architecture
+  const suffix = format === 'exe' ? '-setup.exe' : `.${format}`
+  return `prosiform-studio-${prefix}-${arch}-${version}${suffix}`
+}
+
+// Versioned URLs keep the published asset usable after a subsequent release.
 export function getReleaseDownloads(tag: string, assetNames: string[]): ReleaseDownload[] {
   const version = tag.replace(/^v/, '')
+  if (!version) return []
   const names = new Set(assetNames)
   const downloads: ReleaseDownload[] = []
   for (const platform of DOWNLOAD_PLATFORMS) {
     for (const architecture of platform.architectures) {
       for (const format of platform.formats) {
-        const prefix = platform.id === 'windows' ? 'win' : platform.id
-        const arch = platform.id === 'linux' && architecture === 'x64' ? '' : `-${architecture}`
-        const suffix = format === 'exe' ? '-setup.exe' : `.${format}`
-        const name = `marktext-${prefix}${arch}-${version}${suffix}`
-        if (names.has(name)) {
+        const name = installerName(platform.id, architecture, format, version)
+        if (name && names.has(name)) {
           downloads.push({
             platform: platform.id,
             architecture,

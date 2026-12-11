@@ -1,12 +1,12 @@
 ---
 name: Feature Request
-about: Suggest an idea or improvement for MarkText
+about: Suggest an idea or improvement for Prosiform Studio
 title: '[Feature] '
 labels: ['enhancement']
 ---
 
 <!--
-  Before submitting: search existing issues and discussions to avoid duplicates.
+  Before submitting: search existing issues to avoid duplicates.
   If a similar request exists, react with 👍 to show your support.
 -->
 

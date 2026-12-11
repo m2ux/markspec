@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import Download from '../src/components/Download'
 import DownloadButton from '../src/components/DownloadButton'
 import { detectDeviceTarget, getDeviceTarget, type BrowserDevice } from '../src/lib/device-target'
-import { getReleaseDownloads } from '../src/lib/downloads'
-import { PROJECT_INFO, RELEASE_DOWNLOADS } from '../src/lib/project-info'
+import { DOWNLOAD, getReleaseDownloads, suitsDevice } from '../src/lib/downloads'
+import { RELEASE_DOWNLOADS } from '../src/lib/project-info'
 import { getProjectInfo } from './fetch-project-info'
 
 const mac: BrowserDevice = {
@@ -103,53 +103,85 @@ test('phones, desktop-mode iPads, ChromeOS, and unknown systems offer all platfo
   }
 })
 
-test('download URLs include only published installers from the displayed version', () => {
-  const installers = PROJECT_INFO.releaseAssets.filter((name) =>
-    /\.(dmg|exe|zip|AppImage|deb|rpm|tar\.gz|snap)$/.test(name)
-  )
-  assert.equal(RELEASE_DOWNLOADS.length, installers.length)
-  for (const item of RELEASE_DOWNLOADS) {
-    const url = new URL(item.url)
-    assert.equal(url.origin, 'https://github.com')
-    assert.ok(
-      url.pathname.startsWith(
-        `/marktext/marktext/releases/download/${PROJECT_INFO.releaseVersion}/`
-      )
-    )
-    assert.ok(
-      PROJECT_INFO.releaseAssets.includes(decodeURIComponent(url.pathname.split('/').at(-1)!))
-    )
-  }
-  const x64Only = getReleaseDownloads('v1.0.0', ['marktext-linux-1.0.0.snap'])
-  assert.equal(x64Only.length, 1)
-  assert.equal(x64Only[0].architecture, 'x64')
-  assert.deepEqual(
-    getReleaseDownloads('v1.0.0', ['marktext-mac-arm64-0.23.0.dmg', 'latest.yml']),
-    []
-  )
-  assert.deepEqual(getReleaseDownloads('v1.0.0', ['marktext-mac-arm64-1.0.0.dmg.blockmap']), [])
+test('the candidate installer manifest maps to matching architectures and canonical URLs', () => {
+  const tag = 'v0.9.0-dev'
+  const installers = [
+    ['prosiform-studio-mac-x64-0.9.0-dev.dmg', 'mac', 'x64', 'dmg'],
+    ['prosiform-studio-mac-x64-0.9.0-dev.zip', 'mac', 'x64', 'zip'],
+    ['prosiform-studio-win-x64-0.9.0-dev-setup.exe', 'windows', 'x64', 'exe'],
+    ['prosiform-studio-win-x64-0.9.0-dev.zip', 'windows', 'x64', 'zip'],
+    ['prosiform-studio-win-arm64-0.9.0-dev-setup.exe', 'windows', 'arm64', 'exe'],
+    ['prosiform-studio-win-arm64-0.9.0-dev.zip', 'windows', 'arm64', 'zip'],
+    ['prosiform-studio-linux-x86_64-0.9.0-dev.AppImage', 'linux', 'x64', 'AppImage'],
+    ['markspec_0.9.0-dev_amd64.deb', 'linux', 'x64', 'deb'],
+    ['prosiform-studio-linux-x86_64-0.9.0-dev.rpm', 'linux', 'x64', 'rpm'],
+    ['prosiform-studio-linux-x64-0.9.0-dev.tar.gz', 'linux', 'x64', 'tar.gz'],
+    ['prosiform-studio-linux-amd64-0.9.0-dev.snap', 'linux', 'x64', 'snap'],
+    ['prosiform-studio-linux-arm64-0.9.0-dev.AppImage', 'linux', 'arm64', 'AppImage'],
+    ['markspec_0.9.0-dev_arm64.deb', 'linux', 'arm64', 'deb'],
+    ['prosiform-studio-linux-aarch64-0.9.0-dev.rpm', 'linux', 'arm64', 'rpm'],
+    ['prosiform-studio-linux-arm64-0.9.0-dev.tar.gz', 'linux', 'arm64', 'tar.gz']
+  ]
+  const result = getReleaseDownloads(tag, [
+    ...installers.map(([name]) => name),
+    'latest.yml',
+    'prosiform-studio-mac-x64-0.9.0-dev.dmg.blockmap',
+    'prosiform-studio-mac-arm64-0.8.0-dev.dmg',
+    'marktext-mac-arm64-0.9.0-dev.dmg'
+  ])
+  assert.deepEqual(result, installers.map(([name, platform, architecture, format]) => ({
+    platform,
+    architecture,
+    format,
+    url: `https://github.com/m2ux/prosiform-studio/releases/download/${tag}/${name}`
+  })))
+  assert.deepEqual(getReleaseDownloads(tag, ['prosiform-studio-mac-arm64-0.9.0-dev.dmg']), [])
+  assert.deepEqual(getReleaseDownloads('', []), [])
 })
 
-test('initial HTML offers all direct downloads and an honest generic hero button', () => {
+test('the Intel Mac build suits every Mac, and other platforms match the chip', () => {
+  const [macDmg, , winX64, , winArm] = getReleaseDownloads('v0.9.0', [
+    'prosiform-studio-mac-x64-0.9.0.dmg',
+    'prosiform-studio-mac-x64-0.9.0.zip',
+    'prosiform-studio-win-x64-0.9.0-setup.exe',
+    'prosiform-studio-win-x64-0.9.0.zip',
+    'prosiform-studio-win-arm64-0.9.0-setup.exe'
+  ])
+  for (const architecture of ['arm64', 'x64', null] as const) {
+    assert.ok(suitsDevice(macDmg, { platform: 'mac', architecture }))
+  }
+  assert.ok(!suitsDevice(macDmg, { platform: 'windows', architecture: 'x64' }))
+  assert.ok(suitsDevice(winArm, { platform: 'windows', architecture: 'arm64' }))
+  assert.ok(!suitsDevice(winX64, { platform: 'windows', architecture: 'arm64' }))
+  assert.ok(!suitsDevice(winX64, { platform: 'windows', architecture: null }))
+})
+
+test('initial HTML uses only available installers and links to published releases', () => {
   const html = renderToStaticMarkup(
     <>
       <DownloadButton />
       <Download />
     </>
   )
-  assert.ok(html.includes('Download MarkText'))
-  assert.ok(html.includes('href="#download"'))
-  assert.ok(html.includes('Apple Silicon'))
-  assert.ok(html.includes('Arm64'))
-  assert.ok(html.includes('Not available'))
-  for (const item of RELEASE_DOWNLOADS) assert.ok(html.includes(`href="${item.url}"`))
+  assert.ok(html.includes('Download Prosiform Studio'))
+  assert.ok(html.includes(`href="${DOWNLOAD.releases}"`))
+  if (RELEASE_DOWNLOADS.length) {
+    for (const item of RELEASE_DOWNLOADS) assert.ok(html.includes(`href="${item.url}"`))
+  } else {
+    assert.ok(html.includes('View available releases'))
+    assert.doesNotMatch(html, /\/releases\/(?:download|tag)\//)
+  }
+  assert.doesNotMatch(html, /brew install|marktext\/marktext/)
 })
 
 test('a release without usable installers keeps the version and asset snapshot together', async () => {
   const fetcher: typeof fetch = async (input) => {
     const url = String(input)
     if (url.includes('/releases/latest'))
-      return Response.json({ tag_name: 'v1.0.0', assets: [{ name: 'latest.yml' }] })
+      return Response.json({
+        tag_name: 'v1.0.0',
+        assets: [{ name: 'latest.yml' }, { name: 'marktext-mac-x64-1.0.0.dmg' }]
+      })
     if (url.includes('/contributors')) return Response.json([])
     return Response.json({ stargazers_count: 70000 })
   }

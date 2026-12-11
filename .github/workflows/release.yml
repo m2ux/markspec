@@ -1,4 +1,4 @@
-name: Release MarkSpec
+name: Release Prosiform Studio
 
 on:
   push:
@@ -163,7 +163,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: markspec-${{ matrix.name }}
+          name: prosiform-studio-${{ matrix.name }}
           retention-days: 7
           if-no-files-found: error
           path: |
@@ -171,7 +171,7 @@ jobs:
             dist/*.zip
             dist/*.dmg
             dist/*.blockmap
-            dist/*.yml
+            dist/latest*.yml
             dist/*.AppImage
             dist/*.snap
             dist/*.deb
@@ -231,7 +231,7 @@ jobs:
             echo "The package is called \`markspec\`. It replaces the \`marktext\` package that MarkSpec 0.3.1 and earlier installed, and leaves upstream MarkText alone."
             echo ""
             echo "## ⚠️ Note for macOS users"
-            echo "Builds are unsigned (no Apple Developer ID). After dragging MarkSpec into Applications, clear the quarantine flag once:"
+            echo "Builds are unsigned (no Apple Developer ID). After dragging Prosiform Studio into Applications, clear its quarantine flag once. The application bundle is named MarkSpec.app so it replaces the existing installation."
             echo '```'
             echo 'xattr -d com.apple.quarantine /Applications/MarkSpec.app'
             echo '```'

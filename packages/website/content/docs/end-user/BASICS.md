@@ -2,7 +2,7 @@
 
 ## Getting started
 
-MarkText is a realtime preview editor for markdown with various markdown extensions. You can simply write and edit text and MarkText hides all unnecessary syntax elements. You can see [key bindings](KEYBINDINGS.md) or command palette (<kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) for all available commands or start a new line and type `/` to get an overlay with available text elements. MarkText provides a minimal and simple interface and in the next sections you can learn more about the interface and features.
+Prosiform Studio is a realtime preview editor for markdown with various markdown extensions. You can simply write and edit text and Prosiform Studio hides all unnecessary syntax elements. You can see [key bindings](KEYBINDINGS.md) or command palette (<kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) for all available commands or start a new line and type `/` to get an overlay with available text elements. Prosiform Studio provides a minimal and simple interface and in the next sections you can learn more about the interface and features.
 
 ![](../assets/marktext-default.png)
 
@@ -16,7 +16,7 @@ The document outline is independent of the sidebar. Use `View → Show Table of 
 
 #### Toggle tabs
 
-MarkText can be used as a single editor but opens all files in a separate tab. Tabs can be shown or hidden through the View menu and reordered by drag and drop. The shortcut is <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>B</kbd> on macOS and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on Linux and Windows.
+Prosiform Studio can be used as a single editor but opens all files in a separate tab. Tabs can be shown or hidden through the View menu and reordered by drag and drop. The shortcut is <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>B</kbd> on macOS and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on Linux and Windows.
 
 **Want to use tabs without showing them?**
 
@@ -54,7 +54,7 @@ Use <kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> for focus mode. Typewrite
 
 ### Open your first file
 
-You can use the menu `File -> Open File` or press <kbd>CmdOrCtrl</kbd>+<kbd>O</kbd> to open a file dialog to choose a markdown file. Another way to is to launch MarkText with directories or files via command line.
+You can use the menu `File -> Open File` or press <kbd>CmdOrCtrl</kbd>+<kbd>O</kbd> to open a file dialog to choose a markdown file. Another way to is to launch Prosiform Studio with directories or files via command line.
 
 ### Save your edited file
 
@@ -62,7 +62,7 @@ After some modifications you can save your file via <kbd>CmdOrCtrl</kbd>+<kbd>S<
 
 ### Open a directory
 
-MarkText also has support to open a directory via <kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> through the File menu. After opening a directory, the sidebar tree shows supported files and directories, subject to watcher exclusions. The tree view allows you to open further files, browse and modify files or directories inside the opened root directory. You can also use quick open (<kbd>CmdOrCtrl</kbd>+<kbd>P</kbd>) to quickly open a file from the opened root directory or editor and navigate via arrow keys or select a file via mouse. Quick open lists recently opened files first, followed by matching files from the opened folder. The File → Open Recent → Search Recent… menu opens a dedicated picker for recently opened files and folders (macOS: <kbd>Control</kbd>+<kbd>R</kbd>). Use the sidebar search control to find text in files.
+Prosiform Studio also has support to open a directory via <kbd>CmdOrCtrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> through the File menu. After opening a directory, the sidebar tree shows supported files and directories, subject to watcher exclusions. The tree view allows you to open further files, browse and modify files or directories inside the opened root directory. You can also use quick open (<kbd>CmdOrCtrl</kbd>+<kbd>P</kbd>) to quickly open a file from the opened root directory or editor and navigate via arrow keys or select a file via mouse. Quick open lists recently opened files first, followed by matching files from the opened folder. The File → Open Recent → Search Recent… menu opens a dedicated picker for recently opened files and folders (macOS: <kbd>Control</kbd>+<kbd>R</kbd>). Use the sidebar search control to find text in files.
 
 ![](../assets/marktext-interface-2.png)
 
@@ -70,7 +70,7 @@ MarkText also has support to open a directory via <kbd>CmdOrCtrl</kbd>+<kbd>Shif
 
 In the 0.24.0 development version, drag a file or subfolder onto another folder in the same sidebar root, then confirm the move. Drop onto the empty space below the tree to move an item back to the folder's top level. Hover over a collapsed folder to expand it, or hold near the tree's upper or lower edge to scroll. Dropping onto a file moves the dragged item into that file's parent folder; the receiving folder is highlighted during the drag. Moving a folder includes all its contents, including resources hidden from the sidebar.
 
-This changes the actual location on disk. Open documents keep their edits and save to the new path. Relative links and image paths are not rewritten and may need updating. Existing destination names are never intentionally replaced or merged. Close affected documents in other MarkText windows before moving them. Multiple selections, cross-root or cross-volume moves, linked paths, drag-to-copy and custom ordering are not supported by this interaction.
+This changes the actual location on disk. Open documents keep their edits and save to the new path. Relative links and image paths are not rewritten and may need updating. Existing destination names are never intentionally replaced or merged. Close affected documents in other Prosiform Studio windows before moving them. Multiple selections, cross-root or cross-volume moves, linked paths, drag-to-copy and custom ordering are not supported by this interaction.
 
 ### Preview tabs
 
@@ -87,9 +87,9 @@ Use `File → Add Folder…`, the plus button on the folder rail, or the command
 
 Right-click a subfolder in the file pane and choose **Add Folder** to pin it to the rail and show its contents.
 
-The **Home** icon at the top of the rail opens your OS home directory by default. Opening a Markdown file from your file manager or the command line sets Home to that file's folder. When you open several files together, Home uses the folder of the first existing file. You can also right-click a folder in the file pane and choose **Set as Home**. Right-click the **Home** icon and choose **Previous Home** to restore the last location or **Reset Home to Default** to restore the OS home directory. MarkSpec remembers both Home locations across restarts.
+The **Home** icon at the top of the rail opens your OS home directory by default. Opening a Markdown file from your file manager or the command line sets Home to that file's folder. When you open several files together, Home uses the folder of the first existing file. You can also right-click a folder in the file pane and choose **Set as Home**. Right-click the **Home** icon and choose **Previous Home** to restore the last location or **Reset Home to Default** to restore the OS home directory. Prosiform Studio remembers both Home locations across restarts.
 
-Right-click a folder rail icon and clear **Show Hidden Files** to hide dot-prefixed files and folders in the file pane. MarkSpec remembers this setting across restarts.
+Right-click a folder rail icon and clear **Show Hidden Files** to hide dot-prefixed files and folders in the file pane. Prosiform Studio remembers this setting across restarts.
 
 Select a folder's icon to show its files in the file pane. Each folder keeps its own set of tabs: files inside a folder open in its tab set, and untitled documents or files from outside every folder join the folder that is selected when you open them. Selecting another icon switches both the file list and the tabs, and returns to the tab you last used in that folder; the other folders' tabs stay open in the background. Selecting the current folder's icon again collapses or expands the file pane; a ring around the icon shows the pane is open. While the pane is collapsed, hover over or focus the current folder's icon to preview the pane. Opening a file that belongs to another folder, for example from Quick Open, switches to that folder.
 

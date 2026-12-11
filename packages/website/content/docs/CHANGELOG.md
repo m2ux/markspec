@@ -1,101 +1,113 @@
+## Prosiform Studio 0.9.0
+
+### Prosiform Studio
+
+- MarkSpec is now Prosiform Studio, developed at [m2ux/prosiform-studio](https://github.com/m2ux/prosiform-studio). The window title, About dialog, command-line output, launcher and installers show the new name and the Prosiform mark. [#84](https://github.com/m2ux/prosiform-studio/pull/84), [#89](https://github.com/m2ux/prosiform-studio/pull/89)
+- An installed MarkSpec updates to Prosiform Studio in place. Settings and workspaces stay in the `MarkSpec` profile folder, the Linux package and the command keep the name `markspec`, and the macOS app keeps the bundle name `MarkSpec.app` so it replaces the installed copy. [#84](https://github.com/m2ux/prosiform-studio/pull/84)
+- Installer files are named `prosiform-studio-*`, except the Debian package, which keeps the name `markspec_<version>_<arch>.deb`. The Linux deb installs to `/opt/Prosiform Studio`. [#89](https://github.com/m2ux/prosiform-studio/pull/89)
+
+### Releases
+
+- Each release publishes once its five automatic installer builds pass: Linux x64 and arm64, Windows x64 and arm64, and Intel macOS. Apple silicon Macs run the Intel build under Rosetta 2; a native arm64 package can be built locally with `pnpm run build:mac:arm64`, as the [build guide](dev/BUILD.md#package-installers) describes. [#96](https://github.com/m2ux/prosiform-studio/pull/96)
+
 ## MarkSpec 0.8.2
 
 ### Fixes
 
-- Links to repeated Markdown headings open and preview the matching numbered fragment, such as `#template-2`. [#93](https://github.com/m2ux/markspec/pull/93)
-- Bundle Output shows each command’s local launch time with milliseconds, such as `15:33:29.310 › pf …`. The time stays visible in collapsed rows and remains the same when the timezone changes. [#95](https://github.com/m2ux/markspec/pull/95)
+- Links to repeated Markdown headings open and preview the matching numbered fragment, such as `#template-2`. [#93](https://github.com/m2ux/prosiform-studio/pull/93)
+- Bundle Output shows each command’s local launch time with milliseconds, such as `15:33:29.310 › pf …`. The time stays visible in collapsed rows and remains the same when the timezone changes. [#95](https://github.com/m2ux/prosiform-studio/pull/95)
 
 ## MarkSpec 0.8.1
 
 ### Prosiform bundles
 
-- Set the absolute path to a local `pf` executable in Settings. MarkSpec uses it for bundle generation and presents alternatives from Prosiform’s structured diagnostics. [#87](https://github.com/m2ux/markspec/pull/87)
-- Generated bundles appear at the bottom of the folder rail, blink when ready, and start with no open tabs. Bundle Output and its visibility belong to the source folder. [#87](https://github.com/m2ux/markspec/pull/87)
-- Follow a running command with progress dots, copy individual output blocks, and clear the source folder’s command history from the toolbar. Older commands appear in muted gray. [#88](https://github.com/m2ux/markspec/pull/88)
-- Default output uses `prosiform-bundles/<entry-parent-name>` under the system temporary directory. A successful run replaces the same-named bundle. MarkSpec checks matching replacement documents and sections before offering alternatives for a missing target. [#88](https://github.com/m2ux/markspec/pull/88)
+- Set the absolute path to a local `pf` executable in Settings. MarkSpec uses it for bundle generation and presents alternatives from Prosiform’s structured diagnostics. [#87](https://github.com/m2ux/prosiform-studio/pull/87)
+- Generated bundles appear at the bottom of the folder rail, blink when ready, and start with no open tabs. Bundle Output and its visibility belong to the source folder. [#87](https://github.com/m2ux/prosiform-studio/pull/87)
+- Follow a running command with progress dots, copy individual output blocks, and clear the source folder’s command history from the toolbar. Older commands appear in muted gray. [#88](https://github.com/m2ux/prosiform-studio/pull/88)
+- Default output uses `prosiform-bundles/<entry-parent-name>` under the system temporary directory. A successful run replaces the same-named bundle. MarkSpec checks matching replacement documents and sections before offering alternatives for a missing target. [#88](https://github.com/m2ux/prosiform-studio/pull/88)
 
 ## MarkSpec 0.8.0
 
 ### Features
 
-- Right-click a local Prosiform Markdown link and choose **Generate Bundle** to run the installed `pf`. MarkSpec prompts for any alternatives, pins the output folder, and opens the generated files in the next preview pane ([#83](https://github.com/m2ux/markspec/pull/83)).
-- Set a bundle output path or template in Settings. Regenerate a selection in its existing folder, and inspect commands and responses in the resizable **Bundle Output** pane with collapsible output, JSON formatting, and font-size controls ([#83](https://github.com/m2ux/markspec/pull/83)).
-- Save and reopen named workspaces with their folders, tabs, split panes, and editor settings ([#65](https://github.com/m2ux/markspec/pull/65)).
-- Drag tabs and panes between folder views from the folder rail. Move panes within a split view and restore their positions when expanding the view ([#66](https://github.com/m2ux/markspec/pull/66)).
+- Right-click a local Prosiform Markdown link and choose **Generate Bundle** to run the installed `pf`. MarkSpec prompts for any alternatives, pins the output folder, and opens the generated files in the next preview pane ([#83](https://github.com/m2ux/prosiform-studio/pull/83)).
+- Set a bundle output path or template in Settings. Regenerate a selection in its existing folder, and inspect commands and responses in the resizable **Bundle Output** pane with collapsible output, JSON formatting, and font-size controls ([#83](https://github.com/m2ux/prosiform-studio/pull/83)).
+- Save and reopen named workspaces with their folders, tabs, split panes, and editor settings ([#65](https://github.com/m2ux/prosiform-studio/pull/65)).
+- Drag tabs and panes between folder views from the folder rail. Move panes within a split view and restore their positions when expanding the view ([#66](https://github.com/m2ux/prosiform-studio/pull/66)).
 
 ### Documentation
 
-- Describe how MarkSpec differs from MarkText, including split views, nested link previews, folder workspaces, and tools for writing agent files ([#62](https://github.com/m2ux/markspec/pull/62)).
+- Describe how MarkSpec differs from MarkText, including split views, nested link previews, folder workspaces, and tools for writing agent files ([#62](https://github.com/m2ux/prosiform-studio/pull/62)).
 
 ## MarkSpec 0.7.6
 
 ### Folder rail
 
-- Keep the folder rail divider visible beside Home on either side of the window ([#74](https://github.com/m2ux/markspec/pull/74)).
-- Set Home to the parent folder of a Markdown file opened from the file manager or command line. Use **Previous Home** to return to the prior location ([#75](https://github.com/m2ux/markspec/pull/75)).
+- Keep the folder rail divider visible beside Home on either side of the window ([#74](https://github.com/m2ux/prosiform-studio/pull/74)).
+- Set Home to the parent folder of a Markdown file opened from the file manager or command line. Use **Previous Home** to return to the prior location ([#75](https://github.com/m2ux/prosiform-studio/pull/75)).
 
 ## MarkSpec 0.7.5
 
 ### Folder rail
 
-- Use **Show Hidden Files** in the folder rail menu to show or hide dot-prefixed files and folders. MarkSpec remembers the setting across restarts ([#71](https://github.com/m2ux/markspec/pull/71)).
-- Changing Home keeps the Home icon selected if it was active and refreshes the file list. Pinned folders and open documents stay in place, and **Previous Home** restores the last location ([#73](https://github.com/m2ux/markspec/pull/73)).
+- Use **Show Hidden Files** in the folder rail menu to show or hide dot-prefixed files and folders. MarkSpec remembers the setting across restarts ([#71](https://github.com/m2ux/prosiform-studio/pull/71)).
+- Changing Home keeps the Home icon selected if it was active and refreshes the file list. Pinned folders and open documents stay in place, and **Previous Home** restores the last location ([#73](https://github.com/m2ux/prosiform-studio/pull/73)).
 
 ## MarkSpec 0.7.4
 
 ### Folder rail
 
-- Right-click a folder in the file pane and choose **Set as Home** to use it as the Home shortcut. MarkSpec remembers the choice across restarts ([#69](https://github.com/m2ux/markspec/pull/69)).
-- Right-click the **Home** icon and choose **Reset Home to Default** to restore your system home directory ([#69](https://github.com/m2ux/markspec/pull/69)).
+- Right-click a folder in the file pane and choose **Set as Home** to use it as the Home shortcut. MarkSpec remembers the choice across restarts ([#69](https://github.com/m2ux/prosiform-studio/pull/69)).
+- Right-click the **Home** icon and choose **Reset Home to Default** to restore your system home directory ([#69](https://github.com/m2ux/prosiform-studio/pull/69)).
 
 ## MarkSpec 0.7.3
 
 ### Folder rail
 
-- Open the operating system’s home directory from the **Home** icon at the top of the folder rail ([#68](https://github.com/m2ux/markspec/issues/68)).
+- Open the operating system’s home directory from the **Home** icon at the top of the folder rail ([#68](https://github.com/m2ux/prosiform-studio/issues/68)).
 - Right-click a subfolder and choose **Add Folder** to pin it to the rail.
 
 ## MarkSpec 0.7.2
 
 ### Fixes
 
-- Keep the file and folder sidebar context menu open after releasing the right mouse button ([#67](https://github.com/m2ux/markspec/issues/67)).
+- Keep the file and folder sidebar context menu open after releasing the right mouse button ([#67](https://github.com/m2ux/prosiform-studio/issues/67)).
 
 ## MarkSpec 0.7.1
 
 ### Fixes
 
-- Restore Reading Mode, Source Code Mode, or WYSIWYG Editing when closing Source and Preview, based on the mode selected when it opened ([#61](https://github.com/m2ux/markspec/issues/61)).
+- Restore Reading Mode, Source Code Mode, or WYSIWYG Editing when closing Source and Preview, based on the mode selected when it opened ([#61](https://github.com/m2ux/prosiform-studio/issues/61)).
 
 ## MarkSpec 0.7.0
 
 ### Features
 
-- Preview local text files, folders, and paths in JSON, YAML, and TOML values. Config URLs use the same web previews as Markdown links ([#41](https://github.com/m2ux/markspec/issues/41), [#47](https://github.com/m2ux/markspec/issues/47), [#49](https://github.com/m2ux/markspec/issues/49), [#58](https://github.com/m2ux/markspec/issues/58)).
-- Show whitelisted websites, remote Markdown, and GitHub folders in hover previews ([#52](https://github.com/m2ux/markspec/issues/52)).
-- Rotate split panes from the title bar. Each file's tabs, focus, and scroll position move with its pane ([#56](https://github.com/m2ux/markspec/issues/56), [#58](https://github.com/m2ux/markspec/issues/58)).
-- Watch visible workspace directories on demand ([#54](https://github.com/m2ux/markspec/issues/54)).
+- Preview local text files, folders, and paths in JSON, YAML, and TOML values. Config URLs use the same web previews as Markdown links ([#41](https://github.com/m2ux/prosiform-studio/issues/41), [#47](https://github.com/m2ux/prosiform-studio/issues/47), [#49](https://github.com/m2ux/prosiform-studio/issues/49), [#58](https://github.com/m2ux/prosiform-studio/issues/58)).
+- Show whitelisted websites, remote Markdown, and GitHub folders in hover previews ([#52](https://github.com/m2ux/prosiform-studio/issues/52)).
+- Rotate split panes from the title bar. Each file's tabs, focus, and scroll position move with its pane ([#56](https://github.com/m2ux/prosiform-studio/issues/56), [#58](https://github.com/m2ux/prosiform-studio/issues/58)).
+- Watch visible workspace directories on demand ([#54](https://github.com/m2ux/prosiform-studio/issues/54)).
 
 ### Fixes
 
-- Preview relative folder links whose paths contain spaces ([#51](https://github.com/m2ux/markspec/pull/51)).
-- Wait one second for a hover preview, cancel the pending preview on a link press, and move open previews with their links when the document scrolls ([#43](https://github.com/m2ux/markspec/issues/43), [#58](https://github.com/m2ux/markspec/issues/58)).
-- Fit hover panes within the editor, give oversized Mermaid previews the available width, and keep plain Mermaid clicks inline in Reading Mode ([#45](https://github.com/m2ux/markspec/issues/45), [#58](https://github.com/m2ux/markspec/issues/58)).
+- Preview relative folder links whose paths contain spaces ([#51](https://github.com/m2ux/prosiform-studio/pull/51)).
+- Wait one second for a hover preview, cancel the pending preview on a link press, and move open previews with their links when the document scrolls ([#43](https://github.com/m2ux/prosiform-studio/issues/43), [#58](https://github.com/m2ux/prosiform-studio/issues/58)).
+- Fit hover panes within the editor, give oversized Mermaid previews the available width, and keep plain Mermaid clicks inline in Reading Mode ([#45](https://github.com/m2ux/prosiform-studio/issues/45), [#58](https://github.com/m2ux/prosiform-studio/issues/58)).
 
 ## MarkSpec 0.6.1
 
 ### Changes
 
-- Kept Markdown links inside fenced and indented code blocks as written; only inline code shows them as links ([#36](https://github.com/m2ux/markspec/issues/36)).
+- Kept Markdown links inside fenced and indented code blocks as written; only inline code shows them as links ([#36](https://github.com/m2ux/prosiform-studio/issues/36)).
 
 ## MarkSpec 0.6.0
 
 ### Features
 
-- Rendered Markdown links inside code fences and inline code as links: only the link text shows, in the link colour, and it follows and previews like any other link. Clicking into the code to edit it shows its raw text ([#36](https://github.com/m2ux/markspec/issues/36)).
-- Showed a card with the site's icon and name and an **Open** button when the pointer rests on a web link ([#34](https://github.com/m2ux/markspec/issues/34)).
-- Underlined a linked Mermaid node's label while it is hovered ([#35](https://github.com/m2ux/markspec/issues/35)).
-- Sized the link reading pane to the page and its section, and left out the section heading the header already names ([#33](https://github.com/m2ux/markspec/issues/33)).
+- Rendered Markdown links inside code fences and inline code as links: only the link text shows, in the link colour, and it follows and previews like any other link. Clicking into the code to edit it shows its raw text ([#36](https://github.com/m2ux/prosiform-studio/issues/36)).
+- Showed a card with the site's icon and name and an **Open** button when the pointer rests on a web link ([#34](https://github.com/m2ux/prosiform-studio/issues/34)).
+- Underlined a linked Mermaid node's label while it is hovered ([#35](https://github.com/m2ux/prosiform-studio/issues/35)).
+- Sized the link reading pane to the page and its section, and left out the section heading the header already names ([#33](https://github.com/m2ux/prosiform-studio/issues/33)).
 
 ### Changes
 
@@ -106,37 +118,37 @@
 
 ### Features
 
-- Opened a reading pane with a link's target when the pointer rests on the link for about a second, in Reading Mode and while editing, in the split panes and on Mermaid diagram nodes. The pane shows just the linked section, matches the width of the page, and stacks another pane for a link rested on inside it ([#33](https://github.com/m2ux/markspec/issues/33)).
+- Opened a reading pane with a link's target when the pointer rests on the link for about a second, in Reading Mode and while editing, in the split panes and on Mermaid diagram nodes. The pane shows just the linked section, matches the width of the page, and stacks another pane for a link rested on inside it ([#33](https://github.com/m2ux/prosiform-studio/issues/33)).
 
 ## MarkSpec 0.4.0
 
 ### Features
 
-- Showed front matter as tables while editing, as in Reading Mode, with YAML values edited in place in their cells; **Edit source** or the arrow keys open the source ([#31](https://github.com/m2ux/markspec/issues/31)).
-- Added a WYSIWYG Editing button to the title bar, so exactly one of Reading, WYSIWYG, Source and Source and Preview is always selected ([#28](https://github.com/m2ux/markspec/issues/28)).
-- Showed a link's target, fragment included, when hovering it in Reading Mode ([#32](https://github.com/m2ux/markspec/issues/32)).
-- Brought back the pane layout when Source and Preview closes ([#27](https://github.com/m2ux/markspec/issues/27)).
-- Reopened saved documents in Reading Mode after a restart when Reading Mode is the default open mode ([#30](https://github.com/m2ux/markspec/issues/30)).
-- Renamed the Linux packages by Debian convention: the `.deb` is package `markspec` in `markspec_<version>_<amd64|arm64>.deb` and replaces the `marktext` package earlier MarkSpec releases installed ([#29](https://github.com/m2ux/markspec/issues/29)).
+- Showed front matter as tables while editing, as in Reading Mode, with YAML values edited in place in their cells; **Edit source** or the arrow keys open the source ([#31](https://github.com/m2ux/prosiform-studio/issues/31)).
+- Added a WYSIWYG Editing button to the title bar, so exactly one of Reading, WYSIWYG, Source and Source and Preview is always selected ([#28](https://github.com/m2ux/prosiform-studio/issues/28)).
+- Showed a link's target, fragment included, when hovering it in Reading Mode ([#32](https://github.com/m2ux/prosiform-studio/issues/32)).
+- Brought back the pane layout when Source and Preview closes ([#27](https://github.com/m2ux/prosiform-studio/issues/27)).
+- Reopened saved documents in Reading Mode after a restart when Reading Mode is the default open mode ([#30](https://github.com/m2ux/prosiform-studio/issues/30)).
+- Renamed the Linux packages by Debian convention: the `.deb` is package `markspec` in `markspec_<version>_<amd64|arm64>.deb` and replaces the `marktext` package earlier MarkSpec releases installed ([#29](https://github.com/m2ux/prosiform-studio/issues/29)).
 
 ## MarkSpec 0.3.1
 
 ### Fixes
 
-- Wrapped long Mermaid node labels when the window is zoomed, instead of cutting them off on one line ([#26](https://github.com/m2ux/markspec/issues/26)).
+- Wrapped long Mermaid node labels when the window is zoomed, instead of cutting them off on one line ([#26](https://github.com/m2ux/prosiform-studio/issues/26)).
 
 ## MarkSpec 0.3.0
 
 ### Features
 
-- Gave each split pane its own tab bar. Switching, cycling and closing tabs act on that pane's tabs ([#25](https://github.com/m2ux/markspec/issues/25)).
-- Opened documents in an empty pane, when there is one, instead of replacing the document being edited, including files opened from the file pane ([#25](https://github.com/m2ux/markspec/issues/25)).
-- Added dragging tabs between pane tab bars to move a document to another pane ([#25](https://github.com/m2ux/markspec/issues/25)).
-- Kept each folder's panes: selecting another folder in the folder rail sets them aside, and selecting the folder again restores them ([#25](https://github.com/m2ux/markspec/issues/25)).
+- Gave each split pane its own tab bar. Switching, cycling and closing tabs act on that pane's tabs ([#25](https://github.com/m2ux/prosiform-studio/issues/25)).
+- Opened documents in an empty pane, when there is one, instead of replacing the document being edited, including files opened from the file pane ([#25](https://github.com/m2ux/prosiform-studio/issues/25)).
+- Added dragging tabs between pane tab bars to move a document to another pane ([#25](https://github.com/m2ux/prosiform-studio/issues/25)).
+- Kept each folder's panes: selecting another folder in the folder rail sets them aside, and selecting the folder again restores them ([#25](https://github.com/m2ux/prosiform-studio/issues/25)).
 
 ### Fixes
 
-- Kept the previous file open when another file is opened from the file pane while a split pane is empty, instead of replacing it as a preview tab ([#25](https://github.com/m2ux/markspec/issues/25)).
+- Kept the previous file open when another file is opened from the file pane while a split pane is empty, instead of replacing it as a preview tab ([#25](https://github.com/m2ux/prosiform-studio/issues/25)).
 - Left empty panes blank instead of showing a placeholder.
 - Kept a pane's text position and scrollbar width the same when it becomes the editable pane.
 
@@ -144,7 +156,7 @@
 
 ### Features
 
-- Added Halves and Quarters layouts that show documents side by side, with each followed link opening in the pane after the one it is in ([#24](https://github.com/m2ux/markspec/issues/24)).
+- Added Halves and Quarters layouts that show documents side by side, with each followed link opening in the pane after the one it is in ([#24](https://github.com/m2ux/prosiform-studio/issues/24)).
 
 ### Fixes
 
@@ -157,20 +169,20 @@ The first release of MarkSpec, an independent fork of MarkText for writing the s
 ### Features
 
 - Renamed the application MarkSpec. On first start, MarkSpec copies an existing MarkText profile so preferences, sessions and keybindings carry over; MarkText's own profile is left untouched.
-- Added a folder rail with a file list and tab set per folder ([#15](https://github.com/m2ux/markspec/issues/15)).
-- Added a Source and Preview mode that shows the source beside a live, read-only preview ([#23](https://github.com/m2ux/markspec/issues/23)).
-- Added approximate token counts for the document and for each folder down to the current selection ([#18](https://github.com/m2ux/markspec/issues/18), [#20](https://github.com/m2ux/markspec/issues/20)).
-- Opened existing documents in Reading Mode by default ([#22](https://github.com/m2ux/markspec/issues/22)).
-- Enabled GitHub Alerts by default and rendered alerts nested in lists, quotes and other alerts ([#19](https://github.com/m2ux/markspec/issues/19)).
-- Showed the tab bar by default with a title-bar toggle, and removed the Opened Files section ([#14](https://github.com/m2ux/markspec/issues/14), [#16](https://github.com/m2ux/markspec/issues/16)).
-- Moved the document statistics and mode buttons to the right of the title bar, and removed the Reading Mode switch from the statistics popover ([#17](https://github.com/m2ux/markspec/issues/17), [#21](https://github.com/m2ux/markspec/issues/21)).
-- Added a collapsible file pane, left or right placement for the file and contents panes, and a title-bar navigation bar ([#7](https://github.com/m2ux/markspec/issues/7), [#8](https://github.com/m2ux/markspec/issues/8), [#12](https://github.com/m2ux/markspec/issues/12)).
-- Added front matter tables in Reading Mode, page width presets, zoom in Reading Mode and source mode, and full-width source mode with smaller margins ([#1](https://github.com/m2ux/markspec/issues/1), [#3](https://github.com/m2ux/markspec/issues/3), [#4](https://github.com/m2ux/markspec/issues/4), [#5](https://github.com/m2ux/markspec/issues/5), [#6](https://github.com/m2ux/markspec/issues/6), [#9](https://github.com/m2ux/markspec/issues/9), [#10](https://github.com/m2ux/markspec/issues/10), [#11](https://github.com/m2ux/markspec/issues/11)).
-- Added the Cadmium Prism theme ([#13](https://github.com/m2ux/markspec/issues/13)).
+- Added a folder rail with a file list and tab set per folder ([#15](https://github.com/m2ux/prosiform-studio/issues/15)).
+- Added a Source and Preview mode that shows the source beside a live, read-only preview ([#23](https://github.com/m2ux/prosiform-studio/issues/23)).
+- Added approximate token counts for the document and for each folder down to the current selection ([#18](https://github.com/m2ux/prosiform-studio/issues/18), [#20](https://github.com/m2ux/prosiform-studio/issues/20)).
+- Opened existing documents in Reading Mode by default ([#22](https://github.com/m2ux/prosiform-studio/issues/22)).
+- Enabled GitHub Alerts by default and rendered alerts nested in lists, quotes and other alerts ([#19](https://github.com/m2ux/prosiform-studio/issues/19)).
+- Showed the tab bar by default with a title-bar toggle, and removed the Opened Files section ([#14](https://github.com/m2ux/prosiform-studio/issues/14), [#16](https://github.com/m2ux/prosiform-studio/issues/16)).
+- Moved the document statistics and mode buttons to the right of the title bar, and removed the Reading Mode switch from the statistics popover ([#17](https://github.com/m2ux/prosiform-studio/issues/17), [#21](https://github.com/m2ux/prosiform-studio/issues/21)).
+- Added a collapsible file pane, left or right placement for the file and contents panes, and a title-bar navigation bar ([#7](https://github.com/m2ux/prosiform-studio/issues/7), [#8](https://github.com/m2ux/prosiform-studio/issues/8), [#12](https://github.com/m2ux/prosiform-studio/issues/12)).
+- Added front matter tables in Reading Mode, page width presets, zoom in Reading Mode and source mode, and full-width source mode with smaller margins ([#1](https://github.com/m2ux/prosiform-studio/issues/1), [#3](https://github.com/m2ux/prosiform-studio/issues/3), [#4](https://github.com/m2ux/prosiform-studio/issues/4), [#5](https://github.com/m2ux/prosiform-studio/issues/5), [#6](https://github.com/m2ux/prosiform-studio/issues/6), [#9](https://github.com/m2ux/prosiform-studio/issues/9), [#10](https://github.com/m2ux/prosiform-studio/issues/10), [#11](https://github.com/m2ux/prosiform-studio/issues/11)).
+- Added the Cadmium Prism theme ([#13](https://github.com/m2ux/prosiform-studio/issues/13)).
 
 ### Fixes
 
-- Parsed front matter followed directly by a block correctly instead of as a setext heading ([#2](https://github.com/m2ux/markspec/issues/2)).
+- Parsed front matter followed directly by a block correctly instead of as a setext heading ([#2](https://github.com/m2ux/prosiform-studio/issues/2)).
 
 ## 0.23.0
 

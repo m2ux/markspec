@@ -1,10 +1,17 @@
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import AppPaths from '../../../src/main/app/paths'
 import { importLegacyUserData } from '../../../src/main/app/legacyUserData'
 
-describe('importLegacyUserData', () => {
+const { app } = vi.hoisted(() => ({
+  app: { isPackaged: true, getPath: vi.fn(), setPath: vi.fn() }
+}))
+
+vi.mock('electron', () => ({ app }))
+
+describe('desktop profile', () => {
   const roots: string[] = []
   const tempDir = (): string => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'markspec-profile-'))
@@ -53,5 +60,32 @@ describe('importLegacyUserData', () => {
     const target = path.join(base, 'MarkSpec')
     importLegacyUserData(target, path.join(base, 'marktext'))
     expect(fs.existsSync(target)).toBe(false)
+  })
+
+  it('opens the existing installed profile when Electron uses the new product name', () => {
+    const base = tempDir()
+    const installedProfile = path.join(base, 'MarkSpec')
+    fs.mkdirSync(installedProfile)
+    fs.writeFileSync(path.join(installedProfile, 'preferences.json'), '{"theme":"dark"}')
+    app.getPath.mockImplementation((name: string) =>
+      name === 'appData' ? base : path.join(base, 'Prosiform Studio')
+    )
+
+    const paths = new AppPaths()
+
+    expect(paths.userDataPath).toBe(installedProfile)
+    expect(app.setPath).toHaveBeenLastCalledWith('userData', installedProfile)
+    expect(fs.readFileSync(path.join(paths.preferencesPath, 'preferences.json'), 'utf8')).toBe(
+      '{"theme":"dark"}'
+    )
+  })
+
+  it('uses an explicit profile directory in a packaged app', () => {
+    const isolatedProfile = tempDir()
+
+    const paths = new AppPaths(isolatedProfile)
+
+    expect(paths.userDataPath).toBe(isolatedProfile)
+    expect(app.setPath).toHaveBeenLastCalledWith('userData', isolatedProfile)
   })
 })

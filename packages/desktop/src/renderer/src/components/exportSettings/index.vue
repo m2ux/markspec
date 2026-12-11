@@ -155,7 +155,7 @@
           </div>
           <cur-select
             :description="t('exportSettings.theme.theme')"
-            more="https://github.com/m2ux/markspec/blob/develop/packages/website/content/docs/end-user/EXPORT_THEMES.md"
+            :more="`${GITHUB_REPO_URL}/blob/develop/packages/website/content/docs/end-user/EXPORT_THEMES.md`"
             :value="theme"
             :options="themeList"
             :on-change="(value: unknown) => onSelectChange('theme', value)"
@@ -293,6 +293,7 @@ import Range from '@/prefComponents/common/range/index.vue'
 import TextBox from '@/prefComponents/common/textBox/index.vue'
 import { getPageSizeList, getHeaderFooterTypes, getExportThemeList } from './exportOptions'
 import { useI18n } from 'vue-i18n'
+import { GITHUB_REPO_URL } from '@shared/product'
 
 const { t } = useI18n()
 

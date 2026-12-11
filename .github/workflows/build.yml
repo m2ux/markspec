@@ -21,6 +21,7 @@ jobs:
       actions: read
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: linux-x64
@@ -78,6 +79,15 @@ jobs:
         if: matrix.platform == 'macos'
         run: pnpm run build:mac:${{ matrix.arch }}
 
+      - name: Verify macOS display name
+        if: matrix.platform == 'macos'
+        run: |
+          bundle=$(find dist -maxdepth 2 -type d -name MarkSpec.app -print -quit)
+          test -n "$bundle"
+          name=$(swift -e 'import Foundation; print(FileManager.default.displayName(atPath: CommandLine.arguments[1]))' "$bundle")
+          printf '%s\n' "$name"
+          test "${name%.app}" = 'Prosiform Studio'
+
       - name: build-win
         if: matrix.platform == 'windows'
         run: pnpm run build:win:${{ matrix.arch }}
@@ -85,12 +95,14 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: markspec-${{ matrix.name }}
+          name: prosiform-studio-${{ matrix.name }}
           retention-days: 30
           path: |
             dist/*.exe
             dist/*.zip
             dist/*.dmg
+            dist/*.blockmap
+            dist/latest*.yml
             dist/*.AppImage
             dist/*.snap
             dist/*.deb
@@ -98,9 +110,43 @@ jobs:
             dist/*.tar.gz
           if-no-files-found: error
 
+  candidate-manifest:
+    name: Validate candidate updater metadata
+    needs: run-on-pr-head
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: artifacts
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Verify package and updater metadata
+        run: |
+          version=$(node -p "require('./packages/desktop/package.json').version")
+          for arch in amd64 arm64; do
+            deb=(artifacts/*/markspec_"${version}"_"${arch}".deb)
+            [[ "$(dpkg-deb --field "${deb[0]}" Package)" == markspec ]]
+            [[ "$(dpkg-deb --field "${deb[0]}" Architecture)" == "$arch" ]]
+          done
+          python -m pip install PyYAML==6.0.3
+          python scripts/merge-release-artifacts.py artifacts dist "$version"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prosiform-studio-candidate-manifest
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            dist/latest*.yml
+            dist/SHA256SUMS.txt
+
   comment-on-pr:
     name: Comment artifact links on PR
-    needs: run-on-pr-head
+    needs: candidate-manifest
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:

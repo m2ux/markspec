@@ -102,15 +102,15 @@
       "checkUpdates": "更新の確認"
     },
     "marktext": {
-      "title": "MarkSpec",
-      "about": "MarkSpec について",
+      "title": "Prosiform Studio",
+      "about": "Prosiform Studio について",
       "checkUpdates": "更新の確認...",
       "preferences": "環境設定",
       "services": "サービス",
-      "hide": "MarkSpec を隠す",
+      "hide": "Prosiform Studio を隠す",
       "hideOthers": "他を隠す",
       "showAll": "すべて表示",
-      "quit": "MarkSpec を終了"
+      "quit": "Prosiform Studio を終了"
     },
     "view": {
       "view": "表示",
@@ -305,7 +305,7 @@
       "conflict": "移動先に同じ名前の項目が既にあります。名前を変更してからもう一度お試しください。",
       "missing": "移動元または移動先が存在しません。フォルダーを更新してからもう一度お試しください。",
       "permission": "項目を移動できませんでした。フォルダーのアクセス権と、他のアプリケーションが使用していないかを確認してください。",
-      "openElsewhere": "移動する前に、他の MarkSpec ウィンドウで開いているこのファイルと、このフォルダー内のドキュメントを閉じてください。",
+      "openElsewhere": "移動する前に、他の Prosiform Studio ウィンドウで開いているこのファイルと、このフォルダー内のドキュメントを閉じてください。",
       "destinationOpen": "移動先のパスで既にドキュメントが開かれています。閉じてからもう一度お試しください。"
     }
   },
@@ -432,7 +432,7 @@
   },
   "import": {
     "title": "インポートまたは開く",
-    "description": "ここにドラッグして MarkSpec にコンテンツをインポート"
+    "description": "ここにドラッグして Prosiform Studio にコンテンツをインポート"
   },
   "preferences": {
     "title": "環境設定",
@@ -663,7 +663,7 @@
         "lastSuccessTime": "最後の成功時刻",
         "invalidScript": "存在する実行可能なスクリプトのパスを入力してください。"
       },
-      "defaultBehavior": "MarkSpec に画像を貼り付けまたはドラッグした後のデフォルト動作"
+      "defaultBehavior": "Prosiform Studio に画像を貼り付けまたはドラッグした後のデフォルト動作"
     },
     "markdown": {
       "title": "Markdown",
@@ -694,10 +694,10 @@
           "simple": "シンプル"
         },
         "mermaidLightTheme": {
-          "title": "MarkSpec のライトテーマ用 Mermaid テーマ"
+          "title": "Prosiform Studio のライトテーマ用 Mermaid テーマ"
         },
         "mermaidDarkTheme": {
-          "title": "MarkSpec のダークテーマ用 Mermaid テーマ"
+          "title": "Prosiform Studio のダークテーマ用 Mermaid テーマ"
         },
         "plantumlServer": {
           "title": "PlantUML サーバーの URL"
@@ -815,15 +815,15 @@
     "save": "ワークスペースを保存",
     "saveAs": "ワークスペースに名前を付けて保存…",
     "open": "ワークスペースを開く…",
-    "fileType": "MarkSpec ワークスペース",
+    "fileType": "Prosiform Studio ワークスペース",
     "saved": "ワークスペースを保存しました",
     "unavailablePaths": "ワークスペース内の一部のフォルダーまたはファイルを開けませんでした。",
-    "saveFailed": "MarkSpecはこのワークスペースを保存できませんでした。",
-    "openFailed": "MarkSpecはこのワークスペースを開けませんでした。"
+    "saveFailed": "Prosiform Studioはこのワークスペースを保存できませんでした。",
+    "openFailed": "Prosiform Studioはこのワークスペースを開けませんでした。"
   },
   "commands": {
     "mt": {
-      "hide": "MarkSpec を隠す",
+      "hide": "Prosiform Studio を隠す",
       "hideOthers": "他を隠す"
     },
     "file": {
@@ -978,7 +978,7 @@
     "dontSave": "保存しない",
     "fileExists": "ファイルが既に存在します: {filename}",
     "importWarning": "インポート警告",
-    "installPandoc": "Pandoc が見つかりません。インストールするか、環境変数 MARKTEXT_PANDOC に pandoc の実行ファイルのパスを設定して MarkSpec を再起動してください。",
+    "installPandoc": "Pandoc が見つかりません。インストールするか、環境変数 MARKTEXT_PANDOC に pandoc の実行ファイルのパスを設定して Prosiform Studio を再起動してください。",
     "exportWarning": "エクスポートの警告",
     "exportWarningMore": "…ほか {count} 件",
     "replace": "置換",
@@ -993,7 +993,7 @@
     "configSchemaViolation": "設定スキーマ違反",
     "copyError": "コピーエラー",
     "initializationFailed": "初期化に失敗しました {hint}",
-    "otherInstanceDetected": "MarkSpec の別のインスタンスが既に実行中です",
+    "otherInstanceDetected": "Prosiform Studio の別のインスタンスが既に実行中です",
     "startupError": "起動エラー",
     "terminatedDueToError": "エラーにより終了",
     "unexpectedMainProcess": "予期しないメインプロセスエラー",
