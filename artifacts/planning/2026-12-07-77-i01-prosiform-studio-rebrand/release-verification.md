@@ -175,6 +175,7 @@ Run on 2026-12-11 against the PR Build artifacts of #104 head `6cf7c853` ([run 4
 | Commit to tag | Value |
 | --- | --- |
 | Merged head of `i01/e01/develop` | [`bb32d449df041d24a50823787fc90dd52669274a`](https://github.com/m2ux/prosiform-studio/commit/bb32d449df041d24a50823787fc90dd52669274a), the merge of #104. Its tree equals that of the verified head `6cf7c853`, so this readback covers the commit the tag builds |
+| Checks on that commit | All 19 check runs of #102 at `bb32d449` succeed, the five installer builds, Test, E2E and Validate website among them |
 
 | Check | Result |
 | --- | --- |
