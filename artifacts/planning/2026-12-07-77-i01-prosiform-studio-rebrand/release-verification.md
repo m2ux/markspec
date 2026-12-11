@@ -220,6 +220,8 @@ Run on 2026-12-11 against the published [`v0.9.0`](https://github.com/m2ux/prosi
 | Linux upgrade | A second disposable container: `markspec_0.8.2_amd64.deb` installs to `/opt/MarkSpec` and its launch creates the profile, seeded with `fontSize` 17; the published 0.9.0 deb upgrades it to one package `markspec 0.9.0`, removes `/opt/MarkSpec`, leaves `preferences.json` byte-unchanged, and after a 0.9.0 launch `fontSize` is still 17 with `MarkSpec` the only profile folder. 10 of 10 checks pass |
 | Not run | Windows and macOS install smoke: no disposable Windows or macOS environment |
 
+AC3 is met on these results. The user accepted the Windows and macOS gap on 2026-12-11: on those platforms the manifests and old-name update path are verified on the published release and the packaged updater configuration on the pre-tag build, and no installer has been run.
+
 ## Withhold and rollback
 
 - **Before publication.**
