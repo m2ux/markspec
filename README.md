@@ -12,14 +12,14 @@
   <a href="https://github.com/marktext/marktext"><img src="https://img.shields.io/badge/fork%20of-MarkText-555.svg" alt="Fork of MarkText"></a>
 </p>
 
-> [!NOTE]
-> Prosiform Studio is an independent fork of [MarkText](https://github.com/marktext/marktext).
-
 ![The editor showing a folder rail, an agent skill in source and preview, and GitHub alerts](docs/assets/markspec.png)
 
 ## Why Prosiform Studio
 
 Agentic development runs on Markdown: agent guides, skills, rules, specs, prompts and procedures. These files are read by people and by models, live in folders beside the code, and have to fit in a model's context. Prosiform Studio keeps MarkText's fast, clean editor and adapts it to that work.
+
+> [!NOTE]
+> Prosiform Studio is an independent fork of [MarkText](https://github.com/marktext/marktext).
 
 ## What's different from MarkText
 
