@@ -1,3 +1,19 @@
+## MarkSpec 0.8.2
+
+### Fixes
+
+- Links to repeated Markdown headings open and preview the matching numbered fragment, such as `#template-2`. [#93](https://github.com/m2ux/prosiform-studio/pull/93)
+- Bundle Output shows each command’s local launch time with milliseconds, such as `15:33:29.310 › pf …`. The time stays visible in collapsed rows and remains the same when the timezone changes. [#95](https://github.com/m2ux/prosiform-studio/pull/95)
+
+## MarkSpec 0.8.1
+
+### Prosiform bundles
+
+- Set the absolute path to a local `pf` executable in Settings. MarkSpec uses it for bundle generation and presents alternatives from Prosiform’s structured diagnostics. [#87](https://github.com/m2ux/prosiform-studio/pull/87)
+- Generated bundles appear at the bottom of the folder rail, blink when ready, and start with no open tabs. Bundle Output and its visibility belong to the source folder. [#87](https://github.com/m2ux/prosiform-studio/pull/87)
+- Follow a running command with progress dots, copy individual output blocks, and clear the source folder’s command history from the toolbar. Older commands appear in muted gray. [#88](https://github.com/m2ux/prosiform-studio/pull/88)
+- Default output uses `prosiform-bundles/<entry-parent-name>` under the system temporary directory. A successful run replaces the same-named bundle. MarkSpec checks matching replacement documents and sections before offering alternatives for a missing target. [#88](https://github.com/m2ux/prosiform-studio/pull/88)
+
 ## MarkSpec 0.8.0
 
 ### Features

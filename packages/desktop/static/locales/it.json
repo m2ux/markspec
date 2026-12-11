@@ -1093,6 +1093,10 @@
     "resumed": "La modalità modifica è attiva. Il salvataggio automatico è ripreso."
   },
   "bundles": {
+    "executable": "Eseguibile di pf",
+    "executableNote": "Inserisci il percorso assoluto di una build locale di pf. Lascia vuoto per usare pf dal PATH.",
+    "invalidExecutable": "Inserisci il percorso assoluto di un file eseguibile.",
+    "executableSaveFailed": "Impossibile salvare il percorso dell’eseguibile di pf.",
     "generate": "Genera bundle",
     "generating": "Generazione del bundle…",
     "waitingForChoices": "In attesa delle alternative",
@@ -1101,6 +1105,7 @@
     "failed": "Generazione del bundle non riuscita",
     "outputPanel": "Output del bundle",
     "resizeOutput": "Ridimensiona l’output del bundle",
+    "clearOutput": "Cancella output",
     "prettifyJson": "Formatta JSON",
     "showRawOutput": "Mostra originale",
     "decreaseFontSize": "Riduci dimensione del testo",

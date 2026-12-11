@@ -4,7 +4,7 @@
     class="pane-preview"
     :dir="textDirection"
     @click="focusPane"
-    @contextmenu.capture="showBundleMenu($event, file?.pathname, pane)"
+    @contextmenu.capture="showBundleMenu($event, file?.pathname)"
   >
     <div
       v-show="file"
