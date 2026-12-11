@@ -1,0 +1,25 @@
+# Repository rename and live CI verification — December 2026
+
+> Task plan · Created 2026-12-11
+
+## Executive Summary
+
+Rename the original GitHub repository from `m2ux/markspec` to `m2ux/prosiform-studio` in place, so its identity, issues, releases, board and branch rules carry over, and verify that required checks run under the new slug. The rename is gated on a fresh check that the slug is free and on the user's approval of the cutover window.
+
+The repository slug is a public dependency for support links, automation and clones. Renaming in place keeps redirects for issue and release links, while hosted Actions references and project URLs need checking directly. The rebrand reaches `develop` through the I01 initiative branch, so the rename is sequenced with that merge.
+
+## Artifacts
+
+| Artifact | What it holds |
+| --- | --- |
+| [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w01.md) | The rename's analysis, plan, implementation, review and test parts |
+| [Cutover preflight](../2026-12-07-77-i01-prosiform-studio-rebrand/cutover-verification.md) | The live baseline and cutover order captured during preparation |
+
+## Links
+
+| Resource | Link |
+| --- | --- |
+| Epic | [I01:E01 Repository Cutover #79](https://github.com/m2ux/markspec/issues/79) |
+| Initiative | [I01 Prosiform Studio Rebrand #77](https://github.com/m2ux/markspec/issues/77) |
+| Initiative review | [MarkSpec #98](https://github.com/m2ux/markspec/pull/98) |
+| Project board | [Markdown Management](https://github.com/users/m2ux/projects/20) |
