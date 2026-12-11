@@ -197,6 +197,16 @@ class ReleaseAssembly(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'latest-mac.yml: incorrect checksum'):
             merge.merge_artifacts(self.source, self.destination, VERSION)
 
+    def test_refuses_a_manifest_size_that_does_not_match_its_asset(self):
+        build_artifacts(self.source)
+        # The bytes and checksum stay valid, so only the size check can refuse the manifest.
+        path = self.source / 'markspec-linux-x64' / 'latest-linux.yml'
+        document = yaml.safe_load(path.read_text())
+        document['files'][0]['size'] += 1
+        path.write_text(yaml.safe_dump(document, sort_keys=False))
+        with self.assertRaisesRegex(ValueError, 'latest-linux.yml: missing or truncated asset'):
+            merge.merge_artifacts(self.source, self.destination, VERSION)
+
     def test_refuses_a_legacy_checksum_that_does_not_match_its_file(self):
         build_artifacts(self.source)
         path = self.source / 'markspec-linux-x64' / 'latest-linux.yml'
