@@ -227,6 +227,7 @@ test('opens the surviving files and preserves dirty and untitled buffers in the 
     await page.locator('.tabs-container > li').filter({ hasText: 'existing.md' }).click()
     await editor(page).fill('Dirty file text')
     await sendIpcToRenderer(app, 'mt::new-untitled-tab', true)
+    await expect(page.locator('.tabs-container > li.active')).toContainText('Untitled')
     await editor(page).fill('Untitled draft text')
     const workspace = test.info().outputPath('Draft session.workspace')
     await saveWorkspace(app, page, workspace.slice(0, -'.workspace'.length))
