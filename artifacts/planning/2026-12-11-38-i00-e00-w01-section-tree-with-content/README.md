@@ -12,6 +12,7 @@ Every folder-compare comparison is built on this tree. Section statuses, block p
 
 | Artifact | What it holds |
 | --- | --- |
+| [W01 work item](w01.md) | The section tree's declared files, scope, design and required tests |
 
 ## Links
 
