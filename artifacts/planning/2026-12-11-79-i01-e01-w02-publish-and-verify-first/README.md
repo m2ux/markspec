@@ -16,6 +16,7 @@ It is the release existing MarkSpec installs update to through the old repositor
 | [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w02.md) | The work item as the initiative plan scoped it |
 | [Release verification](../2026-12-07-77-i01-prosiform-studio-rebrand/release-verification.md) | The release state, the release plan with its version, tag, commit and 24 expected assets, the AC3 readback steps and the withhold and rollback route |
 | [Validation](validation.md) | The checks of the release version change, its pull request's CI and the pre-tag readback of its PR Build artifacts |
+| [Agent review](agent-review.json) | The independent review passes of the release version change and their findings |
 | [Plan changes](changes.md) | Each plan change the delivery session applied or held |
 
 ## Links
