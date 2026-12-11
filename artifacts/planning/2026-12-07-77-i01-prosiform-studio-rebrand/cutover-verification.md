@@ -31,7 +31,7 @@ Each hard-coded `m2ux/markspec` and how it behaves once the repository is rename
 | `i01/develop` `packages/website/src/lib/downloads.ts` | `availableReleases: 'https://github.com/m2ux/markspec/releases'`, used by the layout, nav, footer, hero and download components and asserted by `downloads.test.tsx` | Redirects. Becomes the same URL as `DOWNLOAD.releases`, so the key is redundant: code change. |
 | `i01/develop` `README.md:62` | `https://github.com/m2ux/markspec/releases/latest` | Redirects. Code change. |
 | `i01/develop` `packages/website/content/docs/end-user/INSTALLATION.md:3`, `LINUX.md:9` | `https://github.com/m2ux/markspec/releases/latest` | Redirects. Code change. |
-| `i01/develop` `packages/website/content/docs/CHANGELOG.md` | 51 links to past pull requests and releases | Redirects. Historical entries stay as written. |
+| `i01/develop` `packages/website/content/docs/CHANGELOG.md` | 51 links to past issues, pull requests and releases, published as the website's Changelog page | Old issue pages answer 404 after the rename, so every link names `m2ux/prosiform-studio` on `i01/e01/develop` (`e55756ee`). |
 | `i01/develop` new-slug references | `electron-builder.yml` publish `repo: prosiform-studio`; `package.json` and `packages/desktop/package.json` homepage and repository; website `REPOSITORY`; issue templates, contributing guide and pull request template | Return 404 until the rename, then resolve directly. No build from `i01/develop` publishes or ships before the rename. |
 | Workflows | `GITHUB_REPOSITORY`, `github.repository` and `context.repo` only; no `uses:` reference to this repository | Follow the new name. |
 | Website build | `fetch-project-info.ts` reads `api.github.com/repos/m2ux/prosiform-studio` | Falls back to the stored snapshot with a warning until the rename, then reads the live repository. |
@@ -58,7 +58,7 @@ Made after the rename, so no link points at a missing repository:
 5. Set `origin` to `git@github.com:m2ux/prosiform-studio.git` in `/home/mike1/projects/dev/markspec` and `.project/develop`, then `git fetch origin` in each.
 6. Run the AC1 readback.
 7. Make the code changes above on `i01/e01/develop` through a task pull request; its run is the first set of checks under the new slug.
-8. Push the E01 base into `i01/develop` once E01's units are delivered; #98's checks then run under the new slug, website validation included. Run the AC2 readback.
+8. Run the AC2 readback on the task pull request's checks.
 
 ### AC1 readback
 
@@ -73,8 +73,9 @@ Made after the rename, so no link points at a missing repository:
 
 ### AC2 readback
 
-- `GET repos/m2ux/prosiform-studio/actions/runs` lists runs for the post-rename head, with Lint, Test, PR Build, Release Check, Validate Licenses, E2E and Validate website succeeding.
+- The first pull request after the rename runs Lint, Test, PR Build, E2E and Validate website under the new slug, and each succeeds.
 - Their run URLs are under `github.com/m2ux/prosiform-studio/actions`.
+- Release Check and Validate Licenses run only when a pull request changes their watched paths, and read the repository through `GITHUB_REPOSITORY` alone. They are recorded when they next run.
 
 ### Recovery
 
@@ -101,7 +102,7 @@ The repository was renamed to `m2ux/prosiform-studio` on 2026-12-11 at about 06:
 | Latest release | `v0.8.2` with 25 assets |
 | Updater feed | the old `releases.atom` answers 301 to the new slug; the old `releases/download/v0.8.2/latest-linux.yml` resolves to the asset |
 | Web redirects | the old repository, release tag, pull request and issue list URLs answer 301 to the new slug |
-| Issue pages | the API redirects every old issue path to the repository id. Rechecked at about 07:20 UTC, the old web pages `/issues/78`, `/issues/85` and `/pull/89` answer 301 to the new slug, while `/issues/63`, `/issues/77` and `/issues/79` answer 404 to an anonymous request; the same issues answer 200 under the new slug |
+| Issue pages | the API redirects every old issue path to the repository id. At about 07:20 UTC some old web issue pages answered 301 and others 404; by 08:30 UTC every old issue page probed (`/issues/1`, `/41`, `/78`, `/85` and others) answers 404 to an anonymous request, while old pull request, release, issue list and new-issue pages answer 301. The same issues answer 200 under the new slug. Old issue links do not resolve, so links the project publishes name the new slug |
 | Board 20 | all 26 items report `repos/m2ux/prosiform-studio` |
 | Branch rules | ruleset `default` (28582154) active, unchanged |
 
