@@ -8,7 +8,7 @@
 
 ### Releases
 
-- Each release publishes once its five automatic installer builds pass: Linux x64 and arm64, Windows x64 and arm64, and Intel macOS. Apple silicon Macs run the Intel build under Rosetta 2; a native arm64 package can be built locally with `pnpm run build:mac:arm64`, as the build guide describes. [#96](https://github.com/m2ux/prosiform-studio/pull/96)
+- Each release publishes once its five automatic installer builds pass: Linux x64 and arm64, Windows x64 and arm64, and Intel macOS. Apple silicon Macs run the Intel build under Rosetta 2; a native arm64 package can be built locally with `pnpm run build:mac:arm64`, as the [build guide](dev/BUILD.md#package-installers) describes. [#96](https://github.com/m2ux/prosiform-studio/pull/96)
 
 ## MarkSpec 0.8.2
 
