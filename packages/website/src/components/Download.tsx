@@ -2,7 +2,13 @@
 
 import Link from 'next/link'
 import { useDeviceTarget } from '@/hooks/useDeviceTarget'
-import { DOWNLOAD, DOWNLOAD_PLATFORMS, PRODUCT_NAME, architectureLabel } from '@/lib/downloads'
+import {
+  DOWNLOAD,
+  DOWNLOAD_PLATFORMS,
+  PRODUCT_NAME,
+  architectureLabel,
+  suitsDevice
+} from '@/lib/downloads'
 import { PROJECT_INFO, RELEASE_DOWNLOADS } from '@/lib/project-info'
 import { EXT_LINK } from '@/lib/links'
 import { SECTIONS } from '@/lib/sections'
@@ -63,7 +69,7 @@ export default function Download() {
                   <span className="download-format-label">{PRIMARY_LABELS[platform.id]}</span>
                   <div className="download-choices">
                     {primary.map((item) => {
-                      const recommended = current && target.architecture === item.architecture
+                      const recommended = suitsDevice(item, target)
                       return (
                         <a
                           className={`download-choice${recommended ? ' download-choice--recommended' : ''}`}
@@ -142,8 +148,8 @@ export default function Download() {
             <summary>Not sure which chip you have?</summary>
             <div>
               <p>
-                <strong>macOS:</strong> Open the Apple menu → About This Mac. Choose Apple Silicon
-                for an Apple M-series chip, or Intel for an Intel processor.
+                <strong>macOS:</strong> One build serves every Mac. On an Apple M-series chip it
+                runs under Rosetta 2, which macOS offers to install on first launch.
               </p>
               <p>
                 <strong>Windows:</strong> Open Settings → System → About → System type. Choose Arm64

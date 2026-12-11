@@ -32,8 +32,8 @@ export const DOWNLOAD_PLATFORMS: {
   {
     id: 'mac',
     label: 'macOS',
-    description: 'Apple Silicon and Intel Macs',
-    architectures: ['arm64', 'x64'],
+    description: 'Intel Macs, and Apple silicon Macs under Rosetta 2',
+    architectures: ['x64'],
     formats: ['dmg', 'zip']
   },
   {
@@ -53,8 +53,18 @@ export const DOWNLOAD_PLATFORMS: {
 ]
 
 export function architectureLabel(platform: Platform, architecture: Architecture): string {
-  if (platform === 'mac') return architecture === 'arm64' ? 'Apple Silicon' : 'Intel'
+  if (platform === 'mac') return 'Intel and Apple silicon'
   return architecture === 'arm64' ? 'Arm64' : 'x64'
+}
+
+// A platform with one build serves every chip on it; otherwise the chips must match.
+export function suitsDevice(
+  download: ReleaseDownload,
+  device: { platform: Platform | null; architecture: Architecture | null }
+): boolean {
+  if (download.platform !== device.platform) return false
+  const platform = DOWNLOAD_PLATFORMS.find((item) => item.id === download.platform)
+  return platform?.architectures.length === 1 || download.architecture === device.architecture
 }
 
 function installerName(
