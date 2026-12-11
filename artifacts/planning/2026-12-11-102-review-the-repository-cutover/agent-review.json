@@ -1,0 +1,101 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/102",
+    "head": "9479fa08b4530580ce8827e997f44b43a23a9fc2",
+    "base": "7cb276e95ddec3ce1adc452d54b85a06e2de58b8",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-11-102-review-the-repository-cutover/agent-review.json",
+    "reviewer": "Claude (independent, pass 1 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T08:30:29Z",
+    "scope": "Pass 1 of PR #102 (i01/e01/develop into i01/develop, base 7cb276e9). Diff: downloads.ts, layout.tsx, Nav, Footer, Hero, Download, DownloadButton, downloads.test.tsx, README.md, INSTALLATION.md, LINUX.md. Whole-tree search at head for m2ux/markspec and other runtime slug dependencies: electron-builder publish config, app-update.yml generation (build scripts pass --publish never, so it comes from electron-builder.yml publish), shared/product.ts GITHUB_REPO_URL and every caller (Help menu, issue creation, preference and command doc links), website REPOSITORY, fetch-project-info API calls, project-info snapshot, sitemap, robots, layout metadata, wrangler.toml, root and desktop package.json homepage and repository, issue templates, CONTRIBUTING and PR template, all workflows. Upgrade path: electron-updater 6.8.12 GitHubProvider, Provider.getBlockMapFiles, builder-util-runtime 9.7.1 HttpExecutor and ElectronHttpExecutor redirect handling (v0.8.2 locks the same versions), plus live probes of the old-slug URLs the shipped updater requests. Cutover record, epic criteria and Actions runs under the new slug. Candidate updater channel files from #99 PR Build run 48734245516. Rejected: MarkSpec as an installed identity (appId com.github.m2ux.markspec, Debian package markspec, executableName markspec, MarkSpec.app, %APPDATA%\\MarkSpec profile, markspec-workspace kind, MARKSPEC_REQUIRE_PF): deliberate continuity from E00 so upgrades replace existing installs; not a repository slug and untouched here.; Differential update from v0.8.2: Provider.getBlockMapFiles derives the old blockmap URL by substituting the old version into the new file name (prosiform-studio-...-0.8.2...blockmap), which does not exist because v0.8.2 assets are markspec-named. electron-updater catches the failure and falls back to a full download, so the update still installs. Caused by E00's asset rename, not the slug change.; Windows latest.yml lists both x64 and arm64 setup files with path set to x64: produced by merge-release-artifacts.py before this change; not slug-related.; Website metadataBase, sitemap URLs and social image pointing at the GitHub repository: design from before this change, already on the new slug, and robots disallows all crawling.; Empty project-info snapshot: the site shows its 'View available releases' fallback to DOWNLOAD.releases, which is correct until W02 publishes branded assets; fetch-project-info already reads api.github.com/repos/m2ux/prosiform-studio.; Old-slug links in engineering planning records and in m2ux/prosiform README: not shipped by this change set; the README link belongs to W03.; #98's pre-rename macos-x64 PR Build failure at 7cb276e9: predates the rename, unrelated to the slug, and #99's macos-x64 build at ca270b70 passed. Folded into P1-02 only as a sign that #98 has no post-rename run.; No automated check asserts that the packaged app-update.yml names repo prosiform-studio: the build scripts pass --publish never, so electron-builder writes it from electron-builder.yml (owner m2ux, repo prosiform-studio). No failure path exists today; noted under criteria as W02 evidence rather than a defect.",
+    "criteria": "{\"AC1\": \"Evidenced. The rename readback records the same repository id 1478859729 and node id R_kgDOWCWb0Q under the new slug, v0.8.2 with 25 assets, board 20's 26 items under repos/m2ux/prosiform-studio, and ruleset 28582154 unchanged. Issues resolve under the new slug (verified 200 for #1, #68 and #79). The record's runbook expected old issue URLs to redirect and they mostly do not; AC1 as worded (the new slug points to the original identity) is still met, and the redirect gap is P1-01.\", \"AC2\": \"Substantially evidenced: #99 ran Lint, Test (Ubuntu, Windows), E2E, Validate website with its full job, five PR Build platforms and candidate updater metadata, all under github.com/m2ux/prosiform-studio/actions. PR #102's own runs at 9479fa08 (Lint, Test, Validate website) have also succeeded, with PR Build and E2E in progress at review time. Gap against the record's own runbook: P1-02.\", \"upgrade_path\": \"Confirmed. A v0.8.2 install has app-update.yml owner m2ux, repo markspec (v0.8.2 electron-builder.yml) and runs electron-updater 6.8.12 with builder-util-runtime 9.7.1, the same as head. GitHubProvider requests github.com/m2ux/markspec/releases.atom, then /releases/latest with Accept application/json for the tag, then /releases/download/<tag>/latest*.yml; resolveFiles builds installer URLs with the same old basePath. ElectronHttpExecutor makes requests with redirect manual and follows up to 10 redirects via prepareRedirectUrlOptions; the multiple-range differential downloader does the same. Live probes: releases.atom 301 to the new slug, with feed entries linking /m2ux/prosiform-studio/releases/tag/vX (hrefRegExp /tag/(v?[^/]+)$ is slug-agnostic); /releases/latest 301 then JSON tag_name v0.8.2; /releases/download/v0.8.2/latest-linux.yml and latest.yml 301; an old-slug AppImage download follows 301 then 302 to a 206 range response. A future release under the new slug is therefore found and downloaded, provided no repository ever takes the name m2ux/markspec (recorded as an invariant).\", \"W02_readiness\": \"The change set has nothing missing that W02 needs from the slug side: publish config, GITHUB_REPO_URL, website REPOSITORY and release links are on the new slug; release.yml uses GITHUB_REPOSITORY only. #99's candidate channel files (latest.yml, latest-linux.yml, latest-mac.yml) list prosiform-studio-named assets plus markspec_0.9.0-dev_amd64.deb. The packaged updater config is confirmed: resources/app-update.yml extracted from #99's prosiform-studio-win-x64-0.9.0-dev-setup.exe reads owner m2ux, repo prosiform-studio, provider github, updaterCacheDirName marktext-updater. No workflow asserts this, so W02's AC3 evidence should repeat the readback on the release build.\"}",
+    "validation": "At head, with node_modules symlinked from the main checkout and removed afterwards (worktree status clean): website download listing tests 9/9 passed, project info tests 4/4 passed, website tsc --noEmit passed. No availableReleases reference remains in packages or README. Repository-wide grep finds m2ux/markspec only in CHANGELOG.md. Live curl probes of old-slug updater, release, issue, pull and menu URLs as cited. Downloaded #99's windows-x64 candidate artifact and the candidate manifest; extracted resources/app-update.yml from the NSIS payload (repo prosiform-studio). gh api listing of Actions runs under m2ux/prosiform-studio for 7cb276e9, ca270b70 and 9479fa08. Read electron-updater GitHubProvider.js, Provider.js, AppUpdater.js, electronHttpExecutor.js, multipleRangeDownloader.js and builder-util-runtime httpExecutor.js in node_modules.",
+    "findings": [
+      {
+        "description": "The published Changelog page links past issues as https://github.com/m2ux/markspec/issues/N (39 lines; e.g. lines 39, 46, 52, 58-61, 66-67, 73, 80-82, 99-104, 110, 116-123, 131, 144-157). Since the rename these old issue web URLs answer 404 to an anonymous request: /issues/1, /41, /61, /63, /67, /68, /79 and /85 all returned 404 on 2026-12-11 around 08:10 UTC, while the same numbers return 200 under m2ux/prosiform-studio. Old /pull/N, /releases, /issues (list) and /issues/new do answer 301. The cutover record's slug-reference row for CHANGELOG.md says 'Redirects. Historical entries stay as written', and its own rename readback already saw /issues/63, /77 and /79 return 404; /issues/85, recorded as 301 at 07:20, now returns 404 too. The epic proposal also promises to 'confirm old issue and release links still resolve'. The changelog is user-facing: docs-nav.ts:109 publishes it as the website's Changelog page.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/e55756eef84f0372d1fe1315d0aabea8ef52487b"
+      },
+      {
+        "description": "AC2 is ticked on #99's runs, but the record's runbook defines the AC2 readback differently: step 8 runs it on #98 after E01 is pushed into i01/develop, and the AC2 readback list requires Release Check and Validate Licenses to succeed. Neither workflow has run under the new slug: their latest runs are on i01/develop at 7cb276e9, 06:50 UTC, before the 06:55 rename. That same pre-rename #98 run is also the last PR Build on the initiative review, and its macos-x64 job failed. The AC2 result table explains why #99 did not trigger the two path-filtered workflows, but it does not reconcile that with the runbook, so the record holds two conflicting definitions of AC2 evidence.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/e55756eef84f0372d1fe1315d0aabea8ef52487b"
+      }
+    ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/102",
+    "head": "e55756eef84f0372d1fe1315d0aabea8ef52487b",
+    "base": "7cb276e95ddec3ce1adc452d54b85a06e2de58b8",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-11-102-review-the-repository-cutover/agent-review.json",
+    "reviewer": "Claude (independent, pass 2 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T08:30:29Z",
+    "scope": "Pass 2 of PR #102: the P1-01 fix commit e55756ee (CHANGELOG.md link rewrite, diffed against 9479fa08) and the P1-02 record fix 79e92434 on origin/engineering (cutover-verification.md CHANGELOG row, runbook step 8, AC2 readback, Issue pages row). Also read release-check.yml, validate-licenses.yml, the scripts they run and .github/actions/setup, the website Changelog wiring (docs-nav.ts, markdown.ts, build-docs-index.ts, docs-index.json), and live-probed every rewritten URL plus the old-name equivalents. Rejected: Old-name links elsewhere: none remain. The remaining 'markspec' strings (deb asset names, legacy data paths and the like) are outside pass 2 scope and were settled in pass 1.; Line 128 of the record ('their workflow, release scripts, package.json or pnpm-lock.yaml') leaves out build.yml and release.yml from Release Check's watched paths. That text comes from 979530d1, not from this fix, and the new AC2 bullet ('watched paths') is accurate. Not raised.",
+    "criteria": "{\"AC1\": \"Unchanged by this pass; checked.\", \"AC2\": \"Met. Required checks (Lint, Test, PR Build, E2E, Validate website) ran under the new slug on #99, and all succeeded. Release Check and Validate Licenses are path-triggered and do not depend on the slug. The record now states this consistently.\", \"AC3\": \"Open (W02).\", \"AC4\": \"Open (W03).\"}",
+    "validation": "[\"git diff 9479fa08..e55756ee: 1 file, 51 lines changed. Reversing the host substitution gives a file identical to the old one.\", \"grep -rI m2ux/markspec over the tree: no matches.\", \"curl -L anonymous probe of all 58 distinct rewritten URLs: 58 x 200.\", \"curl -L of the old-name equivalents: 18 x 200 (all 10 pulls and 8 issues), 40 x 404. A re-probe of 11 old issues at 08:26 UTC flipped several results.\", \"Website (node_modules symlinked, then removed; tree clean at e55756ee): test:markdown 4/4 pass; downloads + project-info tests 13/13 pass.\", \"renderMarkdown('CHANGELOG.md'): 69 prosiform-studio hrefs, 0 old hrefs, 0 anchor/number mismatches. The Changelog page is wired at docs-nav.ts:109. No test snapshots changelog links.\"]",
+    "findings": [
+      {
+        "description": "The Issue pages row says that by 08:30 UTC every old issue page probed answers 404. Live probes show the behaviour is intermittent per request, not settled. In a full sweep of the 48 old changelog issue URLs, 8 (/issues/5, 6, 18, 24, 43, 58, 61, 68) answered 301 to the new slug and 40 answered 404. Pass 1 had seen /61 and /68 return 404 at about 08:10. A re-probe at 08:26 UTC had /issues/41 and /77 redirecting, while /5, /18, /61 and /68 now answered 404. The row's conclusion (old issue links cannot be relied on, so published links name the new slug) still holds.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/60ab34a0d5b0a65d2a0946cf829d69f816331123"
+      },
+      {
+        "description": "The CHANGELOG row says '51 links to past issues, pull requests and releases'. The file has 51 lines carrying 69 links (58 distinct), to issues and pull requests only. No release links exist.",
+        "severity": "nit",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/60ab34a0d5b0a65d2a0946cf829d69f816331123"
+      }
+    ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/102",
+    "head": "e55756eef84f0372d1fe1315d0aabea8ef52487b",
+    "base": "7cb276e95ddec3ce1adc452d54b85a06e2de58b8",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-11-102-review-the-repository-cutover/agent-review.json",
+    "reviewer": "Claude (independent, pass 3 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T08:30:29Z",
+    "scope": "Pass 3 of PR #102: the diff 60ab34a0~1..60ab34a0 to artifacts/planning/2026-12-07-77-i01-prosiform-studio-rebrand/cutover-verification.md (lines 34, 105, 128), checked against release-check.yml and validate-licenses.yml at e55756ee, CHANGELOG.md on i01/develop (7cb276e9) and e55756ee, and live anonymous probes of old issue URLs. Also re-read the whole record at origin/engineering for internal consistency and consistency with the code head. Rejected: Line 78 (AC2: 'run only when a pull request changes their watched paths'): Validate Licenses also runs on push to develop, but the bullet concerns pull-request evidence, so it is accurate in context.; Line 34 counts against i01/develop, not e55756ee: both have the same 69 links on 51 lines, so the number holds either way.; 'the release scripts' (line 128) is not explicit, but it matches the two scripts/*.py paths exactly. Not raised.; Pull request, release, issue list and new-issue redirects (line 105): /pull/99 answered 301 in this pass. No contradiction.",
+    "criteria": "Criteria hold as earlier passes recorded.",
+    "validation": "[\"git diff 60ab34a0~1 60ab34a0: one file, lines 34, 105 and 128 changed.\", \"git rev-parse HEAD in the code checkout: e55756eef84f0372d1fe1315d0aabea8ef52487b.\", \"grep on: release-check.yml and validate-licenses.yml paths read directly.\", \"CHANGELOG.md on origin/i01/develop: 51 lines with m2ux/markspec; 57 issues and 12 pull links (69). At e55756ee: 69 m2ux links (48 distinct issues, 10 distinct pulls) and 5 third-party github links.\", \"git diff --name-only origin/i01/develop..e55756ee: 12 files, CHANGELOG.md among them.\", \"curl anonymous, about 08:27-08:28 UTC. Old /issues/1: 301, 301, then 404 x4. /29: 301 x2. /5, /41, /78, /79, /85: 404. Old /pull/99: 301. New /issues/41: 200.\"]",
+    "findings": [
+      {
+        "description": "The row now says old issue pages resolve intermittently, but its last sentence still says 'Old issue links do not resolve'. That is the absolute claim the fix removed. Line 34 uses the accurate wording, 'do not resolve reliably'.",
+        "severity": "nit",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/6ea4ebf077284d71607564b15c3342bcbb3b39b1"
+      },
+      {
+        "description": "The sweep is timed '08:26 UTC'. Pass 2's record puts the full 48-URL sweep (8 redirects, 40 404s) before 08:26. At 08:26 it re-probed only 11 old issues, and several results flipped. The record may be attaching the re-probe's time to the full sweep. Low confidence: the only source is pass 2's notes.",
+        "severity": "nit",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/6ea4ebf077284d71607564b15c3342bcbb3b39b1"
+      },
+      {
+        "description": "The section 'Code changes on i01/e01/develop' lists only the availableReleases removal and the README, INSTALLATION and LINUX release links. Line 34 and the code head (e55756ee) also rewrite the CHANGELOG links to the new slug. The section is therefore incomplete against both the record and the branch.",
+        "severity": "nit",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/6ea4ebf077284d71607564b15c3342bcbb3b39b1"
+      },
+      {
+        "description": "The AC1 readback still expects https://github.com/m2ux/markspec/issues/79 to redirect, and line 26 says GitHub redirects all web traffic for the old name. The readback (line 105) shows that old issue web pages do not redirect reliably: /issues/79 answered 404 twice at 08:28. The record never says this AC1 item is unmet or replaced (for example by the API redirect, or by the release-tag redirect alone).",
+        "severity": "nit",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/6ea4ebf077284d71607564b15c3342bcbb3b39b1"
+      }
+    ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/102",
+    "head": "e55756eef84f0372d1fe1315d0aabea8ef52487b",
+    "base": "7cb276e95ddec3ce1adc452d54b85a06e2de58b8",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-11-102-review-the-repository-cutover/agent-review.json",
+    "reviewer": "Claude (independent, pass 4 of review-fix cycle)",
+    "reviewed_at": "2026-12-11T08:30:29Z",
+    "scope": "Pass 4 of PR #102: the diff 6ea4ebf0~1..6ea4ebf0 to artifacts/planning/2026-12-07-77-i01-prosiform-studio-rebrand/cutover-verification.md (lines 26, 49, 68, 106), a live check of GET repos/m2ux/markspec/issues/79, and one full read of the record at origin/engineering for internal consistency and consistency with the code head e55756ee. Rejected: Line 105 (Web redirects) and line 106 (Old pull request, release, issue list and new-issue pages answer 301) overlap. This is repetition, not a contradiction; style only.; Line 49 'CHANGELOG.md' vs line 34's full path packages/website/content/docs/CHANGELOG.md: the same file; the short name follows the style of the README/INSTALLATION/LINUX bullet.; Line 26 'most web pages' vs line 105 listing which pages redirect: consistent, since 105/106 name exactly the redirecting kinds and the one intermittent kind.",
+    "criteria": "Criteria hold as earlier passes recorded.",
+    "validation": "[\"git fetch origin engineering; origin/engineering tip is 6ea4ebf077284d71607564b15c3342bcbb3b39b1.\", \"git diff 6ea4ebf0~1 6ea4ebf0: one file, four hunks (lines 26, 49, 68, 106).\", \"gh api repos/m2ux/markspec/issues/79 (GH_TOKEN and GITHUB_TOKEN unset, full host permissions): resolves to m2ux/prosiform-studio issue 79.\", \"git rev-parse HEAD in the code checkout: e55756eef84f0372d1fe1315d0aabea8ef52487b.\", \"git grep at e55756ee: no m2ux/markspec in CHANGELOG.md, README.md, end-user docs or downloads.ts; no availableReleases anywhere; 51 CHANGELOG lines with m2ux/prosiform-studio (matches line 34's 51 lines).\", \"Full record read once (129 lines); no contradictions or factual errors found.\"]",
+    "findings": []
+  }
+]
