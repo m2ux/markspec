@@ -1,3 +1,15 @@
+## Prosiform Studio 0.9.0
+
+### Prosiform Studio
+
+- MarkSpec is now Prosiform Studio, developed at [m2ux/prosiform-studio](https://github.com/m2ux/prosiform-studio). The window title, About dialog, command-line output, launcher and installers show the new name and the Prosiform mark. [#84](https://github.com/m2ux/prosiform-studio/pull/84), [#89](https://github.com/m2ux/prosiform-studio/pull/89)
+- An installed MarkSpec updates to Prosiform Studio in place. Settings and workspaces stay in the `MarkSpec` profile folder, the Linux package and the command keep the name `markspec`, and the macOS app keeps the bundle name `MarkSpec.app` so it replaces the installed copy. [#84](https://github.com/m2ux/prosiform-studio/pull/84)
+- Installer files are named `prosiform-studio-*`, except the Debian package, which keeps the name `markspec_<version>_<arch>.deb`. The Linux deb installs to `/opt/Prosiform Studio`. [#89](https://github.com/m2ux/prosiform-studio/pull/89)
+
+### Releases
+
+- Each release publishes once its five automatic installer builds pass: Linux x64 and arm64, Windows x64 and arm64, and Intel macOS. Apple silicon Macs run the Intel build under Rosetta 2; a native arm64 package can be built locally with `pnpm run build:mac:arm64`, as the [build guide](dev/BUILD.md#package-installers) describes. [#96](https://github.com/m2ux/prosiform-studio/pull/96)
+
 ## MarkSpec 0.8.2
 
 ### Fixes
