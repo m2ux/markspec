@@ -17,3 +17,15 @@ Both passed on the delivery tree. Lint reported 156 warnings and zero errors. Th
 ## PR Build installers
 
 Read the PR Build artifacts for the delivery revision. Check for `0.10.0-dev` in the Linux, Windows and macOS installer filenames. AC1 also requires both manifests to carry that version on `develop` after merge.
+
+[PR #111](https://github.com/m2ux/prosiform-studio/pull/111) passed [PR Build](https://github.com/m2ux/prosiform-studio/actions/runs/48810981096) at `a5f69d5f60a234abde13f3b4a1c82ffbe1c008c5`. The [candidate manifest artifact](https://github.com/m2ux/prosiform-studio/actions/runs/48810981096/artifacts/16537768122) lists these installers in `SHA256SUMS.txt`:
+
+| Target | Installer |
+| --- | --- |
+| Linux x64 | `prosiform-studio-linux-x86_64-0.10.0-dev.AppImage` |
+| Linux arm64 | `prosiform-studio-linux-arm64-0.10.0-dev.AppImage` |
+| Windows x64 | `prosiform-studio-win-x64-0.10.0-dev-setup.exe` |
+| Windows arm64 | `prosiform-studio-win-arm64-0.10.0-dev-setup.exe` |
+| macOS x64 | `prosiform-studio-mac-x64-0.10.0-dev.dmg` |
+
+All four updater manifests declare `0.10.0-dev`. The candidate updater metadata check passed.
