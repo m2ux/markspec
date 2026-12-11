@@ -59,7 +59,7 @@ See the [user guide](packages/website/content/docs/end-user/BASICS.md) for pane 
 
 ## Install
 
-Download the installer for your platform from [GitHub Releases](https://github.com/m2ux/markspec/releases/latest). Branded releases use these filenames:
+Download the installer for your platform from [GitHub Releases](https://github.com/m2ux/prosiform-studio/releases/latest). Branded releases use these filenames:
 
 | Platform | Files                                                                                                                                       |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
