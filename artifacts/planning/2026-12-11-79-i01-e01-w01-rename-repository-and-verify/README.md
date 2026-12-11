@@ -12,7 +12,8 @@ The repository slug is a public dependency for support links, automation and clo
 
 | Artifact | What it holds |
 | --- | --- |
-| [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w01.md) | The rename's analysis, plan, implementation, review and test parts |
+| [W01](w01.md) | The rename's analysis, plan, implementation, review and test parts |
+| [Planned work item](../2026-12-07-77-i01-prosiform-studio-rebrand/e01/w01.md) | The work item as the initiative plan scoped it |
 | [Cutover preflight](../2026-12-07-77-i01-prosiform-studio-rebrand/cutover-verification.md) | The live baseline and cutover order captured during preparation |
 
 ## Links
