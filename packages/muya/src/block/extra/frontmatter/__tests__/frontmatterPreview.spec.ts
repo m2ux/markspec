@@ -82,6 +82,20 @@ describe('frontmatterPreview', () => {
         expect(el.querySelector('td')!.textContent).toBe('<img src=x onerror=alert(1)>');
     });
 
+    it('preserves literal text while adding previews for structured metadata links', () => {
+        const el = preview(bootMuya(YAML));
+        expect(el.querySelector('th a')?.getAttribute('href')).toBe('a.md#flow');
+        expect(el.querySelector('td[data-path] > a')?.getAttribute('href')).toBe('b.md#graph');
+
+        const text = 'See [guide](<some file.md> "Guide") and https://example.com/.';
+        const links = JSON.stringify([text, '[bad](javascript:alert(1))', 'ordinary text']);
+        const json = preview(bootMuya(`{\n"links": ${links}\n}\n\nBody\n`));
+        expect([...json.querySelectorAll('a')].map(link => link.getAttribute('href')))
+            .toEqual(['some file.md', 'https://example.com/']);
+        expect(json.querySelector('td[data-path]')?.textContent).toBe(text);
+        expect(json.querySelector('a')?.title).toBe('Guide');
+    });
+
     it('stays empty for invalid YAML or a bare scalar so the source shows instead', () => {
         expect(preview(bootMuya('---\nkey: [unclosed\n---\n\nBody\n')).childElementCount).toBe(0);
         expect(preview(bootMuya('---\njust text\n---\n\nBody\n')).childElementCount).toBe(0);
@@ -193,12 +207,13 @@ describe('frontmatterPreview', () => {
         });
 
         it('drops the edit on Escape', () => {
-            const muya = bootMuya('---\ntitle: One\n---\n\nBody\n');
-            const cell = valueCell(muya, 'One');
+            const muya = bootMuya('---\ntitle: one.md\n---\n\nBody\n');
+            const cell = valueCell(muya, 'one.md');
 
             edit(cell, 'Two', 'Escape');
-            expect(cell.textContent).toBe('One');
-            expect(muya.getMarkdown()).toBe('---\ntitle: One\n---\n\nBody\n');
+            expect(cell.textContent).toBe('one.md');
+            expect(cell.querySelector('a')?.getAttribute('href')).toBe('one.md');
+            expect(muya.getMarkdown()).toBe('---\ntitle: one.md\n---\n\nBody\n');
         });
 
         it('leaves values read-only in reading mode and in JSON front matter', () => {

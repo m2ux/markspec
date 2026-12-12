@@ -2,8 +2,11 @@ import type { Muya } from '../../../muya';
 import type { IFrontmatterMeta, IFrontmatterState, TState } from '../../../state/types';
 import type { FrontmatterPath } from './frontmatterEdit';
 import type Frontmatter from './index';
+import { Lexer } from 'marked';
 import { parse } from 'yaml';
 import logger from '../../../utils/logger';
+import { decodeMarkdownString } from '../../../utils/markdownEscape';
+import { sanitizeHyperlink } from '../../../utils/url';
 import Parent from '../../base/parent';
 import { setYamlScalar } from './frontmatterEdit';
 
@@ -33,6 +36,38 @@ const toggleTargets = new WeakMap<Element, HTMLTableCellElement>();
 const valuePaths = new WeakMap<Element, FrontmatterPath>();
 
 const pathKey = (path: FrontmatterPath) => JSON.stringify(path);
+
+// A bare file reference occupies the entire scalar.
+const FILE_REFERENCE = /^(?:(?:\.{1,2}[/\\]|[/\\]|[a-z]:[/\\])[^\s<>"'#]+|[\p{L}\p{N}_%./\\-]+\.(?:md|markdown|json|yaml|yml|toml|txt))(?:#[^\s<>"']+)?$/iu;
+
+function renderScalar(node: HTMLElement, text: string): void {
+    node.replaceChildren();
+    const appendLink = (label: string, href: string, title = '') => {
+        const anchor = document.createElement('a');
+        anchor.className = 'mu-frontmatter-link';
+        anchor.setAttribute('href', href);
+        anchor.draggable = false;
+        anchor.textContent = label;
+        if (title)
+            anchor.title = title;
+        node.append(anchor);
+    };
+    const reference = text.trim();
+    if (FILE_REFERENCE.test(reference) && sanitizeHyperlink(reference)) {
+        const start = text.indexOf(reference);
+        node.append(text.slice(0, start));
+        appendLink(reference, reference);
+        node.append(text.slice(start + reference.length));
+        return;
+    }
+    for (const token of Lexer.lexInline(text)) {
+        const href = token.type === 'link' && sanitizeHyperlink(decodeMarkdownString(token.href));
+        if (href)
+            appendLink(token.raw, href, decodeMarkdownString(token.title ?? ''));
+        else
+            node.append(token.raw);
+    }
+}
 
 function makeToggle(header: HTMLTableCellElement, valueCell: HTMLTableCellElement, value: unknown) {
     if (!isStructured(value))
@@ -68,7 +103,9 @@ function cell(tag: 'td' | 'th', value: unknown, path?: FrontmatterPath): HTMLTab
         node.append(renderValue(value, false, path ?? []));
         return node;
     }
-    if (value instanceof Date)
+    if (typeof value === 'string')
+        renderScalar(node, value);
+    else if (value instanceof Date)
         node.textContent = value.toISOString();
     else if (value != null)
         node.textContent = String(value);
@@ -166,12 +203,16 @@ class FrontmatterPreview extends Parent {
     private _commit(valueCell: HTMLElement, next: EventTarget | null): void {
         const path = valuePaths.get(valueCell);
         const input = valueCell.textContent ?? '';
-        if (!path || !this._canEdit || input === valueCell.dataset.value)
+        if (!path || !this._canEdit)
             return;
+        if (input === valueCell.dataset.value) {
+            renderScalar(valueCell, input);
+            return;
+        }
         const content = this._frontmatter.lastContentInDescendant();
         const text = content ? setYamlScalar(content.text, path, input) : null;
         if (!content || text === null) {
-            valueCell.textContent = valueCell.dataset.value ?? '';
+            renderScalar(valueCell, valueCell.dataset.value ?? '');
             return;
         }
         this._nextFocusPath = next instanceof HTMLElement && this.domNode!.contains(next)
@@ -209,6 +250,8 @@ class FrontmatterPreview extends Parent {
                 this._commit(event.target, event.relatedTarget);
         });
         domNode.addEventListener('click', (event) => {
+            if (event.target instanceof Element && event.target.closest('a.mu-frontmatter-link'))
+                event.preventDefault();
             if (event.target instanceof Element && event.target.closest('.mu-frontmatter-edit-source'))
                 this.editSource();
         });

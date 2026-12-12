@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { getMarkdownContent, launchWithMarkdown } from './helpers'
 
-const markdown = '---\ntitle: First draft  # kept\nstatus: draft\ntags:\n  - one\n---\n\n# Heading\n\nBody text.\n'
+const markdown = '---\ntitle: first.md  # kept\nstatus: draft\ntags:\n  - one\n---\n\n# Heading\n\nBody text.\n'
 
 test('WYSIWYG editing shows front matter as tables whose values are edited in place', async() => {
   const { app, page } = await launchWithMarkdown(markdown, { preferences: { language: 'en' } })
@@ -11,7 +11,7 @@ test('WYSIWYG editing shows front matter as tables whose values are edited in pl
     await expect(frontmatter.locator('.mu-frontmatter-preview table').first()).toBeVisible()
     await expect(frontmatter.locator('.mu-code')).toBeHidden()
 
-    await cell('First draft').click()
+    await cell('first.md').locator('a').click()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
     await page.keyboard.type('Second draft')
     // Moving to another cell keeps the first edit and focuses the cell clicked.

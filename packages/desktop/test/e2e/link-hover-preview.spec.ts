@@ -678,6 +678,30 @@ test('pressing a link cancels its pending hover preview and releasing follows it
 })
 
 for (const mode of ['read', 'edit'] as const) {
+  test(`metadata keys and values open the document link preview (${mode})`, async() => {
+    const dir = writeDocs()
+    const source = path.join(dir, 'metadata.md')
+    fs.writeFileSync(source, '---\nsubstitutions:\n  flows/prepare.md#harness-flow: "[Next](flows/next.md)"\n---\n\n# Metadata\n')
+    const { app, page } = await launchElectron([source], {
+      preferences: { language: 'en', defaultOpenMode: mode, frontmatterCollapsed: false }
+    })
+    try {
+      await waitForEditor(page)
+      const metadata = page.locator('.editor-component .mu-frontmatter-preview')
+      await metadata.locator('th a').hover()
+      await expect(panes(page).getByText('Flow text')).toBeVisible()
+      await expect(panes(page).getByText('Intro text.')).toBeHidden()
+      await page.mouse.move(1, 1)
+      await expect(panes(page)).toHaveCount(0)
+
+      await metadata.locator('td[data-path] > a').hover()
+      await expect(panes(page).getByText('Next text.')).toBeVisible()
+    } finally {
+      await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   test(`resting on a link opens a reading pane with its section (${mode})`, async() => {
     test.setTimeout(90000)
     const dir = writeDocs()
