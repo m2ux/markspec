@@ -10,16 +10,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fixtures import (SCRIPTS, commit_branches, declared, git, hotfix, initiative_body, issue, item, links, pr, run,
-                      tooling, url, work_item)
+from fixtures import (SCRIPTS, WORK_ITEM, commit_branches, declared, git, hotfix, initiative_body, issue, item,
+                      links, pr, run, tooling, url, write_inventory)
 from test_agent_review import reviewed_pr
 
 sys.path.insert(0, str(SCRIPTS))
 import board  # noqa: E402
+import title_tags  # noqa: E402
 import deliver  # noqa: E402
 import kinds  # noqa: E402
 import priority  # noqa: E402
-import sync  # noqa: E402
+import issue_records  # noqa: E402
 
 RECORDS = 'https://github.com/o/r/tree/engineering/artifacts/planning'
 TODAY = '2026-10-06'
@@ -75,24 +76,25 @@ def survey(items: list[dict], prs: list[dict] | None = None, *args: str,
         return done.stdout
 
 
-def planned(root: Path, *components: tuple[str, str]) -> tuple[list[str], dict[str, str]]:
-    """The --engineering arguments of a checkout holding each (task, component) work item, and
-    each task's row id linking its file."""
+def planned(root: Path, *inventories: tuple[str, ...]) -> tuple[list[str], dict[str, str]]:
+    """The --engineering arguments for each work item and its files, and row ids linking the items."""
     checkout = root / 'engineering'
     folder = checkout / 'artifacts' / 'planning' / 'record'
     folder.mkdir(parents=True)
     ids = {}
-    for task, component in components:
-        (folder / f'{task.lower()}.md').write_text(work_item(component))
-        ids[task] = f'[{task}](https://github.com/o/r/blob/engineering/artifacts/planning/record/{task.lower()}.md)'
+    for task, *files in inventories:
+        item = folder / f'{task.lower()}.md'
+        item.write_text(WORK_ITEM, encoding='utf-8')
+        write_inventory(item, tuple(files))
+        ids[task] = f'[{task}](https://github.com/o/r/blob/engineering/artifacts/planning/record/{item.name})'
     return ['--engineering', str(checkout)], ids
 
 
 THREE_BASES = ('--bases', 'i07/e00/main,i07/e00/workflows,i07/e00/workspace')
 
 
-def edit(body_issue: dict, *args: str, records: dict[str, dict[str, str]] | None = None,
-         status: str | None = 'Ready') -> tuple[str, str, int]:
+def edit(body_issue: dict, *args: str, records: dict[str, dict[str, str | bytes]] | None = None,
+         status: str | None = 'Ready', initial_output: str = '') -> tuple[str, str, int]:
     """Run an edit; records gives each planning folder's files, written to an engineering checkout
     passed as --engineering. A reservation reads the board items, where the epic stands at status,
     or is absent when status is None."""
@@ -100,6 +102,8 @@ def edit(body_issue: dict, *args: str, records: dict[str, dict[str, str]] | None
         root = Path(tmp)
         path, fixed = root / 'issue.json', root / 'fixed.md'
         path.write_text(json.dumps(body_issue))
+        if initial_output:
+            fixed.write_text(initial_output)
         extra = []
         if '--reserve' in args:
             items_path = root / 'items.json'
@@ -110,16 +114,24 @@ def edit(body_issue: dict, *args: str, records: dict[str, dict[str, str]] | None
             for folder, files in records.items():
                 (checkout / 'artifacts' / 'planning' / folder).mkdir(parents=True)
                 for name, text in files.items():
-                    (checkout / 'artifacts' / 'planning' / folder / name).write_text(text)
+                    (checkout / 'artifacts' / 'planning' / folder / name).write_bytes(
+                        text if isinstance(text, bytes) else text.encode('utf-8'))
             extra += ['--engineering', str(checkout)]
         done = run('deliver.py', '--epic', str(path), '--fix', str(fixed), '--date', TODAY, *args, *extra)
         return done.stdout + done.stderr, fixed.read_text() if fixed.exists() else '', done.returncode
 
 
 def record(*tasks: str) -> dict[str, str]:
-    """A planning folder's files: each task's work item, and a README linking each by its lower-case name."""
-    files = {f'{task.lower()}.md': '**Component:** workspace:a.py\n' for task in tasks}
-    files['README.md'] = '\n'.join(f'| [{task} work item]({task.lower()}.md) | Plan |' for task in tasks)
+    """A planning folder's work items and inventories, with its README linking each file."""
+    files = {}
+    links = ['## Artifacts', '', '| Artifact | Description |', '| --- | --- |']
+    for task in tasks:
+        stem = task.lower()
+        files[f'{stem}.md'] = WORK_ITEM
+        files[f'{stem}.files.json'] = '["workspace:a.py"]'
+        links.extend((f'| [{task} work item]({stem}.md) | Plan |',
+                      f'| [{task} file inventory]({stem}.files.json) | Declared files |'))
+    files['README.md'] = '\n'.join(links)
     return files
 
 
@@ -139,6 +151,18 @@ class Survey(unittest.TestCase):
         self.assertIn('branch i07/e00/w01-queue-plan, base i07/e00/main, '
                       'worktree .worktrees/i07/e00/w01-queue-plan', output)
         self.assertNotIn('workspace', output)
+
+    def test_a_base_of_an_initiative_declaring_a_branch_is_cut_from_it(self):
+        rows = initiative_body((f"[E00]({url('issues', 943)})", ''))
+        for declaration, source in (('Branch: `i07/main`', ' from i07/main'), ('', '')):
+            with self.subTest(declaration=declaration), tempfile.TemporaryDirectory() as tmp:
+                parent = issue(936, '[I07] Queue Plan: Initiative',
+                               body=f'## Overview\n\nOne merge.\n\n{declaration}\n\n{rows}')
+                output = survey(staged((epic(943, ('W01', 'Queue plan', '', '')), 'In Progress'),
+                                       (parent, 'In Progress')),
+                                None, *declared(Path(tmp), 'main'), '--bases', 'i07/e00/main')
+                self.assertIn(f'branch i07/e00/w01-queue-plan, base i07/e00/main{source}, '
+                              'worktree .worktrees/i07/e00/w01-queue-plan', output)
 
     def test_a_unit_takes_a_branch_and_worktree_per_epic_base(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -169,7 +193,7 @@ class Survey(unittest.TestCase):
     def test_a_row_declaring_several_files_on_one_base_takes_that_base(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            engineering, ids = planned(root, ('W01', 'workspace:skills/plan.py, workspace:skills/test/test_plan.py'))
+            engineering, ids = planned(root, ('W01', 'workspace:skills/plan.py', 'workspace:skills/test/test_plan.py'))
             output = survey(staged((epic(943, (ids['W01'], 'Queue plan', '', '')), 'In Progress')),
                             None, *declared(root, 'main', 'workflows', 'workspace'), *engineering, *THREE_BASES)
         self.assertIn('branch i07/e00/w01-queue-plan, base i07/e00/workspace, '
@@ -180,7 +204,7 @@ class Survey(unittest.TestCase):
     def test_a_row_declaring_files_on_two_bases_routes_its_unit_to_both(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            engineering, ids = planned(root, ('W01', 'main:src/plan.ts, workspace:skills/plan.py'))
+            engineering, ids = planned(root, ('W01', 'main:src/plan.ts', 'workspace:skills/plan.py'))
             output = survey(staged((epic(943, (ids['W01'], 'Queue plan', '', '')), 'In Progress')),
                             None, *declared(root, 'main', 'workflows', 'workspace'), *engineering, *THREE_BASES)
         self.assertIn(f'record {TODAY}-943-i07-e00-w01-queue-plan, '
@@ -193,7 +217,7 @@ class Survey(unittest.TestCase):
     def test_a_row_with_one_file_off_the_epic_bases_is_undeclared(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            engineering, ids = planned(root, ('W01', 'workspace:skills/plan.py, docker:Dockerfile'))
+            engineering, ids = planned(root, ('W01', 'workspace:skills/plan.py', 'docker:Dockerfile'))
             output = survey(staged((epic(943, (ids['W01'], 'Queue plan', '', '')), 'In Progress')),
                             None, *declared(root, 'main', 'workflows', 'workspace'), *engineering, *THREE_BASES,
                             code=1)
@@ -208,7 +232,8 @@ class Survey(unittest.TestCase):
             body = epic(943, (ids['W02'], 'Queue more', '', ''), (ids['W03'], 'Queue image', '', ''))
             output = survey(staged((body, 'In Progress')), None,
                             *declared(root, 'main', 'workflows', 'workspace'), *engineering, *THREE_BASES, code=1)
-        self.assertIn('undeclared I07:E00:W02: file skills/plan.py is no branch:path entry', output)
+        self.assertIn('undeclared I07:E00:W02: file inventory', output)
+        self.assertIn("w02.files.json: file 'skills/plan.py' is no branch:path entry", output)
         self.assertIn('undeclared I07:E00:W03: file docker:Dockerfile names docker, which has no epic base',
                       output)
         self.assertNotIn('  unit ', output)
@@ -220,7 +245,19 @@ class Survey(unittest.TestCase):
             engineering, ids = planned(root, ('W01', 'skills/plan.py'))
             output = survey(staged((epic(943, (ids['W01'], 'Queue plan', '', '')), 'In Progress')), None,
                             *declared(root, 'main'), *engineering, '--bases', 'i07/e00/main', code=1)
-        self.assertIn('undeclared I07:E00:W01: file skills/plan.py is no branch:path entry', output)
+        self.assertIn('undeclared I07:E00:W01: file inventory', output)
+        self.assertIn("w01.files.json: file 'skills/plan.py' is no branch:path entry", output)
+        self.assertNotIn('  unit ', output)
+
+    def test_a_work_item_with_no_inventory_blocks_delivery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            engineering, ids = planned(root, ('W01', 'workspace:skills/plan.py'))
+            (Path(engineering[1]) / 'artifacts/planning/record/w01.files.json').unlink()
+            output = survey(staged((epic(943, (ids['W01'], 'Queue plan', '', '')), 'In Progress')), None,
+                            *engineering, *THREE_BASES, code=1)
+        self.assertIn('undeclared I07:E00:W01: file inventory', output)
+        self.assertIn('w01.files.json is missing', output)
         self.assertNotIn('  unit ', output)
 
     def test_an_unplanned_row_of_several_bases_takes_every_epic_base(self):
@@ -325,6 +362,26 @@ class Survey(unittest.TestCase):
         self.assertIn('blocked I07:E00:W02: depends on W01', output)
         self.assertIn('available: 1, held: 0, blocked: 1', output)
 
+    def test_an_initiative_not_given_declares_none_without_branch_evidence(self):
+        """No pull request of I07 uses an initiative branch, so its absent initiative declares none: the unit is
+        offered as on a board whose initiatives declare no branch."""
+        pulls = [pr(950, '[I07:E00] Queue plan', base='i07/e00/main', head='i07/e00/w01-queue-plan')]
+        output = survey(staged((epic(943, ('W01', 'Queue plan', '', '')), 'In Progress')), pulls)
+        self.assertIn('unit I07:E00:W01', output)
+        self.assertNotIn('unresolvable', output.replace('unresolvable: 0', ''))
+
+    def test_a_unit_whose_initiative_uses_a_branch_it_is_not_given_is_withheld(self):
+        """A pull request of I07 targets i07/main, so I07 uses an initiative branch its record would name: with
+        that record given neither way, the unit is withheld and the run exits nonzero."""
+        for pull in (pr(980, '[I07:E00] Queue Plan', base='i07/main', head='i07/e00/main'),
+                     pr(990, '[I07] Queue Plan', base='main', head='i07/main')):
+            with self.subTest(pull=pull['number']):
+                output = survey(staged((epic(943, ('W01', 'Queue plan', '', '')), 'In Progress')), [pull], code=1)
+                self.assertIn('unresolvable I07:E00:W01: its initiative I07 is given neither on the board nor with '
+                              '--others while its pull requests use an initiative branch, so its initiative branches '
+                              'are unread', output)
+                self.assertNotIn('unit I07:E00:W01', output)
+
     def test_an_entry_that_cannot_resolve_is_told_from_a_blocked_row(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -399,7 +456,7 @@ class Survey(unittest.TestCase):
     def test_an_engineering_epic_base_is_neither_required_nor_taken(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            engineering, ids = planned(root, ('W01', 'main:src/plan.ts, engineering:artifacts/design.md'))
+            engineering, ids = planned(root, ('W01', 'main:src/plan.ts', 'engineering:artifacts/design.md'))
             output = survey(staged((epic(943, (ids['W01'], 'Queue plan', '', '')), 'In Progress')),
                             None, *declared(root, 'engineering', 'main', 'workflows'), *engineering,
                             '--bases', 'i07/e00/engineering,i07/e00/main,i07/e00/workflows')
@@ -412,7 +469,7 @@ class Survey(unittest.TestCase):
     def test_a_unit_of_an_epic_with_no_base_keeps_its_branch_beside_the_push(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            engineering, ids = planned(root, ('W01', 'main:src/plan.ts, engineering:artifacts/design.md'),
+            engineering, ids = planned(root, ('W01', 'main:src/plan.ts', 'engineering:artifacts/design.md'),
                                        ('W02', 'engineering:artifacts/notes.md'),
                                        ('W04', 'engineering:artifacts/tail.md'))
             body = epic(943, (ids['W01'], 'Queue plan', '', ''), (ids['W02'], 'Queue notes', '', ''),
@@ -633,16 +690,70 @@ class Reserve(unittest.TestCase):
         report, body, code = edit(epic(943, (f'[W01]({RECORDS}/{folder}/)', 'Queue plan', '', '')),
                                   '--release', 'W01', records={folder: files})
         self.assertEqual(code, 1)
-        self.assertIn(f'the record artifacts/planning/{folder} holds no w01.md', report)
+        self.assertIn(f'artifacts/planning/{folder}/w01.md is missing', report)
         self.assertEqual(body, '')
 
     def test_release_refuses_a_record_whose_readme_names_another_file(self):
         folder = f'{TODAY}-943-i07-e00-w01-queue-plan'
-        files = {'w01.md': 'plan', 'README.md': '| [Work item](work-item.md) | Plan |'}
+        files = record('W01')
+        files['README.md'] = files['README.md'].replace('(w01.md)', '(work-item.md)')
         report, _, code = edit(epic(943, (f'[W01]({RECORDS}/{folder}/)', 'Queue plan', '', '')),
                                '--release', 'W01', records={folder: files})
         self.assertEqual(code, 1)
         self.assertIn(f'the README of artifacts/planning/{folder} does not link w01.md', report)
+
+    def test_release_requires_valid_registered_inventory(self):
+        folder = f'{TODAY}-943-i07-e00-w01-queue-plan'
+        held = epic(943, (f'[W01]({RECORDS}/{folder}/)', 'Queue plan', '', ''))
+        missing_link = record('W01')
+        missing_link['README.md'] = missing_link['README.md'].rsplit('\n', maxsplit=1)[0]
+        missing_file = record('W01')
+        del missing_file['w01.files.json']
+        invalid_file = record('W01')
+        invalid_file['w01.files.json'] = '[]'
+        for files, finding in ((missing_link, 'does not link w01.files.json'),
+                               (missing_file, 'w01.files.json is missing'),
+                               (invalid_file, 'w01.files.json declares no file')):
+            with self.subTest(finding=finding):
+                report, body, code = edit(held, '--release', 'W01', records={folder: files})
+                self.assertEqual(code, 1)
+                self.assertIn(finding, report)
+                self.assertEqual(body, '')
+
+    def test_release_requires_the_inventory_link_in_an_artifact_cell(self):
+        folder = f'{TODAY}-943-i07-e00-w01-queue-plan'
+        held = epic(943, (f'[W01]({RECORDS}/{folder}/)', 'Queue plan', '', ''))
+        files = record('W01')
+        table, row = files['README.md'].rsplit('\n', maxsplit=1)
+        link = '[W01 file inventory](w01.files.json)'
+        for apparent in (f'{table}\n\n## Other\n{row}', f'{table}\n<!-- {row} -->',
+                         f'{table}\n```md\n{row}\n```', f'{table}\n| `{link}` | Example |',
+                         f'{table}\n| Example | {link} |', f'{table}\n\n{row}'):
+            with self.subTest(apparent=apparent):
+                files['README.md'] = apparent
+                report, body, code = edit(held, '--release', 'W01', records={folder: files})
+                self.assertEqual(code, 1)
+                self.assertIn('does not link w01.files.json', report)
+                self.assertEqual(body, '')
+
+        for apparent in (f'```md\n{table}\n{row}\n```',
+                         f'````md\n```\n{table}\n{row}\n````',
+                         table.replace('| --- | --- |', '| --- |') + f'\n{row}'):
+            with self.subTest(apparent=apparent):
+                files['README.md'] = apparent
+                report, body, code = edit(held, '--release', 'W01', records={folder: files})
+                self.assertEqual(code, 1)
+                self.assertIn('does not link w01.md', report)
+                self.assertEqual(body, '')
+
+    def test_release_refuses_an_unreadable_readme(self):
+        folder = f'{TODAY}-943-i07-e00-w01-queue-plan'
+        held = epic(943, (f'[W01]({RECORDS}/{folder}/)', 'Queue plan', '', ''))
+        files = {**record('W01'), 'README.md': b'\xff'}
+        report, body, code = edit(held, '--release', 'W01', records={folder: files})
+        self.assertEqual(code, 1)
+        self.assertIn(f'the README of artifacts/planning/{folder} is unreadable', report)
+        self.assertEqual(body, '')
 
 
 class JoinedReservation(unittest.TestCase):
@@ -687,6 +798,16 @@ class JoinedReservation(unittest.TestCase):
         self.assertIn(f'| [W01]({held}w01.md) |', body)
         self.assertIn(f'| [W02]({held}w02.md) |', body)
 
+    def test_one_invalid_joined_inventory_preserves_the_output(self):
+        held = f'{RECORDS}/{self.FOLDER}/'
+        files = record('W01', 'W02')
+        files['w02.files.json'] = '[]'
+        report, body, code = edit(self.pair(f'[W01]({held})', f'[W02]({held})'), '--release', 'W01,W02',
+                                  records={self.FOLDER: files}, initial_output='existing body\n')
+        self.assertEqual(code, 1)
+        self.assertIn('w02.files.json declares no file', report)
+        self.assertEqual(body, 'existing body\n')
+
     def test_releasing_one_row_of_a_joined_pair_is_refused(self):
         held = f'{RECORDS}/{self.FOLDER}/'
         report, _, code = edit(self.pair(f'[W01]({held})', f'[W02]({held})'), '--release', 'W02',
@@ -704,20 +825,51 @@ class DispatchStatus(unittest.TestCase):
 
     def place(self, entries: list[dict], *args: str,
               statuses: tuple[str, ...] = ('Backlog', 'Ready', 'In Progress', 'In Review', 'Done'),
-              review=True):
+              review=True, declaring: str | None = None, base: str = 'workspace'):
+        """A dispatch's Status calls, the epics' initiative given with --others declaring the branch declaring
+        names, or no initiative given when declaring is None, as on a board whose initiatives declare none."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             items_path, fields_path = root / 'items.json', root / 'fields.json'
             items_path.write_text(json.dumps(entries))
             fields_path.write_text(json.dumps(self.fields(*statuses)))
             pull, record = reviewed_pr()
+            pull['base']['ref'] = base
             prs_path, records_path = root / 'prs.json', root / 'reviews.json'
             prs_path.write_text(json.dumps(pull))
             records_path.write_text(json.dumps([record] if review else []))
+            others = []
+            if declaring is not None:
+                parent = root / 'initiative.json'
+                lines = f'Branch: `{declaring}`\n\n' if declaring else ''
+                parent.write_text(json.dumps(issue(900, '[I07] Queue Plan: Initiative',
+                                                   body=f'## Overview\n\nGoal.\n\n{lines}')))
+                others = ['--others', str(parent)]
             return run('deliver.py', '--items', str(items_path), '--board', 'users/o/projectsV2/9',
                        '--fields', str(fields_path), '--out', str(root / 'out'),
                        '--assignee', 'me', '--prs', str(prs_path),
-                       '--agent-reviews', str(records_path), *args)
+                       '--agent-reviews', str(records_path), *others, *args)
+
+    def test_an_epic_review_into_the_initiative_branch_of_an_off_board_initiative_hands_off(self):
+        """The initiative, given with --others, declares i07/workspace, so the review into it is the epic's
+        integration and the epic goes In Review."""
+        done = self.place(self.board((epic(943), 'In Progress')), '--review', '943',
+                          declaring='i07/workspace', base='i07/workspace')
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('In Review', done.stdout)
+
+    def test_an_epic_whose_initiative_uses_a_branch_it_is_not_given_blocks_handoff(self):
+        """The review into i07/workspace shows I07 uses an initiative branch, and its record is given neither
+        way, so its merge target is unread."""
+        done = self.place(self.board((epic(943), 'In Progress')), '--review', '943', base='i07/workspace')
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('#943: its initiative I07 is given neither on the board nor with --others while its pull '
+                      'requests use an initiative branch, so its merge target is unread; handoff blocked', done.stderr)
+
+    def test_an_epic_whose_initiative_is_not_given_hands_off_without_branch_evidence(self):
+        done = self.place(self.board((epic(943), 'In Progress')), '--review', '943')
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('In Review', done.stdout)
 
     def board(self, *entries: tuple[dict, str]) -> list[dict]:
         rows = []
@@ -770,6 +922,39 @@ class DispatchStatus(unittest.TestCase):
         self.assertIn('--board is required with --progress or --review', done.stderr)
 
 
+class CrossRepositoryAgreement(unittest.TestCase):
+    """A declared initiative branch applies in every repository the initiative changes, so board.py and
+    deliver.py read one answer for a cross-repository output, whichever repository holds the initiative issue:
+    the producer in o/other merged its base into i02/main, and the consumer in o/r depends on its row."""
+
+    def test_board_and_survey_agree_wherever_the_initiative_issue_lives(self):
+        producer = issue(2, '[I02:E00] Producer: Work', repo='o/other',
+                         body=epic_body((f"[W01]({url('pull', 9, 'o/other')})", 'Produce', '', '')))
+        dependency = f"[E00:W01]({url('issues', 2, 'o/other')})"
+        consumer = issue(3, '[I02:E01] Consumer: Work', body=epic_body(('W01', 'Consume', dependency, '')))
+        pulls = [pr(9, '[I02:E00] Produce', merged='2026-01-01T00:00:00Z', repo='o/other',
+                    base='i02/e00/main', head='i02/e00/w01-produce'),
+                 pr(12, '[I02:E00] Producer', merged='2026-01-02T00:00:00Z', repo='o/other',
+                    base='i02/main', head='i02/e00/main')]
+        pulls[0]['merge_commit_sha'] = 'a' * 40
+        for home in ('o/r', 'o/other'):
+            with self.subTest(initiative=home), tempfile.TemporaryDirectory() as tmp:
+                rows = initiative_body((f"[E00]({url('issues', 2, 'o/other')})", ''),
+                                       (f"[E01]({url('issues', 3)})", ''))
+                parent = issue(1, '[I02] Shared: Initiative', repo=home,
+                               body=f'## Overview\n\nOne merge.\n\nBranch: `i02/main`\n\n{rows}')
+                issues = {('o/other', 2): producer, ('o/r', 3): consumer, (home, 1): parent}
+                answer = board.Board(issues, [], 'o/r', pulls).met(dependency, ('o/r', 3), {
+                    'E00': ('o/other', 2), 'E01': ('o/r', 3)}, 'consumer')
+                self.assertIs(answer, board.Resolution.MET)
+                project = declared(Path(tmp), 'main')
+                git(Path(project[1]), 'remote', 'add', 'origin', 'https://github.com/o/r.git')
+                output = survey(staged((dict(consumer), 'In Progress'), (dict(producer), 'In Progress'),
+                                       (dict(parent), 'In Progress')), pulls, *project)
+                self.assertIn('unit I02:E01:W01', output)
+                self.assertIn('available on o/other i02/main by', output)
+
+
 class ProducerOutputs(unittest.TestCase):
     """A row naming another epic's row starts once that row is delivered and each output it
     delivered is available on its declared branch, whatever the producer's other rows and its
@@ -801,7 +986,9 @@ class ProducerOutputs(unittest.TestCase):
         git(self.checkout, 'update-ref', '-d', f'refs/remotes/origin/{branch}')
 
     def survey(self, merge: str | None = 'produced', *args: str, base: str = 'i07/e00/main',
-               links: tuple[str, ...] = ()) -> str:
+               links: tuple[str, ...] = (), declaring: str = '') -> str:
+        """The survey, with the epics' initiative on the board declaring the initiative branch declaring
+        names, or no initiative given when it names none."""
         ident = ', '.join(f'[W01]({link})' for link in links or (url('pull', 9),))
         producer = epic(943, (ident, 'Produce', '', ''),
                         ('W02', 'Unrelated', '', ''))
@@ -810,8 +997,13 @@ class ProducerOutputs(unittest.TestCase):
         delivery = pr(9, '[I07:E00] Produce', merged='2026-01-01T00:00:00Z', base=base)
         if merge:
             delivery['merge_commit_sha'] = self.produced if merge == 'produced' else merge
-        return survey(staged((producer, 'In Progress'), (consumer, 'Ready')), [delivery],
-                      *(args or self.names))
+        entries = [(producer, 'In Progress'), (consumer, 'Ready')]
+        if declaring:
+            rows = initiative_body((f"[E00]({url('issues', 943)})", ''), (f"[E01]({url('issues', 944)})", ''))
+            entries.append((issue(936, '[I07] Queue Plan: Initiative',
+                                  body=f'## Overview\n\nOne merge.\n\nBranch: `{declaring}`\n\n{rows}'),
+                            'In Progress'))
+        return survey(staged(*entries), [delivery], *(args or self.names))
 
     def test_an_output_merged_only_into_the_producer_base_is_rejected(self):
         output = self.survey()
@@ -841,6 +1033,21 @@ class ProducerOutputs(unittest.TestCase):
         self.assertIn('unit I07:E01:W02', output)
         self.assertIn('available at origin/main', output)
 
+    def test_a_consumer_without_a_base_reads_its_initiative_branch(self):
+        self.drop('i07/e01/main')
+        self.point('i07/main', self.produced)
+        output = self.survey(declaring='i07/main')
+        self.assertIn('unit I07:E01:W02', output)
+        self.assertIn(f'available at origin/i07/main {self.produced[:12]}', output)
+
+    def test_an_undeclared_initiative_branch_on_the_remote_is_not_read(self):
+        self.drop('i07/e01/main')
+        self.point('i07/main', self.start)
+        self.point('main', self.produced)
+        output = self.survey()
+        self.assertIn('unit I07:E01:W02', output)
+        self.assertIn(f'available at origin/main {self.produced[:12]}', output)
+
     def test_a_merge_into_a_task_branch_names_no_long_lived_branch(self):
         for base in ('i07/e00/w01-produce', 'i07/e01/w02-consume'):
             with self.subTest(base=base):
@@ -848,7 +1055,7 @@ class ProducerOutputs(unittest.TestCase):
                 output = self.survey(base=base)
                 self.assertIn('blocked I07:E01:W02', output)
                 self.assertIn(f'output #944 W02: E00:W01 #9 {self.produced[:12]} unverified: it merged into '
-                              f'{base}, which is neither an epic base nor a long-lived branch', output)
+                              f'{base}, which is neither an epic base, an initiative branch nor a long-lived branch', output)
 
     def test_a_pushed_engineering_output_is_available_without_product_ancestry(self):
         self.point('engineering', self.produced)
@@ -1100,13 +1307,13 @@ class LaneAdmission(unittest.TestCase):
         return [line.strip() for line in output.splitlines()
                 if line.startswith('  unit ')]
 
-    def test_requested_lane_admits_itself_and_unlaned_rows_in_existing_order(self):
+    def test_lane_requests_admit_free_units_in_survey_order(self):
         content = self.laned(epic(943, ('W01', 'First', '', ''), ('W02', 'Second', '', ''),
-                                  ('W03', 'Third', '', '')), W01='2', W02='1')
+                                  ('W03', 'Third', '', '')), W01='2', W03='1')
         entries = staged((content, 'Ready'))
-        cases = [((), ['W03: unlaned']),
-                 (('--lane', '1'), ['W02: lane 1', 'W03: unlaned']),
-                 (('--lane', '2'), ['W01: lane 2', 'W03: unlaned'])]
+        cases = [((), ['W01: lane 2', 'W02: unlaned', 'W03: lane 1']),
+                 (('--lane', '1'), ['W02: unlaned', 'W03: lane 1']),
+                 (('--lane', '2'), ['W01: lane 2', 'W02: unlaned'])]
         for args, expected in cases:
             with self.subTest(args=args):
                 output = survey(entries, None, *args)
@@ -1293,8 +1500,8 @@ class KindRegistry(unittest.TestCase):
 
 class SharedRules(unittest.TestCase):
     def test_deliver_reaches_tag_parsing_identity_and_execution_order_through_their_single_homes(self):
-        self.assertIs(deliver.tags, board.tags)
-        self.assertIs(deliver.issue_key, sync.issue_key)
+        self.assertIs(deliver.tags, title_tags.tags)
+        self.assertIs(deliver.issue_key, issue_records.issue_key)
         self.assertIs(deliver.execution_key, priority.execution_key)
         for copy in ('key_of', 'PREFIX'):
             with self.subTest(copy=copy):

@@ -2,7 +2,7 @@
 
 Explains the named pull request's changes through a measured architecture overview and publishes that overview for its reviewer.
 
-Follow the [Procedure](#procedure "ƒ"), adhering to [Rules](../rules.md) and [Conventions](../conventions.md) and ensure all [Outcomes](#outcomes) are met.
+Follow the [Procedure](#procedure), adhering to [Rules](../rules.md) and [Conventions](../conventions.md) and ensure all [Outcomes](#outcomes) are met.
 
 ## Procedure
 
@@ -11,11 +11,11 @@ Follow the [Procedure](#procedure "ƒ"), adhering to [Rules](../rules.md) and [C
 - Require the pull request number or URL.
 
 - Ask and stop when none is supplied. Do not infer it from the current branch.
-- For several supplied pull requests, complete one overview per pull request. An initiative has no overview of its own.
+- For several supplied pull requests, complete one overview per pull request.
 
 ### 2. Explain Each Change
 
-Follow [Change Overview](../protocols/change-overview.md "ƒ") for each selected pull request, resuming with what it returns.
+Follow [Change Overview](../protocols/change-overview.md) for each selected pull request, resuming with what it returns.
 
 ### 3. Report
 
@@ -26,6 +26,6 @@ Report the pull request, record folder, diagrams and References row of each over
 - **The change explained.**
   The engineer reviewing the pull request has its structure and its flows, read at the head commit under review.
 - **The pull request named.**
-  The account is of the pull request the request names, or of each base an epic in review delivers. An initiative has none of its own.
+  The account is of the pull request the request names, of each base an epic in review delivers, or of each initiative review an initiative in review carries.
 - **One account.**
   The same pull request yields one account, and a later run replaces it with the current change.

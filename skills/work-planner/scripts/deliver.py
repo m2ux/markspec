@@ -28,38 +28,42 @@ nothing a sibling row names, so the rows of one epic start in the order that epi
 whatever its siblings wait on. An entry naming another epic's row is delivered when that row is and
 each output it delivered is available on its declared branch in the repository --project locates,
 as board.Outputs reads it. Direct commits must reach the remote planning-records branch. Product
-outputs must reach this epic's base on their long-lived branch, or that branch itself while this
-epic has no base there. The producer epic's other rows and its closure gate nothing. Tasks that
-name each other in Joins are one unit, and a unit is one session's work.
+outputs must reach this epic's base on their long-lived branch or, while this epic has no base there,
+the initiative branch its initiative, given on the board or with --others, declares for it, else that
+branch itself. The producer epic's other rows and its closure gate nothing. Tasks that name each
+other in Joins are one unit, and a unit is one session's work.
 
-A unit's lane comes from the raw Lane cells of its epic task table, read by lane.read_lanes.
---lane names one opaque decimal index and admits that lane and unlaned units. Without --lane,
-only unlaned units are offered. The filter preserves the admitted units' order. A unit of a
-registered kind is unlaned. Malformed cells and joined units with different lanes produce invalid
-lines and exit 1; holds, blocked work and delivery evidence remain visible for every lane.
+A unit's lane comes from the raw Lane cells of its epic task table, read by lanes.read_lanes.
+--lane supplies the optional index described in artifacts/lane.md#admission. The filter preserves
+the admitted units' order. A unit of a delivery-unit kind is unlaned. Malformed cells and joined units
+with different lanes produce invalid lines and exit 1. Holds, blocked work and delivery evidence
+remain visible for every lane.
 
 Printed: a unit line for each admitted available unit, naming its lane or unlaned, the record folder
 its ids and Description give it, a branch and worktree for each epic base it changes, suffixed with
-the base's long-lived name when there are several, and push engineering when its rows change the
-planning-records branch; an unresolvable line for a row gated on a dependency entry nothing can
-resolve, naming the entry; an undeclared line for a row whose linked work item is unread or declares
-no file, or, in an epic of several bases, a file naming no long-lived branch with an epic base,
+the base's long-lived name when there are several, and the initiative branch a base is cut from where
+its initiative, given on the board or with --others, declares one for the base's long-lived branch
+in a Branch: line of its Overview, as initiative_branch.declarations reads it, and push engineering when
+its rows change the planning-records branch; an unresolvable line for a row gated on a dependency entry nothing can
+resolve, naming the entry, or for a unit whose epic's initiative is unread, as
+initiative_branch.declared_for reads it, which is offered as no unit; an undeclared line for a row
+with a missing or unreadable work item or an invalid inventory, or, in an epic of several bases,
+a file naming no long-lived branch with an epic base,
 naming why; a hold line for each reserved row; a blocked line for a free row whose dependencies are
 not delivered or whose joined task is unavailable; an output line for each producer output a row
 naming another epic's row was read for, naming the output, the consumer commit and whether it is
 available there; a merge line for an open pull request, never a draft, that targets the epic base
 when its test plan has passed, or for an open pull request titled with the tag of an open issue of a
-registered kind that delivers that issue, as the kind's delivering_pulls reads it, when its test
+delivery-unit kind that delivers that issue, as the kind's delivering_pulls reads it, when its test
 plan has passed and the issue's target is one a unit line could name; and an unresolved line for an
 issue not given. A run that met an unresolvable entry, an undeclared row or kind issue, or an
 invalid lane unit exits 1.
 
-The epic bases a unit changes are those whose long-lived branch its rows' work items name. A free
-row links its work-item file, which --engineering, the checkout holding the planning records, gives
-to read; the file's declaration line names the long-lived branch and the path of each file it changes:
-  **Component:** workspace:skills/work-planner/scripts/deliver.py, main:src/index.ts
-The planning-records branch, engineering, takes direct pushes, as rules.md's Planning-records branch
-rule states: it has no epic base, a base named for it is ignored, a pull request into one is no
+The epic bases a unit changes are those whose long-lived branches its rows' file inventories name.
+A free row links its work item in the --engineering checkout. The work item's adjacent .files.json
+inventory names each branch and exact file path, as work_item_files.py reads them.
+The planning-records branch, engineering, takes direct pushes, as Planning-Records Branch in
+artifacts/delivery-branches.md states: it has no epic base, a base named for it is ignored, a pull request into one is no
 merge, and a unit whose rows declare a file on it pushes it. A unit declaring files on that branch
 alone has no branch. A unit of an epic with one base works on that base for every other file. A free
 row linking no work item is unplanned: its session writes the work item after dispatch, so its unit
@@ -71,13 +75,15 @@ criterion it carries as coverage and the record folder and branch its tag and ti
 a hold line; or an unrecorded line naming its merged delivering pull requests. Its base is its
 target, the branch the kind's target reads from its body. An issue naming no target, or an issue of
 --project's repository, as its origin remote names it, whose target the long-lived branches that
-repository's tooling branch declares, as sync.py reads them, do not include, is printed as an undeclared line naming why, whatever its state,
+repository's tooling branch declares, as tooling.read_branches reads them, do not include, is printed as an undeclared line naming why, whatever its state,
 and is offered as no unit and no merge. An issue of another repository has a target --project cannot
 check: it is printed as an unresolved line, offered once a run whose --project is a checkout of its
 repository finds its target declared, and does not fail the run.
 
 --progress and --review name the issues a dispatch settles: the In Progress a held row and its epic
-take, and the In Review a completed epic with current published agent review evidence takes. --prs
+take, and the In Review a completed epic with current published agent review evidence takes. An epic
+whose initiative is unread, as initiative_branch.declared_for reads it from the board items, --others and
+--prs, blocks the handoff naming its initiative. --prs
 and --agent-reviews supply the current integration revisions and their review records. The calls are
 rendered by statuses.py within the DISPATCH jurisdiction, which refuses any other Status and a
 removal; every jurisdiction refuses a task set In Review.
@@ -87,11 +93,11 @@ refused. --reserve reads the epic's Status from --items and refuses a unit Work 
 admit. --reserve sets one record folder as the single link of every row in a unit, the folder the
 unit's first task id and Description give it, which is the folder the unit line names. --release
 frees each row by replacing that folder link with its work-item file link, the task id in lower case
-inside the folder, and refuses a row whose folder in --engineering holds no such file or whose
-README does not link it. Both write the body to --fix and refuse a row linking a pull request or
-commit. The planning URL comes from --records or an existing planning link in the epic.
+inside the folder. Release requires the work item and valid file inventory, both linked in the
+record's README. Both write the body to --fix and refuse a row linking a pull request or commit.
+The planning URL comes from --records or an existing planning link in the epic.
 """
-from agent_review import epic_check, load_records
+from review_records import epic_check, linked_record, load_records, rendered_markdown_lines
 
 import argparse
 import json
@@ -100,22 +106,23 @@ import sys
 from collections import Counter
 from datetime import date as day
 from pathlib import Path
+from stat import S_ISREG
 
-from board import Board, Outputs, epic_state, in_flight, linked_issue, tags, units
-from deps import BRANCH, read_components
-from lane import admits, check_unit, is_index, label as lane_label, read_lanes
+from board import Board, Outputs, epic_state, in_flight, linked_issue, units
+from title_tags import PR_REF, tags, title_name
+from initiative_branch import declarations, declared_for, epic_base, landing, merge_target
+from work_item_files import inventory_path, read_inventories, read_inventory
+from lanes import admits, check_unit, is_index, label as lane_label, read_lanes
 from kinds import interface, kind_of
 from priority import execution_key
 import testplan
-from statuses import DISPATCH, Key, STATUSES, Changes, StatusField, board_items, label, pages, status_of
-from format import (AC, cell, hrefs, id_cell, join_sections, reservation,
-                    row, row_id, split_sections, title_name)
-from sync import (PR_REF, RECORDS_BRANCH, Unreadable, attach_links, issue_key, long_lived_names,
-                  origin_repository, pull_requests, table)
+from statuses import DISPATCH, STATUSES, Changes, StatusField, board_items, label, status_of
+from body_text import AC, cell, cells, hrefs, id_cell, join_sections, reservation, row, row_id, split_sections, table, Unreadable
+from tooling import RECORDS_BRANCH, long_lived_names, origin_repository, undeclared
+from issue_records import ISSUE_URL, attach_links, issue_key, Key, records
 
 RECORD = re.compile(r'^(.*/artifacts/planning/)[^/]+/?$')
 CRITERION = re.compile(r'AC\d+')
-ISSUE_URL = re.compile(r'/issues/(\d+)$')
 FOLDER = re.compile(r'/(?:tree|blob)/[^/]+/(.+?)/?$')
 STARTED = ('Ready', 'In Progress')
 WORKTREES = '.worktrees'
@@ -139,12 +146,8 @@ def ident_tag(initiative: str, epic: str, task: str) -> str:
 def epic_bases(refs: list[str], initiative: str, epic: str, names: tuple[str, ...]) -> list[str]:
     """The epic bases among refs whose long-lived segment is one of names, or any when names is empty,
     other than the planning-records branch, which takes no base."""
-    found = []
-    for ref in refs:
-        matched = re.fullmatch(rf'i{initiative}/e{epic}/([^/]+)', ref)
-        if matched and matched[1] != RECORDS_BRANCH and (not names or matched[1] in names):
-            found.append(ref)
-    return sorted(set(found))
+    return sorted({ref for ref in refs if (lived := epic_base(ref, initiative, epic))
+                   and lived != RECORDS_BRANCH and (not names or lived in names)})
 
 
 def names(tag: str, text: str, ref: int, when: str) -> dict[str, str]:
@@ -155,21 +158,16 @@ def names(tag: str, text: str, ref: int, when: str) -> dict[str, str]:
             'branch': tag.lower().replace(':', '/') + (f'-{short}' if short else '')}
 
 
-def long_lived(base: str) -> str:
-    """The long-lived branch an epic base is cut for, its last segment."""
-    return base.rsplit('/', 1)[-1]
-
-
 def changed_bases(unit: list[str], detail: dict, bases: list[str],
                   checkout: str) -> tuple[list[str], bool, bool, list[str]]:
-    """The epic bases a unit changes, as its rows' work items name the long-lived branch of each
+    """The epic bases a unit changes, as its rows' inventories name the long-lived branch of each
     declared file; whether it pushes the planning-records branch, which takes no base; whether that
     push is all it changes, with no row unplanned and no file on another branch; and each row
-    whose work item is unread or declares no file, or, in an epic of several bases, a file on none
-    of them, with why. A unit of an epic with one base, or none, changes those for any other file.
+    whose inventory is unreadable or invalid, or, in an epic of several bases, names a file on
+    none of them, with why. A unit of an epic with one base, or none, changes those for any other file.
     A row linking no work item is unplanned: its session writes the work item, so it changes every base."""
     items, missing = {}, []
-    named = {long_lived(base) for base in bases}
+    named = {landing(base) for base in bases}
     changed, pushed, elsewhere = set(), False, False
     for task in unit:
         path = detail[task]['item']
@@ -180,11 +178,11 @@ def changed_bases(unit: list[str], detail: dict, bases: list[str],
             missing.append(f'{task}: {path} needs --engineering to be read')
         else:
             items[task] = Path(checkout) / path
-    components, problems = read_components(items)
+    inventories, problems = read_inventories(items)
     missing += problems
-    for task, declared in sorted(components.items()):
+    for task, declared in sorted(inventories.items()):
         for entry in declared:
-            branch = BRANCH.match(entry)[1]
+            branch = entry.split(':', 1)[0]
             if branch == RECORDS_BRANCH:
                 pushed = True
                 continue
@@ -197,7 +195,7 @@ def changed_bases(unit: list[str], detail: dict, bases: list[str],
                 changed.add(branch)
     if missing:
         return [], False, False, missing
-    return [base for base in bases if long_lived(base) in changed], pushed, pushed and not elsewhere, []
+    return [base for base in bases if landing(base) in changed], pushed, pushed and not elsewhere, []
 
 
 def task_branches(branch: str, bases: list[str]) -> list[tuple[str, str, str]]:
@@ -207,16 +205,22 @@ def task_branches(branch: str, bases: list[str]) -> list[tuple[str, str, str]]:
         return [(branch, bases[0] if bases else '', f'{WORKTREES}/{branch}')]
     found = []
     for base in bases:
-        named = f'{branch}-{long_lived(base)}'
+        named = f'{branch}-{landing(base)}'
         found.append((named, base, f'{WORKTREES}/{named}'))
     return found
 
 
-def branch_lines(branch: str, bases: list[str], pushed: bool = False, alone: bool = False) -> str:
-    """The branch, base and worktree text of a unit line, one entry for each base, then the
+def branch_lines(branch: str, bases: list[str], pushed: bool = False, alone: bool = False,
+                 sources: dict[str, str] | None = None) -> str:
+    """The branch, base and worktree text of a unit line, one entry for each base, naming the initiative
+    branch a base is cut from, its merge target as initiative_branch.merge_target gives it from sources, its
+    initiative's declared branches by long-lived branch, where that is an initiative branch, then the
     planning-records push when the unit makes one; a unit changing that branch alone has no branch."""
+    sources = sources or {}
     entries = [] if alone else [
-        f'branch {name}' + (f', base {base}' if base else '') + f', worktree {worktree}'
+        f'branch {name}' + (f', base {base}' if base else '')
+        + (f' from {merge_target(base, sources)}' if base and merge_target(base, sources) != landing(base) else '')
+        + f', worktree {worktree}'
         for name, base, worktree in task_branches(branch, bases)]
     return '; '.join(entries + ([f'push {RECORDS_BRANCH}'] if pushed else []))
 
@@ -233,15 +237,15 @@ def target_fault(key: Key, base: str, lived: tuple[str, ...], repository: str) -
     if key[0].lower() != repository.lower():
         return 'unresolved', (f'its target {base} is unchecked: config/branches is read in '
                               f'{repository or "a checkout whose origin names no GitHub repository"}')
-    if base not in lived:
-        return 'undeclared', f'its target {base} is no long-lived branch config/branches declares'
+    if why := undeclared(base, lived):
+        return 'undeclared', f'its target {why}'
     return '', ''
 
 
 def kind_units(issues: dict, status: dict, prs: list[dict], home: str, when: str,
                lived: tuple[str, ...], repository: str,
                offers: list[dict] | None = None) -> tuple[list[str], int, int, int, int]:
-    """The unit, hold and unrecorded line of each open issue of a registered kind, by the state its
+    """The unit, hold and unrecorded line of each open issue of a delivery-unit kind, by the state its
     kind's unit_state reads, and the undeclared or unresolved line of each whose target target_fault
     refuses, whatever its state, with the count of each. A refused target offers no unit."""
     lines, available, undeclared, held, unrecorded = [], 0, 0, 0, 0
@@ -289,7 +293,7 @@ def kind_units(issues: dict, status: dict, prs: list[dict], home: str, when: str
 def ready_merges(issues: dict, status: dict, pulls: list[dict], names: tuple[str, ...],
                  repository: str) -> list[str]:
     """Open pull requests, never a draft, whose test plan has passed: a task's into its epic base, and
-    one titled with a registered kind's tag into the target of an open issue of that kind it delivers,
+    one titled with a delivery-unit kind's tag into the target of an open issue of that kind it delivers,
     standing In Review, when target_fault finds nothing against that target."""
     epics, kinded = {}, {}
     for key, issue in issues.items():
@@ -352,24 +356,29 @@ def ordered_epics(board: Board) -> list[tuple[str, int]]:
     return sorted((key for key, issue in board.issues.items() if is_epic(issue)), key=order)
 
 
-def survey(args: argparse.Namespace) -> int:
-    offers = []
-    if args.dispatch_plan:
-        Path(args.dispatch_plan).unlink(missing_ok=True)
-    issues = {}
+def given_issues(args: argparse.Namespace) -> tuple[dict, dict]:
+    """The issues a run is given, by key, from --others and the board items, and each board issue's Status."""
+    issues, status = {}, {}
     for path in args.others:
         given = json.loads(Path(path).read_text())
         issues[issue_key(given)] = given
-    status = {}
-    for item in pages(args.items):
+    for item in records(args.items):
         content = item.get('content') or {}
         if item.get('content_type') != 'Issue' or not content.get('repository_url'):
             continue
         key = issue_key(content)
         issues[key] = content
         status[key] = status_of(item)
+    return issues, status
+
+
+def survey(args: argparse.Namespace) -> int:
+    offers = []
+    if args.dispatch_plan:
+        Path(args.dispatch_plan).unlink(missing_ok=True)
+    issues, status = given_issues(args)
     home = Counter(key[0] for key in issues).most_common(1)[0][0] if issues else ''
-    prs = pull_requests(args.prs) if args.prs else []
+    prs = records(args.prs) if args.prs else []
     if args.prs:
         attach_links(prs, args.links)
     declared = long_lived_names(args.project) if args.project else None
@@ -378,12 +387,13 @@ def survey(args: argparse.Namespace) -> int:
     if declared:
         print(f'source: {declared.source}')
     given = [ref.strip() for ref in (args.bases or '').split(',') if ref.strip()]
-    board = Board(issues, [], home, prs, Outputs(args.project))
     epics: dict[str, dict[str, tuple[str, int]]] = {}
     for key, issue in issues.items():
         parsed = tags(issue.get('title') or '')
         if parsed and parsed[1] and not parsed[2]:
             epics.setdefault(parsed[0], {})[f'E{parsed[1]}'] = key
+    sources = declarations(issues)
+    board = Board(issues, [], home, prs, Outputs(args.project, sources))
 
     when = args.date or day.today().isoformat()
     available = held = waiting = unreadable = undeclared = invalid = 0
@@ -450,7 +460,14 @@ def survey(args: argparse.Namespace) -> int:
             name = names(tag, detail[first]['description'], detail[first]['issue'] or key[1], when)
             coverage = ', '.join(dict.fromkeys(c for task in unit
                                                for c in CRITERION.findall(detail[task]['coverage'])))
-            where = branch_lines(name['branch'], bases, pushed, alone)
+            own = declared_for(sources, prs, initiative)
+            if own is None:
+                print(f'  unresolvable I{initiative}:E{epic}:{ids}: its initiative I{initiative} is given neither on '
+                      'the board nor with --others while its pull requests use an initiative branch, so its '
+                      'initiative branches are unread')
+                unreadable += 1
+                continue
+            where = branch_lines(name['branch'], bases, pushed, alone, own)
             lane_name = lane_label(lane)
             report = (f'unit I{initiative}:E{epic}:{ids}: {lane_name}, coverage {coverage or "none"}, '
                       f'record {name["folder"]}, {where}')
@@ -492,11 +509,20 @@ def place(args: argparse.Namespace) -> int:
     absent = sorted(set(wanted) - set(on_board))
     if absent:
         sys.exit('not on the board: ' + ', '.join(f'#{n}' for n in absent))
-    records = load_records(args.agent_reviews)
-    prs = pull_requests(args.prs) if args.prs else []
+    reviews = load_records(args.agent_reviews)
+    prs = records(args.prs) if args.prs else []
+    issues = given_issues(args)[0]
+    declared = declarations(issues)
     for number, status in wanted.items():
         if status == 'In Review':
-            if problem := epic_check(on_board[number][3], prs, records):
+            epic = on_board[number][3]
+            initiative = (tags(epic['title']) or ('',))[0]
+            own = declared_for(declared, prs, initiative) if is_epic(epic) else {}
+            if own is None:
+                sys.exit(f'#{number}: its initiative I{initiative} is given neither on the board nor with --others '
+                         'while its pull requests use an initiative branch, so its merge target is unread; '
+                         'handoff blocked')
+            if problem := epic_check(epic, prs, reviews, own):
                 sys.exit(f'#{number}: {problem}; handoff blocked')
     home = Counter(key[0] for key, _, _, _ in on_board.values()).most_common(1)[0][0]
     changes = Changes(DISPATCH, args.board, field, args.assignee, ' (the board matches the dispatch)')
@@ -534,18 +560,51 @@ def whole_units(header: list[str], data: list[list[str]], wanted: list[str]) -> 
     return found
 
 
+def artifact_links(text: str) -> str:
+    """The Artifact cells from the planning README's Artifacts table."""
+    _, sections = split_sections('\n'.join(rendered_markdown_lines(text)))
+    artifacts = next((lines for heading, lines in sections if heading == 'Artifacts'), [])
+    for index, line in enumerate(artifacts[:-1]):
+        header = cells(line)
+        if not line.startswith('|') or header[0] != 'Artifact':
+            continue
+        separator = artifacts[index + 1]
+        columns = cells(separator)
+        if (not separator.startswith('|') or len(header) != len(columns)
+                or not all(re.fullmatch(r':?-+:?', column) for column in columns)):
+            continue
+        rows = []
+        for row in artifacts[index + 2:]:
+            if not row.startswith('|'):
+                break
+            rows.append(cells(row)[0])
+        return '\n'.join(rows)
+    return ''
+
+
 def record_file(checkout: str, folder: str, task: str) -> str:
     """Why the record the folder URL names, in the checkout, cannot be linked for the task, or ''."""
     found = FOLDER.search(folder)
     if not found:
         return f'{folder} names no path in the records checkout'
     record = Path(checkout) / found[1]
-    name = f'{task.lower()}.md'
-    if not (record / name).is_file():
-        return f'the record {found[1]} holds no {name}'
+    item = record / f'{task.lower()}.md'
     readme = record / 'README.md'
-    if not readme.is_file() or not re.search(rf'\]\((?:\./)?{re.escape(name)}\)', readme.read_text()):
-        return f'the README of {found[1]} does not link {name}'
+    _, problems = read_inventory(item)
+    if problems:
+        return '\n'.join(problems)
+    try:
+        if not S_ISREG(readme.stat().st_mode):
+            return f'the README of {found[1]} is unreadable (expected a regular Markdown file)'
+        text = readme.read_text(encoding='utf-8')
+    except FileNotFoundError:
+        text = ''
+    except (OSError, UnicodeError) as error:
+        return f'the README of {found[1]} is unreadable ({error})'
+    rows = artifact_links(text)
+    for name in (item.name, inventory_path(item).name):
+        if not (linked_record(rows, name) or linked_record(rows, f'./{name}')):
+            return f'the README of {found[1]} does not link {name}'
     return ''
 
 
@@ -580,7 +639,7 @@ def edit(args: argparse.Namespace) -> int:
         if standing not in STARTED:
             sys.exit(f"#{issue['number']} [I{initiative}:E{epic}] is {standing or 'without a Status'}; "
                      'Work Units in artifacts/delivery-plan.md admits no unit of it')
-    records = base_url(header, data, args.records) if args.reserve else ''
+    folder_url = base_url(header, data, args.records) if args.reserve else ''
     changed = []
     for unit in whole_units(header, data, wanted):
         if args.reserve:
@@ -593,7 +652,7 @@ def edit(args: argparse.Namespace) -> int:
             ref = int(found[1]) if found else issue['number']
             name = names(ident_tag(initiative, epic, unit[0]),
                          cell(header, first, 'Description').split(' →', 1)[0].strip(), ref, when)
-            url = f'{records}/{name["folder"]}/'
+            url = f'{folder_url}/{name["folder"]}/'
             for task in unit:
                 by_task[task][at] = f'[{task}]({url})'
                 changed.append(f'{task} → {url}')
@@ -625,7 +684,7 @@ def main() -> int:
     parser.add_argument('--reserve', help='task ids to hold, e.g. W01,W02')
     parser.add_argument('--release', help='task ids to free, e.g. W01')
     parser.add_argument('--records', help='the URL of the planning records folder')
-    parser.add_argument('--lane', help='the requested bare decimal lane index; omission admits only unlaned units')
+    parser.add_argument('--lane', help='offer the requested decimal lane and unlaned units, or all free units if omitted')
     parser.add_argument('--date', help='the day the record is opened, today by default')
     parser.add_argument('--project', default='', help='any checkout of the repository whose tooling branch states the long-lived branches in config/branches')
     parser.add_argument('--engineering', default='', help='the checkout holding the planning records each free row or released row links')

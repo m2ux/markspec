@@ -18,7 +18,7 @@ Apply the initiative's [whole-epic dependency rule](initiative-issue-body.md#wor
 
 #### 3. Confirm Prerequisite Delivery
 
-Confirm from [Prerequisite Records](#prerequisite-records) that each prerequisite epic is closed as completed and every one of its bases has merged. Missing records leave the prerequisite unconfirmed.
+Confirm from [Prerequisite Records](#prerequisite-records) that each prerequisite epic is [delivered](#delivered-epic) and every one of its bases has [merged](delivery-branches.md#merge-target). Missing records leave the prerequisite unconfirmed.
 
 #### 4. Provide Prerequisite Evidence
 
@@ -30,13 +30,13 @@ The delivery findings for one epic from supplied evidence.
 
 #### 1. Match Supplied Delivery
 
-- Run [Match Pull Requests](#match-pull-requests "ƒ") for the selected epic, using a local scratch output body.
+- [Sync Epic](epic-issue-body.md#sync-epic) for the selected epic's [Epic Record](#epic-record) with its [Pull Request Records](#pull-request-records), [Issue Links](#issue-links), the fetched epic bases where the caller supplies them and the [initiative record](epic-issue-body.md#initiative-record), writing a local scratch [Output Body](#output-body).
 - A closed epic is normalized to the current Work Breakdown columns before its tasks are read, using the shared format rules. Ambiguous or unsupported table content is a blocker.
-- For reported table normalization, Apply [Save Tracker Issue](issue.md#save-tracker-issue "ƒ"), fetch the saved epic and repeat the match before returning its evidence.
 
 #### 2. Provide Delivery Findings
 
-Provide the [Delivery Findings](#delivery-findings); missing linked pull requests are missing evidence for the caller to supply.
+- Provide the [Delivery Findings](#delivery-findings); missing linked pull requests are missing evidence for the caller to supply.
+- With a Normalized finding, provide the [Output Body](#output-body) holding the corrected table for the caller to save.
 
 ### Check Epic Readiness
 
@@ -44,7 +44,7 @@ The epic's eligibility for integration from current delivery and criterion evide
 
 #### 1. Inspect Current Delivery
 
-Apply [Inspect Epic Delivery](#inspect-epic-delivery "ƒ") for the selected epic.
+[Inspect Epic Delivery](#inspect-epic-delivery) for the selected epic and its [initiative record](#initiative-record).
 
 #### 2. Confirm Integration Conditions
 
@@ -53,20 +53,6 @@ Confirm every task is delivered, every epic criterion has current [Verification 
 #### 3. Provide Integration Readiness
 
 Provide the integration readiness in [Delivery State](#delivery-state), with the evidence revisions and each blocker. Readiness establishes the epic's content conditions; the caller supplies pull-request review, target and head-check evidence for the handoff.
-
-## Commands
-
-### Match Pull Requests
-
-Report an epic's delivery state against the pull requests that name it and provide [Delivery Findings](#delivery-findings "●") to the requester.
-
-<big><pre>
-cd "[**&lt;workspace&gt;**](#workspace "○")" && &#92;
-  "[**&lt;workspace&gt;**](#workspace "○")/scripts/sbx" python3 skills/work-planner/scripts/sync.py '[**&lt;epic-json-file&gt;**](#epic-record "○")' &#92;
-  --prs '[**&lt;pull-request-records-file&gt;**](#pull-request-records "○")' &#92;
-  --links '[**&lt;issue-link-snapshot-file&gt;**](#issue-links "○")' &#92;
-  --fix '[**&lt;epic-body-file&gt;**](#output-body "○")'
-</pre></big>
 
 ## Fields
 
@@ -78,17 +64,21 @@ Each prerequisite has its issue identity and completion state, expected delivery
 
 The epic is identified by its repository and issue number. Its state contains task delivery findings, criterion verification and ticks, open questions, expected delivery bases and their merges, and the revisions supporting the evidence. Integration readiness and completion are separate results, each with its unresolved conditions. An epic may be ready to integrate while one or more bases await merging.
 
+### Delivered Epic
+
+An epic is delivered once its issue is closed as completed, for its initiative's row, for the epics naming it as a prerequisite and for the queue. Its closure as completed requires every one of its bases [merged](delivery-branches.md#merge-target). An open epic, or one closed as not planned, is undelivered, including when every initiative criterion is ticked.
+
 ### Delivery Findings
 
 | Line | What it names |
 | --- | --- |
 | Normalized | Closed-epic table corrections present in the output body. |
-| Retitle | A merged pull request linked by a task row whose title has no prefix or only a matching initiative or task prefix, or any pull request whose title names an epic of the initiative by a task id, with the required title for publication and readback. |
+| Retitle | A merged pull request linked by a task row whose title has no prefix or only a matching initiative or task prefix, or any pull request whose title names an epic of the initiative by a task id, with the required title for publication and readback. The required title keeps the pull request's purpose and carries the row's owning epic prefix, as [Named Delivery](delivery-evidence.md#named-delivery) states, and is published without another confirmation. A title naming another epic is a conflict. |
 | Conflict | Tasks that share a pull request and do not name each other in Joins. A row linked to a pull request whose title names another epic. |
 | Unmatched | A merged pull request that names the epic and that no row links. |
 | In flight | An open pull request that names the epic and that no row links. A pull request whose head is an epic base is not a task match. |
-| Draft | An epic base a merged task targets that holds a commit its long-lived branch lacks and has no open pull request merging it, while a task is undelivered or a criterion is unticked. A base level with or behind its branch is not draft. |
-| Unmerged | An epic base its pull requests target that has not merged into its long-lived branch, once every task is delivered and every criterion is ticked. A draft pull request is named draft. |
+| Draft | An epic base a merged task targets that holds a commit its [merge target](delivery-branches.md#merge-target) lacks and has no open pull request merging it, while a task is undelivered or a criterion is unticked. A base level with or behind its branch is not draft. |
+| Unmerged | An epic base its pull requests target that has not merged, as [Merge Target](delivery-branches.md#merge-target) counts a merge, once every task is delivered and every criterion is ticked. A draft pull request is named draft. |
 | References | A review pull request whose cited pull requests differ from the task pull requests merged into its base. |
 | Changes | A review pull request whose Changes section names, in a code span, a file absent from the head commit of the base it fronts, with that span. A span, less any `#anchor` or `:line` suffix, names a path when it holds a directory and carries an extension or opens with a top-level directory of that head, or is a bare name whose extension a file at that head carries; a component `<branch>:<path>` names its path only for the base of that branch. A path stands where the head holds a file or a directory at it. |
 | Uncited | A linked pull request whose task has its own issue and does not link it, or a review pull request that does not link the epic's issue. |
@@ -99,10 +89,10 @@ The epic is identified by its repository and issue number. Its state contains ta
 | Ready to verify | An unticked criterion whose delivering rows are all delivered and whose linked passed checks do not settle it. |
 | Ticked early | A criterion ticked while a delivering row is not delivered. |
 | Disagreement | A linked pull request's [test plan](test-plan.md) against the Coverage of the rows it delivers. |
-| Target | An open or merged pull request naming the epic off its delivery routes: a task pull request into anything but one of the epic's bases, or an integration pull request into anything but the long-lived branch its head names. Each names the base it belongs in: for a task pull request, the epic base of the long-lived branch its task branch's last slug word names where another of the epic's pull requests comes from a branch of the same stem ending in another long-lived branch, as a unit changing several takes one task branch per base; else of the one its target names; else each epic base as one of them. |
-| No epic | A pull request whose title opens with the initiative's id, `[I07`, and names neither an epic as `[I07:E00]` nor a task as `[I07:E00:W01]`: a bare `[I07]`, or an epic id in any other form, such as `[I07:E1]`. Nothing reads it as delivery. |
+| Target | An open or merged pull request naming the epic off its delivery routes: a task pull request into anything but one of the epic's bases, or an integration pull request into anything but the merge target of the base its head names, other than one merged into a branch [Merge Target](delivery-branches.md#merge-target) counts as the base's merge. Each names the base it belongs in: for a task pull request, the epic base of the long-lived branch its task branch's last slug word names where another of the epic's pull requests comes from a branch of the same stem ending in another long-lived branch, as a unit changing several takes one task branch per base; else of the one its target names; else each epic base as one of them. |
+| No epic | A pull request whose title opens with the initiative's id, `[I07`, and names neither an epic as `[I07:E00]` nor a task as `[I07:E00:W01]`: a bare `[I07]`, or an epic id in any other form, such as `[I07:E1]`, other than an [initiative review](pull-request.md#initiative-review), whose head is a declared initiative branch. Nothing reads it as delivery. |
 | Source | The configuration path, commit and repository of the [Branches](delivery-branches.md#branches) statement the long-lived branch names were read from. |
-| Unevaluable | A [Branches](delivery-branches.md#branches) statement that is absent, empty or unreadable, or a tooling branch resolving to no commit, with its source; no long-lived branches given; a base that would be draft whose commits cannot be compared with its long-lived branch; or a review whose head commit the checkout does not hold, so its Changes paths are unread; each with the reason. |
+| Unevaluable | A [Branches](delivery-branches.md#branches) statement that is absent, empty or unreadable, or a tooling branch resolving to no commit, with its source; no long-lived branches given; a base that would be draft whose commits cannot be compared with its [merge target](delivery-branches.md#merge-target); or a review whose head commit the checkout does not hold, so its Changes paths are unread; each with the reason. |
 | Not checked | Each epic check that reads the long-lived branches, while their names are unevaluable. |
 
 An unmet row links a merged pull request while a covered criterion remains unticked. A linked pull request naming another epic is a conflict and delivers its linked task once merged. A missing linked pull request leaves the supplied evidence incomplete.
@@ -112,6 +102,10 @@ A coverage disagreement identifies the pull request and row, a criterion absent 
 ### Epic Record
 
 The supplied complete current epic issue JSON. eg `issue-943.json`
+
+### Initiative Record
+
+The supplied current issue JSON of the epic's initiative, as [Initiative Record](initiative.md#initiative-record) defines it, whose initiative branches the epic's bases are read against.
 
 ### Initiative Evidence
 
@@ -135,15 +129,11 @@ The criterion verification evidence for the current delivery revisions.
 
 ### Base Merges
 
-The complete expected epic-base list and each base's merge evidence into its corresponding long-lived branch.
+The complete expected epic-base list and each base's merge evidence into its [merge target](delivery-branches.md#merge-target).
 
 ### Output Body
 
 The supplied local scratch destination for the corrected epic body. eg `epic-body.md`
-
-### Workspace
-
-The absolute checkout holding the installed Work Planner scripts and sandbox helper.
 
 ### Epic Body
 

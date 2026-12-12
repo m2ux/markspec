@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from format import LINK, TICK, cells, cited, done_mark, split_sections
+from body_text import LINK, TICK, cells, cited, done_mark, split_sections
 
 COLUMNS = ['Test', 'Description', 'Coverage', 'Pass']
 DIVIDER = re.compile(r':?-{3,}:?')

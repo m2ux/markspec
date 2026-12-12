@@ -18,7 +18,7 @@ The verification evidence for a supplied set of criteria whose delivery is ready
 #### 2. Run Named Instruments
 
 - Run each criterion's named [instrument](#instrument) at the delivering pull request head for an open task, or its merged revision for delivered work.
-- Run [Run at Revision](#run-at-revision "ƒ") with the [project checkout](#project-checkout), that revision and the instrument.
+- [Run at Revision](#run-at-revision) with the [project checkout](#project-checkout), that revision and the instrument.
 - Record the [Instrument Result](#instrument-result) against the commit it reports.
 
 - An instrument runs in a checkout of the project at the exact revision it is verifying, which the caller supplies. A checkout the caller is editing is not that revision, so a criterion verified against uncommitted work is unverified. A branch or tag is resolved to one commit before the run, and the checkout made for the run is removed after it whatever the instrument returns.
@@ -37,8 +37,7 @@ The confirmed criteria and completed rows recorded in an epic or initiative body
 #### 1. Record Verified Criteria
 
 - Record the criteria from [Issue Evidence](#issue-evidence).
-- For an epic, Run [Tick Epic Criteria](epic-issue-body.md#tick-epic-criteria "ƒ") with the verified criterion ids.
-- For an initiative, Run [Tick Initiative Criteria](initiative-issue-body.md#tick-initiative-criteria "ƒ") with the verified criterion ids.
+- [Tick Criteria](work-kind.md#tick-criteria) for the issue's [Item Work Kind](work-kind.md#item-work-kind) with the verified criterion ids, the issue evidence and an epic's [initiative record](#initiative-record) or an initiative's [pull request records](#pull-request-records).
 
 - A ticked criterion carries verification evidence. Epic criteria can derive that evidence from passed checks under [Test Evidence](epic-issue-body.md#test-evidence). Done on the row or table that cites it must follow [Tables](issue-body.md#tables) and [Work Breakdown](epic-issue-body.md#work-breakdown). A criterion refused as not ready to verify is provided unticked with what it is missing.
 
@@ -46,19 +45,13 @@ The confirmed criteria and completed rows recorded in an epic or initiative body
 
 Provide the [resulting body](#output-body) and any refused criteria to the caller for publication.
 
-## Commands
-
 ### Run at Revision
 
-Run one instrument in a detached checkout at the commit resolved by a branch, tag or commit and provide [Instrument Result](#instrument-result "●") to the requester. The run creates and removes the checkout.
+Run one instrument in a detached checkout at the commit resolved by a branch, tag or commit and provide [Instrument Result](#instrument-result) to the requester. The run creates and removes the checkout.
 
-<big><pre>
-cd "[**&lt;workspace&gt;**](#workspace "○")" && &#92;
-  python3 skills/work-planner/scripts/revision-check.py &#92;
-  --project '[**&lt;checkout&gt;**](#project-checkout "○")' &#92;
-  --revision '[**&lt;revision&gt;**](#revision "○")' &#92;
-  -- [**&lt;instrument-command&gt;**](#instrument "○")
-</pre></big>
+Command values follow [workspace](#workspace), [checkout](#project-checkout), [revision](#revision), [instrument command](#instrument).
+
+`cd "[<workspace>](#workspace)" && python3 skills/work-planner/scripts/revision-check.py --project '[<checkout>](#project-checkout)' --revision '[<revision>](#revision)' -- [<instrument-command>](#instrument)`
 
 - The instrument follows `--` and runs at the checkout’s top level.
 - The first output line is `{"revision": <commit>, "checkout": <path>}`, the commit the result is recorded against. The instrument's output follows.
@@ -75,7 +68,7 @@ The id of one acceptance criterion in its owning issue body.
 
 ### Instrument Result
 
-The first standard-output line is a JSON object with `revision`, the resolved commit SHA, and `checkout`, the temporary checkout path; subsequent standard output is the instrument's output. The result also carries the process exit status and standard error. Helper failure can omit the JSON header. The status and error cases are specified by [Run at Revision](#run-at-revision "ƒ"). eg `{"revision":"3f2a1c0d9b1e0000000000000000000000000000","checkout":"/tmp/criterion-check"}`
+The first standard-output line is a JSON object with `revision`, the resolved commit SHA, and `checkout`, the temporary checkout path; subsequent standard output is the instrument's output. The result also carries the process exit status and standard error. Helper failure can omit the JSON header. The status and error cases are specified by [Run at Revision](#run-at-revision). eg `{"revision":"3f2a1c0d9b1e0000000000000000000000000000","checkout":"/tmp/criterion-check"}`
 
 ### Criterion Selection
 
@@ -83,7 +76,15 @@ The supplied [Criterion](#criterion) ids selected for verification or confirmed 
 
 ### Issue Evidence
 
-The complete current issue JSON. For an epic it includes the complete issue-link snapshot and pull request records; for an initiative it includes every linked epic record.
+The complete current issue JSON. For an epic it includes the complete issue-link snapshot, pull request records and its [initiative record](#initiative-record); for an initiative it includes every linked epic record and its [pull request records](#pull-request-records).
+
+### Initiative Record
+
+The supplied current issue JSON of an epic's initiative, as [Initiative Record](initiative.md#initiative-record) defines it.
+
+### Pull Request Records
+
+The supplied current pull request records of an initiative, as [Pull Request Records](initiative-issue-body.md#pull-request-records) defines them.
 
 ### Delivery Evidence
 

@@ -1,4 +1,4 @@
-"""Check a proposal, initiative, epic, task, standalone issue or registered kind of work against its agent-engineering
+"""Check a proposal, initiative, epic, task, standalone issue or delivery-unit kind against its agent-engineering
 template, and fix what is mechanical.
 
 Usage:
@@ -20,16 +20,17 @@ it. A pull request reaching a declared branch without its changed files leaves t
 unevaluable, unless another one is known to change a declared path. An epic carries a criterion when
 one of its acceptance criteria holds its phrase, in any case.
 
-issue-943.json is the issue as `gh api repos/{owner}/{repo}/issues/943` returns it. The kind comes
-from the title prefix: [P00] proposal, [I07] initiative, [I07:E00] epic, [I07:E00:W01] task, or the
-tag of a kind of work the script registry, kinds.py, holds. A proposal also carries type:proposal; a
-registered kind's tag alone selects that kind, which also carries type:<kind>, a theme:* label and the
-labels its interface names. A type:task issue is a task whatever its prefix depth, so one whose
-prefix has no task id is checked as a task and reported as missing it. No prefix, no registered tag
-and no type:proposal is a standalone issue, which belongs to no initiative. A standalone issue and a
-registered kind take artifacts/standalone-body.md. The format is read
-from the Markdown template under Fields in each body artifact: its sections and their order, the sections it marks
-optional ("delete the section", in any case), and its Work Breakdown columns.
+issue-943.json is the issue as `gh api repos/{owner}/{repo}/issues/943` returns it. Its kind is the one
+the script registry, kinds.py, selects, each kind's module holding its selection, title, label, body and
+table rules, which this script reaches through the kind's interface: [P00] proposal, [I07] initiative,
+[I07:E00] epic, [I07:E00:W01] task, or the tag of a delivery-unit kind the registry holds. A proposal
+also carries type:proposal; a delivery-unit kind's tag alone selects that kind, which also carries
+type:<kind>, a theme:* label and the labels its interface names. A type:task issue is a task whatever
+its prefix depth, so one whose prefix has no task id is checked as a task and reported as missing it. No
+prefix, no registered tag and no type:proposal is a standalone issue, which belongs to no initiative. A
+standalone issue and a delivery-unit kind take artifacts/standalone-body.md. The format is read from the
+Markdown template under Fields in each body artifact: its sections and their order, the sections it
+marks optional ("delete the section", in any case), and its Work Breakdown columns.
 
 Fixed in the body written to --fix, keeping the issue's wording:
   - template sections put in template order, each extra section moving with the one before it
@@ -51,13 +52,13 @@ Fixed in the body written to --fix, keeping the issue's wording:
 Printed as fixes to apply to the issue itself:
   - a title prefix that separates levels with spaces, with its colon form
   - a type:* label that does not match the issue's kind, a theme:* label on a proposal, any type:* label on
-    a standalone issue, or a registered kind lacking a label its interface names or carrying another
+    a standalone issue, or a delivery-unit kind lacking a label its interface names or carrying another
     label of that label's scope, the text up to its first colon
   - an epic checked with --initiative whose row there does not carry the epic's title name
 Left to decide, since each needs new content or a judgement:
   - a type:task issue whose title prefix has no task id, which its row in its epic's Work Breakdown supplies
-  - a registered kind's type:* label on a title without that kind's tag, which is retitled or loses the label
-  - each condition of a registered kind's body that no other kind carries, as its interface's faults
+  - a delivery-unit kind's type:* label on a title without that kind's tag, which is retitled or loses the label
+  - each condition of a delivery-unit kind's body that no other kind carries, as its interface's faults
     reads it, prefixed with the kind's name
   - a body that follows another kind's template
   - a required section missing, an extra section, or text before the first section
@@ -76,7 +77,7 @@ Left to decide, since each needs new content or a judgement:
   - a populated Lane cell holding anything but a bare decimal index
   - a non-goal of more than one sentence, or one naming an initiative, epic, task or issue; a
     Non-Goals section in an epic or task, since non-goals belong to the initiative, or in a
-    standalone issue or registered kind, whose Proposal states its boundary
+    standalone issue or delivery-unit kind, whose Proposal states its boundary
   - a Work Breakdown column the template lacks, a Done cell that is neither empty nor a tick, or a row id of
     the wrong form
   - a Coverage cell that does not name the criteria the row delivers (AC2, AC5), complete or open,
@@ -87,11 +88,17 @@ Left to decide, since each needs new content or a judgement:
     gap stand), and references partly labelled or not numbered from R1 without a gap, whether the
     labels are bold or plain
   - a References section that links issues or pull requests on the same board
-  - no theme:* label on an initiative, epic or registered kind, a title without "Name: Subtitle" (after the prefix,
+  - no theme:* label on an initiative, epic or delivery-unit kind, a title without "Name: Subtitle" (after the prefix,
     or whole for a standalone issue), or a title whose name is not two or three words or whose
     subtitle runs past ten
   - an issue several row ids link, which backs several tasks and so belongs under References
   - an unfilled {{...}} field or #E00 placeholder
+  - an initiative Overview's Branch: label, plain, indented, bulleted or bold, on a line that does not
+    read Branch: `i<its number>/<long-lived branch>` from its start, or one naming a long-lived branch
+    another names; given a --project checkout of each repository holding an epic of the initiative, one
+    naming a long-lived branch none of their config/branches declares, as initiative_branch.faults checks them;
+    the check unchecked, naming each such repository without a readable checkout; and a checkout of
+    another repository named and set aside
   - a Work Breakdown reference to an epic that cannot be linked: one of another initiative, one the
     initiative's table does not list, or any at all when an epic is checked without --initiative
   - an epic lacking a criterion its project requires, and required criteria that are unevaluable
@@ -102,40 +109,24 @@ import argparse
 import difflib
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
-from typing import NamedTuple
 
-from lane import read_lanes
-from kinds import KINDS, interface, kind_of
+from body_text import (AC, LINK, REFERENCE, TICK, cell, cells, description, done_mark, id_cell, join_sections, prose, row,
+                       row_id, split_sections, work_table)
+import initiative_branch
+from issue_records import label_names, records
+from kinds import KINDS, interface, select
+from templates import Template
+from title_tags import WRITTEN, title_name
+from tooling import Required, origin_repository, read_branches, required_criteria
 
-ARTIFACTS = Path(__file__).resolve().parent.parent / 'artifacts'
-BODY_ARTIFACTS = {
-    'proposal': 'proposal-body.md',
-    'initiative': 'initiative-issue-body.md',
-    'epic': 'epic-issue-body.md',
-    'task': 'task-body.md',
-    'issue': 'standalone-body.md',
-}
-PREFIX = re.compile(r'^\[(I\d\d)((?:[: ][EW]\d\d)*)\]')
-PROPOSAL = re.compile(r'^\[P\d\d\]')
-LEVELS = {0: 'initiative', 1: 'epic', 2: 'task'}
-MAX_CRITERIA = 3
 MAX_DESCRIPTION = 8
 TITLE_NAME = (2, 3)
 MAX_SUBTITLE = 10
-REFERENCE = re.compile(r'github\.com/[^)\s]*/(?:issues|pull)/\d+|#\d+\b|\bI\d\d(?:[: ]E\d\d(?:[: ]W\d\d)?)?\b|'
-                       r'(?<![\w:])E\d\d(?:[: ]W\d\d)?\b|(?<![\w:])W\d\d\b')
-COUNT = re.compile(r'\d[\d,.]*|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen|twenty|'
-                   r'thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)(?:-\w+)?\b', re.I)
 HISTORY = re.compile(r'\bmoved to\b|\(was [EW]?\d|\bwas W\d\d|\brenumbered\b|\bformerly\b|\bpreviously\b|'
                      r'\bno longer\b|\bdischarged\b|\bsuperseded\b|\bsubsumed\b|\bused to\b', re.I)
 PLAN_ID = re.compile(r'(?<![\w:])E\d\d(?:[: ]W\d\d)?\b|(?<![\w:])W\d\d\b|\bAC\d+\b')
-ROW_ID = {'initiative': re.compile(r'E\d\d'), 'epic': re.compile(r'W\d\d')}
-TICK = '✓'
-CHECKBOX = {'[ ]': '', '[x]': TICK, '[X]': TICK}
-AC = re.compile(r'^- \[[ xX]\] \*\*AC(\d+)\.\*\*')
 REF = re.compile(r'^- \*\*R(\d+)\.\*\*')
 LEAD = re.compile(r'^(\s*)(- )?(\*\*[^*]+?[.:!?]\*\*)[ \t]+(\S.*)$')
 LEAD_ALONE = re.compile(r'^(\s*)- \*\*[^*]+?[.:!?]\*\*$')
@@ -144,121 +135,7 @@ SENTENCE = re.compile(r'(?<=[.!?])\s+(?=[A-Z\[`#])')
 OUTCOMES = re.compile(r'→ (AC\d+(?:, AC\d+)*)')
 COVERAGE = re.compile(r'AC\d+(?:, AC\d+)*')
 TASK_RANGE = re.compile(r'W(\d\d)[–-]W(\d\d)')
-LINK = re.compile(r'\[([^\]]*)\]\(([^)]*)\)')
-FENCE = re.compile(r'^ {0,3}(?:```|~~~)')
 EPIC_REF = re.compile(r'(?<![\w:])(?:I(\d\d):)?E(\d\d)(?::W\d\d)?(?![\w:])')
-DEPENDENCY = {
-    'epic': re.compile(r'W\d\d(?:[–-]W\d\d)?|E\d\d:W\d\d|I\d\d:E\d\d(?::W\d\d)?|#\d+'),
-    'initiative': re.compile(r'E\d\d|I\d\d:E\d\d|#\d+'),
-}
-
-
-def split_sections(text: str) -> tuple[list[str], list[list]]:
-    """Return the lines before the first H2, and [heading, lines] for each H2 section."""
-    preamble, sections, fence = [], [], False
-    for line in text.split('\n'):
-        if FENCE.match(line):
-            fence = not fence
-        m = None if fence else re.match(r'^## (.+?)\s*$', line)
-        if m:
-            sections.append([m[1], []])
-        elif sections:
-            sections[-1][1].append(line)
-        else:
-            preamble.append(line)
-    return preamble, sections
-
-
-def prose(lines: list[str]) -> list[str]:
-    """A section's lines outside fenced code, a fence opening and closing as split_sections reads it."""
-    kept, fence = [], False
-    for line in lines:
-        if FENCE.match(line):
-            fence = not fence
-        elif not fence:
-            kept.append(line)
-    return kept
-
-
-def join_sections(preamble: list[str], sections: list[list]) -> str:
-    parts = ['\n'.join(preamble).strip('\n')] if '\n'.join(preamble).strip() else []
-    for heading, lines in sections:
-        content = '\n'.join(lines).strip('\n')
-        parts.append(f'## {heading}\n\n{content}' if content else f'## {heading}')
-    return '\n\n'.join(parts) + '\n'
-
-
-def cells(line: str) -> list[str]:
-    return [c.strip() for c in line.strip().strip('|').split('|')]
-
-
-def row(values: list[str]) -> str:
-    return '|' + '|'.join(f' {v} ' if v else ' ' for v in values) + '|'
-
-
-def template_body(kind: str) -> str:
-    """The template of the kind's body artifact, as artifact_template reads it."""
-    return artifact_template(BODY_ARTIFACTS[kind])
-
-
-def artifact_template(name: str) -> str:
-    """Read exactly one Markdown fence from Fields / Template in the named artifact.
-
-    Match the closing fence's character and length so embedded examples stay
-    inside the template. Missing, ambiguous or unclosed templates are errors.
-    """
-    path = ARTIFACTS / name
-    fields = template = False
-    fence = None
-    body = []
-    found = []
-    for line in path.read_text().splitlines(keepends=True):
-        if fence:
-            marker, capture = fence
-            if re.fullmatch(r' {0,3}' + re.escape(marker[0]) + '{' + str(len(marker)) + r',}\s*', line):
-                if capture:
-                    found.append(''.join(body))
-                fence = None
-            elif capture:
-                body.append(line)
-            continue
-        opening = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)\s*$', line)
-        if opening:
-            capture = fields and template and opening[2].strip() == 'markdown'
-            fence = opening[1], capture
-            body = []
-            continue
-        heading = re.match(r'^(#{1,6})\s+(.+?)\s*$', line)
-        if heading:
-            level, title = len(heading[1]), heading[2]
-            if level <= 2:
-                fields = level == 2 and title == 'Fields'
-                template = False
-            elif level == 3:
-                template = fields and title == 'Template'
-    if fence or len(found) != 1 or not found[0].strip():
-        raise ValueError(f'{path}: expected one closed Markdown template under Fields / Template')
-    return found[0]
-
-
-class Template:
-    """A template's sections, those it marks optional, and its Work Breakdown columns: the template of
-    the kind's body artifact, or of the named artifact."""
-
-    def __init__(self, kind: str = '', artifact: str = ''):
-        _, sections = split_sections(artifact_template(artifact or BODY_ARTIFACTS[kind]))
-        self.headings = [h for h, _ in sections]
-        self.optional = {h for h, lines in sections if 'delete the section' in '\n'.join(lines).lower()}
-        self.columns = next((cells(l) for h, lines in sections for l in lines
-                             if h == 'Work Breakdown' and l.startswith('|')), None)
-
-
-def work_table(body: str) -> tuple[list[str], list[str]]:
-    """An issue body's Work Breakdown header and its data rows."""
-    _, sections = split_sections(body.replace('\r\n', '\n'))
-    lines = next((l for h, l in sections if h == 'Work Breakdown'), [])
-    table = [l for l in lines if l.startswith('|')]
-    return (cells(table[0]), table[2:]) if len(table) >= 2 else ([], [])
 
 
 def epic_issues(body: str) -> dict[str, int]:
@@ -275,71 +152,6 @@ def epic_issues(body: str) -> dict[str, int]:
 def initiative_rows(body: str) -> list[str]:
     """The rows of an initiative's Work Breakdown table."""
     return work_table(body)[1]
-
-
-def title_name(title: str) -> str:
-    """The name a prefixed title gives its issue: the text between its [I07:E00] prefix or registered
-    kind's tag and the first colon."""
-    return untagged(PREFIX.sub('', title)).strip().split(': ', 1)[0].strip()
-
-
-def untagged(title: str) -> str:
-    """The title after the tag of the registered kind it opens with, or the whole title when it opens
-    with none."""
-    item = {'title': title}
-    kind = kind_of(item)
-    return title.removeprefix(f'[{interface(kind).tag(item)}]') if kind else title
-
-
-def description(line: str, header: list[str]) -> str:
-    """A row's Description phrase, without the criteria it cites."""
-    return phrase(cell(header, cells(line), 'Description'))
-
-
-def cell(header: list[str], r: list[str], column: str) -> str:
-    """A table row's cell in the named column, empty where the table has none."""
-    at = header.index(column) if column in header else None
-    return r[at] if at is not None and at < len(r) else ''
-
-
-def phrase(text: str) -> str:
-    """A Description cell's phrase, without the criteria it cites."""
-    return text.split(' →', 1)[0].strip()
-
-
-def cited(text: str) -> list[int]:
-    """The acceptance criteria a Coverage cell names."""
-    return [int(n) for n in re.findall(r'\bAC(\d+)', text)]
-
-
-def done_mark(value: str) -> str | None:
-    """The Done cell as the table writes it: empty, or a tick. None when the cell is something else."""
-    if value in ('', TICK):
-        return value
-    return CHECKBOX.get(value)
-
-
-def id_cell(header: list[str], r: list[str]) -> str:
-    """A row's id cell: the Task column, or the Epic column where the table has no Task."""
-    name = 'Task' if 'Task' in header else 'Epic' if 'Epic' in header else ''
-    return cell(header, r, name) if name else (r[0] if r else '')
-
-
-def row_id(text: str) -> str:
-    """The id a cell names: the text of its first link, or the cell itself where it has none."""
-    found = LINK.search(text)
-    return found[1] if found else text.strip()
-
-
-def hrefs(ident: str) -> list[str]:
-    """The targets an id cell links."""
-    return [found[2] for found in LINK.finditer(ident)]
-
-
-def reservation(ident: str) -> str | None:
-    """The planning folder the id links, which holds the work. A file in a record is not one."""
-    return next((href for href in hrefs(ident)
-                 if '/artifacts/planning/' in href and not href.endswith('.md')), None)
 
 
 def id_form(text: str) -> str:
@@ -368,33 +180,6 @@ def colon_refs(text: str) -> str:
     return re.sub(r'\bE(\d\d) W(\d\d)\b', r'E\1:W\2', text)
 
 
-# The tooling branch's remote head, where config/ holds every project's declarations: its long-lived
-# branches and the criteria it requires of its epics.
-TOOLING_BRANCH = 'origin/workspace'
-DECLARATION = 'config/required-criteria.json'
-DECLARED_FIELDS = ('branch', 'paths', 'criterion', 'phrase', 'row')
-
-
-class Required(NamedTuple):
-    """The criteria a project requires of its epics and the source they were read from.
-
-    unevaluable names the fault when the declaration cannot be read, and then criteria is empty."""
-    criteria: tuple[dict, ...]
-    source: str
-    unevaluable: str = ''
-
-
-def git(project: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(['git', '-C', project, *args], capture_output=True, text=True)
-
-
-def filled(value, field: str) -> bool:
-    """A declared field holds a non-empty string, and paths a non-empty list of them."""
-    if field == 'paths':
-        return isinstance(value, list) and bool(value) and all(filled(v, 'path') for v in value)
-    return isinstance(value, str) and bool(value.strip())
-
-
 def names(paths: list[str], changed: str) -> bool:
     """A changed file is one of the declared paths, or lies under one."""
     return any(changed == p.strip('/') or changed.startswith(p.strip('/') + '/') for p in paths)
@@ -404,47 +189,24 @@ def refs(numbers: list[int]) -> str:
     return ', '.join(f'#{n}' for n in numbers)
 
 
-def required_criteria(project: str) -> Required:
-    """The required criteria config/required-criteria.json declares at the commit TOOLING_BRANCH resolves to.
-
-    The checkout locates the repository and nothing more: its working files, and which of the
-    repository's worktrees it is, do not choose the criteria. The source names the declaration path,
-    the resolved commit and the repository's shared git directory, which every worktree of it
-    resolves to. A missing or empty declaration at that commit, or an empty array, requires no
-    criterion. A tooling branch that resolves to no commit, unreadable JSON, a value other than an
-    array, or an entry lacking a field leaves the criteria unevaluable."""
-    resolved = git(project, 'rev-parse', '--verify', '--quiet', '--end-of-options', f'{TOOLING_BRANCH}^{{commit}}')
-    if resolved.returncode != 0:
-        source = f'{DECLARATION} at {TOOLING_BRANCH} in {project}'
-        return Required((), source, f'{TOOLING_BRANCH} resolves to no commit in {project}')
-    commit = resolved.stdout.strip()
-    repository = git(project, 'rev-parse', '--path-format=absolute', '--git-common-dir').stdout.strip()
-    source = f'{DECLARATION} at {commit} in {repository}'
-    stated = git(project, 'cat-file', 'blob', f'{commit}:{DECLARATION}')
-    if stated.returncode != 0 or not stated.stdout.strip():
-        return Required((), source)
-    try:
-        entries = json.loads(stated.stdout)
-    except json.JSONDecodeError:
-        return Required((), source, f'{source} is not JSON')
-    if not isinstance(entries, list):
-        return Required((), source, f'{source} is not an array')
-    for entry in entries:
-        missing = [f for f in DECLARED_FIELDS if not isinstance(entry, dict) or not filled(entry.get(f), f)]
-        if missing:
-            return Required((), source, f'an entry in {source} lacks {", ".join(missing)}')
-    return Required(tuple(entries), source)
-
-
 class Review:
     def __init__(self, issue: dict, initiative: dict | None = None, epics: list[dict] | None = None,
                  prs: list[dict] | None = None, required: Required | None = None,
-                 files: dict[int, list[str]] | None = None):
+                 files: dict[int, list[str]] | None = None, branches: list | None = None,
+                 projects: list[str] | None = None):
         self.issue = issue
         self.initiative = initiative
         self.epics = {e['number']: title_name(e['title']) for e in epics or []}
         self.prs = prs or []
         self.required = required
+        # For each --project checkout, the long-lived branches its config/branches declares, as
+        # tooling.read_branches reads them, and the repository its origin names; None without --project.
+        self.branches = branches
+        # The --project checkouts, read for the declaration the issue's kind checks: required criteria for
+        # an epic, from the one checkout, and config/branches for an initiative, from each.
+        self.projects = projects or []
+        # The source of each declaration read, as the run prints it.
+        self.sources: list[str] = []
         self.files = files or {}
         self.fixed: list[str] = []
         self.apply: list[str] = []
@@ -452,58 +214,33 @@ class Review:
 
     def run(self) -> str | None:
         title = self.issue['title']
-        if 'type:proposal' in self.labels():
-            rest = PROPOSAL.sub('', title)
-            if rest.strip() == title:
-                self.decide.append('title has no [P00] prefix')
-            return self.run_standalone_kind('proposal', rest)
-        kind = kind_of(self.issue)
-        if kind:
-            fixed = self.run_standalone_kind(kind, untagged(title))
-            self.decide.extend(f'{kind}: {fault}' for fault in interface(kind).faults(self.issue))
-            return fixed
-        m = PREFIX.match(title)
-        if not m:
-            self.kind, self.number = 'issue', None
-            name, colon, subtitle = title.partition(': ')
-            if colon:
-                self.check_title_shape(name, subtitle)
-            else:
-                self.decide.append('title has no "Name: Subtitle"')
-            registered = {f'type:{k}': k for k in KINDS}
-            typed = [l for l in self.labels() if l.startswith('type:') and l not in registered]
-            if typed:
-                self.apply.append('labels: ' + ', '.join(f'remove {l}' for l in typed))
-            for label in self.labels():
-                if label in registered:
-                    self.decide.append(f'{label} on a title without the {registered[label]} tag: retitle it as a '
-                                       f'{registered[label]}, or remove the label')
-            return self.check_body()
-        parts = re.findall(r'[EW]\d\d', m[2])
-        self.number = m[1][1:]
-        self.kind = LEVELS.get(len(parts))
-        if self.kind is None:
-            self.decide.append(f'title prefix has too many levels: {m[0]}')
+        kind = select(self.issue)
+        if kind is None:
+            self.decide.append(f'title prefix has too many levels: {WRITTEN.match(title)[0]}')
             return None
-        if self.kind != 'task' and 'type:task' in self.labels():
-            self.kind = 'task'
-            self.decide.append(f'title prefix {m[0]} has no task id; a task is titled '
-                               '[I07:E00:W01] Name: Subtitle, from its row in its epic')
-        self.check_title(m, parts)
-        self.check_labels()
-        return self.check_body()
-
-    def run_standalone_kind(self, kind: str, rest: str) -> str:
-        """Check a kind that belongs to no initiative, whose title after its own prefix is rest."""
-        self.kind, self.number = kind, None
-        rest = rest.strip()
-        if ': ' not in rest:
-            self.decide.append('title has no "Name: Subtitle"')
+        self.kind, self.work = kind, interface(kind)
+        self.decide.extend(self.work.title_faults(self.issue))
+        rest = self.work.title_rest(title)
+        if rest is None:
+            m = WRITTEN.match(title)
+            parts = re.findall(r'[EW]\d\d', m[2])
+            self.number = m[1][1:]
+            if len(parts) != self.work.level():
+                self.decide.append(f'title prefix {m[0]} has no task id; a task is titled '
+                                   '[I07:E00:W01] Name: Subtitle, from its row in its epic')
+            self.check_title(m, parts)
         else:
-            name, _, subtitle = rest.partition(': ')
-            self.check_title_shape(name, subtitle)
+            self.number = None
+            rest = rest.strip()
+            if ': ' not in rest:
+                self.decide.append('title has no "Name: Subtitle"')
+            else:
+                name, _, subtitle = rest.partition(': ')
+                self.check_title_shape(name, subtitle)
         self.check_labels()
-        return self.check_body()
+        fixed = self.check_body()
+        self.decide.extend(f'{kind}: {fault}' for fault in self.work.faults(self.issue))
+        return fixed
 
     def check_title(self, m: re.Match, parts: list[str]) -> None:
         title = self.issue['title']
@@ -514,8 +251,9 @@ class Review:
         if ': ' not in title[m.end():]:
             self.decide.append('title has no "Name: Subtitle" after the prefix')
         else:
-            self.check_title_shape(name, PREFIX.sub('', title).partition(': ')[2])
-        if self.kind == 'epic' and self.initiative:
+            self.check_title_shape(name, WRITTEN.sub('', title).partition(': ')[2])
+        # The initiative's Work Breakdown lists each issue one level below it.
+        if self.initiative and self.work.level() == 1:
             header, rows = work_table(self.initiative['body'] or '')
             for line in rows:
                 epic = re.fullmatch(r'\[(E\d\d)\]\([^)]*/issues/(\d+)\)', id_cell(header, cells(line)))
@@ -532,15 +270,18 @@ class Review:
                                f'of at most {MAX_SUBTITLE}')
 
     def labels(self) -> list[str]:
-        return [l['name'] if isinstance(l, dict) else l for l in self.issue.get('labels', [])]
+        return label_names(self.issue)
 
     def check_labels(self) -> None:
         labels = self.labels()
-        named = interface(self.kind).labels(self.issue) if self.kind in KINDS else []
-        wanted = [f'type:{self.kind}'] + named
+        named = self.work.labels(self.issue)
+        typed = self.work.type_label()
+        wanted = ([typed] if typed else []) + named
+        # A kind carrying no type label is retitled, not relabelled, when it carries a delivery unit's.
+        retitle = {} if typed else {f'type:{k}': k for k in KINDS if interface(k).unit()}
         themes = [l for l in labels if l.startswith('theme:')]
-        wrong = [l for l in labels if l.startswith('type:') and l not in wanted]
-        if self.kind == 'proposal':
+        wrong = [l for l in labels if l.startswith('type:') and l not in wanted and l not in retitle]
+        if self.work.themed() is False:
             wrong += themes
         scopes = {n.partition(':')[0] + ':' for n in named}
         wrong += [l for l in labels if l.partition(':')[0] + ':' in scopes and l not in wanted]
@@ -548,18 +289,23 @@ class Review:
         if wrong or missing:
             self.apply.append('labels: ' + ', '.join([f'remove {l}' for l in wrong] +
                                                       [f'add {l}' for l in missing]))
-        if (self.kind in ('initiative', 'epic') or self.kind in KINDS) and not themes:
+        for label in labels:
+            if label in retitle:
+                self.decide.append(f'{label} on a title without the {retitle[label]} tag: retitle it as a '
+                                   f'{retitle[label]}, or remove the label')
+        if self.work.themed() and not themes:
             self.decide.append('no theme:* label')
 
     def check_body(self) -> str:
         body = (self.issue.get('body') or '').replace('\r\n', '\n')
         preamble, sections = split_sections(body)
-        standalone = self.kind == 'issue' or self.kind in KINDS
-        template = Template('issue' if standalone else self.kind)
+        template = Template(self.kind)
         names = [h for h, _ in sections]
         own = sum(h in template.headings for h in names)
-        for other in LEVELS.values() if not standalone else ():
-            if other != self.kind and sum(h in Template(other).headings for h in names) > own:
+        planned = self.work.plan_body()
+        levelled = sorted((k for k in KINDS if interface(k).level() is not None), key=lambda k: interface(k).level())
+        for other in (k for k in levelled if planned and k != self.kind):
+            if sum(h in Template(other).headings for h in names) > own:
                 self.decide.append(f'body follows the {other} template, not the {self.kind} one')
                 return body
 
@@ -569,12 +315,8 @@ class Review:
             if h not in names and h not in template.optional:
                 self.decide.append(f'required section missing: {h}')
         for h in names:
-            if h == 'Non-Goals' and standalone:
-                self.decide.append(f'Non-Goals: a {"standalone issue" if self.kind == "issue" else self.kind} '
-                                   'states its boundary in the Proposal')
-            elif h == 'Non-Goals' and self.kind not in ('initiative', 'proposal'):
-                self.decide.append('Non-Goals belong to the initiative: lift any that bound it into the '
-                                   "initiative's Non-Goals, then remove the section")
+            if h == 'Non-Goals' and self.work.non_goals():
+                self.decide.append(self.work.non_goals())
             elif h not in template.headings:
                 self.decide.append(f'extra section: {h}')
 
@@ -584,9 +326,7 @@ class Review:
             if h == 'Work Breakdown' and template.columns:
                 self.check_prose(section[1])
                 section[1] = self.fix_table(section[1], template.columns)
-                if self.kind == 'epic':
-                    _, problems = read_lanes('\n'.join(section[1]))
-                    self.decide.extend(problems)
+                self.decide.extend(self.work.table_faults('\n'.join(section[1])))
                 section[1] = self.fix_names(self.fix_references(section[1]))
                 self.check_dependencies(section[1])
                 self.check_shared(section[1])
@@ -597,16 +337,19 @@ class Review:
                 self.check_non_goals(section[1])
             elif h == 'Acceptance Criteria':
                 section[1] = self.fix_list(section[1], 'AC', checkbox=True)
-                if self.kind in ('initiative', 'proposal'):
-                    self.check_initiative_criteria(section[1])
-                else:
+                faults = self.work.criteria_faults(section[1])
+                if faults is None:
                     self.check_criteria(section[1])
+                else:
+                    self.decide.extend(faults)
             elif h == 'References':
                 section[1] = self.fix_list(section[1], 'R', checkbox=False)
                 self.check_references(section[1])
 
         self.check_outcomes(sections)
-        if self.kind == 'epic':
+        if self.work.project_reads() == 'branches':
+            self.check_branches()
+        if self.work.project_reads() == 'criteria':
             self.check_required({h: lines for h, lines in sections}.get('Acceptance Criteria', []))
         self.check_history(sections)
         self.check_plan_ids(sections)
@@ -617,29 +360,17 @@ class Review:
             self.decide.append('unreplaced #Exx placeholder')
         return fixed
 
-    def check_initiative_criteria(self, lines: list[str]) -> None:
-        """An initiative's criteria are SMART, local, one invariant each, and carry no stale counts."""
-        for line in lines:
-            criterion = AC.match(line)
-            if not criterion:
-                continue
-            text = line[criterion.end():]
-            statement = re.split(r',? (?:when|by|once) ', text, maxsplit=1)[0]
-            if ';' in statement or ': ' in statement:
-                self.decide.append(f'AC{criterion[1]} may state several invariants; state one per criterion')
-            figures = COUNT.findall(re.sub(r'\b(?:AC|R|E|W|I)\d+\b|\bv\d+(?:\.\d+)*\b|#\d+\b', '', LINK.sub(r'\1', text)))
-            if figures:
-                self.decide.append(f'AC{criterion[1]} carries a count ({", ".join(figures)}); counts go stale, so an '
-                                   "initiative's criterion measures against a named baseline or check, unless the "
-                                   'figure is its own target')
-            named = sorted(set(REFERENCE.findall(text)))
-            if named:
-                self.decide.append(f'AC{criterion[1]} names {", ".join(named)}; an initiative\'s criterion names no '
-                                   'initiative, epic, task or issue, and is local to this initiative')
+    def check_branches(self) -> None:
+        """The Initiative Branch field's validity: each fault initiative_branch.faults finds in the Branch: lines,
+        against the --project checkouts."""
+        if self.branches is None and self.projects:
+            self.branches = [(read_branches(project), origin_repository(project)) for project in self.projects]
+            self.sources.extend(names.source for names, _ in self.branches)
+        self.decide.extend(initiative_branch.faults(self.issue, self.branches))
 
     def check_references(self, lines: list[str]) -> None:
         """The References section does not link issues or pull requests on the same board."""
-        if self.kind not in ('initiative', 'epic', 'task') or not self.number:
+        if self.work.level() is None or not self.number:
             return
         same_nums: set[str] = set()
         if self.issue.get('number'):
@@ -648,7 +379,7 @@ class Review:
             if self.initiative.get('number'):
                 same_nums.add(str(self.initiative['number']))
             same_nums.update(str(n) for n in epic_issues(self.initiative.get('body') or '').values())
-        elif self.kind == 'initiative':
+        elif self.work.rows() == 'epics':
             same_nums.update(str(n) for n in epic_issues(self.issue.get('body') or '').values())
         same_nums.update(str(n) for n in self.epics)
 
@@ -752,16 +483,7 @@ class Review:
                 self.decide.append(f'{name}: Coverage cites AC{n}, which is not a criterion')
             delivered |= numbers
             cited.append((name, numbers))
-        if self.kind == 'epic':
-            rows_citing = {n: [name for name, c in cited if n in c] for n in delivered}
-            for n in sorted(rows_citing):
-                if len(rows_citing[n]) > 1:
-                    self.decide.append(f'AC{n} is cited by {", ".join(rows_citing[n])}; split it into the '
-                                       'invariant each task makes true, so each task covers at least one acceptance criterion')
-            for name, numbers in cited:
-                if len(numbers) > MAX_CRITERIA:
-                    self.decide.append(f'{name}: delivers {len(numbers)} criteria; split it into '
-                                       'tasks one pull request each can deliver')
+        self.decide.extend(self.work.coverage_faults(cited))
         for n in sorted(wanted - delivered):
             self.decide.append(f'AC{n} is delivered by no Work Breakdown row')
 
@@ -772,12 +494,15 @@ class Review:
         reach is measured from the pull requests naming this epic; without them nothing is lacking. A
         pull request reaching the branch whose changed files are unknown leaves the criterion
         unevaluable while no other is known to change a declared path."""
+        if self.required is None and self.projects:
+            self.required = required_criteria(self.projects[0])
+            self.sources.append(self.required.source)
         if self.required is None:
             return
         if self.required.unevaluable:
             self.decide.append(f'required criteria unevaluable: {self.required.unevaluable}')
             return
-        found = PREFIX.match(self.issue['title'])
+        found = WRITTEN.match(self.issue['title'])
         parts = re.findall(r'[EW]\d\d', found[2]) if found else []
         if not found or len(parts) != 1:
             return
@@ -787,8 +512,7 @@ class Review:
             if not (pr.get('title') or '').startswith(prefix):
                 continue
             ref = (pr.get('base') or {}).get('ref') or ''
-            base = re.fullmatch(r'i\d\d/(?:e\d\d/)?(.+)', ref)
-            reached.setdefault(base[1] if base else ref, []).append(pr['number'])
+            reached.setdefault(initiative_branch.landing(ref), []).append(pr['number'])
         text = '\n'.join(criteria).casefold()
         for entry in self.required.criteria:
             if entry['phrase'].casefold() in text:
@@ -912,7 +636,7 @@ class Review:
                 moved = True
             if moved:
                 self.fixed.append('Coverage filled from the Description')
-        pattern = ROW_ID[self.kind]
+        pattern = self.work.row_form()
         for r in padded:
             ident = id_cell(columns, r)
             if not pattern.fullmatch(id_form(ident)):
@@ -937,15 +661,15 @@ class Review:
         for line in table[2:]:
             r = cells(line)
             items = [LINK.sub(r'\1', x).strip() for x in (r[at] if at < len(r) else '').split(',')]
-            prose = [x for x in items if x and not DEPENDENCY[self.kind].fullmatch(x)]
+            prose = [x for x in items if x and not self.work.dependency_form().fullmatch(x)]
             if prose:
-                what = 'epics' if self.kind == 'initiative' else 'references'
+                what = 'epics' if self.work.rows() == 'epics' else 'references'
                 self.decide.append(f'{row_id(id_cell(header, r))}: Depends on holds more than '
                                    f'{what}: {", ".join(prose)}')
 
     def fix_names(self, lines: list[str]) -> list[str]:
         """Give each initiative row whose epic was given the Description its epic's title names."""
-        if self.kind != 'initiative' or not self.epics:
+        if self.work.rows() != 'epics' or not self.epics:
             return lines
         out, named = list(lines), []
         table = [i for i, l in enumerate(lines) if l.startswith('|')]
@@ -987,7 +711,7 @@ class Review:
 
     def fix_references(self, lines: list[str]) -> list[str]:
         """Give table references colons, and link each epic reference to its issue."""
-        if self.kind == 'initiative':
+        if self.work.rows() == 'epics':
             issues = epic_issues('\n'.join(['## Work Breakdown', *lines]))
         else:
             issues = epic_issues(self.initiative['body'] or '') if self.initiative else None
@@ -1129,28 +853,33 @@ def main() -> int:
     parser.add_argument('--files', action='append', default=[], metavar='NUMBER=FILE',
                         help='epic: a pull request\'s changed files, one path per line; repeat for each '
                         'pull request reaching a declared branch')
-    parser.add_argument('--project', default='', help='epic: any checkout of the repository whose '
-                        'config/required-criteria.json declares the required criteria')
+    parser.add_argument('--project', action='append', default=[], help='epic: any checkout of the repository '
+                        'whose config/required-criteria.json declares the required criteria; initiative: a '
+                        'checkout of each repository holding one of its epics, repeated, whose config/branches '
+                        'between them its Branch: lines are checked against')
     args = parser.parse_args()
 
     issue = json.loads(Path(args.issue).read_text())
     initiative = json.loads(Path(args.initiative).read_text()) if args.initiative else None
     epics = [json.loads(Path(e).read_text()) for e in args.epic or []]
-    prs = [json.loads(l) for l in Path(args.prs).read_text().splitlines() if l.strip()] if args.prs else None
-    required = required_criteria(args.project) if args.project else None
+    prs = records(args.prs) if args.prs else None
     files = {}
     for given in args.files:
         number, _, path = given.partition('=')
         if not number.isdigit() or not path:
             sys.exit(f'--files {given}: expected NUMBER=FILE')
         files[int(number)] = [l.strip() for l in Path(path).read_text().splitlines() if l.strip()]
-    review = Review(issue, initiative, epics, prs, required, files)
+    review = Review(issue, initiative, epics, prs, files=files, projects=args.project)
     fixed = review.run()
     kind = getattr(review, 'kind', None) or 'unknown kind'
+    reads = review.work.project_reads() if hasattr(review, 'work') else ''
+    if len(args.project) > 1 and reads != 'branches':
+        sys.exit(f'--project repeats for an initiative only, one checkout per repository holding an epic; '
+                 f'the {kind} takes one')
     print(f"#{issue.get('number')} {kind} ({issue.get('state')}): {len(review.fixed)} fixed, "
           f"{len(review.apply)} to apply, {len(review.decide)} to decide")
-    if required:
-        print(f'  source: {required.source}')
+    for source in review.sources:
+        print(f'  source: {source}')
     for name, items in (('fixed', review.fixed), ('apply', review.apply), ('decide', review.decide)):
         for item in items:
             print(f'  {name}: {item}')
