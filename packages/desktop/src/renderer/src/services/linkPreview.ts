@@ -209,6 +209,7 @@ const open = async(source: LinkPreviewSource, link: PreviewHover, kind: LinkPrev
       kind
     ).catch(() => ({ kind: 'unsupported' } as const))
     if (pendingLink !== link) return
+    if (resolved.kind === 'missing' && link.element.classList.contains('mu-frontmatter-link')) return
     if (resolved.kind === 'unsupported') {
       link.setTooltipVisible?.(true)
       return

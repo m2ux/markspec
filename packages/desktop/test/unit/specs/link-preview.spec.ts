@@ -191,6 +191,26 @@ describe('link preview panes', () => {
     expect(setTooltipVisible.mock.calls).toEqual([[false], [true]])
   })
 
+  it('shows a missing-file preview only for links outside metadata', async() => {
+    const missing = { kind: 'missing', pathname: '/docs/missing.md', anchor: '' } as const
+    const invoke = vi.mocked(window.electron.ipcRenderer.invoke)
+    invoke.mockResolvedValueOnce(missing).mockResolvedValueOnce(missing)
+
+    const metadata = element('metadata reference')
+    metadata.classList.add('mu-frontmatter-link')
+    const setTooltipVisible = hover(-1, metadata, 'missing.md')
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    expect(invoke).toHaveBeenCalledExactlyOnceWith('mt::link-preview::resolve', 'missing.md', '/docs', 'link')
+    expect(linkPreviewState.panes).toHaveLength(0)
+    expect(setTooltipVisible).toHaveBeenCalledExactlyOnceWith(false)
+
+    leaveLink(metadata)
+    hover(-1, element('body link'), 'missing.md')
+    await vi.advanceTimersByTimeAsync(OPEN_DELAY_MS)
+    expect(linkPreviewState.panes).toHaveLength(1)
+    expect(linkPreviewState.panes[0]).toMatchObject({ status: 'missing', pathname: missing.pathname })
+  })
+
   it('restores the tooltip when the pending pane is dismissed', async() => {
     const setTooltipVisible = hover(-1, element('config'), 'config.json')
     closeLinkPreviews()
