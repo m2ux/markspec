@@ -37,5 +37,18 @@
         "evidence": "https://github.com/m2ux/prosiform-studio/commit/85c938afda92f0e8c4144abc76d908348aed306f"
       }
     ]
+  },
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/113",
+    "head": "7601e55156c8f01efb6399c4b0bd497f9c160da4",
+    "base": "aa36197de1fd189882271f887ff1f771ce287b75",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/agent-review.json",
+    "reviewer": "Codex (metadata styling update)",
+    "reviewed_at": "2026-12-12T06:39:00Z",
+    "scope": "Reviewed the metadata link style rule and the Electron assertions against the previous reviewed head. The style rule targets front matter anchors. Both edit and reading mode retain the existing hover and inline editing paths.",
+    "criteria": "AC1: Electron previewed metadata links in reading and editing mode. AC2: The focused Muya suites passed and Electron verified inline YAML edits. AC3: Electron verified that linked keys and values inherit the cell color and have no underline in both modes.",
+    "validation": "The exact commit built from a detached checkout. 122 focused Muya tests and three private-display Electron tests passed. Targeted ESLint passed and the stylesheet reported the existing selector-order issue. https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/verification.md#metadata-text-style",
+    "findings": []
   }
 ]

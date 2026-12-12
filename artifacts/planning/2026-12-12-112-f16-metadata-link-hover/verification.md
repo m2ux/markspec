@@ -30,3 +30,9 @@ GitNexus showed that the table cell renderer and the inline edit commit use the 
 
 The desktop bundle built and all five focused Electron tests passed on private Xvfb. The metadata test previews a key whose path contains spaces and a value with an emphasized link in both reading and editing mode. The other cases cover inline YAML editing and the existing document body preview in both modes.
 
+## Metadata Text Style
+
+At [revision 7601e5515](https://github.com/m2ux/prosiform-studio/commit/7601e55156c8f01efb6399c4b0bd497f9c160da4), three Electron tests passed from an isolated production build on private Xvfb. Linked keys and values inherit their cells' text color and have no underline in editing and reading mode. They still open their target previews, and clicking a linked YAML value allows inline edits.
+
+The production build, all 122 focused Muya tests and targeted ESLint passed. Stylelint still reports the selector-order issue recorded above.
+
