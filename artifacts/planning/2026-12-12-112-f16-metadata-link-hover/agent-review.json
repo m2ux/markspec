@@ -1,0 +1,15 @@
+[
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/113",
+    "head": "d29b50e4a49477521e92a707bdfe36911903e98e",
+    "base": "aa36197de1fd189882271f887ff1f771ce287b75",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/agent-review.json",
+    "reviewer": "Codex",
+    "reviewed_at": "2026-12-12T06:10:23Z",
+    "scope": "Reviewed the complete develop-to-head diff and traced front matter scalar rendering, YAML focus and commit, Muya hover and reading events, and the desktop preview resolver. Checked key and value references, plain text rendering, link sanitization, focus, Escape, and section previews in both editor modes.",
+    "criteria": "AC1: Electron opened linked section and document previews from metadata keys and values in reading and editing mode. AC2: Unit tests checked literal scalar text and Escape, and Electron verified inline YAML edits and serialization.",
+    "validation": "Focused Muya unit tests: 51 passed. Focused desktop Electron tests: 5 passed on private Xvfb. Desktop unit tests: 1864 passed, 2 skipped. Desktop typecheck, root ESLint, targeted Muya ESLint and desktop build passed. Stylelint reported the same specificity error on the changed stylesheet and the base stylesheet. https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/verification.md",
+    "findings": []
+  }
+]
