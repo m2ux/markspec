@@ -1,3 +1,13 @@
+## Prosiform Studio 0.10.0
+
+### Metadata previews
+
+- Hover links and local file references in YAML and JSON front matter, including keys, nested values, and Markdown reference links. Local metadata previews appear when the target exists. Linked text uses the table’s regular styling. [#113](https://github.com/m2ux/prosiform-studio/pull/113)
+
+### Downloads
+
+- The download page offers the Intel macOS installer on Apple silicon Macs, where it runs under Rosetta 2. [#109](https://github.com/m2ux/prosiform-studio/pull/109)
+
 ## Prosiform Studio 0.9.0
 
 ### Prosiform Studio
