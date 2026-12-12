@@ -11,5 +11,31 @@
     "criteria": "AC1: Electron opened linked section and document previews from metadata keys and values in reading and editing mode. AC2: Unit tests checked literal scalar text and Escape, and Electron verified inline YAML edits and serialization.",
     "validation": "Focused Muya unit tests: 51 passed. Focused desktop Electron tests: 5 passed on private Xvfb. Desktop unit tests: 1864 passed, 2 skipped. Desktop typecheck, root ESLint, targeted Muya ESLint and desktop build passed. Stylelint reported the same specificity error on the changed stylesheet and the base stylesheet. https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/verification.md",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/113",
+    "head": "85c938afda92f0e8c4144abc76d908348aed306f",
+    "base": "aa36197de1fd189882271f887ff1f771ce287b75",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/agent-review.json",
+    "reviewer": "Codex (two-pass review-fix cycle)",
+    "reviewed_at": "2026-12-12T06:19:49Z",
+    "scope": "Pass 1 reviewed the complete develop-to-PR diff, the metadata table, edit commit and shared hover resolver. Pass 2 reviewed the fixes at the new head and checked both findings, the edit and preview callers, and the user guide. GitNexus located both renderScalar callers and traced the guards and href flow. The graph did not map the Muya test file, which was reviewed directly. The source review also traced the sanitizer called by the shared inline-code link parser.",
+    "criteria": "AC1: Electron previewed an explicit relative path with spaces in a metadata key and an emphasized Markdown link in its value in both modes. AC2: The Muya tests checked literal scalar text across formatted links, code links and paths, and Electron checked inline YAML editing and serialization.",
+    "validation": "Pass 1 reproduced all three missing link targets with a regression test. Pass 2 had 122 focused Muya tests and five Electron tests pass on the fixed revision, together with desktop typecheck, production build, targeted ESLint and the Muya circular dependency check. https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/verification.md#review-cycle",
+    "findings": [
+      {
+        "description": "Links within emphasis or inline code in a metadata scalar did not open a hover preview.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/85c938afda92f0e8c4144abc76d908348aed306f"
+      },
+      {
+        "description": "Bare explicit relative paths containing spaces in a metadata scalar did not open a hover preview.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/85c938afda92f0e8c4144abc76d908348aed306f"
+      }
+    ]
   }
 ]
