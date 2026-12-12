@@ -63,5 +63,37 @@
     "criteria": "AC1 and AC3: Existing styled metadata targets opened in reading and editing mode. AC2: The Muya tests and Electron inline-editing test passed. AC4: The renderer regression test reproduced and verified suppression of a missing metadata target after file resolution.",
     "validation": "24 desktop link-preview tests, 122 focused Muya tests and five Electron tests passed at the reviewed revision. The production build, typecheck and targeted ESLint passed. https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/verification.md#missing-metadata-files",
     "findings": []
+  },
+  {
+    "pull_request": "https://github.com/m2ux/prosiform-studio/pull/113",
+    "head": "e46365d1bfc06d03dd99a768aa0b378d48c68f63",
+    "base": "aa36197de1fd189882271f887ff1f771ce287b75",
+    "base_ref": "develop",
+    "url": "https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/agent-review.json",
+    "reviewer": "Codex (metadata link review fixes)",
+    "reviewed_at": "2026-12-12T06:54:36Z",
+    "scope": "Rechecked the three findings from e4b3b90e0. Reviewed the metadata scalar renderer, hover-only controls, reference lookup and repaint after edits, and the link preview consumers. GitNexus traced the renderer to initial cell rendering, inline edit commit, and reference refresh. The Muya test file was inspected directly because the graph did not map it.",
+    "criteria": "AC1 to AC4: Electron and the missing-target unit suite confirmed previews, literal styling, and inline YAML editing. AC5: The linked key expanded by click and collapsed by Enter in Reading Mode. AC6: Definition updates, deletion and addition refreshed the metadata preview, and Electron resolved a reference in both modes. AC7: A drive-letter path produced a hover event carrying its full path and fragment.",
+    "validation": "132 Muya unit tests, 24 desktop link-preview unit tests and five Electron tests passed. The production build, typecheck, targeted lint and circular dependency check passed. Electron ran in a detached checkout on private Xvfb. Windows path handling was verified at the Muya hover event boundary. https://github.com/m2ux/prosiform-studio/blob/engineering/artifacts/planning/2026-12-12-112-f16-metadata-link-hover/verification.md#metadata-link-review-fixes",
+    "findings": [
+      {
+        "description": "A linked metadata key captured the Reading Mode click before it could toggle its nested row.",
+        "severity": "blocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/e46365d1bfc06d03dd99a768aa0b378d48c68f63"
+      },
+      {
+        "description": "Reference-style metadata links missed definitions in the document body.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/e46365d1bfc06d03dd99a768aa0b378d48c68f63"
+      },
+      {
+        "description": "The URL sanitizer rejected bare Windows drive paths before hover resolution.",
+        "severity": "nonblocking",
+        "disposition": "fixed",
+        "evidence": "https://github.com/m2ux/prosiform-studio/commit/e46365d1bfc06d03dd99a768aa0b378d48c68f63"
+      }
+    ]
   }
 ]

@@ -42,3 +42,9 @@ At [revision e4b3b90e0](https://github.com/m2ux/prosiform-studio/commit/e4b3b90e
 
 All 24 desktop link-preview unit tests, 122 focused Muya tests and five private-display Electron tests passed. The Electron tests exercised valid metadata and body links in both modes, as well as inline YAML editing. The production build, desktop typecheck and targeted ESLint passed. The first Electron run timed out while the temporary checkout lacked the native keyboard module. The passing run used the matching rebuilt module.
 
+## Metadata Link Review Fixes
+
+[Revision e46365d1b](https://github.com/m2ux/prosiform-studio/commit/e46365d1bfc06d03dd99a768aa0b378d48c68f63) fixes the three findings reproduced on e4b3b90e0. A linked key expands by click and collapses by Enter in Reading Mode. Metadata reference links use the document's definitions and refresh after definitions are added, changed or deleted. A bare Windows drive path emits its path and fragment for local hover resolution.
+
+All 132 focused Muya tests, 24 desktop link-preview tests and five Electron tests passed. Electron verified reference previews in reading and editing modes, file and section previews, plain text styling, and inline YAML editing. The production build, typecheck, targeted lint and circular dependency check passed. The Windows drive path was exercised at the hover event boundary.
+
