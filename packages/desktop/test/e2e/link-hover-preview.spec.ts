@@ -690,13 +690,21 @@ for (const mode of ['read', 'edit'] as const) {
     try {
       await waitForEditor(page)
       const metadata = page.locator('.editor-component .mu-frontmatter-preview')
-      await metadata.locator('th a').hover()
+      const keyLink = metadata.locator('th a')
+      const valueLink = metadata.locator('td[data-path] > a')
+      for (const link of [keyLink, valueLink]) {
+        const cellColor = await link.locator('..').evaluate(cell => getComputedStyle(cell).color)
+        await expect(link).toHaveCSS('color', cellColor)
+        await expect(link).toHaveCSS('text-decoration-line', 'none')
+      }
+
+      await keyLink.hover()
       await expect(panes(page).getByText('Flow text')).toBeVisible()
       await expect(panes(page).getByText('Intro text.')).toBeHidden()
       await page.mouse.move(1, 1)
       await expect(panes(page)).toHaveCount(0)
 
-      await metadata.locator('td[data-path] > a').hover()
+      await valueLink.hover()
       await expect(panes(page).getByText('Next text.')).toBeVisible()
     } finally {
       await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
