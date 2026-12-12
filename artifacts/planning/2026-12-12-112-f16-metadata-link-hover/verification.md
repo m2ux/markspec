@@ -36,3 +36,9 @@ At [revision 7601e5515](https://github.com/m2ux/prosiform-studio/commit/7601e551
 
 The production build, all 122 focused Muya tests and targeted ESLint passed. Stylelint still reports the selector-order issue recorded above.
 
+## Missing Metadata Files
+
+At [revision e4b3b90e0](https://github.com/m2ux/prosiform-studio/commit/e4b3b90e0d25e6825977b6b8f941e914d2954cd2), the renderer skips a metadata preview when the local resolver reports a missing target. The regression test produced an unwanted pane before the fix. It now verifies that the missing metadata reference displays neither a pane nor a tooltip, and that a missing body link still opens its missing-file pane.
+
+All 24 desktop link-preview unit tests, 122 focused Muya tests and five private-display Electron tests passed. The Electron tests exercised valid metadata and body links in both modes, as well as inline YAML editing. The production build, desktop typecheck and targeted ESLint passed. The first Electron run timed out while the temporary checkout lacked the native keyboard module. The passing run used the matching rebuilt module.
+
