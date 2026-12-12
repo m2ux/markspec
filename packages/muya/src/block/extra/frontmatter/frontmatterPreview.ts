@@ -1,9 +1,11 @@
+import type { Token } from 'marked';
 import type { Muya } from '../../../muya';
 import type { IFrontmatterMeta, IFrontmatterState, TState } from '../../../state/types';
 import type { FrontmatterPath } from './frontmatterEdit';
 import type Frontmatter from './index';
 import { Lexer } from 'marked';
 import { parse } from 'yaml';
+import { findCodeLinks } from '../../../inline/renderer/codeLinks';
 import logger from '../../../utils/logger';
 import { decodeMarkdownString } from '../../../utils/markdownEscape';
 import { sanitizeHyperlink } from '../../../utils/url';
@@ -38,7 +40,7 @@ const valuePaths = new WeakMap<Element, FrontmatterPath>();
 const pathKey = (path: FrontmatterPath) => JSON.stringify(path);
 
 // A bare file reference occupies the entire scalar.
-const FILE_REFERENCE = /^(?:(?:\.{1,2}[/\\]|[/\\]|[a-z]:[/\\])[^\s<>"'#]+|[\p{L}\p{N}_%./\\-]+\.(?:md|markdown|json|yaml|yml|toml|txt))(?:#[^\s<>"']+)?$/iu;
+const FILE_REFERENCE = /^(?:(?:\.{1,2}[/\\]|[/\\]|[a-z]:[/\\])(?:[^\s<>"'#[\]]| )+|[\p{L}\p{N}_%./\\-]+\.(?:md|markdown|json|yaml|yml|toml|txt))(?:#[^\s<>"']+)?$/iu;
 
 function renderScalar(node: HTMLElement, text: string): void {
     node.replaceChildren();
@@ -60,13 +62,36 @@ function renderScalar(node: HTMLElement, text: string): void {
         node.append(text.slice(start + reference.length));
         return;
     }
-    for (const token of Lexer.lexInline(text)) {
-        const href = token.type === 'link' && sanitizeHyperlink(decodeMarkdownString(token.href));
-        if (href)
-            appendLink(token.raw, href, decodeMarkdownString(token.title ?? ''));
-        else
-            node.append(token.raw);
-    }
+    const appendTokens = (tokens: Token[]) => {
+        for (const token of tokens) {
+            if (token.type === 'link') {
+                const href = sanitizeHyperlink(decodeMarkdownString(token.href));
+                if (href)
+                    appendLink(token.raw, href, decodeMarkdownString(token.title ?? ''));
+                else
+                    node.append(token.raw);
+            }
+            else if ((token.type === 'strong' || token.type === 'em' || token.type === 'del') && token.tokens) {
+                const start = token.raw.indexOf(token.text);
+                node.append(token.raw.slice(0, start));
+                appendTokens(token.tokens);
+                node.append(token.raw.slice(start + token.text.length));
+            }
+            else if (token.type === 'codespan') {
+                let end = 0;
+                for (const link of findCodeLinks(token.raw)) {
+                    node.append(token.raw.slice(end, link.start));
+                    appendLink(token.raw.slice(link.start, link.end), link.href, link.title);
+                    end = link.end;
+                }
+                node.append(token.raw.slice(end));
+            }
+            else {
+                node.append(token.raw);
+            }
+        }
+    };
+    appendTokens(Lexer.lexInline(text));
 }
 
 function makeToggle(header: HTMLTableCellElement, valueCell: HTMLTableCellElement, value: unknown) {

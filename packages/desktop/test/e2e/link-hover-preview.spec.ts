@@ -681,7 +681,9 @@ for (const mode of ['read', 'edit'] as const) {
   test(`metadata keys and values open the document link preview (${mode})`, async() => {
     const dir = writeDocs()
     const source = path.join(dir, 'metadata.md')
-    fs.writeFileSync(source, '---\nsubstitutions:\n  flows/prepare.md#harness-flow: "[Next](flows/next.md)"\n---\n\n# Metadata\n')
+    fs.mkdirSync(path.join(dir, 'reference files'))
+    fs.copyFileSync(path.join(dir, 'flows', 'prepare.md'), path.join(dir, 'reference files', 'prepare.md'))
+    fs.writeFileSync(source, '---\nsubstitutions:\n  ./reference files/prepare.md#harness-flow: "**[Next](flows/next.md)**"\n---\n\n# Metadata\n')
     const { app, page } = await launchElectron([source], {
       preferences: { language: 'en', defaultOpenMode: mode, frontmatterCollapsed: false }
     })

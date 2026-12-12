@@ -88,11 +88,18 @@ describe('frontmatterPreview', () => {
         expect(el.querySelector('td[data-path] > a')?.getAttribute('href')).toBe('b.md#graph');
 
         const text = 'See [guide](<some file.md> "Guide") and https://example.com/.';
-        const links = JSON.stringify([text, '[bad](javascript:alert(1))', 'ordinary text']);
+        const links = JSON.stringify([
+            text,
+            '**[Styled](styled.md)**',
+            '`[Code](code.md)`',
+            './Reference Files/guide.md#start',
+            '[bad](javascript:alert(1))',
+            'ordinary text',
+        ]);
         const json = preview(bootMuya(`{\n"links": ${links}\n}\n\nBody\n`));
         expect([...json.querySelectorAll('a')].map(link => link.getAttribute('href')))
-            .toEqual(['some file.md', 'https://example.com/']);
-        expect(json.querySelector('td[data-path]')?.textContent).toBe(text);
+            .toEqual(['some file.md', 'https://example.com/', 'styled.md', 'code.md', './Reference Files/guide.md#start']);
+        expect([...json.querySelectorAll('td[data-path]')].map(cell => cell.textContent)).toEqual(JSON.parse(links));
         expect(json.querySelector('a')?.title).toBe('Guide');
     });
 
