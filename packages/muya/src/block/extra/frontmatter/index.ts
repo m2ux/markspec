@@ -45,6 +45,10 @@ class Frontmatter extends Parent {
         return this.meta.lang;
     }
 
+    refreshReferenceLinks(): void {
+        (this.attachments.head as FrontmatterPreview | null)?.refreshReferenceLinks();
+    }
+
     set lang(value) {
         if (!this.muya.canMutate)
             return;

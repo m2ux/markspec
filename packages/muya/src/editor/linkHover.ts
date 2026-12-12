@@ -18,6 +18,7 @@ interface IActiveLinkHover extends ILinkHover {
 }
 
 const authoredTitles = new WeakMap<Element, string>();
+const HOVER_LINK_SELECTOR = `${LINK_SELECTOR}, a[href], .mu-frontmatter-link[data-preview-href]`;
 
 export function renderedLinkAt(target: EventTarget | null) {
     const diagram = findDiagramLink(target);
@@ -27,10 +28,10 @@ export function renderedLinkAt(target: EventTarget | null) {
             return null;
         return { href, title: getDiagramLinkTooltip(diagram), label: diagram.querySelector('.nodeLabel, text')?.textContent ?? '', element: diagram };
     }
-    const link = target instanceof Element ? target.closest<HTMLElement>(`${LINK_SELECTOR}, a[href]`) : null;
+    const link = target instanceof Element ? target.closest<HTMLElement>(HOVER_LINK_SELECTOR) : null;
     if (!(link instanceof HTMLElement))
         return null;
-    const href = getLinkInfo(link)?.href ?? link.getAttribute('href');
+    const href = getLinkInfo(link)?.href ?? link.getAttribute('href') ?? link.dataset.previewHref;
     return href
         ? { href, title: authoredTitles.get(link) ?? link.getAttribute('title') ?? '', label: link.textContent ?? '', element: link }
         : null;
@@ -66,10 +67,10 @@ function hoveredLink(target: EventTarget | null, readOnly: boolean): IActiveLink
             restoreTooltip: () => setTooltipVisible(true),
         };
     }
-    const link = target instanceof HTMLElement ? target.closest<HTMLElement>(`${LINK_SELECTOR}, a[href]`) : null;
+    const link = target instanceof HTMLElement ? target.closest<HTMLElement>(HOVER_LINK_SELECTOR) : null;
     if (!(link instanceof HTMLElement))
         return null;
-    const href = getLinkInfo(link)?.href ?? link.getAttribute('href');
+    const href = getLinkInfo(link)?.href ?? link.getAttribute('href') ?? link.dataset.previewHref;
     if (!href)
         return null;
     const title = link.getAttribute('title');

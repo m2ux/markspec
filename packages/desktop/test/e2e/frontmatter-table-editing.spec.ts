@@ -11,7 +11,7 @@ test('WYSIWYG editing shows front matter as tables whose values are edited in pl
     await expect(frontmatter.locator('.mu-frontmatter-preview table').first()).toBeVisible()
     await expect(frontmatter.locator('.mu-code')).toBeHidden()
 
-    await cell('first.md').locator('a').click()
+    await cell('first.md').locator('.mu-frontmatter-link').click()
     await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
     await page.keyboard.type('Second draft')
     // Moving to another cell keeps the first edit and focuses the cell clicked.

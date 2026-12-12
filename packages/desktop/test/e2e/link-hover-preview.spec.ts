@@ -683,15 +683,15 @@ for (const mode of ['read', 'edit'] as const) {
     const source = path.join(dir, 'metadata.md')
     fs.mkdirSync(path.join(dir, 'reference files'))
     fs.copyFileSync(path.join(dir, 'flows', 'prepare.md'), path.join(dir, 'reference files', 'prepare.md'))
-    fs.writeFileSync(source, '---\nsubstitutions:\n  ./reference files/prepare.md#harness-flow: "**[Next](flows/next.md)**"\n---\n\n# Metadata\n')
+    fs.writeFileSync(source, '---\nsubstitutions:\n  ./reference files/prepare.md#harness-flow: "**[Next][next]**"\n---\n\n# Metadata\n\n[next]: flows/next.md\n')
     const { app, page } = await launchElectron([source], {
       preferences: { language: 'en', defaultOpenMode: mode, frontmatterCollapsed: false }
     })
     try {
       await waitForEditor(page)
       const metadata = page.locator('.editor-component .mu-frontmatter-preview')
-      const keyLink = metadata.locator('th a')
-      const valueLink = metadata.locator('td[data-path] > a')
+      const keyLink = metadata.locator('th .mu-frontmatter-link')
+      const valueLink = metadata.locator('td[data-path] > .mu-frontmatter-link')
       for (const link of [keyLink, valueLink]) {
         const cellColor = await link.locator('..').evaluate(cell => getComputedStyle(cell).color)
         await expect(link).toHaveCSS('color', cellColor)

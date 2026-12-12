@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import type { Muya as MuyaType } from '../../../../muya';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Muya } from '../../../../muya';
 
 const bootedHosts: HTMLElement[] = [];
@@ -84,8 +84,8 @@ describe('frontmatterPreview', () => {
 
     it('preserves literal text while adding previews for structured metadata links', () => {
         const el = preview(bootMuya(YAML));
-        expect(el.querySelector('th a')?.getAttribute('href')).toBe('a.md#flow');
-        expect(el.querySelector('td[data-path] > a')?.getAttribute('href')).toBe('b.md#graph');
+        expect(el.querySelector('th [data-preview-href]')?.getAttribute('data-preview-href')).toBe('a.md#flow');
+        expect(el.querySelector('td[data-path] > [data-preview-href]')?.getAttribute('data-preview-href')).toBe('b.md#graph');
 
         const text = 'See [guide](<some file.md> "Guide") and https://example.com/.';
         const links = JSON.stringify([
@@ -97,10 +97,58 @@ describe('frontmatterPreview', () => {
             'ordinary text',
         ]);
         const json = preview(bootMuya(`{\n"links": ${links}\n}\n\nBody\n`));
-        expect([...json.querySelectorAll('a')].map(link => link.getAttribute('href')))
+        expect([...json.querySelectorAll('.mu-frontmatter-link')]
+            .map(link => link.getAttribute('href') ?? link.getAttribute('data-preview-href')))
             .toEqual(['some file.md', 'https://example.com/', 'styled.md', 'code.md', './Reference Files/guide.md#start']);
         expect([...json.querySelectorAll('td[data-path]')].map(cell => cell.textContent)).toEqual(JSON.parse(links));
         expect(json.querySelector('a')?.title).toBe('Guide');
+    });
+
+    it('expands a linked key by clicking its text in reading mode', () => {
+        const muya = bootMuya('---\n"[Guide](guide.md)":\n  status: draft\n---\n\nBody\n');
+        muya.setReadOnly(true);
+        muya.setOptions({ frontmatterCollapsed: true });
+        const header = preview(muya).querySelector('th[aria-expanded]')!;
+        const link = header.querySelector<HTMLElement>('.mu-frontmatter-link')!;
+        const hovered = vi.fn();
+        muya.on('link-hover', hovered);
+
+        link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        expect(hovered).toHaveBeenCalledWith(expect.objectContaining({ href: 'guide.md' }));
+        expect(link.hasAttribute('href')).toBe(false);
+        link.click();
+        expect(header.getAttribute('aria-expanded')).toBe('true');
+        header.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        expect(header.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('uses the document reference definitions and refreshes links after edits', () => {
+        const muya = bootMuya('---\nresource: "[Guide][docs]"\n---\n\n[docs]: docs/setup.md\n');
+        const content = muya.editor.scrollPage!.lastContentInDescendant()!;
+        const changeDefinition = (text: string) => muya.editor.transact(() => {
+            content.text = text;
+            content.update();
+        }, true);
+        const metadataLink = () => preview(muya).querySelector('td a');
+
+        expect(metadataLink()?.getAttribute('href')).toBe('docs/setup.md');
+        changeDefinition('[docs]: docs/next.md');
+        expect(metadataLink()?.getAttribute('href')).toBe('docs/next.md');
+        changeDefinition('No definition');
+        expect(metadataLink()).toBeNull();
+        changeDefinition('[docs]: docs/final.md');
+        expect(metadataLink()?.getAttribute('href')).toBe('docs/final.md');
+    });
+
+    it('emits a hover for a bare Windows drive path', () => {
+        const muya = bootMuya('---\nsource: C:\\docs\\setup.md#start\n---\n\nBody\n');
+        const link = preview(muya).querySelector<HTMLElement>('td .mu-frontmatter-link')!;
+        const hovered = vi.fn();
+        muya.on('link-hover', hovered);
+
+        link.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        expect(hovered).toHaveBeenCalledWith(expect.objectContaining({ href: 'C:\\docs\\setup.md#start' }));
+        expect(link.hasAttribute('href')).toBe(false);
     });
 
     it('stays empty for invalid YAML or a bare scalar so the source shows instead', () => {
@@ -219,7 +267,7 @@ describe('frontmatterPreview', () => {
 
             edit(cell, 'Two', 'Escape');
             expect(cell.textContent).toBe('one.md');
-            expect(cell.querySelector('a')?.getAttribute('href')).toBe('one.md');
+            expect(cell.querySelector('[data-preview-href]')?.getAttribute('data-preview-href')).toBe('one.md');
             expect(muya.getMarkdown()).toBe('---\ntitle: one.md\n---\n\nBody\n');
         });
 
