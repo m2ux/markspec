@@ -678,6 +678,40 @@ test('pressing a link cancels its pending hover preview and releasing follows it
 })
 
 for (const mode of ['read', 'edit'] as const) {
+  test(`metadata keys and values open the document link preview (${mode})`, async() => {
+    const dir = writeDocs()
+    const source = path.join(dir, 'metadata.md')
+    fs.mkdirSync(path.join(dir, 'reference files'))
+    fs.copyFileSync(path.join(dir, 'flows', 'prepare.md'), path.join(dir, 'reference files', 'prepare.md'))
+    fs.writeFileSync(source, '---\nsubstitutions:\n  ./reference files/prepare.md#harness-flow: "**[Next][next]**"\n---\n\n# Metadata\n\n[next]: flows/next.md\n')
+    const { app, page } = await launchElectron([source], {
+      preferences: { language: 'en', defaultOpenMode: mode, frontmatterCollapsed: false }
+    })
+    try {
+      await waitForEditor(page)
+      const metadata = page.locator('.editor-component .mu-frontmatter-preview')
+      const keyLink = metadata.locator('th .mu-frontmatter-link')
+      const valueLink = metadata.locator('td[data-path] > .mu-frontmatter-link')
+      for (const link of [keyLink, valueLink]) {
+        const cellColor = await link.locator('..').evaluate(cell => getComputedStyle(cell).color)
+        await expect(link).toHaveCSS('color', cellColor)
+        await expect(link).toHaveCSS('text-decoration-line', 'none')
+      }
+
+      await keyLink.hover()
+      await expect(panes(page).getByText('Flow text')).toBeVisible()
+      await expect(panes(page).getByText('Intro text.')).toBeHidden()
+      await page.mouse.move(1, 1)
+      await expect(panes(page)).toHaveCount(0)
+
+      await valueLink.hover()
+      await expect(panes(page).getByText('Next text.')).toBeVisible()
+    } finally {
+      await app.evaluate(({ app }) => app.exit(0)).catch(() => {})
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   test(`resting on a link opens a reading pane with its section (${mode})`, async() => {
     test.setTimeout(90000)
     const dir = writeDocs()

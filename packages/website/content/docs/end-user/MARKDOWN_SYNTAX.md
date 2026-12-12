@@ -849,6 +849,8 @@ Front matter allows you to insert metadata to your markdown document. The front 
 
 Prosiform Studio shows YAML and JSON front matter as tables, in Reading Mode and while editing. When editing YAML, click a value to change it in place: <kbd>Enter</kbd> keeps the change, <kbd>Escape</kbd> drops it, and moving to another value keeps it too. Comments and layout elsewhere in the front matter are left as they were. To add or remove keys, choose **Edit source** in the table's corner, or move the cursor into the front matter with the arrow keys; the tables return when the cursor leaves it. TOML front matter, and front matter that does not parse, always shows as source.
 
+Hover over a link in a key or value to preview its target. For local files, use a Markdown link or a file reference such as `./Guides/Quick Start.md#setup`.
+
 #### YAML
 
 YAML front matter blocks are identified by an opening and closing `---` line.

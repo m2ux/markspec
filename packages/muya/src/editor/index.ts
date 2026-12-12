@@ -1,6 +1,7 @@
 import type { JSONOp, JSONOpComponent, JSONOpList } from 'ot-json1';
 import type Content from '../block/base/content';
 import type Format from '../block/base/format';
+import type Frontmatter from '../block/extra/frontmatter';
 import type { Muya } from '../muya';
 import type { TSelectionState } from '../selection/types';
 import type { TState } from '../state/types';
@@ -591,6 +592,9 @@ export class Editor {
             const commit = () => {
                 this.jsonState.apply(operation);
                 this._updateBlocks(blockOperation, view, selection, () => this.jsonState.getState());
+                const frontmatter = this.scrollPage?.firstChild;
+                if (frontmatter?.blockName === 'frontmatter')
+                    (frontmatter as Frontmatter).refreshReferenceLinks();
                 if (replay && !selection)
                     this.selection.clear();
                 debug.log(JSON.stringify(operation));

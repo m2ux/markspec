@@ -1095,6 +1095,15 @@ pre.mu-frontmatter .mu-frontmatter-preview td[data-path]:focus {
     outline-offset: -2px;
 }
 
+.mu-frontmatter-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.mu-frontmatter-preview td:focus .mu-frontmatter-link {
+    pointer-events: none;
+}
+
 [contenteditable='true'] pre.mu-frontmatter .mu-frontmatter-preview td[data-path] {
     cursor: text;
 }
